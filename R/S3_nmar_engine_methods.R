@@ -44,6 +44,7 @@ s3_engine_label <- function(name) {
     tilting = "Exponential Tilting (analytic variance)",
     selection = "Selection Model",
     multiple_bias_calibration = "Multiple Bias Calibration",
+    multiply_robust_calibration = "Multiply Robust Calibration",
     name
   )
 }

@@ -112,6 +112,7 @@ test_that("wrong input gives clear errors", {
   skip_if_not_installed("survey")
   des <- survey::svydesign(ids = ~1, weights = ~w, data = d)
   expect_error(nmar(y ~ x1 | x2, des, mbc_engine(d[d$r, ])), "designs")
+  expect_error(nmar(y ~ x1 | x2, des, multirobust_engine()), "designs")
 })
 
 test_that("mbc_engine() equals nmar_fit() and repeats with a seed", {
@@ -127,4 +128,27 @@ test_that("mbc_engine() equals nmar_fit() and repeats with a seed", {
   same(a, b)
   expect_output(print(a), "multiple bias calibration")
   expect_true(is.na(se(nmar(y ~ x1 | x2, d, mbc_engine(v, bootstrap_reps = 0)))))
+})
+
+test_that("multirobust_engine() equals nmar_fit() and repeats with a seed", {
+  d <- eng_data(400)
+  e <- multirobust_engine(~ y + x1, ~ x1, bootstrap_reps = 5)
+  set.seed(1)
+  a <- nmar(y ~ x1 | x2, d, e)
+  set.seed(1)
+  b <- NMAR:::nmar_fit(r ~ y + x2, d, calib = ~ x1 + x2, outcome = y ~ x1 + x2,
+                       method = "multirobust", also_response = ~ y + x1,
+                       also_outcome = ~ x1, B = 5L)
+  same(a, b)
+  expect_output(print(a), "multiply robust calibration")
+  expect_output(print(a), "2. response y + x1; outcome x1 (gaussian): ", fixed = TRUE)
+  expect_output(print(e), "Multiply Robust Calibration.*bootstrap")
+  expect_null(a$extra$fitted_values)                  # weights are not 1 / p
+  a <- nmar(log(exp(y)) ~ x1 | x2, d, multirobust_engine(~ log(exp(y)) + x1, ~ x1,
+                                                         bootstrap_reps = 0))
+  expect_equal(a$y_hat, NMAR:::fit_mean(b, ~y)$mean)
+  expect_true(is.na(se(a)))
+  expect_error(multirobust_engine(bootstrap_reps = -1), "non-negative")
+  d$x1[which(is.na(d$y))[1]] <- NA
+  expect_error(nmar(y ~ x1 | x2, d, e), "covariates of all units.*values in x1")
 })

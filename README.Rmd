@@ -107,6 +107,7 @@ instrument `x1` stands only left of `|`; in Heckman's model it stands only right
 | `exptilt_engine()` | model of $Y$ among respondents | normal, log-normal, exponential, binary | bootstrap |
 | `selection_engine()` | model of $Y$ in the full sample | normal, binary, count, gamma | analytic |
 | `mbc_engine()` | several response models, normal model of $Y$, validation sample | continuous | bootstrap |
+| `multirobust_engine()` | several pairs of a response model and a model of $Y$ among respondents | normal, binary, count, gamma | bootstrap |
 | `induced_logit_engine()` | linear model of $Y$ among respondents, errors independent of $\boldsymbol{X}$ | continuous | bootstrap |
 | `exptilt_nonparam_engine()` | table of counts | categorical | none |
 
