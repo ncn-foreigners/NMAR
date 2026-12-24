@@ -24,7 +24,7 @@
 #' \strong{Method:} with design weights \eqn{d_i} (1 for data frames) and response
 #' probabilities \eqn{p_i}, respondents get the weights \eqn{d_i k_i / p_i}. The factors
 #' \eqn{k_i > 0} reproduce the population size and the auxiliary means, and the response
-#' coefficients minimise an empirical likelihood distance of \eqn{k_i} from 1. With as
+#' coefficients minimize an empirical likelihood distance of \eqn{k_i} from 1. With as
 #' many auxiliary variables as response coefficients besides the intercept all
 #' \eqn{k_i = 1}, and the result equals \code{\link{calib_engine}}. The mean is divided
 #' by the sum of the weights.

@@ -32,7 +32,7 @@ If `auxiliary_means` are not given, $\mu$ is the (weighted) mean of the sample.
 ## The likelihood
 
 Take $d_i = 1$, so $N = n$. Qin, Leung and Shao (2002) give the respondents the probabilities
-$f_i$ and maximise
+$f_i$ and maximize
 
 $$
 \prod_{R_i = 1} p_i f_i \; (1 - W)^{n_0}
@@ -66,7 +66,7 @@ $$
 k_i = \frac{1}{1 + a_i \lambda'c_i - \lambda'T / n},
 $$
 
-and $\beta$ minimises the profile
+and $\beta$ minimizes the profile
 
 $$
 P(\beta) = \max_\lambda \Bigl\{ \sum_{R_i = 1} \log(1 + a_i \lambda'c_i - \lambda'T / n) +
