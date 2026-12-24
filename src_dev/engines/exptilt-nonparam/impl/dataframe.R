@@ -180,7 +180,10 @@ exptilt_nonparam.data.frame <- function(
 
   data_to_return <- data_orig
 
-  m_y_x_mapped <- m_y_x_matrix[data_working$x_key, ]
+# Rows of the same cell share its nonrespondents in proportion to their own
+  cell_total <- m_x_vec[data_working$x_key]
+  row_share <- ifelse(cell_total > 0, weighted_m_data / cell_total, 0)
+  m_y_x_mapped <- m_y_x_matrix[data_working$x_key, , drop = FALSE] * row_share
 
   original_counts <- as.matrix(data_to_return[, outcome_cols])
 
