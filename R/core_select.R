@@ -344,7 +344,7 @@ ps_select <- function(object, ..., data = NULL) {
     e0 <- rowSums(r$e$W0 * G)
     w <- if (nr$w_obs) object$full$w else NULL
     r$mean <- if (is.null(w)) NA_real_ else
-      (sum(d$w * d$g(d$y)) + sum((w * e0)[!b$R])) / d$N
+      (sum(d$w * d$g(d$y)) + sum((w * e0)[!b$R])) / .N_hat(d, nr)
     r$q <- length(g0)
     r$ll <- sum(r$e$l)
     r$coef <- stats::setNames(r$x, c(names(object$xi)[seq_len(nt)],

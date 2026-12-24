@@ -74,6 +74,7 @@
   link <- d$link$name
   out$converged <- isTRUE(fit$converged)
   out$iterations <- fit$iterations
+  out$N_hat <- .N_hat(d, nr)
   out$vcov <- out$p_obs <- out$pi_marg <- NULL
   if (!out$converged) {
     warning("The solver did not converge",
@@ -111,6 +112,12 @@
 
   # ---- estimates and standard errors ----
   x <- unname(xi)
+  if (abs(out$N_hat / d$N - 1) > 0.1) {
+    warning("The weights add up to ", signif(out$N_hat, 7), ", N is ",
+            format(d$N, scientific = FALSE), ". The response probability then ",
+            "contains the difference: Y1 is not affected, the imputed values in Y2 ",
+            "and Y3 are wrong. Use weights that add up to about N.", call. = FALSE)
+  }
   if (is.null(d$fam) && link == "probit" && abs(s$gy) * s$sigma >= 1) {
     warning("|gamma_y| sigma >= 1 with a probit link: E(1/p) is infinite, so ",
             "Y1 has no finite variance.", call. = FALSE)
@@ -312,7 +319,8 @@
 #'
 #' @return Object of class \code{"ps_nmar"}. Among others: \code{coefficients},
 #'   \code{estimates} (\code{Y1}: Horvitz-Thompson type; \code{Y2}, \code{Y3}:
-#'   imputation with observed and imputed covariates; \code{naive}),
+#'   imputation with observed and imputed covariates, divided by the sum of the
+#'   weights; \code{N}, \code{N_hat}: population size and sum of the weights; \code{naive}),
 #'   \code{se} (sandwich standard errors of all three and, for the sample
 #'   model, both versions of eq. 29 for \code{Y1}), \code{vcov},
 #'   \code{converged}; with \code{method = "el"} also \code{cal_factor}, the

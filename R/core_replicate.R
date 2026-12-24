@@ -271,8 +271,9 @@ ps_replicate <- function(object, replicates = NULL, refit = TRUE, type = NULL,
     if (any(s$e != 0) && nr$n && nr$w_obs) {     # respondents as nonrespondents
       m <- .mom_Rc(x1, s$d, s$d$X, s$d$V)$m0
       pz <- .p_z0(x1, s$d)
-      est[2L] <- est[2L] - sum(s$fw * s$e * m) / s$d$N
-      est[3L] <- est[3L] - sum(s$fw * s$e) * sum(pz * m) / s$d$N
+      Nh <- .N_hat(s$d, s$nr)
+      est[2L] <- est[2L] - sum(s$fw * s$e * m) / Nh
+      est[3L] <- est[3L] - sum(s$fw * s$e) * sum(pz * m) / Nh
     }
     wt <- numeric(length(a))
     wt[s$ok] <- .a_obs(x1, s$d) * .el_k(x1, s$d)

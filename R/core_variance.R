@@ -173,17 +173,19 @@
 # (nonrespondents) and Dl = AR minus the contribution without response; expected
 # contributions GR given (y, z) and G0 (their mean under f_0) over response and
 # sampling; Fu(c), the finite-population part of the own block for GR - c;
-# derivative D; the estimate itself; dT and dN, direct derivatives w.r.t. the
+# derivative D; the estimate itself; div, TRUE for estimators divided by the sum of
+# the weights instead of a known N; dT and dN, direct derivatives w.r.t. the
 # totals (EL and response-at-random weights).
 .row_var <- function(P, r, d, nr, des) {
   L <- drop(r$D %*% P$Ai)                                # D A^{-1}
-  c0 <- if (P$own_N) r$est else 0
+  div <- P$own_N || isTRUE(r$div)
+  c0 <- if (div) r$est else 0
   AR <- r$AR - d$w * c0
   ARc <- if (nr$n) r$ARc - (if (P$w_nr) nr$w else 0) * c0 else r$ARc
   ext <- 0
   if (!is.null(P$Vt)) {
     s <- drop(r$D %*% P$dT)
-    s[1L] <- s[1L] - (if (P$own_N) 0 else r$est) + (if (is.null(r$dN)) 0 else r$dN)
+    s[1L] <- s[1L] - (if (div) 0 else r$est) + (if (is.null(r$dN)) 0 else r$dN)
     if (!is.null(r$dT)) s[-1L] <- s[-1L] + r$dT
     ext <- drop(s %*% P$Vt %*% s)
   }
@@ -276,6 +278,7 @@
   g <- d$g(d$y)
   k <- .kernel(xi, d)
   rows <- list()
+  Nh <- .N_hat(d, nr)
   if (nr$n && nr$cov_obs) m <- .mom_Rc(xi, d, nr$X, nr$V)
   mz <- if (nr$n && nr$cov_obs) m$m0 else rep(0, nr$n)      # used by "mip" only
   mr <- .mom_Rc(xi, d, k = k)
@@ -286,7 +289,7 @@
       AR = w * g, ARc = nr$w * m0, GR = g, G0 = mz, Dl = w * (g - mr$m0),
       D = .grad_m0_lodds(xi, d, nr$X, nr$V, m, nr$w),
       Fu = function(c) sum(w * (g - c)^2) + sum(nr$w * ((m0 - c)^2 - v0)),
-      imp = sum(nr$w^2 * v0), est = (sum(w * g) + sum(nr$w * m0)) / d$N)
+      imp = sum(nr$w^2 * v0), est = (sum(w * g) + sum(nr$w * m0)) / Nh, div = TRUE)
   }
   pz <- .p_z0(xi, d, k)
   if (!anyNA(pz)) {
@@ -300,7 +303,7 @@
       Fu = function(c) sum(w * ((g - c)^2 + 2 * (g - c) * dl)) +
         W0 * ((mb - c)^2 - vb),
       imp = if (nr$w_obs) sum(nr$w^2) * vb else W0^2 / max(nr$n, 1L) * vb,
-      est = (sum(w * g) + W0 * mb) / d$N)
+      est = (sum(w * g) + W0 * mb) / Nh, div = nr$w_obs)
     if (!nr$w_obs) {
       # W0 = N - sum_R w: N Y(3) = N m0bar + sum_R w (g - m0bar), so that
       # nonrespondents contribute nothing and g is replaced by g - m0bar
@@ -329,7 +332,7 @@
   for (nm in names(rows)) {
     vk <- .row_var(P, rows[[nm]], d, nr, des)
     if (imputation == "draw") vk <- vk + rows[[nm]]$imp / M
-    v[nm] <- vk / d$N^2
+    v[nm] <- vk / (if (nm == "Y1") d$N else Nh)^2
   }
   V <- P$Ai %*% P$B %*% t(P$Ai)
   if (!is.null(P$Vt)) V <- V + P$dT %*% P$Vt %*% t(P$dT)
