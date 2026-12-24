@@ -120,3 +120,76 @@ test_that("double-exponential rule", {
   expect_equal(sum(r$w * exp(2 * z)), exp(2), tolerance = 1e-7)
 })
 
+test_that("distribution objects reproduce the built-in families", {
+  skip_if_not_installed("distributions3", "0.3.0")
+  N <- ps_family(function(mu, sigma) distributions3::Normal(mu = mu, sigma = sigma))
+  G <- ps_family(function(mu, shape) distributions3::Gamma(shape = shape, rate = shape / mu),
+                 link = "log")
+  P <- ps_family(function(mu) distributions3::Poisson(lambda = mu), link = "log")
+  cmp <- function(a, b, tol) {
+    expect_equal(unname(a$xi), unname(b$xi), tolerance = tol)
+    expect_equal(a$estimates, b$estimates, tolerance = tol)
+    expect_equal(a$se[1:3], b$se[1:3], tolerance = 10 * tol)
+  }
+  s <- sim_s(function(e) rnorm(length(e), e, 0.6), -0.5, n = 700, seed = 3)
+  g <- function(...) ps_nmar(y ~ x + v, ~ v, s$d, s$tot, imputation = "mean", ...)
+  cmp(g(family = N), g(), 1e-6)
+  cmp(g(family = N, model = "respondents"), g(model = "respondents"), 1e-6)
+  s <- sim_s(dr$Gamma, -0.4, n = 700, seed = 3)
+  cmp(g(family = G), g(family = Gamma("log"), control = ps_control(n_gh = 80L)), 1e-4)
+  cmp(quiet(g(family = G, model = "respondents")),
+      quiet(g(family = Gamma("log"), model = "respondents",
+              control = ps_control(n_gh = 80L))), 1e-5)
+  s <- sim_s(dr$poisson, -0.3, n = 700, seed = 3)
+  cmp(g(family = P), g(family = poisson()), 1e-6)
+  cmp(g(family = P, model = "respondents"), g(family = poisson(), model = "respondents"), 1e-6)
+})
+
+test_that("further distributions: estimates, derivatives, output", {
+  skip_if_not_installed("distributions3", "0.3.0")
+  NB <- ps_family(function(mu, size) distributions3::NegativeBinomial(mu = mu, size = size),
+                  link = "log")
+  B <- ps_family(function(mu, phi) distributions3::Beta(alpha = mu * phi, beta = (1 - mu) * phi),
+                 link = "logit")
+  Z <- ps_family(function(mu, pi) distributions3::ZIPoisson(lambda = mu, pi = pi),
+                 link = "log", aux = c(pi = "logit"), start = c(pi = 0.2))
+  dr$zip <- function(e) rpois(length(e), exp(e / 2)) * (runif(length(e)) > 0.2)
+  fam <- list(nb = NB, beta = B, zip = Z)
+  gy <- c(nb = -0.25, beta = -1.5, zip = -0.3)
+  for (k in names(fam)) for (md in c("sample", "respondents")) {
+    s <- sim_s(dr[[k]], gy[[k]], n = 800, seed = 7)
+    f <- quiet(ps_nmar(y ~ x + v, ~ v, s$d, s$tot, family = fam[[k]], model = md,
+                       imputation = "mean"))
+    expect_true(f$converged)
+    check_derivatives(f, 2e-5)
+    expect_lt(abs(f$estimates[["Y1"]] - mean(s$y)), 4 * f$se[["Y1_sandwich"]])
+  }
+  expect_output(print(summary(f)), "logit\\(pi\\)")
+  expect_named(f$coefficients$dispersion, "logit(pi)")
+  expect_output(print(NB), "log link|link: log")
+  z <- quiet(ps_nmar(y ~ x + v, ~ v, s$d, s$tot, family = Z, imputation = "draw", seed = 1))
+  expect_true(all(is.finite(z$estimates)))
+  expect_length(quiet(ps_gof(f, B = 5, seed = 1))$statistic, 1)
+})
+
+test_that("fixed parameters, tails and errors", {
+  skip_if_not_installed("distributions3", "0.3.0")
+  L <- ps_family(function(mu, sigma) distributions3::LogNormal(log_mu = mu, log_sigma = sigma),
+                 fixed = list(sigma = 0.4))
+  s <- sim_s(function(e) exp(rnorm(length(e), e / 3, 0.4)), -0.6, n = 600, seed = 1)
+  expect_warning(f <- ps_nmar(y ~ x + v, ~ v, s$d, s$tot, family = L, imputation = "mean"),
+                 "infinite in the sample")
+  expect_equal(f$d$D, 0)
+  expect_warning(ps_nmar(y ~ x + v, ~ v, s$d, s$tot, family = L, model = "respondents",
+                         imputation = "mean"), "infinite")
+  fam <- ns(".dist_family")(ps_family(function(mu, shape)
+    distributions3::Gamma(shape = shape, rate = shape / mu), "log"), 30L)
+  bf <- ns(".resp_family")(Gamma("log"), 30L)
+  for (g in c(-1.5, -1, -0.5, 0, 1)) for (k in 1:2)
+    expect_equal(fam$finite_ip(c(1, 2), log(2), g, "logit", k),
+                 bf$finite_ip(c(1, 2), log(2), g, "logit", k))
+  expect_error(ps_family("NBI"), "must be a function")
+  expect_error(ps_family(function(mu, s) NULL, aux = c(t = "log")), "Not among")
+  expect_error(ps_nmar(y ~ x + v, ~ v, s$d, s$tot,
+                       family = ps_family(function(mu) mu)), "distribution object")
+})

@@ -40,6 +40,7 @@ Imports:
     grDevices,
     parallel
 Suggests:
+    distributions3 (>= 0.3.0),
     knitr,
     rmarkdown,
     testthat (>= 3.0.0),

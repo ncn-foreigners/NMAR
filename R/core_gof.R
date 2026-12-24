@@ -14,11 +14,11 @@
   if (!is.null(d$fam)) {                         # integrate p over u = F_S(y)
     m <- d$fam$linkinv(mu)
     F <- d$fam$cdf(d$y, m, s$disp)
-    int <- function(b) {
+    int_u <- function(b) {
       U <- outer(b / 2, d$gl$x + 1)
       drop(d$link$p(vg + s$gy * d$fam$qf(U, m, s$disp)) %*% d$gl$w) * b / 2
     }
-    return(pmin(pmax(int(F) / int(rep(1, r)), 0), 1))
+    return(pmin(pmax(int_u(F) / int_u(rep(1, r)), 0), 1))
   }
   int <- function(upper) {
     half <- (upper + L) / 2
