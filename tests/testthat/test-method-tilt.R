@@ -177,6 +177,21 @@ test_that("a solution that explains response badly is not used", {
   expect_true(b$converged)
 })
 
+test_that("a limit for infinite coefficients is not a solution", {
+  # Binary outcome, gamma_y -> -Inf and P(R = 1 | y = 0) -> 1: the equations hold
+  # in the limit, and a solver stops at about -23.
+  d <- tilt_data("binomial", n = 500, seed = 2)
+  x <- NMAR:::.fit_input(r ~ v + y, d, NULL, y ~ v + z, NULL, NULL, "logit",
+                         binomial(), NULL)
+  o <- NMAR:::.tilt_design(x, NMAR:::ps_control(), FALSE)
+  xi <- c(o$d$fam$fit(o$d$X, o$d$y)$phi, 0, 0, 0)
+  g <- c(16, 0, -16)
+  s <- NMAR:::.gamma_mip(replace(xi, 4:6, g), o$d, NMAR:::ps_control())
+  expect_true(s$conv && s$xi[6] < -18)
+  s <- NMAR:::.tilt_roots(rbind(g), xi, o$d, NMAR:::ps_control(), NMAR:::.gamma_mip)
+  expect_identical(nrow(s), 0L)
+})
+
 test_that("a separated outcome model gives NA and a warning", {
   d <- tilt_data("binomial")
   d$q <- ifelse(d$r == 1 & d$y == 1, 1, -1) + rnorm(nrow(d), 0, 0.01)

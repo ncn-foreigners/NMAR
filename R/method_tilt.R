@@ -173,10 +173,10 @@
 }
 
 # Distinct solutions from all starting values: a matrix with columns gamma,
-# log-likelihood and iterations, the largest likelihood first. The equations are
-# sums of terms that vanish as |gamma_y| grows, so a solver with an absolute
-# criterion also stops far from any solution. Here a sum must be small relative to
-# the sum of the absolute values of its terms.
+# log-likelihood and iterations, the largest likelihood first. The terms of the
+# equations can vanish as |gamma_y| grows, and a solver then stops where they are
+# small although there is no solution nearby. There the next Newton step is about 1
+# on the scale of the linear predictor, while at a solution it is about 0.
 .tilt_roots <- function(starts, xi, d, control, solve) {
   ig <- .idx_gamma(d)
   q <- length(ig)
@@ -185,12 +185,12 @@
     s <- tryCatch(solve(.with_gamma(xi, d, starts[i, ]), d, control),
                   error = function(e) list(conv = FALSE))
     if (!s$conv) next
+    g <- s$xi[ig]
     u <- .q_mip(s$xi, d)
-    if (!isTRUE(all(abs(colSums(u$R) + colSums(u$Rc)) <=
-                      1e-6 * (colSums(abs(u$R)) + colSums(abs(u$Rc)))))) next
+    step <- .solve_eq(.jac_mip(s$xi, d, TRUE), colSums(u$R) + colSums(u$Rc))
+    if (is.null(step) || any(abs(step) > 1e-4 * pmax(abs(g), d$typ))) next
     ll <- .tilt_loglik(s$xi, d)
     if (!is.finite(ll)) next
-    g <- s$xi[ig]
     same <- apply(out, 1L, function(o)
       max(abs(o[seq_len(q)] - g) / pmax(abs(g), d$typ)) < 1e-5)
     if (!any(same)) out <- rbind(out, c(g, ll, s$iter))
