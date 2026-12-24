@@ -12,12 +12,12 @@ test_that("convergence errors provide helpful, actionable messages", {
   eng <- el_engine(
     family = "logit",
     variance_method = "none",
-    control = list(maxit = 2), # Very low iterations to force failure
+    control = list(maxit = 1), # Very low iterations to force failure
     on_failure = "error"
   )
 
   err <- tryCatch(
-    nmar(Y ~ X | X, data = df, engine = eng, trace_level = 0),
+    nmar(Y ~ X, data = df, engine = eng, trace_level = 0),
     error = function(e) e
   )
 
@@ -114,13 +114,12 @@ test_that("on_failure = 'return' provides diagnostics without error", {
     on_failure = "return" # Should return gracefully, not error
   )
 
-  result <- nmar(Y ~ X | X, data = df, engine = eng, trace_level = 0)
+  expect_warning(result <- nmar(Y ~ X, data = df, engine = eng, trace_level = 0), "maxit")
 
 # Should return a list with converged = FALSE
   expect_type(result, "list")
   expect_false(result$converged)
   expect_true("diagnostics" %in% names(result))
-  expect_true("convergence_code" %in% names(result$diagnostics))
   expect_true("message" %in% names(result$diagnostics))
 })
 

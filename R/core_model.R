@@ -169,8 +169,11 @@
 .ck_vmat <- function(xi, d) {
   a <- .a_obs(xi, d)
   C <- .cal_cmat(xi, d)
+  if (isTRUE(d$el) && !is.null(d$el_n0)) {
+    return(crossprod(C * a) - tcrossprod(colSums(C * a)) / (length(a) + d$el_n0))
+  }
   if (isTRUE(d$el) || (is.null(d$own) && is.null(d$TV) && .u(d) == 1)) {
-    return(crossprod(C * pmax(a * (a - if (isTRUE(d$el)) .el_off(d) else 1), 0), C))
+    return(crossprod(C * pmax(a * (a - 1), 0), C))
   }
   Co <- .cal_own(xi, d)
   V <- .two_phase(C, Co, a, d$w, .u(d))

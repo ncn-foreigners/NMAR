@@ -28,7 +28,8 @@ el_estimator_core <- function(inputs, means, own, weights, args) {
   out <- list(x = x, converged = FALSE, y_hat = NA_real_, se = NA_real_)
   fail <- function(message) {
     if (args$on_failure == "error") {
-      stop("Empirical likelihood solver failed to converge: ", message, call. = FALSE)
+      stop("Empirical likelihood solver failed to converge: ", message,
+           ". Use on_failure = \"return\" to get a result with NA instead.", call. = FALSE)
     }
     warning("No empirical likelihood estimate: ", message, call. = FALSE)
     out$diagnostics <- c(diag, list(message = message, identified = if (x$short) FALSE))
@@ -42,7 +43,8 @@ el_estimator_core <- function(inputs, means, own, weights, args) {
   f <- .fit_el(x, ctl)
   say(sprintf("Solved: %s after %d iterations", f$converged, f$iterations %||% 0L),
       level = 1, type = "result")
-  if (!f$converged) return(fail("the equations have no solution"))
+  if (!f$converged) return(fail(paste0("the equations have no ",
+    "solution, or more iterations are needed: control = list(maxit = 500)")))
   fit <- c(list(input = x, control = ctl), f)
 
   # Trimming acts on weights that sum to the respondents' sampling weights.
@@ -97,7 +99,8 @@ el_model_input <- function(inputs, means, own, weights, args) {
   w <- weights %||% rep(1, length(R))
   U <- inputs$missingness_design
   A <- inputs$aux_design_full
-  C <- cbind("(Intercept)" = 1, if (ncol(A)) sweep(A, 2L, means[colnames(A)]))
+  C <- cbind("(Intercept)" = rep(1, length(R)),
+             if (ncol(A)) sweep(A, 2L, means[colnames(A)]))
   tot <- stats::setNames(c(inputs$N_pop, numeric(ncol(A))), colnames(C))
   if (is.null(args$n_total)) own <- c("(Intercept)", own)
   des <- NULL

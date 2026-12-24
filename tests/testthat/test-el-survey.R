@@ -12,20 +12,16 @@ test_that("EL survey path produces finite SE and df when survey available", {
 
   eng <- make_engine(
     auxiliary_means = c(x = mean(df$x)),
-    variance_method = "none",
+    variance_method = "linearization",
     standardize = TRUE,
-    control = list(maxit = 200, xtol = 1e-8, ftol = 1e-8)
+    control = list(maxit = 200)
   )
   fit <- nmar(y_miss ~ x, data = design, engine = eng)
   expect_true(isTRUE(fit$converged))
   se <- nmar_result_get_se(fit)
-  expect_true(is.na(se) || is.finite(se))
+  expect_true(is.finite(se))
   inf <- nmar_result_get_inference(fit)
-  expect_true(is.finite(inf$df) || is.na(inf$df))
+  expect_equal(inf$df, 399)
   diag <- fit$diagnostics
-  expect_true(is.finite(diag$jacobian_condition_number) || is.na(diag$jacobian_condition_number))
-  expect_true(is.finite(diag$constraint_sum_link) || is.na(diag$constraint_sum_link))
-  if (is.finite(diag$constraint_sum_link)) {
-    expect_lt(abs(diag$constraint_sum_link), 1e-6)
-  }
+  expect_lt(diag$max_equation_residual, 1e-6)
 })

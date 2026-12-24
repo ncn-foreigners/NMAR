@@ -15,21 +15,26 @@
 #
 # With as many totals as parameters k_i = 1, so this is method "calib". The
 # likelihood is then the same at every solution and cannot choose between them.
-# With more totals `offset` (o in core_el.R) matters. With 0, the default, and w = 1
-# this is the estimator of Qin, Leung and Shao (2002), whose likelihood is that of a
-# random sample from the population. With 1 P has the curvature of the variance of
-# the equations when only response is random. For an iid sample with known population
-# means 0 is slightly more precise, otherwise both are practically equal in
-# simulations. el_engine() uses this file. Standard errors are first-order: with many extra totals and few
-# respondents they are too small (8 extra totals, n = 300: by up to 17%).
+# With more totals `likelihood` matters. "sample", the default, is the likelihood
+# of the units as a random sample from the population. With w = 1 and known
+# population means it is that of Qin, Leung and Shao (2002). "response" has the
+# curvature of the variance of the equations when only response is random, as in
+# ps_nmar(). For an iid sample with known population means "sample" is slightly more
+# precise, otherwise both are practically equal in simulations. el_engine() uses
+# "sample".
+#
+# Standard errors are first-order: with many extra totals and few respondents they
+# are too small (8 extra totals, n = 300: by up to 17%).
 
 .method_el <- function() {
   list(label = "empirical likelihood", needs = "calib", fit = .fit_el,
        mean = .mean_el)
 }
 
-.fit_el <- function(x, control, root = c("start", "best"), offset = 0) {
+.fit_el <- function(x, control, root = c("start", "best"),
+                    likelihood = c("sample", "response")) {
   root <- match.arg(root)
+  likelihood <- match.arg(likelihood)
   if (ncol(x$C) == ncol(x$U)) {
     out <- .fit_calib(x, control)
     if (out$converged) {
@@ -41,12 +46,15 @@
   o <- .calib_design(x)
   d <- o$d
   d$el <- TRUE
-  d$el_off <- offset
+  if (likelihood == "sample") {                  # units in N, by the respondents' weights
+    nr <- length(d$y)
+    d$el_n0 <- max(d$N * nr / sum(d$w) - nr, 0)
+  }
   s <- .solve_el(d, control, root)
   if (!is.null(s$roots)) {
     colnames(s$roots) <- c(x$u_names, "el_ratio", "max_share")
   }
-  out <- .calib_result(s, d, o$nr, x, list(root = root))
+  out <- .calib_result(s, d, o$nr, x, list(root = root, likelihood = likelihood))
   if (!s$converged) return(out)
   p <- .el_profile(s$xi, d, deriv = FALSE)
   out$cal_factor <- unname(p$k)
@@ -114,14 +122,20 @@
 
 # Ratio test of the totals beyond the number of parameters. The statistic is
 # chi-squared if the variance implied by P is that of the calibration equations:
-# known totals and a finite population, or totals of the sample with w = 1.
-# Otherwise the p-value is NA; .calib_test() can be used.
+# for likelihood "sample" known totals (N may be the sample size) of an iid sample,
+# for "response" known totals and a finite population, or totals of the sample with
+# w = 1. Otherwise the p-value is NA; .calib_test() can be used.
 .el_test <- function(P, xi, d, des) {
   df <- ncol(d$Cmat) - length(xi)
-  d0 <- d
-  d0$el <- FALSE
-  ok <- is.null(des) &&
-    isTRUE(all.equal(.ck_vmat(xi, d0), .ck_vmat(xi, d), tolerance = 1e-8))
+  ok <- is.null(des)
+  if (is.null(d$el_n0)) {
+    d0 <- d
+    d0$el <- FALSE
+    ok <- ok && isTRUE(all.equal(.ck_vmat(xi, d0), .ck_vmat(xi, d), tolerance = 1e-8))
+  } else {
+    ok <- ok && all(d$w == 1) && is.null(d$TV) && .u(d) == 0 &&
+      !length(setdiff(d$own, "(Intercept)"))
+  }
   c(statistic = 2 * P, df = df,
     p.value = if (ok) stats::pchisq(2 * P, df, lower.tail = FALSE) else NA)
 }

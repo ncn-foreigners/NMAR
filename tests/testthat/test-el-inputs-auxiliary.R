@@ -94,7 +94,7 @@ test_that("auxiliary_means names match transformed columns (I(X^2))", {
   R <- rbinom(n, 1, plogis(-0.3 + 0.5 * scale(Y_true)[, 1]))
   df <- data.frame(Y_miss = Y_true, X = X)
   df$Y_miss[R == 0] <- NA_real_
-  eng <- el_engine(auxiliary_means = c(`I(X^2)` = 0), variance_method = "none")
+  eng <- el_engine(auxiliary_means = c(`I(X^2)` = 1), variance_method = "none")
   expect_silent({
     fit <- nmar(Y_miss ~ I(X^2), data = df, engine = eng)
   })

@@ -17,13 +17,13 @@ test_that("bootstrap replicates use the settings of the user (E2)", {
   )
   for (aug in c(TRUE, FALSE)) {
     for (mu in list(NULL, c(x1 = 0, x2 = 0))) {
-      fit <- nmar(y ~ x1 + x2 | x1, des, el_engine(strata_augmentation = aug, auxiliary_means = mu))
-      expect_identical(seen$args$engine_args$strata_augmentation, aug)
-      expect_identical(seen$args$engine_args$auxiliary_means, mu)
+      fit <- nmar(y ~ x1 + x2 | x1, des, el_engine(
+        strata_augmentation = aug, auxiliary_means = mu, variance_method = "bootstrap"))
 # A replicate with the original weights must reproduce the estimate
-      again <- expect_no_warning(seen$f(seen$data, seen$args$formula, seen$args$engine_args))
+      again <- expect_no_warning(seen$f(seen$data))
       expect_equal(again$y_hat, fit$y_hat, tolerance = 1e-8)
-      expect_equal(anyDuplicated(names(again$diagnostics$auxiliary_means)), 0L)
+      expect_equal(again$diagnostics$auxiliary_means, fit$diagnostics$auxiliary_means)
+      expect_equal(sum(grepl("^strata_", names(again$diagnostics$auxiliary_means))), 3 * aug)
     }
   }
 })

@@ -32,9 +32,7 @@ test_that("survey strata augmentation appends dummies and implied means", {
   eng <- el_engine(auxiliary_means = c(X = 0), variance_method = "none", strata_augmentation = TRUE)
   fit <- nmar(Y_miss ~ X, data = design, engine = eng)
 
-# augmented auxiliary matrix should contain strata dummies
-  aux_mat <- fit$diagnostics$auxiliary_matrix
-  expect_true(any(grepl("^strata_", colnames(aux_mat))))
+  expect_true(any(grepl("^strata_", names(fit$diagnostics$auxiliary_means))))
 
 # implied strata means should match N_h / N_pop for non-reference levels
   N_pop <- fit$sample$n_total
@@ -68,11 +66,8 @@ test_that("survey strata augmentation works with sample-implied auxiliary means"
 test_that("survey prep stores delta column and uses rescaled weights", {
   skip_if_not_installed("survey")
   set.seed(200)
-  df <- data.frame(
-    Y_miss = c(rnorm(5), NA),
-    X = rnorm(6),
-    w = c(1, 2, 3, 4, 5, 6)
-  )
+  df <- make_iid_nmar(n = 60, alpha = 0.4, seed = 5)
+  df$w <- rep(1:6, 10)
   des <- survey::svydesign(ids = ~1, weights = ~w, data = df)
 
   n_total <- 2 * sum(weights(des))

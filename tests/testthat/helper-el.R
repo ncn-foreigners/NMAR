@@ -23,7 +23,7 @@ make_el_test_data <- function(n = 100) {
   df
 }
 
-make_engine <- function(variance_method = c("delta", "bootstrap", "none"),
+make_engine <- function(variance_method = c("linearization", "bootstrap", "none"),
                         family = c("logit", "probit"),
                         standardize = TRUE,
                         auxiliary_means = NULL,

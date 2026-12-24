@@ -1,4 +1,6 @@
 nf <- function(...) NMAR:::nmar_fit(...)
+# the likelihood of ps_nmar(), where only response is random
+nr <- function(...) nf(..., method = "el", likelihood = "response")
 fm <- function(...) NMAR:::fit_mean(...)
 
 el_data <- function(n = 1200, seed = 4, link = plogis) {
@@ -57,21 +59,47 @@ test_that("more totals than parameters: equal to the core of psnmar", {
   tot <- tot5(d) + c(40, 50, -60, 30, 20, 10)
   # known totals, all links
   for (l in c("logit", "probit", "cloglog")) {
-    a <- nf(f3, d, calib = c5, totals = tot, weights = "w", method = "el", link = l)
+    a <- nr(f3, d, calib = c5, totals = tot, weights = "w", link = l)
     expect_core(a, core_el(d, tot, weights = "w", link = l))
   }
   # totals of the sample
-  a <- nf(f3, d, calib = c5, method = "el")
+  a <- nr(f3, d, calib = c5)
   expect_core(a, core_el(d, "sample"))
-  a <- nf(f3, d, calib = c5, weights = "w", method = "el")
+  a <- nr(f3, d, calib = c5, weights = "w")
   expect_core(a, core_el(d, "sample", weights = "w"), se = FALSE)
   # external totals, N known
   ext <- list(tot[1], NMAR:::ps_totals(tot[-1], rep(60^2, 5), "external"))
-  a <- nf(f3, d, calib = c5, totals = ext, weights = "w", method = "el")
+  a <- nr(f3, d, calib = c5, totals = ext, weights = "w")
   p <- core_el(d, ext, weights = "w")
   expect_core(a, p, se = FALSE)
-  expect_gt(fm(a, ~y)$se, fm(nf(f3, d, calib = c5, totals = tot, weights = "w",
-                                method = "el"), ~y)$se)
+  expect_gt(fm(a, ~y)$se, fm(nr(f3, d, calib = c5, totals = tot, weights = "w"), ~y)$se)
+})
+
+test_that("the likelihood is that of the whole sample", {
+  # Qin, Leung and Shao (2002): sum_R log(k_i) + n0 log(1 - W) with W = sum_R k_i / N,
+  # maximised here over the weights and the parameters by a general optimiser
+  d <- el_data(300)
+  tot <- c("(Intercept)" = 300, x1 = 0, x2 = 0, x3 = 0)
+  a <- nf(f3, d, calib = ~ x1 + x2 + x3, totals = tot, method = "el")
+  r <- d$responded == 1
+  C <- cbind(1, as.matrix(d[r, c("x1", "x2", "x3")]))
+  U <- cbind(1, d$x1, d$y)[r, ]
+  n0 <- sum(!r)
+  prof <- function(b) {
+    ac <- rbind(C / plogis(drop(U %*% b)), matrix(0, n0, 4))
+    g <- t(t(ac) - tot / 300)
+    max <- optim(numeric(4), function(l) {
+      x <- 1 + drop(g %*% l)
+      if (any(x <= 0)) 1e10 else -sum(log(x))
+    }, function(l) -colSums(g / (1 + drop(g %*% l))), method = "BFGS",
+    control = list(reltol = 1e-15, maxit = 500))
+    -max$value
+  }
+  expect_equal(2 * prof(coef(a)), a$el_ratio[["statistic"]], tolerance = 1e-6)
+  h <- diag(3) * 0.02
+  for (j in 1:3) for (s in c(-1, 1)) {
+    expect_gt(prof(coef(a) + s * h[j, ]), prof(coef(a)))
+  }
 })
 
 test_that("the weights reproduce every total and means are linear in the variable", {
@@ -148,8 +176,7 @@ test_that("root = \"best\" uses the best of several optima", {
   y <- drop(1 + X %*% c(.5, .8, .4, 0, 0)) + (rexp(n) - 1) * .8
   r <- runif(n) < plogis(.4 + .3 * X[, 1] - .5 * y)
   d <- data.frame(X, y = ifelse(r, y, NA), r)
-  expect_warning(a <- nf(r ~ x1 + y, d, calib = c5, method = "el",
-                         root = "best"), "2 local maxima")
+  expect_warning(a <- nr(r ~ x1 + y, d, calib = c5, root = "best"), "2 local maxima")
   expect_equal(unname(a$roots[, "el_ratio"]) / 2, c(6.099453, 6.476715),
                tolerance = 1e-6)
   expect_equal(unname(a$roots[, "y"]), c(-2.889669, -.7415874), tolerance = 1e-5)
@@ -157,7 +184,7 @@ test_that("root = \"best\" uses the best of several optima", {
   expect_equal(a$el_ratio[["statistic"]], a$roots[1, 4], ignore_attr = TRUE)
   expect_equal(colSums(a$weights * cbind(1, X[r, ])), c(n, colSums(X)),
                ignore_attr = TRUE, tolerance = 1e-9)
-  b <- nf(r ~ x1 + y, d, calib = c5, method = "el",
+  b <- nr(r ~ x1 + y, d, calib = c5,
           control = NMAR:::ps_control(multistart = FALSE))
   expect_equal(coef(b), a$roots[2, 1:3], tolerance = 1e-6)
 })
@@ -172,8 +199,7 @@ test_that("the best solution can be spurious and is not the default", {
   r <- runif(n) < plogis(.9 + .3 * X[, 1] - .5 * y)
   d <- data.frame(X, y = ifelse(r, y, NA), r)
   tot <- c("(Intercept)" = n, x1 = 0, x2 = 0, x3 = 0)
-  el <- function(...) nf(r ~ x1 + y, d, calib = ~ x1 + x2 + x3, totals = tot,
-                         method = "el", ...)
+  el <- function(...) nr(r ~ x1 + y, d, calib = ~ x1 + x2 + x3, totals = tot, ...)
   expect_warning(a <- el(root = "best"), "highest one is used")
   expect_warning(b <- el(), "response at random is used")
   expect_equal(fm(a, ~y)$mean, 2.629, tolerance = 1e-3)
@@ -190,13 +216,13 @@ test_that("standard errors under a design equal those of the core", {
   d <- el_data()
   tot <- tot5(d) + c(40, 50, -60, 30, 20, 10)
   ds <- function(d) survey::svydesign(ids = ~1, strata = ~h, weights = ~w, data = d)
-  a <- nf(f3, ds(d), calib = c5, totals = tot, method = "el")
+  a <- nr(f3, ds(d), calib = c5, totals = tot)
   p <- core_el(ds(d), tot)
   expect_core(a, p)
   expect_true(is.na(a$el_ratio[["p.value"]]))
   # totals of the sample: the core subtracts sum(a y) / N instead of the mean of y,
   # which makes no difference if this mean is zero
-  b <- nf(f3, ds(d), calib = c5, method = "el")
+  b <- nr(f3, ds(d), calib = c5)
   expect_core(b, core_el(ds(d), "sample"), se = FALSE)
   m <- fm(b, ~y)
   d$y <- d$y - m$mean
@@ -205,7 +231,7 @@ test_that("standard errors under a design equal those of the core", {
   # replicate weights
   set.seed(1)
   rd <- survey::as.svrepdesign(ds(el_data()), type = "bootstrap", replicates = 60)
-  a <- nf(f3, rd, calib = c5, totals = tot, method = "el")
+  a <- nr(f3, rd, calib = c5, totals = tot)
   expect_core(a, core_el(rd, tot))
 })
 
@@ -222,7 +248,7 @@ test_that("covariates of nonrespondents are not needed if totals are known", {
 test_that("the ratio test has a p-value only if its reference is valid", {
   d <- el_data()
   tot <- tot5(d)
-  el <- function(...) nf(f3, d, calib = c5, method = "el", ...)
+  el <- function(...) nr(f3, d, calib = c5, ...)
   p <- function(a) a$el_ratio[["p.value"]]
   a <- el(totals = tot, weights = "w")
   expect_equal(a$el_ratio[["df"]], 3)
@@ -236,6 +262,13 @@ test_that("the ratio test has a p-value only if its reference is valid", {
   # close to the test based on the equations, which exists in all cases
   expect_equal(s$el_ratio[["statistic"]], NMAR:::.calib_test(s)$J, tolerance = .1)
   expect_false(is.na(NMAR:::.calib_test(el(weights = "w"))$p.value))
+  # likelihood of an iid sample: known totals of the superpopulation
+  el <- function(...) nf(f3, d, calib = c5, method = "el", ...)
+  a <- el(totals = tot5(d, 1))
+  expect_equal(p(a), pchisq(a$el_ratio[["statistic"]], 3, lower.tail = FALSE))
+  expect_equal(a$el_ratio[["statistic"]], NMAR:::.calib_test(a)$J, tolerance = .1)
+  expect_true(is.na(p(el())))
+  expect_true(is.na(p(el(totals = tot, weights = "w"))))
 })
 
 test_that("a fit without a solution gives NA and a warning", {

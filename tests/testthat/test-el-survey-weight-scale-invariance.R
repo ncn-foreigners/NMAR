@@ -50,20 +50,6 @@ test_that("EL survey estimator is invariant to uniform rescaling of design weigh
   expect_equal(c_est, cfac, tolerance = 1e-12)
   expect_equal(Wpop2, c_est * Wpop1, tolerance = 1e-10)
 
-# Constraint residuals scaled properly and negligible relative to weight scale
-  diag1 <- fit1$diagnostics
-  diag2 <- fit2$diagnostics
-  sumw1 <- diag1$sum_respondent_weights
-  sumw2 <- diag2$sum_respondent_weights
-# Normalize by respondent-weight sum to remove scale
-  norm_eqW1 <- abs(diag1$constraint_sum_W) / sumw1
-  norm_eqW2 <- abs(diag2$constraint_sum_W) / sumw2
-  expect_equal(norm_eqW1, norm_eqW2, tolerance = 1e-8)
-  expect_lt(norm_eqW1, 1e-8)
-  if (!is.null(diag1$constraint_sum_aux) && length(diag1$constraint_sum_aux) > 0) {
-    a1 <- abs(diag1$constraint_sum_aux) / sumw1
-    a2 <- abs(diag2$constraint_sum_aux) / sumw2
-    expect_equal(a1, a2, tolerance = 1e-8)
-    expect_true(all(a1 < 1e-8))
-  }
+# The weights reproduce the totals for both
+  expect_lt(max(fit1$diagnostics$max_equation_residual, fit2$diagnostics$max_equation_residual), 1e-8)
 })

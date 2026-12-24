@@ -51,44 +51,17 @@ test_that("unscale_coefficients warns when recipe incomplete (identity fallback)
   expect_equal(res$vcov, vcov)
 })
 
-test_that("scale_coefficients and unscale_coefficients are inverse transforms", {
-  beta_unscaled <- c(`(Intercept)` = 2, x1 = 0.5, x2 = -0.3)
+test_that("unscale_coefficients gives the same linear predictor on the original scale", {
+  X <- cbind(`(Intercept)` = 1, x1 = c(1, 5, 9), x2 = c(0, 1, 2))
   recipe <- structure(list(
     x1 = list(mean = 1, sd = 2),
     x2 = list(mean = -2, sd = 4)
   ), class = "nmar_scaling_recipe")
-  cols <- c("(Intercept)", "x1", "x2")
-
-  beta_scaled <- scale_coefficients(beta_unscaled, recipe, cols)
-  vcov_scaled <- diag(rep(1, length(cols)))
-
-  roundtrip <- unscale_coefficients(beta_scaled, vcov_scaled, recipe)
-
-  expect_equal(roundtrip$coefficients, beta_unscaled, tolerance = 1e-10)
-})
-
-test_that("scale_aux_multipliers preserves X' lambda under scaling", {
-  set.seed(123)
-  X_un <- matrix(rnorm(20), nrow = 5)
-  colnames(X_un) <- c("x1", "x2", "x3", "x4")
-  lambda_un <- c(x1 = 0.5, x2 = -0.2, x3 = 0.7, x4 = -0.1)
-  mu_x_un <- colMeans(X_un)
-
-  recipe <- create_nmar_scaling_recipe(X_un)
-  X_scaled <- apply_nmar_scaling(X_un, recipe)
-  lambda_scaled <- scale_aux_multipliers(lambda_un, recipe, colnames(X_un))
-
-  mu_x_scaled <- vapply(names(mu_x_un), function(n) {
-    (mu_x_un[[n]] - recipe[[n]]$mean) / recipe[[n]]$sd
-  }, numeric(1))
-
-  Xc_un <- sweep(X_un, 2, mu_x_un, "-")
-  Xc_scaled <- sweep(X_scaled, 2, mu_x_scaled, "-")
-
-  t_un <- as.numeric(Xc_un %*% lambda_un)
-  t_scaled <- as.numeric(Xc_scaled %*% lambda_scaled)
-
-  expect_equal(t_un, t_scaled, tolerance = 1e-10)
+  scaled <- c(`(Intercept)` = 2, x1 = 0.5, x2 = -0.3)
+  out <- unscale_coefficients(scaled, diag(3), recipe)
+  expect_equal(c(X %*% out$coefficients), c(apply_nmar_scaling(X, recipe) %*% scaled))
+  expect_equal(unname(out$coefficients), c(2 - 0.25 - 0.15, 0.25, -0.075))
+  expect_equal(unname(diag(out$vcov))[2:3], c(1 / 4, 1 / 16))
 })
 
 test_that("prepare_nmar_scaling matches validate_and_apply_nmar_scaling behavior", {
