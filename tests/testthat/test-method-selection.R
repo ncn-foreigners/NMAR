@@ -1,4 +1,6 @@
-nf <- function(...) NMAR:::nmar_fit(..., method = "selection")
+# With the imputation term unless stated otherwise: these means equal the core's
+nf <- function(..., imputation = TRUE) NMAR:::nmar_fit(..., method = "selection",
+                                                       imputation = imputation)
 fm <- function(...) NMAR:::fit_mean(...)
 
 # Normal outcome in the full sample; x2 is the instrument.
@@ -512,4 +514,14 @@ test_that("likelihood: origin and scale of the covariates do not matter", {
   a <- expect_silent(nf(r ~ x1 + y, d, outcome = y ~ x1 + u2,
                         estimator = "likelihood"))
   expect_identical(a$instruments, "u2")
+})
+
+test_that("the weighted mean is the default, imputation an option", {
+  d <- sel_data()
+  f <- function(...) NMAR:::nmar_fit(r ~ x1 + y, d, outcome = y ~ x1 + x2,
+                                     calib = ~ x1 + x2, method = "selection", ...)
+  a <- f()
+  expect_match(a$y_mean, "^Y1")
+  expect_equal(fm(a, ~y)$mean, weighted.mean(d$y[d$r == 1], a$weights))
+  expect_match(f(imputation = TRUE)$y_mean, "^Y2")
 })
