@@ -313,7 +313,18 @@
       if (nr$n == 0L) rows$Y3$imp <- 0
     }
   }
-  rows$Y1 <- .row_Y1(xi, d, nr, P$a, mz)
+  if (P$ht && P$own_N) {
+    # The weights a k add up to N, the sum of the weights, so Y(1) is a weighted mean:
+    # linearise it around itself. The nonrespondents' part of N cannot be used, as
+    # the blocks of the calibration rows estimate theirs from the respondents.
+    e1 <- sum(P$a * .el_k(xi, d) * g) / d$N
+    d1 <- d
+    d1$g <- function(y) d$g(y) - e1
+    rows$Y1 <- .row_Y1(xi, d1, nr, P$a, mz - e1)
+    rows$Y1$est <- 0
+  } else {
+    rows$Y1 <- .row_Y1(xi, d, nr, P$a, mz)
+  }
   v <- c(Y1 = NA_real_, Y2 = NA_real_, Y3 = NA_real_)
   for (nm in names(rows)) {
     vk <- .row_var(P, rows[[nm]], d, nr, des)
