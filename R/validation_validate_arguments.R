@@ -88,16 +88,20 @@ validator_assert_positive_number <- function(x, name, allow_infinite = FALSE) {
 #' @rdname nmar_validator_helpers
 #' @noRd
 validator_assert_positive_integer <- function(x, name, is.finite = TRUE) {
-  if (!is.numeric(x) || x != as.integer(x)) {
+  if (!is.numeric(x) || length(x) != 1L || is.na(x)) {
+    stop(paste0("Argument '", name, "' must be a single integer."), call. = FALSE)
+  }
+
+  if (is.finite && !base::is.finite(x)) {
+    stop(paste0("Argument '", name, "' must be a finite integer. Value is ", x, "."))
+  }
+
+  if (base::is.finite(x) && x != round(x)) {
     stop(paste0("Argument '", name, "' must be an integer. Value is ", x, "."))
   }
 
   if (x <= 0) {
     stop(paste0("Argument '", name, "' must be a positive integer. Value is ", x, "."))
-  }
-
-  if (is.finite && !base::is.finite(x)) {
-    stop(paste0("Argument '", name, "' must be a finite integer. Value is ", x, "."))
   }
 }
 
