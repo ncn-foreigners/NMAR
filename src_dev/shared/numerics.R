@@ -78,7 +78,7 @@ shared_weighted_XtY <- function(X, w, Y) {
 sanitize_nleqslv_control <- function(ctrl) {
   if (is.null(ctrl) || !is.list(ctrl)) return(list())
 
-  allowed <- c("xtol", "ftol", "btol", "maxit", "trace", "stepmax", "delta", "allowSing")
+  allowed <- c("xtol", "ftol", "btol", "maxit", "trace", "stepmax", "delta", "allowSingular")
 
   ctrl <- ctrl[setdiff(names(ctrl), c("global", "xscalm", "method"))]
   unknown <- setdiff(names(ctrl), allowed)
