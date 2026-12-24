@@ -10,13 +10,8 @@
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
 <link rel="icon" sizes="any" href="../favicon.ico">
 <link rel="manifest" href="../site.webmanifest">
-<!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
-  window.MathJax = {
-    chtml: {
-      fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
-    }
-  };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<!-- katex math --><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script><script src="../katex-auto.js"></script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
@@ -109,19 +104,18 @@ survey-design extension and its explicit limitations.</li>
 <div class="section level3">
 <h3 id="data-structure">Data structure<a class="anchor" aria-label="anchor" href="#data-structure"></a>
 </h3>
-<p>We observe <span class="math inline">\((Y_i R_i, X_i, R_i)\)</span>
-for sampled units <span class="math inline">\(i = 1, ..., n\)</span>,
-where:</p>
+<p>We observe <span class="math inline">(Y_i R_i, X_i, R_i)</span> for
+sampled units <span class="math inline">i = 1, ..., n</span>, where:</p>
 <ul>
 <li>
-<span class="math inline">\(Y_i\)</span> is a scalar outcome that
-may be missing</li>
+<span class="math inline">Y_i</span> is a scalar outcome that may be
+missing</li>
 <li>
-<span class="math inline">\(R_i \in \{0, 1\}\)</span> is the
-response indicator (1 = observed outcome)</li>
+<span class="math inline">R_i \in \{0, 1\}</span> is the response
+indicator (1 = observed outcome)</li>
 <li>
-<span class="math inline">\(X_i\)</span> is a vector of fully
-observed covariates</li>
+<span class="math inline">X_i</span> is a vector of fully observed
+covariates</li>
 </ul>
 <p>In the package interface, nonresponse is represented by
 <code>NA</code> in the outcome column.</p>
@@ -130,14 +124,14 @@ observed covariates</li>
 <h3 id="models">Models<a class="anchor" aria-label="anchor" href="#models"></a>
 </h3>
 <p>The paper assumes a logistic missingness model of the form</p>
-<p><span class="math display">\[
+<p><span class="math display">
 \Pr(R = 1 \mid X = x, Y = y)
 = \frac{1}{1 + \exp\{\alpha_0 + x_1^T\beta + \gamma y\}}.
-\]</span></p>
+</span></p>
 <p>It also assumes an outcome regression model for respondents</p>
-<p><span class="math display">\[
+<p><span class="math display">
 \mu(x;\xi) = E(Y \mid X = x, R = 1),
-\]</span></p>
+</span></p>
 <p>and leaves the respondent error distribution otherwise unrestricted
 (this is the key to avoiding unstable MGF estimation in the IPW
 estimating equations).</p>
@@ -146,9 +140,9 @@ estimating equations).</p>
 <h3 id="estimand">Estimand<a class="anchor" aria-label="anchor" href="#estimand"></a>
 </h3>
 <p>The target parameter is the population mean</p>
-<p><span class="math display">\[
+<p><span class="math display">
 \tau = E(Y).
-\]</span></p>
+</span></p>
 </div>
 </div>
 <div class="section level2">
@@ -159,37 +153,36 @@ estimating equations).</p>
 </h3>
 <ul>
 <li>
-<span class="math inline">\(i = 1, ..., n\)</span> index sampled
+<span class="math inline">i = 1, ..., n</span> index sampled
 units.</li>
 <li>
-<span class="math inline">\(R_i \in \{0, 1\}\)</span> is the
-response indicator (1 = observed outcome).</li>
-<li>Respondents: <span class="math inline">\(\mathcal{I}_1 = \{ i : R_i
-= 1 \}\)</span> with size <span class="math inline">\(n_1\)</span>.</li>
-<li>Nonrespondents: <span class="math inline">\(\mathcal{I}_0 = \{ i :
-R_i = 0 \}\)</span> with size <span class="math inline">\(n_0\)</span>.
-We have <span class="math inline">\(n = n_0 + n_1\)</span>.</li>
+<span class="math inline">R_i \in \{0, 1\}</span> is the response
+indicator (1 = observed outcome).</li>
+<li>Respondents: <span class="math inline">\mathcal{I}_1 = \{ i : R_i =
+1 \}</span> with size <span class="math inline">n_1</span>.</li>
+<li>Nonrespondents: <span class="math inline">\mathcal{I}_0 = \{ i : R_i
+= 0 \}</span> with size <span class="math inline">n_0</span>. We have
+<span class="math inline">n = n_0 + n_1</span>.</li>
 </ul>
 </div>
 <div class="section level3">
 <h3 id="data">Data<a class="anchor" aria-label="anchor" href="#data"></a>
 </h3>
 <ul>
-<li>Outcome: <span class="math inline">\(Y_i\)</span> (observed when
-<span class="math inline">\(R_i = 1\)</span>, missing otherwise).</li>
-<li>Covariates: <span class="math inline">\(X_i\)</span> are fully
-observed for all sampled units.</li>
+<li>Outcome: <span class="math inline">Y_i</span> (observed when <span class="math inline">R_i = 1</span>, missing otherwise).</li>
+<li>Covariates: <span class="math inline">X_i</span> are fully observed
+for all sampled units.</li>
 </ul>
-<p>The paper partitions covariates as <span class="math inline">\(X =
-(X_1^T, X_2^T)^T\)</span>, where:</p>
+<p>The paper partitions covariates as <span class="math inline">X =
+(X_1^T, X_2^T)^T</span>, where:</p>
 <ul>
 <li>
-<span class="math inline">\(X_1\)</span> are the covariates that
-enter the missingness model.</li>
+<span class="math inline">X_1</span> are the covariates that enter
+the missingness model.</li>
 <li>
-<span class="math inline">\(X_2\)</span> (if present) may act as a
-shadow / instrumental variable that affects <span class="math inline">\(Y\)</span> but does not enter the missingness
-model directly.</li>
+<span class="math inline">X_2</span> (if present) may act as a
+shadow / instrumental variable that affects <span class="math inline">Y</span> but does not enter the missingness model
+directly.</li>
 </ul>
 <p>In the package, covariate blocks are determined by the formula
 interface:</p>
@@ -212,45 +205,44 @@ defaults to <code>| 1</code>.</li>
 <h3 id="models-1">Models<a class="anchor" aria-label="anchor" href="#models-1"></a>
 </h3>
 <p>The paper’s logistic missingness model is</p>
-<p><span class="math display">\[
+<p><span class="math display">
 \Pr(R = 1 \mid X = x, Y = y)
 = \frac{1}{1 + \exp\{\alpha_0 + x_1^T\beta + \gamma y\}}.
-\]</span></p>
+</span></p>
 <p>The respondent outcome regression is</p>
-<p><span class="math display">\[
+<p><span class="math display">
 \mu(x;\xi) = E(Y \mid X = x, R = 1),
-\]</span></p>
+</span></p>
 <p>and for the induced-logit derivation (their Section 3.1) the paper
 uses the location model</p>
-<p><span class="math display">\[
+<p><span class="math display">
 Y = \mu(X;\xi) + \epsilon,
-\]</span></p>
-<p>where the distribution of <span class="math inline">\(\epsilon\)</span> is understood as the respondent
-error distribution (i.e., under <span class="math inline">\(R=1\)</span>), and <span class="math inline">\(M_1(t) = E\{\exp(t\epsilon)\}\)</span> is
-well-defined in a neighborhood of <span class="math inline">\(t\)</span>
-of interest. The induced-logit derivation requires that <span class="math inline">\(E\{\exp(t Y) \mid X=x, R=1\}\)</span> factorizes
-as <span class="math inline">\(\exp\{t\mu(x;\xi)\} M_1(t)\)</span>,
-which holds when <span class="math inline">\(\epsilon\)</span> is
-independent of <span class="math inline">\(X\)</span> among respondents
-under this location model.</p>
+</span></p>
+<p>where the distribution of <span class="math inline">\epsilon</span>
+is understood as the respondent error distribution (i.e., under <span class="math inline">R=1</span>), and <span class="math inline">M_1(t) =
+E\{\exp(t\epsilon)\}</span> is well-defined in a neighborhood of <span class="math inline">t</span> of interest. The induced-logit derivation
+requires that <span class="math inline">E\{\exp(t Y) \mid X=x,
+R=1\}</span> factorizes as <span class="math inline">\exp\{t\mu(x;\xi)\}
+M_1(t)</span>, which holds when <span class="math inline">\epsilon</span> is independent of <span class="math inline">X</span> among respondents under this location
+model.</p>
 </div>
 <div class="section level3">
 <h3 id="moment-terms">Moment terms<a class="anchor" aria-label="anchor" href="#moment-terms"></a>
 </h3>
 <p>Define the moment generating function (MGF) and its first derivative
 moment:</p>
-<p><span class="math display">\[
+<p><span class="math display">
 M_1(t) = E\{\exp(t\epsilon)\}, \qquad
 M_2(t) = E\{\epsilon \exp(t\epsilon)\}.
-\]</span></p>
-<p>The estimator uses the ratio <span class="math inline">\(M_2(\gamma)
-/ M_1(\gamma)\)</span>, which can be written as a tilted expectation of
-<span class="math inline">\(\epsilon\)</span> under weights proportional
-to <span class="math inline">\(\exp(\gamma\epsilon)\)</span>.</p>
+</span></p>
+<p>The estimator uses the ratio <span class="math inline">M_2(\gamma) /
+M_1(\gamma)</span>, which can be written as a tilted expectation of
+<span class="math inline">\epsilon</span> under weights proportional to
+<span class="math inline">\exp(\gamma\epsilon)</span>.</p>
 <p>In code we estimate these moments using respondent residuals</p>
-<p><span class="math display">\[
+<p><span class="math display">
 \hat\epsilon_i = Y_i - \hat\mu(X_i), \qquad i \in \mathcal{I}_1,
-\]</span></p>
+</span></p>
 <p>with stabilized (log-sum-exp) computations to avoid
 overflow/underflow.</p>
 <p>Mapping to code:</p>
@@ -264,10 +256,10 @@ overflow/underflow.</p>
 <h3 id="estimand-identity">Estimand identity<a class="anchor" aria-label="anchor" href="#estimand-identity"></a>
 </h3>
 <p>Under the paper models, the population mean can be expressed as</p>
-<p><span class="math display">\[
+<p><span class="math display">
 \tau = E\{\mu(X;\xi)\} + (1 - \eta)\,\frac{M_2(\gamma)}{M_1(\gamma)},
 \qquad \eta = \Pr(R = 1).
-\]</span></p>
+</span></p>
 <p>This is the identity that leads to the plug-in estimator implemented
 in the package.</p>
 </div>
@@ -281,50 +273,50 @@ in the package.</p>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td><span class="math inline">\(i\)</span></td>
+<td><span class="math inline">i</span></td>
 <td>Sample index</td>
 </tr>
 <tr class="even">
-<td><span class="math inline">\(Y_i\)</span></td>
-<td>Outcome (missing if <span class="math inline">\(R_i=0\)</span>)</td>
+<td><span class="math inline">Y_i</span></td>
+<td>Outcome (missing if <span class="math inline">R_i=0</span>)</td>
 </tr>
 <tr class="odd">
-<td><span class="math inline">\(R_i\)</span></td>
+<td><span class="math inline">R_i</span></td>
 <td>Response indicator</td>
 </tr>
 <tr class="even">
-<td><span class="math inline">\(X_i\)</span></td>
+<td><span class="math inline">X_i</span></td>
 <td>Fully observed covariates</td>
 </tr>
 <tr class="odd">
-<td><span class="math inline">\(x_1\)</span></td>
+<td><span class="math inline">x_1</span></td>
 <td>Missingness covariates (paper)</td>
 </tr>
 <tr class="even">
-<td><span class="math inline">\(\mu(x;\xi)\)</span></td>
+<td><span class="math inline">\mu(x;\xi)</span></td>
 <td>Respondent outcome regression</td>
 </tr>
 <tr class="odd">
-<td><span class="math inline">\(\epsilon\)</span></td>
-<td>Respondent error <span class="math inline">\(Y -
-\mu(X;\xi)\)</span>
+<td><span class="math inline">\epsilon</span></td>
+<td>Respondent error <span class="math inline">Y -
+\mu(X;\xi)</span>
 </td>
 </tr>
 <tr class="even">
-<td><span class="math inline">\(M_1(t)\)</span></td>
-<td><span class="math inline">\(E\{\exp(t\epsilon)\}\)</span></td>
+<td><span class="math inline">M_1(t)</span></td>
+<td><span class="math inline">E\{\exp(t\epsilon)\}</span></td>
 </tr>
 <tr class="odd">
-<td><span class="math inline">\(M_2(t)\)</span></td>
-<td><span class="math inline">\(E\{\epsilon\exp(t\epsilon)\}\)</span></td>
+<td><span class="math inline">M_2(t)</span></td>
+<td><span class="math inline">E\{\epsilon\exp(t\epsilon)\}</span></td>
 </tr>
 <tr class="even">
-<td><span class="math inline">\(\eta\)</span></td>
-<td><span class="math inline">\(\Pr(R=1)\)</span></td>
+<td><span class="math inline">\eta</span></td>
+<td><span class="math inline">\Pr(R=1)</span></td>
 </tr>
 <tr class="odd">
-<td><span class="math inline">\(\tau\)</span></td>
-<td><span class="math inline">\(E(Y)\)</span></td>
+<td><span class="math inline">\tau</span></td>
+<td><span class="math inline">E(Y)</span></td>
 </tr>
 </tbody>
 </table>
@@ -334,76 +326,76 @@ in the package.</p>
 <h2 id="induced-logistic-regression">Induced logistic regression<a class="anchor" aria-label="anchor" href="#induced-logistic-regression"></a>
 </h2>
 <p>The key insight in Li-Qin-Liu is that, under the paper models, the
-marginal response probability <span class="math inline">\(\Pr(R=1 \mid
-X=x)\)</span> follows a logistic regression in terms of <span class="math inline">\(x_1\)</span> and <span class="math inline">\(\mu(x;\xi)\)</span>.</p>
+marginal response probability <span class="math inline">\Pr(R=1 \mid
+X=x)</span> follows a logistic regression in terms of <span class="math inline">x_1</span> and <span class="math inline">\mu(x;\xi)</span>.</p>
 <div class="section level3">
 <h3 id="odds-form-and-induced-model">Odds form and induced model<a class="anchor" aria-label="anchor" href="#odds-form-and-induced-model"></a>
 </h3>
 <p>From the paper missingness model,</p>
-<p><span class="math display">\[
+<p><span class="math display">
 \Pr(R = 1 \mid x, y) = \frac{1}{1 + \exp\{\alpha_0 + x_1^T\beta + \gamma
 y\}},
-\]</span></p>
+</span></p>
 <p>the conditional odds satisfy</p>
-<p><span class="math display">\[
+<p><span class="math display">
 \frac{\Pr(R=0 \mid x, y)}{\Pr(R=1 \mid x, y)} = \exp\{\alpha_0 +
 x_1^T\beta + \gamma y\}.
-\]</span></p>
-<p>Taking the conditional expectation given <span class="math inline">\((X=x, R=1)\)</span> yields</p>
-<p><span class="math display">\[
+</span></p>
+<p>Taking the conditional expectation given <span class="math inline">(X=x, R=1)</span> yields</p>
+<p><span class="math display">
 \frac{\Pr(R=0 \mid x)}{\Pr(R=1 \mid x)}
 = E\left[ \exp\{\alpha_0 + x_1^T\beta + \gamma Y\} \mid X=x, R=1
 \right].
-\]</span></p>
-<p>This identity follows from rewriting the marginal odds ratio as <span class="math inline">\(\int \exp\{\alpha_0 + x_1^T\beta + \gamma y\}
+</span></p>
+<p>This identity follows from rewriting the marginal odds ratio as <span class="math inline">\int \exp\{\alpha_0 + x_1^T\beta + \gamma y\}
 \Pr(R=1 \mid x,y) f(y\mid x)\,dy / \int \Pr(R=1 \mid x,y) f(y\mid
-x)\,dy\)</span> and recognizing the conditional density <span class="math inline">\(f(y\mid x, R=1)\)</span> in the ratio.</p>
-<p>Under the location model <span class="math inline">\(Y = \mu(x;\xi) +
-\epsilon\)</span>, this becomes</p>
-<p><span class="math display">\[
+x)\,dy</span> and recognizing the conditional density <span class="math inline">f(y\mid x, R=1)</span> in the ratio.</p>
+<p>Under the location model <span class="math inline">Y = \mu(x;\xi) +
+\epsilon</span>, this becomes</p>
+<p><span class="math display">
 \frac{\Pr(R=0 \mid x)}{\Pr(R=1 \mid x)}
 = \exp\{\alpha_0 + x_1^T\beta + \gamma\mu(x;\xi)\} \, M_1(\gamma).
-\]</span></p>
+</span></p>
 <p>Define</p>
-<p><span class="math display">\[
+<p><span class="math display">
 \alpha = \alpha_0 + \log M_1(\gamma), \qquad
 \theta = (\alpha, \beta^T, \gamma)^T.
-\]</span></p>
+</span></p>
 <p>Then the induced logistic regression model is</p>
-<p><span class="math display">\[
+<p><span class="math display">
 \pi(x;\theta,\xi)
 = \Pr(R=1 \mid X=x)
 = \frac{1}{1 + \exp\{\alpha + x_1^T\beta + \gamma\mu(x;\xi)\}}.
-\]</span></p>
+</span></p>
 <p>This is Eq. (8) in the paper (under the location model) and is the
-basis for Step 2: estimate <span class="math inline">\(\theta\)</span>
-by maximizing the conditional likelihood of <span class="math inline">\(\{R_i\}\)</span> given <span class="math inline">\(\{X_i\}\)</span> with <span class="math inline">\(\mu(x;\xi)\)</span> replaced by <span class="math inline">\(\hat\mu(x)\)</span>.</p>
+basis for Step 2: estimate <span class="math inline">\theta</span> by
+maximizing the conditional likelihood of <span class="math inline">\{R_i\}</span> given <span class="math inline">\{X_i\}</span> with <span class="math inline">\mu(x;\xi)</span> replaced by <span class="math inline">\hat\mu(x)</span>.</p>
 </div>
 <div class="section level3">
 <h3 id="glm-parameter-mapping-used-in-nmar">GLM parameter mapping used in NMAR<a class="anchor" aria-label="anchor" href="#glm-parameter-mapping-used-in-nmar"></a>
 </h3>
-<p>The implementation fits a standard logit GLM for <span class="math inline">\(\pi(x)\)</span>:</p>
-<p><span class="math display">\[
+<p>The implementation fits a standard logit GLM for <span class="math inline">\pi(x)</span>:</p>
+<p><span class="math display">
 \text{logit}\{\pi(x)\}
 = b_0 + b_{x_1}^T x_1 + b_{\mu} \hat\mu(x).
-\]</span></p>
-<p>Because <span class="math inline">\(\pi(x) = 1 / (1 + \exp\{t\}) =
-\text{plogis}(-t)\)</span>, the induced model above implies</p>
-<p><span class="math display">\[
+</span></p>
+<p>Because <span class="math inline">\pi(x) = 1 / (1 + \exp\{t\}) =
+\text{plogis}(-t)</span>, the induced model above implies</p>
+<p><span class="math display">
 b_0 = -\alpha, \qquad b_{x_1} = -\beta, \qquad b_{\mu} = -\gamma.
-\]</span></p>
+</span></p>
 <p>In other words, paper parameters correspond to the negation of the
 fitted GLM coefficients. In the result diagnostics we report:</p>
 <ul>
 <li><code>gamma_hat_paper = -coef(mu_hat)</code></li>
 <li><code>alpha_hat_paper = -coef((Intercept))</code></li>
 </ul>
-<p>After fitting Step 2, the paper recovers <span class="math inline">\(\alpha_0\)</span> via</p>
-<p><span class="math display">\[
+<p>After fitting Step 2, the paper recovers <span class="math inline">\alpha_0</span> via</p>
+<p><span class="math display">
 \hat\alpha_0 = \hat\alpha - \log \hat M_1(\hat\gamma),
-\]</span></p>
-<p>where <span class="math inline">\(\hat M_1(\gamma)\)</span> is
-computed from respondent residuals <span class="math inline">\(\hat\epsilon_i\)</span>. This derived quantity is
+</span></p>
+<p>where <span class="math inline">\hat M_1(\gamma)</span> is computed
+from respondent residuals <span class="math inline">\hat\epsilon_i</span>. This derived quantity is
 included in <code>NMAR</code> diagnostics as
 <code>alpha0_hat_paper</code>.</p>
 <p>Mapping to code:</p>
@@ -418,13 +410,12 @@ included in <code>NMAR</code> diagnostics as
 <div class="section level3">
 <h3 id="identifiability-diagnostic">Identifiability diagnostic<a class="anchor" aria-label="anchor" href="#identifiability-diagnostic"></a>
 </h3>
-<p>In the paper, <span class="math inline">\(\theta\)</span> is
-identifiable when <span class="math inline">\(\mu(x;\xi)\)</span> is not
-a linear function of <span class="math inline">\(x_1\)</span> (or when a
-shadow variable <span class="math inline">\(x_2\)</span> provides
-identification in linear cases). In practice, Step 2 becomes unstable
-when <span class="math inline">\(\hat\mu(x)\)</span> is (nearly)
-collinear with the columns of the <span class="math inline">\(x_1\)</span> design matrix.</p>
+<p>In the paper, <span class="math inline">\theta</span> is identifiable
+when <span class="math inline">\mu(x;\xi)</span> is not a linear
+function of <span class="math inline">x_1</span> (or when a shadow
+variable <span class="math inline">x_2</span> provides identification in
+linear cases). In practice, Step 2 becomes unstable when <span class="math inline">\hat\mu(x)</span> is (nearly) collinear with the
+columns of the <span class="math inline">x_1</span> design matrix.</p>
 <p>The implementation enforces two guards on the Step 2 design
 matrix:</p>
 <ul>
@@ -446,39 +437,39 @@ near-collinearity.</li>
 <div class="section level3">
 <h3 id="step-1-outcome-regression-on-respondents">Step 1: outcome regression on respondents<a class="anchor" aria-label="anchor" href="#step-1-outcome-regression-on-respondents"></a>
 </h3>
-<p>Step 1 estimates the respondent outcome regression function <span class="math inline">\(\mu(x;\xi) = E(Y \mid X=x, R=1)\)</span> using
+<p>Step 1 estimates the respondent outcome regression function <span class="math inline">\mu(x;\xi) = E(Y \mid X=x, R=1)</span> using
 respondents only.</p>
-<p>In the paper, <span class="math inline">\(\hat\xi\)</span> is defined
-as the least squares estimator</p>
-<p><span class="math display">\[
+<p>In the paper, <span class="math inline">\hat\xi</span> is defined as
+the least squares estimator</p>
+<p><span class="math display">
 \hat\xi = \arg\min_{\xi} \sum_{i=1}^n R_i \{ Y_i - \mu(X_i;\xi) \}^2.
-\]</span></p>
+</span></p>
 <div class="section level4">
 <h4 id="implementation-in-nmar">Implementation in NMAR<a class="anchor" aria-label="anchor" href="#implementation-in-nmar"></a>
 </h4>
-<p>Induced-logit engine fits a linear-in-parameters regression for <span class="math inline">\(\mu(x;\xi)\)</span> built from a standard model
+<p>Induced-logit engine fits a linear-in-parameters regression for <span class="math inline">\mu(x;\xi)</span> built from a standard model
 matrix. Concretely:</p>
 <ul>
-<li>Let <span class="math inline">\(X_{\mu} \in \mathbb{R}^{n \times
-p}\)</span> be the design matrix generated by
-<code><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">model.matrix()</a></code> for the mu block of the formula, evaluated
-on the full sample.</li>
-<li>Let <span class="math inline">\(y \in \mathbb{R}^n\)</span> be the
+<li>Let <span class="math inline">X_{\mu} \in \mathbb{R}^{n \times
+p}</span> be the design matrix generated by <code><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">model.matrix()</a></code>
+for the mu block of the formula, evaluated on the full sample.</li>
+<li>Let <span class="math inline">y \in \mathbb{R}^n</span> be the
 outcome vector, with <code>NA</code> for nonrespondents.</li>
-<li>Let <span class="math inline">\(r \in \{0,1\}^n\)</span> be the
-response indicator implied by <code>!is.na(y)</code>.</li>
+<li>Let <span class="math inline">r \in \{0,1\}^n</span> be the response
+indicator implied by <code>!is.na(y)</code>.</li>
 </ul>
-<p>The implementation fits <span class="math inline">\(\hat\xi\)</span>
-on the respondent subset <span class="math inline">\(\mathcal{I}_1\)</span> by ordinary least squares,
-and then forms fitted values on the full sample as</p>
-<p><span class="math display">\[
+<p>The implementation fits <span class="math inline">\hat\xi</span> on
+the respondent subset <span class="math inline">\mathcal{I}_1</span> by
+ordinary least squares, and then forms fitted values on the full sample
+as</p>
+<p><span class="math display">
 \hat\mu_i = (X_{\mu})_i^T\,\hat\xi, \qquad i = 1, ..., n.
-\]</span></p>
-<p>Note that the paper also discusses fitting <span class="math inline">\(\mu(x;\xi)\)</span> with <code><a href="https://rdrr.io/r/stats/nls.html" class="external-link">nls()</a></code> for
-nonlinear <span class="math inline">\(\mu\)</span>. That is not
-supported in the current implementation. All mu models must be
-expressible through <code><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">model.matrix()</a></code> (including interactions
-and other basis expansions that are linear in coefficients).</p>
+</span></p>
+<p>Note that the paper also discusses fitting <span class="math inline">\mu(x;\xi)</span> with <code><a href="https://rdrr.io/r/stats/nls.html" class="external-link">nls()</a></code> for
+nonlinear <span class="math inline">\mu</span>. That is not supported in
+the current implementation. All mu models must be expressible through
+<code><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">model.matrix()</a></code> (including interactions and other basis
+expansions that are linear in coefficients).</p>
 </div>
 <div class="section level4">
 <h4 id="input-constraints-enforced-before-fitting">Input constraints enforced before fitting<a class="anchor" aria-label="anchor" href="#input-constraints-enforced-before-fitting"></a>
@@ -492,11 +483,11 @@ for all sampled units.</li>
 <li>The outcome must be numeric; observed outcomes must be finite.</li>
 <li>For factor predictors used in the mu block, each level must occur
 among respondents. Otherwise the respondent-only least squares fit is
-not identifiable and <span class="math inline">\(\hat\mu(x)\)</span> is
-not well-defined for some nonrespondents.</li>
+not identifiable and <span class="math inline">\hat\mu(x)</span> is not
+well-defined for some nonrespondents.</li>
 </ul>
 <p>These checks are performed once up front so that downstream
-computations (Step 2 and the moment terms) can assume <span class="math inline">\(\hat\mu\)</span> is finite for all units.</p>
+computations (Step 2 and the moment terms) can assume <span class="math inline">\hat\mu</span> is finite for all units.</p>
 <p>Implementation crosswalk:</p>
 <ul>
 <li>Input preprocessing and cached design matrices:
@@ -529,7 +520,7 @@ a scaled mu design matrix (pure reparameterization), computes
 <code>mu_hat</code> on the full sample, and returns a scaling recipe
 used for predictions</li>
 <li>
-<code>predict.nmar_il_mu_fit()</code> is used to compute <span class="math inline">\(\hat\mu(x)\)</span> consistently in tests and for
+<code>predict.nmar_il_mu_fit()</code> is used to compute <span class="math inline">\hat\mu(x)</span> consistently in tests and for
 internal consistency checks. The core fitting pipeline computes
 <code>mu_hat</code> via matrix multiplication.</li>
 </ul>
@@ -541,62 +532,61 @@ internal consistency checks. The core fitting pipeline computes
 <h3 id="step-2-induced-logistic-regression-for-response">Step 2: induced logistic regression for response<a class="anchor" aria-label="anchor" href="#step-2-induced-logistic-regression-for-response"></a>
 </h3>
 <p>Step 2 estimates the response-model parameters that govern the
-induced logistic regression for <span class="math inline">\(\Pr(R=1 \mid
-X=x)\)</span>.</p>
+induced logistic regression for <span class="math inline">\Pr(R=1 \mid
+X=x)</span>.</p>
 <div class="section level4">
 <h4 id="paper-formulation">Paper formulation<a class="anchor" aria-label="anchor" href="#paper-formulation"></a>
 </h4>
 <p>Using the induced logistic regression model</p>
-<p><span class="math display">\[
+<p><span class="math display">
 \pi(x;\theta,\xi)
 = \Pr(R=1 \mid X=x)
 = \frac{1}{1 + \exp\{\alpha + x_1^T\beta + \gamma\mu(x;\xi)\}},
-\]</span></p>
-<p>the paper estimates <span class="math inline">\(\theta = (\alpha,
-\beta^T, \gamma)^T\)</span> by maximizing the conditional log-likelihood
-of <span class="math inline">\(\{R_i\}\)</span> given <span class="math inline">\(\{X_i\}\)</span> with <span class="math inline">\(\xi\)</span> replaced by <span class="math inline">\(\hat\xi\)</span>:</p>
-<p><span class="math display">\[
+</span></p>
+<p>the paper estimates <span class="math inline">\theta = (\alpha,
+\beta^T, \gamma)^T</span> by maximizing the conditional log-likelihood
+of <span class="math inline">\{R_i\}</span> given <span class="math inline">\{X_i\}</span> with <span class="math inline">\xi</span> replaced by <span class="math inline">\hat\xi</span>:</p>
+<p><span class="math display">
 \hat\theta
 = \arg\max_{\theta} \;
 \sum_{i=1}^n \left[
 R_i \log\{\pi(X_i;\theta,\hat\xi)\}
 + (1 - R_i)\log\{1 - \pi(X_i;\theta,\hat\xi)\}
 \right].
-\]</span></p>
+</span></p>
 <p>This is Eq. (10) in the paper.</p>
 </div>
 <div class="section level4">
 <h4 id="glm-form-used-in-nmar">GLM form used in NMAR<a class="anchor" aria-label="anchor" href="#glm-form-used-in-nmar"></a>
 </h4>
 <p>The induced model can be written as a standard logistic regression in
-terms of predictors <span class="math inline">\(x_1\)</span> and the
-fitted respondent mean <span class="math inline">\(\hat\mu(x)\)</span>:</p>
-<p><span class="math display">\[
+terms of predictors <span class="math inline">x_1</span> and the fitted
+respondent mean <span class="math inline">\hat\mu(x)</span>:</p>
+<p><span class="math display">
 \text{logit}\{\pi(x)\}
 = b_0 + b_{x_1}^T x_1 + b_{\mu} \hat\mu(x).
-\]</span></p>
+</span></p>
 <p>Comparing to the paper parameterization yields the mapping</p>
-<p><span class="math display">\[
+<p><span class="math display">
 b_0 = -\alpha, \qquad b_{x_1} = -\beta, \qquad b_{\mu} = -\gamma.
-\]</span></p>
+</span></p>
 <p>The implementation therefore reports the paper-scale coefficient on
 the fitted mean as</p>
-<p><span class="math display">\[
+<p><span class="math display">
 \hat\gamma_{paper} = -\hat b_{\mu}.
-\]</span></p>
-<p>Likewise, the paper-scale <span class="math inline">\(\alpha\)</span>
-is <span class="math inline">\(\hat\alpha_{paper} = -\hat b_0\)</span>,
-and the derived <span class="math inline">\(\alpha_0\)</span> is
-computed as <span class="math inline">\(\hat\alpha_0 = \hat\alpha - \log
-\hat M_1(\hat\gamma)\)</span> (see the Estimand section).</p>
+</span></p>
+<p>Likewise, the paper-scale <span class="math inline">\alpha</span> is
+<span class="math inline">\hat\alpha_{paper} = -\hat b_0</span>, and the
+derived <span class="math inline">\alpha_0</span> is computed as <span class="math inline">\hat\alpha_0 = \hat\alpha - \log \hat
+M_1(\hat\gamma)</span> (see the Estimand section).</p>
 </div>
 <div class="section level4">
 <h4 id="guards-and-diagnostics">Guards and diagnostics<a class="anchor" aria-label="anchor" href="#guards-and-diagnostics"></a>
 </h4>
 <p>Step 2 can fail or become unstable when the induced-logit design
 matrix is not identifiable or is extremely ill-conditioned. Practically,
-this happens when <span class="math inline">\(\hat\mu(x)\)</span> is
-(nearly) collinear with the <span class="math inline">\(x_1\)</span>
+this happens when <span class="math inline">\hat\mu(x)</span> is
+(nearly) collinear with the <span class="math inline">x_1</span>
 predictors, or when the binary response model exhibits separation.</p>
 <p>The implementation enforces:</p>
 <ul>
@@ -652,94 +642,93 @@ numbers</li>
 <div class="section level2">
 <h2 id="estimand-computation">Estimand computation<a class="anchor" aria-label="anchor" href="#estimand-computation"></a>
 </h2>
-<p>This section defines the paper estimator of <span class="math inline">\(\tau\)</span> and the stabilized moment
-computations used in code.</p>
+<p>This section defines the paper estimator of <span class="math inline">\tau</span> and the stabilized moment computations
+used in code.</p>
 <div class="section level3">
 <h3 id="plug-in-estimator">Plug-in estimator<a class="anchor" aria-label="anchor" href="#plug-in-estimator"></a>
 </h3>
 <p>Recall the identity (paper Eq. (12)):</p>
-<p><span class="math display">\[
+<p><span class="math display">
 \tau = E\{\mu(X;\xi)\} + (1 - \eta)\,\frac{M_2(\gamma)}{M_1(\gamma)},
 \qquad \eta = \Pr(R=1).
-\]</span></p>
+</span></p>
 <p>The implementation uses the plug-in estimator (paper Eq. (13)):</p>
-<p><span class="math display">\[
+<p><span class="math display">
 \hat\tau
 = \frac{1}{n} \sum_{i=1}^n \hat\mu(x_i)
   + (1 - \hat\eta)\,\frac{\hat M_2(\hat\gamma)}{\hat M_1(\hat\gamma)}.
-\]</span></p>
+</span></p>
 <p>Here:</p>
 <ul>
 <li>
-<span class="math inline">\(\hat\eta = n^{-1} \sum_{i=1}^n
-R_i\)</span> is the sample response rate.</li>
+<span class="math inline">\hat\eta = n^{-1} \sum_{i=1}^n R_i</span>
+is the sample response rate.</li>
 <li>
-<span class="math inline">\(\hat\mu(x_i)\)</span> is the Step 1
-fitted value for unit <span class="math inline">\(i\)</span>.</li>
+<span class="math inline">\hat\mu(x_i)</span> is the Step 1 fitted
+value for unit <span class="math inline">i</span>.</li>
 <li>
-<span class="math inline">\(\hat\gamma\)</span> is the Step 2
+<span class="math inline">\hat\gamma</span> is the Step 2
 induced-logit estimate on the paper scale.</li>
 </ul>
 <p>Let respondent residuals be</p>
-<p><span class="math display">\[
+<p><span class="math display">
 \hat\epsilon_i = Y_i - \hat\mu(X_i), \qquad i \in \mathcal{I}_1.
-\]</span></p>
+</span></p>
 <p>The moment estimators used in the plug-in expression are:</p>
-<p><span class="math display">\[
+<p><span class="math display">
 \hat M_1(t) = \frac{1}{n_1} \sum_{i \in \mathcal{I}_1}
 \exp\{t\hat\epsilon_i\},
 \qquad
 \hat M_2(t) = \frac{1}{n_1} \sum_{i \in \mathcal{I}_1}
 \hat\epsilon_i\,\exp\{t\hat\epsilon_i\}.
-\]</span></p>
-<p>The ratio <span class="math inline">\(\hat M_2(\hat\gamma)/\hat
-M_1(\hat\gamma)\)</span> can be interpreted as a tilted mean of <span class="math inline">\(\hat\epsilon\)</span> under weights proportional
-to <span class="math inline">\(\exp\{\hat\gamma
-\hat\epsilon\}\)</span>.</p>
+</span></p>
+<p>The ratio <span class="math inline">\hat M_2(\hat\gamma)/\hat
+M_1(\hat\gamma)</span> can be interpreted as a tilted mean of <span class="math inline">\hat\epsilon</span> under weights proportional to
+<span class="math inline">\exp\{\hat\gamma \hat\epsilon\}</span>.</p>
 </div>
 <div class="section level3">
 <h3 id="derived-paper-parameters">Derived paper parameters<a class="anchor" aria-label="anchor" href="#derived-paper-parameters"></a>
 </h3>
-<p>In Step 2 the induced-logit GLM is fit as <span class="math inline">\(\text{logit}(\pi(x)) = b_0 + \cdots\)</span>. The
+<p>In Step 2 the induced-logit GLM is fit as <span class="math inline">\text{logit}(\pi(x)) = b_0 + \cdots</span>. The
 diagnostics in <code>NMAR</code> report:</p>
-<p><span class="math display">\[
+<p><span class="math display">
 \hat\alpha_{paper} = -\hat b_0, \qquad \hat\gamma_{paper} = -\hat
 b_{\mu}.
-\]</span></p>
-<p>The paper defines <span class="math inline">\(\alpha = \alpha_0 +
-\log M_1(\gamma)\)</span>, so after computing <span class="math inline">\(\log \hat M_1(\hat\gamma)\)</span> from respondent
-residuals we form</p>
-<p><span class="math display">\[
+</span></p>
+<p>The paper defines <span class="math inline">\alpha = \alpha_0 + \log
+M_1(\gamma)</span>, so after computing <span class="math inline">\log
+\hat M_1(\hat\gamma)</span> from respondent residuals we form</p>
+<p><span class="math display">
 \hat\alpha_{0,paper} = \hat\alpha_{paper} - \log \hat M_1(\hat\gamma).
-\]</span></p>
+</span></p>
 <p>This derived quantity is included as <code>alpha0_hat_paper</code> in
 engine diagnostics.</p>
 </div>
 <div class="section level3">
 <h3 id="stabilized-computations">Stabilized computations<a class="anchor" aria-label="anchor" href="#stabilized-computations"></a>
 </h3>
-<p>Direct computation of <span class="math inline">\(\exp\{t\hat\epsilon_i\}\)</span> can overflow or
-underflow when <span class="math inline">\(|t\hat\epsilon_i|\)</span> is
+<p>Direct computation of <span class="math inline">\exp\{t\hat\epsilon_i\}</span> can overflow or
+underflow when <span class="math inline">|t\hat\epsilon_i|</span> is
 large. To make the ratio stable, we use a max-shift.</p>
-<p>Let <span class="math inline">\(z_i = t\hat\epsilon_i\)</span> for
-respondents. Define the shift <span class="math inline">\(a = \max_{i
-\in \mathcal{I}_1} z_i\)</span> and stabilized weights <span class="math inline">\(\tilde w_i = \exp(z_i - a)\)</span>. Then</p>
-<p><span class="math display">\[
+<p>Let <span class="math inline">z_i = t\hat\epsilon_i</span> for
+respondents. Define the shift <span class="math inline">a = \max_{i \in
+\mathcal{I}_1} z_i</span> and stabilized weights <span class="math inline">\tilde w_i = \exp(z_i - a)</span>. Then</p>
+<p><span class="math display">
 \frac{\hat M_2(t)}{\hat M_1(t)}
 = \frac{\sum_{i \in \mathcal{I}_1} \hat\epsilon_i \exp(z_i)}{\sum_{i \in
 \mathcal{I}_1} \exp(z_i)}
 = \frac{\sum_{i \in \mathcal{I}_1} \hat\epsilon_i \tilde w_i}{\sum_{i
 \in \mathcal{I}_1} \tilde w_i},
-\]</span></p>
+</span></p>
 <p>and the log moment is computed as</p>
-<p><span class="math display">\[
+<p><span class="math display">
 \log \hat M_1(t)
 = \log\left( \frac{1}{n_1} \sum_{i \in \mathcal{I}_1} \exp(z_i) \right)
 = a + \log\left( \frac{1}{n_1} \sum_{i \in \mathcal{I}_1} \exp(z_i - a)
 \right).
-\]</span></p>
-<p>This max-shift is numerically stable even when individual <span class="math inline">\(\exp(z_i)\)</span> terms are not representable on
-the floating point scale.</p>
+</span></p>
+<p>This max-shift is numerically stable even when individual <span class="math inline">\exp(z_i)</span> terms are not representable on the
+floating point scale.</p>
 </div>
 <div class="section level3">
 <h3 id="survey-design-extension">Survey-design extension<a class="anchor" aria-label="anchor" href="#survey-design-extension"></a>
@@ -747,44 +736,43 @@ the floating point scale.</p>
 <p>The Li-Qin-Liu paper is IID. The <code>NMAR</code> package
 additionally supports <code>survey::survey.design</code> objects via a
 weight-based pseudo-likelihood extension (not derived in Li-Qin-Liu). In
-that extension, the estimand computation uses analysis weights <span class="math inline">\(w_i\)</span>:</p>
-<p><span class="math display">\[
+that extension, the estimand computation uses analysis weights <span class="math inline">w_i</span>:</p>
+<p><span class="math display">
 \hat\eta_w = \frac{\sum_{i=1}^n w_i R_i}{\sum_{i=1}^n w_i},
 \qquad
 \bar\mu_w = \frac{\sum_{i=1}^n w_i \hat\mu(X_i)}{\sum_{i=1}^n w_i}.
-\]</span></p>
+</span></p>
 <p>Moment terms are computed on respondents with respondent weights
-<span class="math inline">\(w_i\)</span>:</p>
-<p><span class="math display">\[
+<span class="math inline">w_i</span>:</p>
+<p><span class="math display">
 \hat M_{1,w}(t) = \frac{\sum_{i \in \mathcal{I}_1} w_i
 \exp\{t\hat\epsilon_i\}}{\sum_{i \in \mathcal{I}_1} w_i},
 \qquad
 \hat M_{2,w}(t) = \frac{\sum_{i \in \mathcal{I}_1} w_i
 \hat\epsilon_i\exp\{t\hat\epsilon_i\}}{\sum_{i \in \mathcal{I}_1} w_i}.
-\]</span></p>
+</span></p>
 <p>The resulting estimator is</p>
-<p><span class="math display">\[
+<p><span class="math display">
 \hat\tau_w = \bar\mu_w + (1 - \hat\eta_w)\,\frac{\hat
 M_{2,w}(\hat\gamma)}{\hat M_{1,w}(\hat\gamma)}.
-\]</span></p>
+</span></p>
 <p>To stabilize these weighted sums we apply the same max-shift idea,
-but shift on <span class="math inline">\(\log w_i +
-t\hat\epsilon_i\)</span> so that zero-weight observations do not affect
-the reference value.</p>
+but shift on <span class="math inline">\log w_i + t\hat\epsilon_i</span>
+so that zero-weight observations do not affect the reference value.</p>
 <p>Implementation crosswalk:</p>
 <ul>
 <li>Estimand computation:
 <code>R/engines_induced_logit_impl_estimand.R</code>
 <ul>
 <li>
-<code>il_compute_estimand()</code> computes <span class="math inline">\(\hat\eta\)</span> and <span class="math inline">\(\bar\mu\)</span> (unweighted or weighted), moment
+<code>il_compute_estimand()</code> computes <span class="math inline">\hat\eta</span> and <span class="math inline">\bar\mu</span> (unweighted or weighted), moment
 terms, and derived diagnostics <code>alpha_hat_paper</code> and
 <code>alpha0_hat_paper</code>
 </li>
 </ul>
 </li>
-<li>Stabilized log-sum-exp computations for <span class="math inline">\(\log \hat M_1\)</span> and <span class="math inline">\(\hat M_2/\hat M_1\)</span> (weighted and
-unweighted): <code>R/engines_induced_logit_impl_numerics.R</code>
+<li>Stabilized log-sum-exp computations for <span class="math inline">\log \hat M_1</span> and <span class="math inline">\hat M_2/\hat M_1</span> (weighted and unweighted):
+<code>R/engines_induced_logit_impl_numerics.R</code>
 <ul>
 <li>
 <code>il_m2_over_m1_ratio()</code> and <code>il_log_m1_hat()</code>
@@ -809,10 +797,10 @@ ill-conditioned fits.</p>
 <div class="section level3">
 <h3 id="stabilized-moment-calculations">Stabilized moment calculations<a class="anchor" aria-label="anchor" href="#stabilized-moment-calculations"></a>
 </h3>
-<p>Moment terms in the estimand involve sums of the form <span class="math inline">\(\sum \exp\{\gamma\hat\epsilon\}\)</span> and <span class="math inline">\(\sum
-\hat\epsilon\exp\{\gamma\hat\epsilon\}\)</span>. These are computed
-using a max-shift (log-sum-exp) stabilization, as shown in the previous
-section. This avoids overflow/underflow for large values of <span class="math inline">\(|\gamma\hat\epsilon|\)</span>.</p>
+<p>Moment terms in the estimand involve sums of the form <span class="math inline">\sum \exp\{\gamma\hat\epsilon\}</span> and <span class="math inline">\sum \hat\epsilon\exp\{\gamma\hat\epsilon\}</span>.
+These are computed using a max-shift (log-sum-exp) stabilization, as
+shown in the previous section. This avoids overflow/underflow for large
+values of <span class="math inline">|\gamma\hat\epsilon|</span>.</p>
 </div>
 <div class="section level3">
 <h3 id="standardization-as-a-reparameterization">Standardization as a reparameterization<a class="anchor" aria-label="anchor" href="#standardization-as-a-reparameterization"></a>
@@ -824,7 +812,7 @@ GLM):</p>
 <li>For the mu regression design matrix, columns are centered and scaled
 before fitting, then the resulting fit object stores a scaling recipe so
 predictions are formed consistently.</li>
-<li>For the Step 2 design matrix, the <span class="math inline">\(x_1\)</span> columns (excluding the intercept) are
+<li>For the Step 2 design matrix, the <span class="math inline">x_1</span> columns (excluding the intercept) are
 centered and scaled before fitting, and the fitted coefficients and
 covariance matrix are transformed back to the original scale for
 reporting.</li>
@@ -852,7 +840,7 @@ does not center them, so fitted values are preserved.</p>
 <code>il_scale_mu_matrix()</code> implements the “do not center
 without intercept” rule</li>
 <li>
-<code>il_scale_matrix()</code> scales the <span class="math inline">\(x_1\)</span> block</li>
+<code>il_scale_matrix()</code> scales the <span class="math inline">x_1</span> block</li>
 <li>
 <code>il_unscale_response_model()</code> maps Step 2 coefficients
 and vcov back to the original predictor scale</li>
@@ -885,7 +873,7 @@ equations.</p>
 <li>Step 2: fit the induced logistic regression using
 <code><a href="https://rdrr.io/pkg/survey/man/svyglm.html" class="external-link">survey::svyglm()</a></code> with a quasibinomial family.</li>
 <li>Estimand: compute the weighted analog of Eq. (13), using weighted
-<span class="math inline">\(\hat\eta_w\)</span>, weighted <span class="math inline">\(\bar\mu_w\)</span>, and a respondent-weighted
+<span class="math inline">\hat\eta_w</span>, weighted <span class="math inline">\bar\mu_w</span>, and a respondent-weighted
 stabilized moment ratio (as defined in the Estimand section).</li>
 </ul>
 <p>This construction has several attractive invariances that are tested
@@ -966,10 +954,10 @@ standard error.</li>
 nonparametric row bootstrap:</p>
 <ol style="list-style-type: decimal">
 <li>Resample rows with replacement to form a bootstrap dataset of size
-<span class="math inline">\(n\)</span>.</li>
+<span class="math inline">n</span>.</li>
 <li>Refit the full induced-logit estimator on the bootstrap
 dataset.</li>
-<li>Collect the bootstrap replicates <span class="math inline">\(\hat\tau^{(b)}\)</span> and compute <span class="math inline">\(\widehat{\mathrm{Var}}(\hat\tau)\)</span> as the
+<li>Collect the bootstrap replicates <span class="math inline">\hat\tau^{(b)}</span> and compute <span class="math inline">\widehat{\mathrm{Var}}(\hat\tau)</span> as the
 empirical variance of the successful replicates.</li>
 </ol>
 <p>Because induced-logit requires both respondents and nonrespondents,
@@ -986,12 +974,11 @@ using bootstrap replicate weights:</p>
 <li>Convert the input design to a bootstrap replicate-weight design via
 <code><a href="https://bschneidr.github.io/svrep/reference/as_bootstrap_design.html" class="external-link">svrep::as_bootstrap_design()</a></code>. This step requires the
 suggested package <code>svrep</code>.</li>
-<li>For each replicate <span class="math inline">\(j\)</span>, inject
-its analysis weights into a shallow copy of the original survey design
-(so that <code>weights(design)</code> returns the replicate
-weights).</li>
+<li>For each replicate <span class="math inline">j</span>, inject its
+analysis weights into a shallow copy of the original survey design (so
+that <code>weights(design)</code> returns the replicate weights).</li>
 <li>Refit the induced-logit estimator on each replicate-weight design,
-producing replicate estimates <span class="math inline">\(\hat\tau^{(j)}\)</span>.</li>
+producing replicate estimates <span class="math inline">\hat\tau^{(j)}</span>.</li>
 <li>Combine replicate estimates using <code><a href="https://rdrr.io/pkg/survey/man/svrVar.html" class="external-link">survey::svrVar()</a></code> with
 appropriate scaling factors.</li>
 </ol>
@@ -1102,7 +1089,7 @@ debugging.</li>
 <li>The left-hand side must be a single outcome variable name (no
 transforms).</li>
 <li>The first RHS block defines the mu regression.</li>
-<li>The second RHS block defines the <span class="math inline">\(x_1\)</span> predictors used in the induced
+<li>The second RHS block defines the <span class="math inline">x_1</span> predictors used in the induced
 logit.</li>
 </ul>
 <p>The input data may be:</p>
@@ -1121,7 +1108,7 @@ observed.</p>
 <code>nmar_result_induced_logit</code>, which inherits from
 <code>nmar_result</code>. The induced-logit result stores:</p>
 <ul>
-<li>Primary estimate: <code>y_hat</code> (the estimate of <span class="math inline">\(\tau\)</span>).</li>
+<li>Primary estimate: <code>y_hat</code> (the estimate of <span class="math inline">\tau</span>).</li>
 <li>Standard error: <code>se</code> (when bootstrapped).</li>
 <li>Response-model coefficients: <code>coef(result)</code> returns the
 fitted Step 2 GLM coefficients on the reporting scale (not the paper
@@ -1222,12 +1209,15 @@ method is not doubly robust.</p>
 <h3 id="step-2-issues-induced-logistic-regression">Step 2 issues (induced logistic regression)<a class="anchor" aria-label="anchor" href="#step-2-issues-induced-logistic-regression"></a>
 </h3>
 <ul>
-<li>Non-identifiability: if <span class="math inline">\(\hat\mu(x)\)</span> is exactly collinear with
-<span class="math inline">\(x_1\)</span> (or other predictors), the Step
-2 design matrix is rank deficient and the fit fails.</li>
-<li>Weak identification: if <span class="math inline">\(\hat\mu(x)\)</span> is nearly collinear with <span class="math inline">\(x_1\)</span>, the fit can be numerically unstable.
-The engine fails fast at an extreme condition number threshold and may
-emit a warning at a lower threshold.</li>
+<li>Non-identifiability: if <span class="math inline">\hat\mu(x)</span>
+is exactly collinear with <span class="math inline">x_1</span> (or other
+predictors), the Step 2 design matrix is rank deficient and the fit
+fails.</li>
+<li>Weak identification: if <span class="math inline">\hat\mu(x)</span>
+is nearly collinear with <span class="math inline">x_1</span>, the fit
+can be numerically unstable. The engine fails fast at an extreme
+condition number threshold and may emit a warning at a lower
+threshold.</li>
 <li>Separation / quasi-separation: as with any logistic regression,
 complete separation can lead to unstable coefficients. <code>NMAR</code>
 checks for NA coefficients and nonconvergence and returns a
@@ -1236,12 +1226,12 @@ non-converged result (or errors) depending on
 </ul>
 <p>When Step 2 fails, consider:</p>
 <ul>
-<li>simplifying the <span class="math inline">\(x_1\)</span> block,</li>
+<li>simplifying the <span class="math inline">x_1</span> block,</li>
 <li>using <code>standardize = TRUE</code>,</li>
 <li>increasing iterations via
 <code>control = list(maxit = ...)</code>,</li>
 <li>or revisiting identification (e.g., include a shadow variable in the
-mu block that is not in <span class="math inline">\(x_1\)</span>).</li>
+mu block that is not in <span class="math inline">x_1</span>).</li>
 </ul>
 </div>
 <div class="section level3">

@@ -4,12 +4,11 @@
 
 This vignette demonstrates the empirical likelihood estimator for Not
 Missing at Random data in the `NMAR` package. The primary estimand is
-the full-data mean of the outcome \\Y\\ under the QLS NMAR model. The
-method implements the estimator of Qin, Leung, and Shao (2002), using
-empirical likelihood weights that satisfy estimating equations for the
-response mechanism and auxiliary moment constraints. For full
-derivations, see the companion article “Empirical Likelihood Theory for
-NMAR”.
+the full-data mean of the outcome Y under the QLS NMAR model. The method
+implements the estimator of Qin, Leung, and Shao (2002), using empirical
+likelihood weights that satisfy estimating equations for the response
+mechanism and auxiliary moment constraints. For full derivations, see
+the companion article “Empirical Likelihood Theory for NMAR”.
 
 Key features:
 
@@ -29,7 +28,7 @@ Key features:
 - Specify the model with a two-sided formula:
   `Y_miss ~ auxiliaries | response_predictors`.
   - The response model always includes an intercept and the evaluated
-    LHS outcome expression \\Y\\ for respondents.
+    LHS outcome expression Y for respondents.
   - Variables left of `|` enter the auxiliary constraints, variables
     right of `|` the response model.
   - Variables on the outcome RHS (e.g., `X1 + X2`) are auxiliaries.
@@ -38,7 +37,7 @@ Key features:
     - Alternatively, set `auxiliary_means = NULL` to estimate auxiliary
       means from the full input (unweighted for IID data.
       Design-weighted for surveys), corresponding to the QLS case that
-      uses \\\bar X\\ when \\X\\ is observed for all sampled units.
+      uses \bar X when X is observed for all sampled units.
   - A covariate that affects response should stand on both sides if it
     is known for nonrespondents or has a known mean, for example:
     `Y_miss ~ X1 + X2 | X1`.
@@ -154,7 +153,7 @@ generics::glance(fit)
 ```
 
 Outputs and diagnostics at a glance (probability-scale weights sum to 1.
-Population-scale weights sum to the analysis total \\N\_\text{pop}\\):
+Population-scale weights sum to the analysis total N\_\text{pop}):
 
 ``` r
 

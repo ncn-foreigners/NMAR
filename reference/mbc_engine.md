@@ -8,9 +8,10 @@ Empirical likelihood with several response models (Cho, Kim and Qiu,
 
 ``` r
 mbc_engine(
+  response,
   validation,
-  also = NULL,
-  link = c("logit", "probit", "cloglog"),
+  outcome = NULL,
+  link = "logit",
   bootstrap_reps = 200,
   control = list()
 )
@@ -18,18 +19,26 @@ mbc_engine(
 
 ## Arguments
 
+- response:
+
+  List of response models, one-sided formulas such as
+  `list(~ y + x1, ~ y + x2)`. The outcome is written as in the main
+  formula; a model without it means response at random. Names of the
+  list are used in results.
+
 - validation:
 
   Data frame with the outcome and all covariates observed.
 
-- also:
+- outcome:
 
-  One-sided formula or list of formulas: the other response models. The
-  outcome, if a model contains it, is written as in the main formula.
+  One-sided formula with the covariates of the outcome model; by default
+  those of the main formula.
 
 - link:
 
-  Link of the response model: `"logit"`, `"probit"` or `"cloglog"`.
+  `"logit"`, `"probit"` or `"cloglog"`, or a vector with one link for
+  each response model.
 
 - bootstrap_reps:
 
@@ -47,9 +56,11 @@ An engine object for
 
 ## Details
 
-**Formula:** `y ~ a | b`. The first response model contains `y`, which
-is `NA` for nonrespondents, and `b`; others are given in `also`. The
-outcome model contains `a` and `b`.
+**Formula:** `y ~ a`, without `|`: `y` is `NA` for nonrespondents and
+the weights reproduce the sample means of the covariates `a`. All
+response models are in `response`. Those with `y` are estimated by
+calibration to `a`, so `a` must have at least one covariate that is not
+in them (instrument).
 
 **Assumptions:**
 
@@ -77,6 +88,7 @@ valid statistical inference under nonignorable nonresponse. Biometrics,
 
 ## See also
 
+[`multirobust_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/multirobust_engine.md),
 [`calib_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/calib_engine.md),
 [`tilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
 
@@ -91,15 +103,17 @@ sim <- function(n) {
 }
 d <- sim(1000)
 d$y[runif(1000) > plogis(1.5 - 0.5 * d$y)] <- NA
-eng <- mbc_engine(validation = sim(100), also = list(~ x1 + y, ~ x1 + x2),
-                  bootstrap_reps = 20)
-nmar(y ~ x1 | x2, d, engine = eng)
+eng <- mbc_engine(response = list(main = ~ y + x2, other = ~ y + x1, mar = ~ x1 + x2),
+                  validation = sim(100), bootstrap_reps = 20)
+nmar(y ~ x1 + x2, d, engine = eng)
 #> NMAR Result
 #> ------------
 #> Estimator: multiple bias calibration
-#> Response model: logit, y + x2
-#> Instruments: x1
 #> Respondents: 681 of 1000
 #> Mean of respondents: 0.521768
 #> Mean of y: 0.801120 (se 0.136137, 95% CI: 0.534295, 1.067944)
+#> Response models:
+#>   main: y + x2 (logit)
+#>   other: y + x1 (logit)
+#>   mar: x1 + x2 (logit)
 ```

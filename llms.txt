@@ -46,29 +46,28 @@ pak::pkg_install("ncn-foreigners/NMAR")
 
 ## Basic idea
 
-A sample \\S\\ of \\n\\ units consists of \\r\\ respondents and \\n -
-r\\ nonrespondents. The auxiliary variables \\\boldsymbol{X}\\ and
-design weights \\d\\ are known for all units, the target variable \\Y\\
-only for respondents.
+A sample S of n units consists of r respondents and n - r
+nonrespondents. The auxiliary variables \boldsymbol{X} and design
+weights d are known for all units, the target variable Y only for
+respondents.
 
-| Sample |  | Auxiliary variables \\\boldsymbol{X}\\ | Target variable \\Y\\ | Design weights \\d\\ |
+| Sample |  | Auxiliary variables \boldsymbol{X} | Target variable Y | Design weights d |
 |----|---:|:--:|:--:|:--:|
-| Respondents (\\R = 1\\) | \\1\\ | \\\checkmark\\ | \\\checkmark\\ | \\\checkmark\\ |
-|  | … | \\\checkmark\\ | \\\checkmark\\ | \\\checkmark\\ |
-|  | \\r\\ | \\\checkmark\\ | \\\checkmark\\ | \\\checkmark\\ |
-| Nonrespondents (\\R = 0\\) | \\r + 1\\ | \\\checkmark\\ | ? | \\\checkmark\\ |
-|  | … | \\\checkmark\\ | ? | \\\checkmark\\ |
-|  | \\n\\ | \\\checkmark\\ | ? | \\\checkmark\\ |
+| Respondents (R = 1) | 1 | \checkmark | \checkmark | \checkmark |
+|  | … | \checkmark | \checkmark | \checkmark |
+|  | r | \checkmark | \checkmark | \checkmark |
+| Nonrespondents (R = 0) | r + 1 | \checkmark | ? | \checkmark |
+|  | … | \checkmark | ? | \checkmark |
+|  | n | \checkmark | ? | \checkmark |
 
-Response depends on \\Y\\ itself, for example
+Response depends on Y itself, for example
 
-\\P(R = 1 \mid \boldsymbol{X}, Y) = \text{logit}^{-1}(\gamma_0 +
-\boldsymbol{X}\_2^T \boldsymbol{\gamma}\_x + \gamma_y Y).\\
+P(R = 1 \mid \boldsymbol{X}, Y) = \text{logit}^{-1}(\gamma_0 +
+\boldsymbol{X}\_2^T \boldsymbol{\gamma}\_x + \gamma_y Y).
 
-The parameters are identified with an **instrument**
-\\\boldsymbol{X}\_1\\: a variable that is related to \\Y\\, but does not
-affect response given \\Y\\ and \\\boldsymbol{X}\_2\\. The data cannot
-confirm this assumption.
+The parameters are identified with an **instrument** \boldsymbol{X}\_1:
+a variable that is related to Y, but does not affect response given Y
+and \boldsymbol{X}\_2. The data cannot confirm this assumption.
 
 ## Basic functionalities
 
@@ -86,18 +85,23 @@ the response model contains `y` and the variables right of `|`. The
 variables left of `|` are used for calibration or in the outcome model.
 The instrument `x1` stands only left of `|`; in Heckman’s model it
 stands only right of it.
+[`mbc_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/mbc_engine.md)
+and
+[`multirobust_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/multirobust_engine.md)
+combine several models. They take them as a list, and the formula is
+`y ~ x1 + x2`.
 
 | Engine | Besides the response model it needs | Outcome | Standard errors |
 |----|----|----|----|
 | [`calib_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/calib_engine.md) | nothing | any | analytic |
 | [`el_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md) | nothing | any | analytic |
-| [`tilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md) | model of \\Y\\ among respondents | normal, binary, count, gamma | analytic |
-| [`exptilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_engine.md) | model of \\Y\\ among respondents | normal, log-normal, exponential, binary | bootstrap |
-| [`selection_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md) | model of \\Y\\ in the full sample | normal, binary, count, gamma | analytic |
-| [`mbc_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/mbc_engine.md) | several response models, normal model of \\Y\\, validation sample | continuous | bootstrap |
-| [`multirobust_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/multirobust_engine.md) | several pairs of a response model and a model of \\Y\\ among respondents | normal, binary, count, gamma | bootstrap |
-| [`induced_logit_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/induced_logit_engine.md) | linear model of \\Y\\ among respondents, errors independent of \\\boldsymbol{X}\\ | continuous | bootstrap |
-| [`categorical_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/categorical_engine.md) | shares of \\Y\\ among respondents in cells, or their multinomial logit model | categorical | analytic |
+| [`tilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md) | model of Y among respondents | normal, binary, count, gamma | analytic |
+| [`exptilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_engine.md) | model of Y among respondents | normal, log-normal, exponential, binary | bootstrap |
+| [`selection_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md) | model of Y in the full sample | normal, binary, count, gamma | analytic |
+| [`mbc_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/mbc_engine.md) | several response models, normal model of Y, validation sample | continuous | bootstrap |
+| [`multirobust_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/multirobust_engine.md) | several pairs of a response model and a model of Y among respondents | normal, binary, count, gamma | bootstrap |
+| [`induced_logit_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/induced_logit_engine.md) | linear model of Y among respondents, errors independent of \boldsymbol{X} | continuous | bootstrap |
+| [`categorical_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/categorical_engine.md) | shares of Y among respondents in cells, or their multinomial logit model | categorical | analytic |
 | [`exptilt_nonparam_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_nonparam_engine.md) | table of counts | categorical | none |
 
 [`tilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
@@ -141,13 +145,12 @@ different things:
   nonrespondents by their expectation under the outcome model, tilted by
   the response model. If the outcome model is wrong, these values are
   wrong too, and so are the response model and the mean.
-- **Morikawa and Kim (2021)** solve \\\sum_i \\1 - R_i / p_i\\
-  g(\boldsymbol{x}\_i) = 0\\. If the response model is correct, \\1 -
-  R_i / p_i\\ has mean zero for any function \\g\\. The outcome model
-  only serves to choose a good \\g\\: a wrong one costs precision, but
-  causes no bias.
+- **Morikawa and Kim (2021)** solve \sum_i (1 - R_i / p_i)
+  g(\boldsymbol{x}\_i) = 0. If the response model is correct, 1 - R_i /
+  p_i has mean zero for any function g. The outcome model only serves to
+  choose a good g: a wrong one costs precision, but causes no bias.
 
-Results of 400 simulated samples with \\n = 2000\\ and a normal outcome
+Results of 400 simulated samples with n = 2000 and a normal outcome
 model:
 
 | Errors of respondents | Riddles: bias | 95% CI coverage | Morikawa: bias | 95% CI coverage |
@@ -159,9 +162,9 @@ model:
 So Morikawa–Kim is the default where it is available: a normal outcome
 model with a logit link. Riddles–Kim–Im is used for other outcomes and
 links. In small samples it can still have the smaller error: with
-right-skewed errors and \\n = 500\\ its root mean squared error was
-0.080, against 0.098 for Morikawa–Kim. Neither method protects against a
-wrong response model.
+right-skewed errors and n = 500 its root mean squared error was 0.080,
+against 0.098 for Morikawa–Kim. Neither method protects against a wrong
+response model.
 
 ## Examples
 
@@ -438,6 +441,9 @@ Research grant: [OPUS 20
   : Induced logistic regression engine for NMAR
 - [`mbc_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/mbc_engine.md)
   : Multiple bias calibration engine for NMAR
+- [`model_pair()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/model_pair.md)
+  [`print(`*`<nmar_model_pair>`*`)`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/model_pair.md)
+  : Pair of models for multiply robust calibration
 - [`multirobust_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/multirobust_engine.md)
   : Multiply robust calibration engine for NMAR
 - [`selection_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md)

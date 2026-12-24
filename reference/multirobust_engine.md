@@ -9,8 +9,7 @@ Use it with
 
 ``` r
 multirobust_engine(
-  also_response = NULL,
-  also_outcome = NULL,
+  pairs,
   link = c("logit", "probit", "cloglog"),
   family = stats::gaussian(),
   bootstrap_reps = 200,
@@ -20,30 +19,19 @@ multirobust_engine(
 
 ## Arguments
 
-- also_response:
+- pairs:
 
-  One-sided formula or list of formulas: the response models of the
-  other pairs, in the same order. One formula is used for all of them;
-  by default it is the response model of the main formula. The outcome
-  is written as in the main formula. Without it, response is at random
-  given the covariates of the outcome model.
+  List of pairs of models made with
+  [`model_pair`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/model_pair.md).
+  Names of the list are used in results.
 
-- also_outcome:
+- link, family:
 
-  One-sided formula or list of formulas: the outcome models of the other
-  pairs.
-
-- link:
-
-  Link of the response model: `"logit"`, `"probit"` or `"cloglog"`.
-
-- family:
-
-  Family of the outcome models, e.g.
+  Link of the response models and family of the outcome models, e.g.
   [`gaussian()`](https://rdrr.io/r/stats/family.html),
   [`binomial()`](https://rdrr.io/r/stats/family.html),
-  [`poisson()`](https://rdrr.io/r/stats/family.html) or `Gamma("log")`,
-  or a list with one family for each pair.
+  [`poisson()`](https://rdrr.io/r/stats/family.html) or `Gamma("log")`.
+  A pair can have its own.
 
 - bootstrap_reps:
 
@@ -61,15 +49,16 @@ An engine object for
 
 ## Details
 
-**Formula:** `y ~ a | b`. The first pair has a response model with `y`,
-which is `NA` for nonrespondents, and `b`, and an outcome model for
-respondents with `a` and `b`. Each formula in `also_outcome` adds a
-pair. All covariates must be observed for nonrespondents.
+**Formula:** `y ~ a`, without `|`: `y` is `NA` for nonrespondents and
+`a` are the calibration variables with which the response models are
+estimated. All models are in `pairs`. Covariates must be observed for
+nonrespondents.
 
 **Method:** a pair determines the distribution of `y` for nonrespondents
 and so a mean of `y`. Respondents get positive weights such that, for
 every pair, the weighted mean of the outcome model's predictions equals
-this mean. The estimate is the weighted mean of `y`.
+this mean. The estimate is the weighted mean of `y`. The order of the
+pairs does not matter.
 
 **Assumptions:**
 
@@ -130,6 +119,7 @@ missing not at random. Statistica Sinica, 28(4), 1725–1740.
 
 ## See also
 
+[`model_pair`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/model_pair.md),
 [`mbc_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/mbc_engine.md),
 [`calib_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/calib_engine.md),
 [`tilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
@@ -143,20 +133,22 @@ x2 <- rnorm(1000)
 y <- 1 + x1 + x2 + rnorm(1000)
 y[runif(1000) > plogis(1.5 - 0.5 * y)] <- NA
 d <- data.frame(y, x1, x2)
-# second pair: response depends on y and x1, the outcome model has only x1
-eng <- multirobust_engine(also_response = ~ y + x1, also_outcome = ~ x1,
-                          bootstrap_reps = 20)
-nmar(y ~ x1 + x2 | x2, d, engine = eng)
+eng <- multirobust_engine(
+  pairs = list(
+    main = model_pair(response = ~ y + x2, outcome = ~ x1 + x2),
+    simple = model_pair(response = ~ y + x1, outcome = ~ x1)
+  ),
+  bootstrap_reps = 20
+)
+nmar(y ~ x1 + x2, d, engine = eng)
 #> NMAR Result
 #> ------------
 #> Estimator: multiply robust calibration
-#> Response model: logit, y + x2
-#> Instruments: x1
 #> Respondents: 681 of 1000
 #> Mean of respondents: 0.521768
 #> Mean of y: 0.997796 (se 0.083922, 95% CI: 0.833311, 1.162281)
 #> Pairs of models and the mean that each implies:
-#>   1. response y + x2; outcome x1 + x2 (gaussian): 1.062686
-#>   2. response y + x1; outcome x1 (gaussian): 0.954233
+#>   main: response y + x2 (logit), outcome x1 + x2 (gaussian): 1.062686
+#>   simple: response y + x1 (logit), outcome x1 (gaussian): 0.954233
 #> Largest weight of a respondent: 1.8% of the total
 ```

@@ -10,13 +10,8 @@
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
 <link rel="icon" sizes="any" href="../favicon.ico">
 <link rel="manifest" href="../site.webmanifest">
-<!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
-  window.MathJax = {
-    chtml: {
-      fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
-    }
-  };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<!-- katex math --><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script><script src="../katex-auto.js"></script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
@@ -94,29 +89,28 @@
 <strong>fully nonparametric</strong> exponential tilting (EXPTILT)
 estimator, as described in <strong>Appendix 2</strong> of Riddles et
 al. (2016). This method is designed for <strong>fully categorical
-data</strong>, where the outcomes (<span class="math inline">\(Y\)</span>), the response-model covariates (<span class="math inline">\(X_1\)</span>), and the instrumental-variable
-covariates (<span class="math inline">\(X_2\)</span>) are all
-discrete.</p>
-<p>Unlike the parametric method, which estimates the parameters <span class="math inline">\(\phi\)</span> of a response probability function
-<span class="math inline">\(\pi(x, y; \phi)\)</span>, the nonparametric
-approach directly estimates the <strong>nonresponse odds</strong> for
-each stratum. This is achieved using an <strong>Expectation-Maximization
-(EM) algorithm</strong> to find the maximum likelihood estimates of
-these odds.</p>
+data</strong>, where the outcomes (<span class="math inline">Y</span>),
+the response-model covariates (<span class="math inline">X_1</span>),
+and the instrumental-variable covariates (<span class="math inline">X_2</span>) are all discrete.</p>
+<p>Unlike the parametric method, which estimates the parameters <span class="math inline">\phi</span> of a response probability function <span class="math inline">\pi(x, y; \phi)</span>, the nonparametric approach
+directly estimates the <strong>nonresponse odds</strong> for each
+stratum. This is achieved using an <strong>Expectation-Maximization (EM)
+algorithm</strong> to find the maximum likelihood estimates of these
+odds.</p>
 <p>The implementation (<code>exptilt_nonparam.data.frame</code>) assumes
 the input <code>data</code> is an <strong>aggregated data
-frame</strong>, where each row represents a unique stratum <span class="math inline">\(x^* = (x_1, x_2)\)</span> and contains the
-<em>counts</em> of respondents for each outcome <span class="math inline">\(y^*\)</span> and the <em>total count</em> of
+frame</strong>, where each row represents a unique stratum <span class="math inline">x^* = (x_1, x_2)</span> and contains the
+<em>counts</em> of respondents for each outcome <span class="math inline">y^*</span> and the <em>total count</em> of
 nonrespondents.</p>
 </div>
 <div class="section level2">
 <h2 id="notation-and-main-objects">Notation and Main Objects<a class="anchor" aria-label="anchor" href="#notation-and-main-objects"></a>
 </h2>
 <p>The implementation maps directly to the notation in Appendix 2. Let
-<span class="math inline">\(x_1\)</span> be the covariates for the
-response model and <span class="math inline">\(x_2\)</span> be the
-nonresponse instrumental variable. A full stratum is <span class="math inline">\(x^* = (x_1, x_2)\)</span>, and a
-response-model-only stratum is <span class="math inline">\(x_1\)</span>.</p>
+<span class="math inline">x_1</span> be the covariates for the response
+model and <span class="math inline">x_2</span> be the nonresponse
+instrumental variable. A full stratum is <span class="math inline">x^* =
+(x_1, x_2)</span>, and a response-model-only stratum is <span class="math inline">x_1</span>.</p>
 <p>The algorithm is built from a set of fixed matrices (computed once)
 and one matrix that is iteratively updated.</p>
 <div class="section level3">
@@ -124,43 +118,40 @@ and one matrix that is iteratively updated.</p>
 </h3>
 <ol style="list-style-type: decimal">
 <li>
-<strong>Respondent Counts <span class="math inline">\(N_{y^*x^*}\)</span></strong> (code:
+<strong>Respondent Counts <span class="math inline">N_{y^*x^*}</span></strong> (code:
 <code>n_y_x_matrix</code>)
 <ul>
 <li>
 <strong>Source:</strong> <code>data[, outcome_cols]</code>
 </li>
 <li>
-<strong>Dimensions:</strong> <span class="math inline">\((N_{\text{strata}} \times
-K_{\text{outcomes}})\)</span>, where <span class="math inline">\(N_{\text{strata}}\)</span> is the number of <span class="math inline">\((x_1, x_2)\)</span> rows and <span class="math inline">\(K_{\text{outcomes}}\)</span> is the number of
-<span class="math inline">\(Y\)</span> categories.</li>
+<strong>Dimensions:</strong> <span class="math inline">(N_{\text{strata}} \times
+K_{\text{outcomes}})</span>, where <span class="math inline">N_{\text{strata}}</span> is the number of <span class="math inline">(x_1, x_2)</span> rows and <span class="math inline">K_{\text{outcomes}}</span> is the number of <span class="math inline">Y</span> categories.</li>
 <li>
 <strong>Definition:</strong> The observed (weighted) count of
-respondents for stratum <span class="math inline">\(x^*\)</span> and
-outcome <span class="math inline">\(y^*\)</span>. <span class="math display">\[N_{y^*x^*} = \sum_{i \in A} d_i \delta_i I(y_i =
-y^*, x_i = x^*)\]</span> (Note: The implementation assumes <span class="math inline">\(d_i=1\)</span> unless the input <code>data</code>
-is pre-weighted).</li>
+respondents for stratum <span class="math inline">x^*</span> and outcome
+<span class="math inline">y^*</span>. <span class="math display">N_{y^*x^*} = \sum_{i \in A} d_i \delta_i I(y_i =
+y^*, x_i = x^*)</span> (Note: The implementation assumes <span class="math inline">d_i=1</span> unless the input <code>data</code> is
+pre-weighted).</li>
 </ul>
 </li>
 <li>
-<strong>Nonrespondent Counts <span class="math inline">\(M_{x^*}\)</span></strong> (code:
-<code>m_x_vec</code>)
+<strong>Nonrespondent Counts <span class="math inline">M_{x^*}</span></strong> (code: <code>m_x_vec</code>)
 <ul>
 <li>
 <strong>Source:</strong> <code>data[, refusal_col]</code>
 </li>
 <li>
-<strong>Dimensions:</strong> <span class="math inline">\((N_{\text{strata}} \times 1)\)</span>
+<strong>Dimensions:</strong> <span class="math inline">(N_{\text{strata}} \times 1)</span>
 </li>
 <li>
 <strong>Definition:</strong> The observed (weighted) total count of
-nonrespondents for stratum <span class="math inline">\(x^*\)</span>.
-<span class="math display">\[M_{x^*} = m_{x^*}\]</span>
+nonrespondents for stratum <span class="math inline">x^*</span>. <span class="math display">M_{x^*} = m_{x^*}</span>
 </li>
 </ul>
 </li>
 <li>
-<strong>Respondent Proportions <span class="math inline">\(\hat{P}_{y^*|x^*}\)</span></strong> (code:
+<strong>Respondent Proportions <span class="math inline">\hat{P}_{y^*|x^*}</span></strong> (code:
 <code>p_hat_matrix</code>)
 <ul>
 <li>
@@ -168,19 +159,22 @@ nonrespondents for stratum <span class="math inline">\(x^*\)</span>.
 <code>n_y_x_matrix / rowSums(n_y_x_matrix)</code>
 </li>
 <li>
-<strong>Dimensions:</strong> <span class="math inline">\((N_{\text{strata}} \times
-K_{\text{outcomes}})\)</span>
+<strong>Dimensions:</strong> <span class="math inline">(N_{\text{strata}} \times
+K_{\text{outcomes}})</span>
 </li>
 <li>
 <strong>Definition:</strong> The conditional probability
-(proportion) of observing outcome <span class="math inline">\(y^*\)</span> given stratum <span class="math inline">\(x^*\)</span>, <em>among respondents</em>. This is
-a fixed, observed quantity used in the E-Step. <span class="math display">\[\hat{p}_{y^*|x^*} = \frac{N_{y^*x^*}}{\sum_{y}
-N_{yx^*}} = pr(y=y^* | x_1=x_1^*, x_2=x_2^*, \delta=1)\]</span>
+(proportion) of observing outcome <span class="math inline">y^*</span>
+given stratum <span class="math inline">x^*</span>, <em>among
+respondents</em>. This is a fixed, observed quantity used in the E-Step.
+<span class="math display">\hat{p}_{y^*|x^*} =
+\frac{N_{y^*x^*}}{\sum_{y} N_{yx^*}} = pr(y=y^* | x_1=x_1^*, x_2=x_2^*,
+\delta=1)</span>
 </li>
 </ul>
 </li>
 <li>
-<strong>Aggregated Respondent Counts <span class="math inline">\(N_{y^*x_1^*}\)</span></strong> (code:
+<strong>Aggregated Respondent Counts <span class="math inline">N_{y^*x_1^*}</span></strong> (code:
 <code>n_y_x1_matrix</code>)
 <ul>
 <li>
@@ -188,15 +182,14 @@ N_{yx^*}} = pr(y=y^* | x_1=x_1^*, x_2=x_2^*, \delta=1)\]</span>
 <code>aggregate(n_y_x_matrix ~ data$x1_key, ...)</code>
 </li>
 <li>
-<strong>Dimensions:</strong> <span class="math inline">\((N_{x_1}
-\times K_{\text{outcomes}})\)</span>, where <span class="math inline">\(N_{x_1}\)</span> is the number of unique <span class="math inline">\(x_1\)</span> strata.</li>
+<strong>Dimensions:</strong> <span class="math inline">(N_{x_1}
+\times K_{\text{outcomes}})</span>, where <span class="math inline">N_{x_1}</span> is the number of unique <span class="math inline">x_1</span> strata.</li>
 <li>
 <strong>Definition:</strong> The observed (weighted) count of
-respondents for outcome <span class="math inline">\(y^*\)</span> in
-stratum <span class="math inline">\(x_1\)</span>, summed over the
-instrument <span class="math inline">\(x_2\)</span>. This is the
-denominator of the M-Step. <span class="math display">\[N_{y^*x_1^*} =
-\sum_{x_2} N_{y^*(x_1^*, x_2)} = n_{y^*x_1^*}\]</span>
+respondents for outcome <span class="math inline">y^*</span> in stratum
+<span class="math inline">x_1</span>, summed over the instrument <span class="math inline">x_2</span>. This is the denominator of the M-Step.
+<span class="math display">N_{y^*x_1^*} = \sum_{x_2} N_{y^*(x_1^*, x_2)}
+= n_{y^*x_1^*}</span>
 </li>
 </ul>
 </li>
@@ -207,50 +200,50 @@ denominator of the M-Step. <span class="math display">\[N_{y^*x_1^*} =
 </h3>
 <ol style="list-style-type: decimal">
 <li>
-<strong>Odds Matrix <span class="math inline">\(O^{(t)}(x_1,
-y)\)</span></strong> (code: <code>odds_matrix</code>)
+<strong>Odds Matrix <span class="math inline">O^{(t)}(x_1,
+y)</span></strong> (code: <code>odds_matrix</code>)
 <ul>
 <li>
-<strong>Dimensions:</strong> <span class="math inline">\((N_{x_1}
-\times K_{\text{outcomes}})\)</span>
+<strong>Dimensions:</strong> <span class="math inline">(N_{x_1}
+\times K_{\text{outcomes}})</span>
 </li>
 <li>
 <strong>Definition:</strong> The <strong>parameter</strong> being
-estimated. It represents the odds of nonresponse for a given <span class="math inline">\(x_1\)</span> stratum and outcome <span class="math inline">\(y\)</span>. This is updated in the M-Step.</li>
+estimated. It represents the odds of nonresponse for a given <span class="math inline">x_1</span> stratum and outcome <span class="math inline">y</span>. This is updated in the M-Step.</li>
 <li>
-<strong>Initialization (Step 0):</strong> <span class="math inline">\(O^{(0)}(x_1, y) = 1\)</span> for all <span class="math inline">\((x_1, y)\)</span>.</li>
+<strong>Initialization (Step 0):</strong> <span class="math inline">O^{(0)}(x_1, y) = 1</span> for all <span class="math inline">(x_1, y)</span>.</li>
 </ul>
 </li>
 <li>
-<strong>Expected Nonrespondent Counts <span class="math inline">\(M_{y^*x^*}^{(t)}\)</span></strong> (code:
+<strong>Expected Nonrespondent Counts <span class="math inline">M_{y^*x^*}^{(t)}</span></strong> (code:
 <code>m_y_x_matrix</code>)
 <ul>
 <li>
-<strong>Dimensions:</strong> <span class="math inline">\((N_{\text{strata}} \times
-K_{\text{outcomes}})\)</span>
+<strong>Dimensions:</strong> <span class="math inline">(N_{\text{strata}} \times
+K_{\text{outcomes}})</span>
 </li>
 <li>
 <strong>Definition:</strong> The <em>expected</em> count of
-nonrespondents for stratum <span class="math inline">\(x^*\)</span> and
-outcome <span class="math inline">\(y^*\)</span>, given the current odds
-<span class="math inline">\(O^{(t)}\)</span>. This is computed in the
+nonrespondents for stratum <span class="math inline">x^*</span> and
+outcome <span class="math inline">y^*</span>, given the current odds
+<span class="math inline">O^{(t)}</span>. This is computed in the
 E-Step.</li>
 </ul>
 </li>
 <li>
-<strong>Aggregated Expected Nonrespondent Counts <span class="math inline">\(M_{y^*x_1^*}^{(t)}\)</span></strong> (code:
+<strong>Aggregated Expected Nonrespondent Counts <span class="math inline">M_{y^*x_1^*}^{(t)}</span></strong> (code:
 <code>m_y_x1_matrix</code>)
 <ul>
 <li>
-<strong>Dimensions:</strong> <span class="math inline">\((N_{x_1}
-\times K_{\text{outcomes}})\)</span>
+<strong>Dimensions:</strong> <span class="math inline">(N_{x_1}
+\times K_{\text{outcomes}})</span>
 </li>
 <li>
 <strong>Definition:</strong> The <em>expected</em> count of
-nonrespondents for outcome <span class="math inline">\(y^*\)</span> in
-stratum <span class="math inline">\(x_1\)</span>, summed over the
-instrument <span class="math inline">\(x_2\)</span>. This is the
-numerator of the M-Step.</li>
+nonrespondents for outcome <span class="math inline">y^*</span> in
+stratum <span class="math inline">x_1</span>, summed over the instrument
+<span class="math inline">x_2</span>. This is the numerator of the
+M-Step.</li>
 </ul>
 </li>
 </ol>
@@ -261,7 +254,7 @@ numerator of the M-Step.</li>
 </h2>
 <p>The function <code>exptilt_nonparam.data.frame</code> is a direct
 implementation of the EM algorithm in Appendix 2. The goal is to find
-the <span class="math inline">\(\text{argmax} O(x_1, y)\)</span> that
+the <span class="math inline">\text{argmax} O(x_1, y)</span> that
 maximizes the observed data likelihood, which is solved by iterating two
 steps.</p>
 <div class="section level3">
@@ -269,14 +262,14 @@ steps.</p>
 </h3>
 <p>The E-Step computes the expected breakdown of nonrespondents into
 outcome categories. It answers: “Given our current
-<code>odds_matrix</code> <span class="math inline">\(O^{(t)}\)</span>,
-what is the expected count <span class="math inline">\(M_{y^*x^*}^{(t)}\)</span> for each full stratum
-<span class="math inline">\(x^*\)</span>?”</p>
+<code>odds_matrix</code> <span class="math inline">O^{(t)}</span>, what
+is the expected count <span class="math inline">M_{y^*x^*}^{(t)}</span>
+for each full stratum <span class="math inline">x^*</span>?”</p>
 <ul>
 <li>
-<strong>Formula:</strong> <span class="math display">\[M_{y^*x^*}^{(t)} = M_{x^*}
-\frac{\hat{p}_{y^*|x^*} O^{(t)}(x_1^*, y^*)}{\sum_{y} \hat{p}_{y|x^*}
-O^{(t)}(x_1^*, y)}\]</span>
+<strong>Formula:</strong> <span class="math display">M_{y^*x^*}^{(t)} = M_{x^*} \frac{\hat{p}_{y^*|x^*}
+O^{(t)}(x_1^*, y^*)}{\sum_{y} \hat{p}_{y|x^*} O^{(t)}(x_1^*,
+y)}</span>
 </li>
 <li>
 <strong>Implementation (<code>E-STEP</code> in code):</strong> This
@@ -290,18 +283,18 @@ calculation is:
 <div class="section level3">
 <h3 id="step-1-2-m-step-update-odds-matrix">Step 1.2 (M-Step): Update Odds Matrix<a class="anchor" aria-label="anchor" href="#step-1-2-m-step-update-odds-matrix"></a>
 </h3>
-<p>The M-Step updates the nonresponse odds <span class="math inline">\(O(x_1, y)\)</span> using the expected counts from
-the E-Step.</p>
+<p>The M-Step updates the nonresponse odds <span class="math inline">O(x_1, y)</span> using the expected counts from the
+E-Step.</p>
 <ol style="list-style-type: decimal">
 <li>
 <strong>Aggregate Expected Counts:</strong> First, the expected
-nonrespondent counts <span class="math inline">\(M_{y^*x^*}^{(t)}\)</span> are aggregated over the
-instrument <span class="math inline">\(x_2\)</span> to get the total
-expected nonrespondents <span class="math inline">\(M_{y^*x_1^*}^{(t)}\)</span> for each <span class="math inline">\((x_1, y)\)</span> cell.
+nonrespondent counts <span class="math inline">M_{y^*x^*}^{(t)}</span>
+are aggregated over the instrument <span class="math inline">x_2</span>
+to get the total expected nonrespondents <span class="math inline">M_{y^*x_1^*}^{(t)}</span> for each <span class="math inline">(x_1, y)</span> cell.
 <ul>
 <li>
-<strong>Formula:</strong> <span class="math inline">\(M_{y^*x_1^*}^{(t)} = \sum_{x_2} M_{y^*(x_1^*,
-x_2)}^{(t)}\)</span>
+<strong>Formula:</strong> <span class="math inline">M_{y^*x_1^*}^{(t)} = \sum_{x_2} M_{y^*(x_1^*,
+x_2)}^{(t)}</span>
 </li>
 <li>
 <strong>Implementation:</strong>
@@ -310,14 +303,14 @@ x_2)}^{(t)}\)</span>
 </ul>
 </li>
 <li>
-<strong>Update Odds:</strong> The new odds <span class="math inline">\(O^{(t+1)}\)</span> is the simple ratio of the
+<strong>Update Odds:</strong> The new odds <span class="math inline">O^{(t+1)}</span> is the simple ratio of the
 <em>total expected nonrespondents</em> to the <em>total observed
-respondents</em> for each <span class="math inline">\((x_1, y)\)</span>
+respondents</em> for each <span class="math inline">(x_1, y)</span>
 cell.
 <ul>
 <li>
-<strong>Formula:</strong> <span class="math display">\[O^{(t+1)}(x_1^*, y^*) =
-\frac{M_{y^*x_1^*}^{(t)}}{N_{y^*x_1^*}}\]</span>
+<strong>Formula:</strong> <span class="math display">O^{(t+1)}(x_1^*, y^*) =
+\frac{M_{y^*x_1^*}^{(t)}}{N_{y^*x_1^*}}</span>
 </li>
 <li>
 <strong>Implementation:</strong>
@@ -346,21 +339,21 @@ input <code>data</code> is <strong>already aggregated</strong>. If a
 <code>survey.design</code> object is provided to
 <code>exptilt_nonparam.survey.design</code>, an adapter (not shown here)
 must first be used to create this aggregated table from the microdata.
-In that case, <span class="math inline">\(N_{y^*x^*}\)</span> and <span class="math inline">\(M_{x^*}\)</span> represent <strong>weighted sums
-of counts</strong> (<span class="math inline">\(\sum d_i
-\dots\)</span>), not simple counts. The EM algorithm and all derived
-matrices (<code>p_hat_matrix</code>, <code>odds_matrix</code>) are then
-correctly computed based on these weighted inputs, following the logic
-of the paper.</p>
+In that case, <span class="math inline">N_{y^*x^*}</span> and <span class="math inline">M_{x^*}</span> represent <strong>weighted sums of
+counts</strong> (<span class="math inline">\sum d_i \dots</span>), not
+simple counts. The EM algorithm and all derived matrices
+(<code>p_hat_matrix</code>, <code>odds_matrix</code>) are then correctly
+computed based on these weighted inputs, following the logic of the
+paper.</p>
 </div>
 <div class="section level3">
 <h3 id="final-adjusted-counts">Final Adjusted Counts<a class="anchor" aria-label="anchor" href="#final-adjusted-counts"></a>
 </h3>
 <p>The final output <code>data_to_return</code> is the object of primary
 interest for analysis. It is constructed by: 1. Calculating the final
-expected nonrespondent counts <span class="math inline">\(M_{y^*x^*}^{(\text{final})}\)</span> using the
+expected nonrespondent counts <span class="math inline">M_{y^*x^*}^{(\text{final})}</span> using the
 converged <code>odds_matrix</code>. 2. Adding these expected counts to
-the original observed respondent counts <span class="math inline">\(N_{y^*x^*}\)</span>.</p>
+the original observed respondent counts <span class="math inline">N_{y^*x^*}</span>.</p>
 <ul>
 <li>
 <strong>Definition:</strong>
@@ -376,38 +369,37 @@ the original observed respondent counts <span class="math inline">\(N_{y^*x^*}\)
 according to the NMAR model.</p>
 </div>
 <div class="section level3">
-<h3 id="final-proportion-hattheta_j">Final Proportion <span class="math inline">\(\hat{\theta}_j\)</span><a class="anchor" aria-label="anchor" href="#final-proportion-hattheta_j"></a>
+<h3 id="final-proportion">Final Proportion<a class="anchor" aria-label="anchor" href="#final-proportion"></a>
 </h3>
-<p>The final population proportion for an outcome <span class="math inline">\(j\)</span>, <span class="math inline">\(\hat{\theta}_j\)</span>, is the total (weighted)
-adjusted count for outcome <span class="math inline">\(j\)</span>
-divided by the total (weighted) population. This is calculated
-<em>from</em> the <code>data_to_return</code> object.</p>
+<p>The final population proportion for an outcome <span class="math inline">j</span>, <span class="math inline">\hat{\theta}_j</span>, is the total (weighted)
+adjusted count for outcome <span class="math inline">j</span> divided by
+the total (weighted) population. This is calculated <em>from</em> the
+<code>data_to_return</code> object.</p>
 <ul>
 <li>
-<strong>Formula (Unweighted):</strong> <span class="math display">\[\hat{\theta}_j = \frac{\sum_{x^*} (N_{jx^*} +
+<strong>Formula (Unweighted):</strong> <span class="math display">\hat{\theta}_j = \frac{\sum_{x^*} (N_{jx^*} +
 M_{jx^*}^{(\text{final})})}{\sum_y \sum_{x^*} (N_{yx^*} +
-M_{yx^*}^{(\text{final})})}\]</span>
+M_{yx^*}^{(\text{final})})}</span>
 </li>
 <li>
 <strong>Implementation:</strong> This is precisely what the
 “Adjusted Proportions” calculation in your notebook’s Chunk 5 performs
 on the <code>data_to_return</code> object.</li>
 </ul>
-<p>The paper’s Step 3 uses inverse probability weights, <span class="math inline">\(\sum_{x^*} N_{jx^*} \{1 + \hat O(x_1^*,
-j)\}\)</span>. At convergence the M-step gives <span class="math inline">\(\hat O(x_1^*, j) N_{jx_1^*} = M_{jx_1^*}\)</span>,
-so both formulas give the same <span class="math inline">\(\hat{\theta}_j\)</span>.</p>
+<p>The paper’s Step 3 uses inverse probability weights, <span class="math inline">\sum_{x^*} N_{jx^*} \{1 + \hat O(x_1^*, j)\}</span>.
+At convergence the M-step gives <span class="math inline">\hat O(x_1^*,
+j) N_{jx_1^*} = M_{jx_1^*}</span>, so both formulas give the same <span class="math inline">\hat{\theta}_j</span>.</p>
 </div>
 <div class="section level3">
 <h3 id="identification">Identification<a class="anchor" aria-label="anchor" href="#identification"></a>
 </h3>
-<p>At a solution with positive odds, <span class="math inline">\(M_{x^*}
-= \sum_y N_{yx^*} O(x_1^*, y)\)</span> for every cell. For a given <span class="math inline">\(x_1^*\)</span> this is one equation for each
-category of <span class="math inline">\(x_2\)</span>, with one unknown
-for each outcome. The odds are determined only if the instrument has at
-least as many categories as the outcome and the respondents’
-distributions of <span class="math inline">\(Y\)</span> in these
-categories are linearly independent. The engine checks this and gives a
-warning.</p>
+<p>At a solution with positive odds, <span class="math inline">M_{x^*} =
+\sum_y N_{yx^*} O(x_1^*, y)</span> for every cell. For a given <span class="math inline">x_1^*</span> this is one equation for each category
+of <span class="math inline">x_2</span>, with one unknown for each
+outcome. The odds are determined only if the instrument has at least as
+many categories as the outcome and the respondents’ distributions of
+<span class="math inline">Y</span> in these categories are linearly
+independent. The engine checks this and gives a warning.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

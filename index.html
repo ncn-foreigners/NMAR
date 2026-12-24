@@ -10,13 +10,8 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" sizes="any" href="favicon.ico">
 <link rel="manifest" href="site.webmanifest">
-<!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
-  window.MathJax = {
-    chtml: {
-      fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
-    }
-  };
-</script><script src="lightswitch.js"></script><script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<!-- katex math --><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script><script src="katex-auto.js"></script><script src="lightswitch.js"></script><script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
@@ -118,7 +113,7 @@
 <div class="section level2">
 <h2 id="basic-idea">Basic idea<a class="anchor" aria-label="anchor" href="#basic-idea"></a>
 </h2>
-<p>A sample <span class="math inline">\(S\)</span> of <span class="math inline">\(n\)</span> units consists of <span class="math inline">\(r\)</span> respondents and <span class="math inline">\(n - r\)</span> nonrespondents. The auxiliary variables <span class="math inline">\(\boldsymbol{X}\)</span> and design weights <span class="math inline">\(d\)</span> are known for all units, the target variable <span class="math inline">\(Y\)</span> only for respondents.</p>
+<p>A sample <span class="math inline">S</span> of <span class="math inline">n</span> units consists of <span class="math inline">r</span> respondents and <span class="math inline">n - r</span> nonrespondents. The auxiliary variables <span class="math inline">\boldsymbol{X}</span> and design weights <span class="math inline">d</span> are known for all units, the target variable <span class="math inline">Y</span> only for respondents.</p>
 <table class="table">
 <colgroup>
 <col width="20%">
@@ -130,61 +125,61 @@
 <thead><tr>
 <th>Sample</th>
 <th align="right"></th>
-<th align="center">Auxiliary variables <span class="math inline">\(\boldsymbol{X}\)</span>
+<th align="center">Auxiliary variables <span class="math inline">\boldsymbol{X}</span>
 </th>
-<th align="center">Target variable <span class="math inline">\(Y\)</span>
+<th align="center">Target variable <span class="math inline">Y</span>
 </th>
-<th align="center">Design weights <span class="math inline">\(d\)</span>
+<th align="center">Design weights <span class="math inline">d</span>
 </th>
 </tr></thead>
 <tbody>
 <tr>
-<td>Respondents (<span class="math inline">\(R = 1\)</span>)</td>
-<td align="right"><span class="math inline">\(1\)</span></td>
-<td align="center"><span class="math inline">\(\checkmark\)</span></td>
-<td align="center"><span class="math inline">\(\checkmark\)</span></td>
-<td align="center"><span class="math inline">\(\checkmark\)</span></td>
+<td>Respondents (<span class="math inline">R = 1</span>)</td>
+<td align="right"><span class="math inline">1</span></td>
+<td align="center"><span class="math inline">\checkmark</span></td>
+<td align="center"><span class="math inline">\checkmark</span></td>
+<td align="center"><span class="math inline">\checkmark</span></td>
 </tr>
 <tr>
 <td></td>
 <td align="right">…</td>
-<td align="center"><span class="math inline">\(\checkmark\)</span></td>
-<td align="center"><span class="math inline">\(\checkmark\)</span></td>
-<td align="center"><span class="math inline">\(\checkmark\)</span></td>
+<td align="center"><span class="math inline">\checkmark</span></td>
+<td align="center"><span class="math inline">\checkmark</span></td>
+<td align="center"><span class="math inline">\checkmark</span></td>
 </tr>
 <tr>
 <td></td>
-<td align="right"><span class="math inline">\(r\)</span></td>
-<td align="center"><span class="math inline">\(\checkmark\)</span></td>
-<td align="center"><span class="math inline">\(\checkmark\)</span></td>
-<td align="center"><span class="math inline">\(\checkmark\)</span></td>
+<td align="right"><span class="math inline">r</span></td>
+<td align="center"><span class="math inline">\checkmark</span></td>
+<td align="center"><span class="math inline">\checkmark</span></td>
+<td align="center"><span class="math inline">\checkmark</span></td>
 </tr>
 <tr>
-<td>Nonrespondents (<span class="math inline">\(R = 0\)</span>)</td>
-<td align="right"><span class="math inline">\(r + 1\)</span></td>
-<td align="center"><span class="math inline">\(\checkmark\)</span></td>
+<td>Nonrespondents (<span class="math inline">R = 0</span>)</td>
+<td align="right"><span class="math inline">r + 1</span></td>
+<td align="center"><span class="math inline">\checkmark</span></td>
 <td align="center">?</td>
-<td align="center"><span class="math inline">\(\checkmark\)</span></td>
+<td align="center"><span class="math inline">\checkmark</span></td>
 </tr>
 <tr>
 <td></td>
 <td align="right">…</td>
-<td align="center"><span class="math inline">\(\checkmark\)</span></td>
+<td align="center"><span class="math inline">\checkmark</span></td>
 <td align="center">?</td>
-<td align="center"><span class="math inline">\(\checkmark\)</span></td>
+<td align="center"><span class="math inline">\checkmark</span></td>
 </tr>
 <tr>
 <td></td>
-<td align="right"><span class="math inline">\(n\)</span></td>
-<td align="center"><span class="math inline">\(\checkmark\)</span></td>
+<td align="right"><span class="math inline">n</span></td>
+<td align="center"><span class="math inline">\checkmark</span></td>
 <td align="center">?</td>
-<td align="center"><span class="math inline">\(\checkmark\)</span></td>
+<td align="center"><span class="math inline">\checkmark</span></td>
 </tr>
 </tbody>
 </table>
-<p>Response depends on <span class="math inline">\(Y\)</span> itself, for example</p>
-<p><span class="math display">\[P(R = 1 \mid \boldsymbol{X}, Y) = \text{logit}^{-1}(\gamma_0 + \boldsymbol{X}_2^T \boldsymbol{\gamma}_x + \gamma_y Y).\]</span></p>
-<p>The parameters are identified with an <strong>instrument</strong> <span class="math inline">\(\boldsymbol{X}_1\)</span>: a variable that is related to <span class="math inline">\(Y\)</span>, but does not affect response given <span class="math inline">\(Y\)</span> and <span class="math inline">\(\boldsymbol{X}_2\)</span>. The data cannot confirm this assumption.</p>
+<p>Response depends on <span class="math inline">Y</span> itself, for example</p>
+<p><span class="math display">P(R = 1 \mid \boldsymbol{X}, Y) = \text{logit}^{-1}(\gamma_0 + \boldsymbol{X}_2^T \boldsymbol{\gamma}_x + \gamma_y Y).</span></p>
+<p>The parameters are identified with an <strong>instrument</strong> <span class="math inline">\boldsymbol{X}_1</span>: a variable that is related to <span class="math inline">Y</span>, but does not affect response given <span class="math inline">Y</span> and <span class="math inline">\boldsymbol{X}_2</span>. The data cannot confirm this assumption.</p>
 </div>
 <div class="section level2">
 <h2 id="basic-functionalities">Basic functionalities<a class="anchor" aria-label="anchor" href="#basic-functionalities"></a>
@@ -192,7 +187,7 @@
 <p>All estimators are called through <code><a href="reference/nmar.html">nmar()</a></code>:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x2</span>, data <span class="op">=</span> <span class="va">data</span>, engine <span class="op">=</span> <span class="fu"><a href="reference/calib_engine.html">calib_engine</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p><code>y</code> is <code>NA</code> for nonrespondents. For the engines below, except <code><a href="reference/exptilt_nonparam_engine.html">exptilt_nonparam_engine()</a></code>, the response model contains <code>y</code> and the variables right of <code>|</code>. The variables left of <code>|</code> are used for calibration or in the outcome model. The instrument <code>x1</code> stands only left of <code>|</code>; in Heckman’s model it stands only right of it.</p>
+<p><code>y</code> is <code>NA</code> for nonrespondents. For the engines below, except <code><a href="reference/exptilt_nonparam_engine.html">exptilt_nonparam_engine()</a></code>, the response model contains <code>y</code> and the variables right of <code>|</code>. The variables left of <code>|</code> are used for calibration or in the outcome model. The instrument <code>x1</code> stands only left of <code>|</code>; in Heckman’s model it stands only right of it. <code><a href="reference/mbc_engine.html">mbc_engine()</a></code> and <code><a href="reference/multirobust_engine.html">multirobust_engine()</a></code> combine several models. They take them as a list, and the formula is <code>y ~ x1 + x2</code>.</p>
 <table class="table">
 <colgroup>
 <col width="25%">
@@ -221,44 +216,44 @@
 </tr>
 <tr>
 <td><code><a href="reference/tilt_engine.html">tilt_engine()</a></code></td>
-<td>model of <span class="math inline">\(Y\)</span> among respondents</td>
+<td>model of <span class="math inline">Y</span> among respondents</td>
 <td>normal, binary, count, gamma</td>
 <td>analytic</td>
 </tr>
 <tr>
 <td><code><a href="reference/exptilt_engine.html">exptilt_engine()</a></code></td>
-<td>model of <span class="math inline">\(Y\)</span> among respondents</td>
+<td>model of <span class="math inline">Y</span> among respondents</td>
 <td>normal, log-normal, exponential, binary</td>
 <td>bootstrap</td>
 </tr>
 <tr>
 <td><code><a href="reference/selection_engine.html">selection_engine()</a></code></td>
-<td>model of <span class="math inline">\(Y\)</span> in the full sample</td>
+<td>model of <span class="math inline">Y</span> in the full sample</td>
 <td>normal, binary, count, gamma</td>
 <td>analytic</td>
 </tr>
 <tr>
 <td><code><a href="reference/mbc_engine.html">mbc_engine()</a></code></td>
-<td>several response models, normal model of <span class="math inline">\(Y\)</span>, validation sample</td>
+<td>several response models, normal model of <span class="math inline">Y</span>, validation sample</td>
 <td>continuous</td>
 <td>bootstrap</td>
 </tr>
 <tr>
 <td><code><a href="reference/multirobust_engine.html">multirobust_engine()</a></code></td>
-<td>several pairs of a response model and a model of <span class="math inline">\(Y\)</span> among respondents</td>
+<td>several pairs of a response model and a model of <span class="math inline">Y</span> among respondents</td>
 <td>normal, binary, count, gamma</td>
 <td>bootstrap</td>
 </tr>
 <tr>
 <td><code><a href="reference/induced_logit_engine.html">induced_logit_engine()</a></code></td>
-<td>linear model of <span class="math inline">\(Y\)</span> among respondents, errors independent of <span class="math inline">\(\boldsymbol{X}\)</span>
+<td>linear model of <span class="math inline">Y</span> among respondents, errors independent of <span class="math inline">\boldsymbol{X}</span>
 </td>
 <td>continuous</td>
 <td>bootstrap</td>
 </tr>
 <tr>
 <td><code><a href="reference/categorical_engine.html">categorical_engine()</a></code></td>
-<td>shares of <span class="math inline">\(Y\)</span> among respondents in cells, or their multinomial logit model</td>
+<td>shares of <span class="math inline">Y</span> among respondents in cells, or their multinomial logit model</td>
 <td>categorical</td>
 <td>analytic</td>
 </tr>
@@ -394,9 +389,12 @@ Multiple bias calibration with a validation sample
 <td>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/nmar.html">nmar</a></span><span class="op">(</span></span>
-<span>  <span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x2</span>,</span>
+<span>  <span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">data</span>,</span>
-<span>  engine <span class="op">=</span> <span class="fu"><a href="reference/mbc_engine.html">mbc_engine</a></span><span class="op">(</span>validation <span class="op">=</span> <span class="va">validation</span>, also <span class="op">=</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span><span class="op">)</span></span>
+<span>  engine <span class="op">=</span> <span class="fu"><a href="reference/mbc_engine.html">mbc_engine</a></span><span class="op">(</span></span>
+<span>    response <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">~</span> <span class="va">y</span> <span class="op">+</span> <span class="va">x2</span>, <span class="op">~</span> <span class="va">y</span> <span class="op">+</span> <span class="va">x1</span>, <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span><span class="op">)</span>,</span>
+<span>    validation <span class="op">=</span> <span class="va">validation</span></span>
+<span>  <span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 </td>
 </tr>
@@ -407,9 +405,12 @@ Multiply robust calibration with two pairs of models
 <td>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/nmar.html">nmar</a></span><span class="op">(</span></span>
-<span>  <span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x2</span>,</span>
+<span>  <span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">data</span>,</span>
-<span>  engine <span class="op">=</span> <span class="fu"><a href="reference/multirobust_engine.html">multirobust_engine</a></span><span class="op">(</span>also_response <span class="op">=</span> <span class="op">~</span> <span class="va">y</span> <span class="op">+</span> <span class="va">x1</span>, also_outcome <span class="op">=</span> <span class="op">~</span> <span class="va">x1</span><span class="op">)</span></span>
+<span>  engine <span class="op">=</span> <span class="fu"><a href="reference/multirobust_engine.html">multirobust_engine</a></span><span class="op">(</span>pairs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>    main <span class="op">=</span> <span class="fu"><a href="reference/model_pair.html">model_pair</a></span><span class="op">(</span>response <span class="op">=</span> <span class="op">~</span> <span class="va">y</span> <span class="op">+</span> <span class="va">x2</span>, outcome <span class="op">=</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span><span class="op">)</span>,</span>
+<span>    simple <span class="op">=</span> <span class="fu"><a href="reference/model_pair.html">model_pair</a></span><span class="op">(</span>response <span class="op">=</span> <span class="op">~</span> <span class="va">y</span> <span class="op">+</span> <span class="va">x1</span>, outcome <span class="op">=</span> <span class="op">~</span> <span class="va">x1</span><span class="op">)</span></span>
+<span>  <span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 </td>
 </tr>
@@ -513,9 +514,9 @@ Selection model by calibration
 <li>
 <strong>Riddles, Kim and Im (2016)</strong> replace the unknown values of nonrespondents by their expectation under the outcome model, tilted by the response model. If the outcome model is wrong, these values are wrong too, and so are the response model and the mean.</li>
 <li>
-<strong>Morikawa and Kim (2021)</strong> solve <span class="math inline">\(\sum_i \{1 - R_i / p_i\} g(\boldsymbol{x}_i) = 0\)</span>. If the response model is correct, <span class="math inline">\(1 - R_i / p_i\)</span> has mean zero for any function <span class="math inline">\(g\)</span>. The outcome model only serves to choose a good <span class="math inline">\(g\)</span>: a wrong one costs precision, but causes no bias.</li>
+<strong>Morikawa and Kim (2021)</strong> solve <span class="math inline">\sum_i (1 - R_i / p_i) g(\boldsymbol{x}_i) = 0</span>. If the response model is correct, <span class="math inline">1 - R_i / p_i</span> has mean zero for any function <span class="math inline">g</span>. The outcome model only serves to choose a good <span class="math inline">g</span>: a wrong one costs precision, but causes no bias.</li>
 </ul>
-<p>Results of 400 simulated samples with <span class="math inline">\(n = 2000\)</span> and a normal outcome model:</p>
+<p>Results of 400 simulated samples with <span class="math inline">n = 2000</span> and a normal outcome model:</p>
 <table class="table">
 <colgroup>
 <col width="20%">
@@ -555,7 +556,7 @@ Selection model by calibration
 </tr>
 </tbody>
 </table>
-<p>So Morikawa–Kim is the default where it is available: a normal outcome model with a logit link. Riddles–Kim–Im is used for other outcomes and links. In small samples it can still have the smaller error: with right-skewed errors and <span class="math inline">\(n = 500\)</span> its root mean squared error was 0.080, against 0.098 for Morikawa–Kim. Neither method protects against a wrong response model.</p>
+<p>So Morikawa–Kim is the default where it is available: a normal outcome model with a logit link. Riddles–Kim–Im is used for other outcomes and links. In small samples it can still have the smaller error: with right-skewed errors and <span class="math inline">n = 500</span> its root mean squared error was 0.080, against 0.098 for Morikawa–Kim. Neither method protects against a wrong response model.</p>
 </div>
 <div class="section level2">
 <h2 id="examples">Examples<a class="anchor" aria-label="anchor" href="#examples"></a>

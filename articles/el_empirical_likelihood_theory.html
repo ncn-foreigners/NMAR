@@ -10,13 +10,8 @@
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
 <link rel="icon" sizes="any" href="../favicon.ico">
 <link rel="manifest" href="../site.webmanifest">
-<!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
-  window.MathJax = {
-    chtml: {
-      fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
-    }
-  };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<!-- katex math --><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script><script src="../katex-auto.js"></script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
@@ -108,144 +103,140 @@ usage see the article “Empirical Likelihood”.</p>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td><span class="math inline">\(y_i\)</span></td>
-<td>outcome, observed if <span class="math inline">\(R_i =
-1\)</span>
+<td><span class="math inline">y_i</span></td>
+<td>outcome, observed if <span class="math inline">R_i = 1</span>
 </td>
 </tr>
 <tr class="even">
-<td><span class="math inline">\(u_i\)</span></td>
-<td>variables of the response model: <span class="math inline">\(1\)</span>, <span class="math inline">\(y_i\)</span> and the variables right of
+<td><span class="math inline">u_i</span></td>
+<td>variables of the response model: <span class="math inline">1</span>,
+<span class="math inline">y_i</span> and the variables right of
 <code>\|</code>
 </td>
 </tr>
 <tr class="odd">
 <td>
-<span class="math inline">\(x_i\)</span>, <span class="math inline">\(\mu\)</span>
+<span class="math inline">x_i</span>, <span class="math inline">\mu</span>
 </td>
 <td>auxiliary variables left of <code>\|</code> and their means</td>
 </tr>
 <tr class="even">
-<td><span class="math inline">\(c_i = (1, x_i - \mu)\)</span></td>
+<td><span class="math inline">c_i = (1, x_i - \mu)</span></td>
 <td>calibration variables</td>
 </tr>
 <tr class="odd">
-<td><span class="math inline">\(d_i\)</span></td>
+<td><span class="math inline">d_i</span></td>
 <td>design weights, 1 for data frames</td>
 </tr>
 <tr class="even">
-<td><span class="math inline">\(N\)</span></td>
-<td>population size (<code>n_total</code>), by default <span class="math inline">\(\sum d_i\)</span>
+<td><span class="math inline">N</span></td>
+<td>population size (<code>n_total</code>), by default <span class="math inline">\sum d_i</span>
 </td>
 </tr>
 <tr class="odd">
-<td><span class="math inline">\(T = (N, 0, \ldots, 0)\)</span></td>
-<td>totals of <span class="math inline">\(c_i\)</span>
+<td><span class="math inline">T = (N, 0, \ldots, 0)</span></td>
+<td>totals of <span class="math inline">c_i</span>
 </td>
 </tr>
 <tr class="even">
 <td>
-<span class="math inline">\(n_R\)</span>, <span class="math inline">\(n_0\)</span>
+<span class="math inline">n_R</span>, <span class="math inline">n_0</span>
 </td>
-<td>number of respondents and of nonrespondents, <span class="math inline">\(n = n_R + n_0\)</span>
+<td>number of respondents and of nonrespondents, <span class="math inline">n = n_R + n_0</span>
 </td>
 </tr>
 <tr class="odd">
-<td><span class="math inline">\(p_i = F(u_i'\beta)\)</span></td>
-<td>response probability, <span class="math inline">\(F\)</span>
-logistic or normal</td>
+<td><span class="math inline">p_i = F(u_i'\beta)</span></td>
+<td>response probability, <span class="math inline">F</span> logistic or
+normal</td>
 </tr>
 </tbody>
 </table>
-<p>If <code>auxiliary_means</code> are not given, <span class="math inline">\(\mu\)</span> is the (weighted) mean of the
-sample.</p>
+<p>If <code>auxiliary_means</code> are not given, <span class="math inline">\mu</span> is the (weighted) mean of the sample.</p>
 </div>
 <div class="section level2">
 <h2 id="the-likelihood">The likelihood<a class="anchor" aria-label="anchor" href="#the-likelihood"></a>
 </h2>
-<p>Take <span class="math inline">\(d_i = 1\)</span>, so <span class="math inline">\(N = n\)</span>. Qin, Leung and Shao (2002) give
-the respondents the probabilities <span class="math inline">\(f_i\)</span> and maximize</p>
-<p><span class="math display">\[
+<p>Take <span class="math inline">d_i = 1</span>, so <span class="math inline">N = n</span>. Qin, Leung and Shao (2002) give the
+respondents the probabilities <span class="math inline">f_i</span> and
+maximize</p>
+<p><span class="math display">
 \prod_{R_i = 1} p_i f_i \; (1 - W)^{n_0}
 \quad \text{subject to} \quad
 \sum_{R_i = 1} f_i = 1, \quad
 \sum_{R_i = 1} f_i (x_i - \mu) = 0, \quad
 \sum_{R_i = 1} f_i p_i = W .
-\]</span></p>
-<p>Write <span class="math inline">\(N f_i = k_i / p_i\)</span>. Then
-<span class="math inline">\(W = \sum_{R_i = 1} k_i / N\)</span>, the
-<span class="math inline">\(p_i\)</span> cancel in the likelihood, and
-its logarithm is, up to a constant,</p>
-<p><span class="math display">\[
+</span></p>
+<p>Write <span class="math inline">N f_i = k_i / p_i</span>. Then <span class="math inline">W = \sum_{R_i = 1} k_i / N</span>, the <span class="math inline">p_i</span> cancel in the likelihood, and its
+logarithm is, up to a constant,</p>
+<p><span class="math display">
 \sum_{R_i = 1} \log k_i + n_0 \log\Bigl(1 - \sum_{R_i = 1} k_i / N\Bigr)
 \quad \text{subject to} \quad
 \sum_{R_i = 1} \frac{k_i}{p_i} c_i = T .
-\]</span></p>
-<p>So the weights are <span class="math inline">\(k_i / p_i\)</span>:
-the inverse response probabilities, corrected by factors <span class="math inline">\(k_i &gt; 0\)</span> so that they reproduce all
-totals. The response model enters only through this constraint, and the
-likelihood is largest if all <span class="math inline">\(k_i =
-1\)</span>.</p>
-<p>This is also the ordinary empirical likelihood of the <span class="math inline">\(n\)</span> sampled units for the moments <span class="math inline">\(R_i c_i / p_i - T / n\)</span>, in which all
+</span></p>
+<p>So the weights are <span class="math inline">k_i / p_i</span>: the
+inverse response probabilities, corrected by factors <span class="math inline">k_i &gt; 0</span> so that they reproduce all totals.
+The response model enters only through this constraint, and the
+likelihood is largest if all <span class="math inline">k_i =
+1</span>.</p>
+<p>This is also the ordinary empirical likelihood of the <span class="math inline">n</span> sampled units for the moments <span class="math inline">R_i c_i / p_i - T / n</span>, in which all
 nonrespondents have the same factor.</p>
 </div>
 <div class="section level2">
 <h2 id="solution">Solution<a class="anchor" aria-label="anchor" href="#solution"></a>
 </h2>
-<p>With <span class="math inline">\(a_i = d_i / p_i\)</span> and
-multipliers <span class="math inline">\(\lambda\)</span> the factors
-are</p>
-<p><span class="math display">\[
+<p>With <span class="math inline">a_i = d_i / p_i</span> and multipliers
+<span class="math inline">\lambda</span> the factors are</p>
+<p><span class="math display">
 k_i = \frac{1}{1 + a_i \lambda'c_i - \lambda'T / n},
-\]</span></p>
-<p>and <span class="math inline">\(\beta\)</span> minimizes the
-profile</p>
-<p><span class="math display">\[
+</span></p>
+<p>and <span class="math inline">\beta</span> minimizes the profile</p>
+<p><span class="math display">
 P(\beta) = \max_\lambda \Bigl\{ \sum_{R_i = 1} \log(1 + a_i
 \lambda'c_i - \lambda'T / n) +
   n_0 \log(1 - \lambda'T / n) \Bigr\} .
-\]</span></p>
-<p>For <span class="math inline">\(d_i = 1\)</span> the weight <span class="math inline">\(a_i k_i\)</span> equals <span class="math inline">\(1 / \{(1 - \lambda_1) p_i +
-\lambda'c_i\}\)</span>, the form (5) of Qin, Leung and Shao with
-<span class="math inline">\(\lambda_W = (N / n_R)(1 -
-\lambda_1)\)</span>.</p>
-<p>The maximum over <span class="math inline">\(\lambda\)</span> is a
-concave problem with a damped Newton method. <span class="math inline">\(\beta\)</span> is found by Newton’s method with
-exact derivatives of <span class="math inline">\(P\)</span>. The first
-start is <span class="math inline">\(\beta = 0\)</span> except for the
-intercept, that is, response at random. The variables are scaled
-internally, so the units do not matter.</p>
+</span></p>
+<p>For <span class="math inline">d_i = 1</span> the weight <span class="math inline">a_i k_i</span> equals <span class="math inline">1 /
+\{(1 - \lambda_1) p_i + \lambda'c_i\}</span>, the form (5) of Qin,
+Leung and Shao with <span class="math inline">\lambda_W = (N / n_R)(1 -
+\lambda_1)</span>.</p>
+<p>The maximum over <span class="math inline">\lambda</span> is a
+concave problem with a damped Newton method. <span class="math inline">\beta</span> is found by Newton’s method with exact
+derivatives of <span class="math inline">P</span>. The first start is
+<span class="math inline">\beta = 0</span> except for the intercept,
+that is, response at random. The variables are scaled internally, so the
+units do not matter.</p>
 <p>The estimate is the weighted mean</p>
-<p><span class="math display">\[
+<p><span class="math display">
 \hat\mu_y = \frac{\sum_{R_i = 1} a_i k_i y_i}{\sum_{R_i = 1} a_i k_i} .
-\]</span></p>
+</span></p>
 <div class="section level3">
 <h3 id="number-of-auxiliary-variables">Number of auxiliary variables<a class="anchor" aria-label="anchor" href="#number-of-auxiliary-variables"></a>
 </h3>
 <ul>
 <li>
-<strong>Fewer totals than coefficients:</strong> <span class="math inline">\(\beta\)</span> is not identified. Infinitely many
+<strong>Fewer totals than coefficients:</strong> <span class="math inline">\beta</span> is not identified. Infinitely many
 response models reproduce the totals. The engine returns <code>NA</code>
 with a warning.</li>
 <li>
-<strong>As many:</strong> all <span class="math inline">\(k_i =
-1\)</span>, and <span class="math inline">\(\beta\)</span> solves <span class="math inline">\(\sum_{R_i = 1} a_i c_i = T\)</span>. This is
+<strong>As many:</strong> all <span class="math inline">k_i =
+1</span>, and <span class="math inline">\beta</span> solves <span class="math inline">\sum_{R_i = 1} a_i c_i = T</span>. This is
 calibration weighting, <code><a href="../reference/calib_engine.html">calib_engine()</a></code>.</li>
 <li>
-<strong>More:</strong> the extra totals make <span class="math inline">\(\beta\)</span> more precise. They also give a test
-of the response model (<code>fit$diagnostics$test</code>): <span class="math inline">\(2 P(\hat\beta)\)</span> is approximately <span class="math inline">\(\chi^2\)</span> for a random sample with known
-means. For other cases the engine uses a test based on the variance of
-the totals.</li>
+<strong>More:</strong> the extra totals make <span class="math inline">\beta</span> more precise. They also give a test of
+the response model (<code>fit$diagnostics$test</code>): <span class="math inline">2 P(\hat\beta)</span> is approximately <span class="math inline">\chi^2</span> for a random sample with known means.
+For other cases the engine uses a test based on the variance of the
+totals.</li>
 </ul>
-<p>Counted here are linearly independent columns of <span class="math inline">\(c_i\)</span>, the constant included.</p>
+<p>Counted here are linearly independent columns of <span class="math inline">c_i</span>, the constant included.</p>
 </div>
 <div class="section level3">
 <h3 id="several-solutions">Several solutions<a class="anchor" aria-label="anchor" href="#several-solutions"></a>
 </h3>
-<p><span class="math inline">\(P\)</span> can have several local minima,
-and with as many totals as coefficients the equations can have several
+<p><span class="math inline">P</span> can have several local minima, and
+with as many totals as coefficients the equations can have several
 solutions. This happens mostly with a skewed outcome: a strong effect of
-<span class="math inline">\(y\)</span> can then put a large part of the
+<span class="math inline">y</span> can then put a large part of the
 weight on a few units. The engine uses the solution found from response
 at random and gives a warning. In simulations it was nearer to the truth
 than the solution with the highest likelihood. All solutions found are
@@ -256,42 +247,39 @@ in <code>fit$diagnostics$roots</code>.</p>
 <h2 id="survey-designs">Survey designs<a class="anchor" aria-label="anchor" href="#survey-designs"></a>
 </h2>
 <p>Qin, Leung and Shao assume a simple random sample. With design
-weights <span class="math inline">\(a_i = d_i / p_i\)</span>, and the
-moments <span class="math inline">\(R_i a_i c_i - T / n\)</span> are
-used with <span class="math inline">\(n = N n_R / \sum_{R_i = 1}
-d_i\)</span>. If all weights are equal, the estimates are those of a
-simple random sample. The extension follows the idea of the pseudo
-empirical likelihood of Chen and Sitter (1999) and Wu (2005), but is not
-the estimator of either paper. The choice of the likelihood affects the
+weights <span class="math inline">a_i = d_i / p_i</span>, and the
+moments <span class="math inline">R_i a_i c_i - T / n</span> are used
+with <span class="math inline">n = N n_R / \sum_{R_i = 1} d_i</span>. If
+all weights are equal, the estimates are those of a simple random
+sample. The extension follows the idea of the pseudo empirical
+likelihood of Chen and Sitter (1999) and Wu (2005), but is not the
+estimator of either paper. The choice of the likelihood affects the
 precision only, and only if there are more totals than coefficients. The
-estimator is consistent for each choice, because the weights <span class="math inline">\(a_i\)</span> reproduce the totals in
-expectation.</p>
+estimator is consistent for each choice, because the weights <span class="math inline">a_i</span> reproduce the totals in expectation.</p>
 <p><strong>Strata.</strong> With <code>strata_augmentation = TRUE</code>
-the indicators of the strata are added to <span class="math inline">\(x_i\)</span>, and their means are the shares of
-the strata in the sum of the design weights (Wu, 2005).</p>
-<p><strong>Scale of the weights.</strong> By default <span class="math inline">\(N = \sum d_i\)</span>. If the weights are
-rescaled, give <code>n_total</code> on the same scale.</p>
+the indicators of the strata are added to <span class="math inline">x_i</span>, and their means are the shares of the
+strata in the sum of the design weights (Wu, 2005).</p>
+<p><strong>Scale of the weights.</strong> By default <span class="math inline">N = \sum d_i</span>. If the weights are rescaled,
+give <code>n_total</code> on the same scale.</p>
 </div>
 <div class="section level2">
 <h2 id="standard-errors">Standard errors<a class="anchor" aria-label="anchor" href="#standard-errors"></a>
 </h2>
-<p><code>variance_method = "linearization"</code> treats <span class="math inline">\(\hat\beta\)</span> as the solution of</p>
-<p><span class="math display">\[
+<p><code>variance_method = "linearization"</code> treats <span class="math inline">\hat\beta</span> as the solution of</p>
+<p><span class="math display">
 M' V^{-1} \Bigl( \sum_{R_i = 1} a_i c_i - T \Bigr) = 0, \qquad
 V = \sum_{R_i = 1} a_i^2 c_i c_i' - \frac{1}{n} b b', \qquad b =
 \sum_{R_i = 1} a_i c_i,
-\]</span></p>
-<p>where <span class="math inline">\(M\)</span> is the derivative of the
-totals with respect to <span class="math inline">\(\beta\)</span>. To
-first order this is the empirical likelihood estimator. The factors
-<span class="math inline">\(k_i\)</span> replace <span class="math inline">\(e_i = y_i - \hat\mu_y\)</span> by its residual
-from the regression on <span class="math inline">\(c_i\)</span> with the
-covariances of the same moments. The variance of the resulting sum over
-units includes</p>
+</span></p>
+<p>where <span class="math inline">M</span> is the derivative of the
+totals with respect to <span class="math inline">\beta</span>. To first
+order this is the empirical likelihood estimator. The factors <span class="math inline">k_i</span> replace <span class="math inline">e_i =
+y_i - \hat\mu_y</span> by its residual from the regression on <span class="math inline">c_i</span> with the covariances of the same moments.
+The variance of the resulting sum over units includes</p>
 <ul>
-<li>the estimation of <span class="math inline">\(\beta\)</span>,</li>
-<li>the estimation of <span class="math inline">\(\mu\)</span>, if it is
-the mean of the sample,</li>
+<li>the estimation of <span class="math inline">\beta</span>,</li>
+<li>the estimation of <span class="math inline">\mu</span>, if it is the
+mean of the sample,</li>
 <li>the sampling design (strata, clusters, finite population corrections
 or replicate weights), if there is one.</li>
 </ul>
@@ -304,15 +292,15 @@ resampled rows, or for replicate weights from
 needed if weights are trimmed. Replicates start at response at random
 and are not searched for further solutions.</p>
 <p>Confidence intervals use the normal distribution, and for survey
-designs the <span class="math inline">\(t\)</span> distribution with
+designs the <span class="math inline">t</span> distribution with
 <code><a href="https://rdrr.io/pkg/survey/man/svychisq.html" class="external-link">survey::degf()</a></code> degrees of freedom.</p>
 </div>
 <div class="section level2">
 <h2 id="trimming">Trimming<a class="anchor" aria-label="anchor" href="#trimming"></a>
 </h2>
 <p><code>trim_cap</code> limits the weights on the scale where they sum
-to <span class="math inline">\(\sum_{R_i = 1} d_i\)</span>. The excess
-is spread over the other respondents, so the sum stays the same, but the
+to <span class="math inline">\sum_{R_i = 1} d_i</span>. The excess is
+spread over the other respondents, so the sum stays the same, but the
 auxiliary means are no longer reproduced exactly.</p>
 </div>
 <div class="section level2">
@@ -324,13 +312,13 @@ auxiliary means are no longer reproduced exactly.</p>
 <code>max_equation_residual</code>: largest relative error of the
 reproduced totals,</li>
 <li>
-<code>constraint_sum_aux</code>: weighted mean of <span class="math inline">\(x_i - \mu\)</span>, should be 0,</li>
+<code>constraint_sum_aux</code>: weighted mean of <span class="math inline">x_i - \mu</span>, should be 0,</li>
 <li>
 <code>weight_max_share</code>, <code>weight_top5_share</code>,
 <code>weight_ess</code>: concentration of the weights,</li>
 <li>
-<code>auxiliary_inconsistency_max_z</code>: distance of <span class="math inline">\(\mu\)</span> from the respondents’ mean in
-standard deviations. Above 8 the engine warns
+<code>auxiliary_inconsistency_max_z</code>: distance of <span class="math inline">\mu</span> from the respondents’ mean in standard
+deviations. Above 8 the engine warns
 (<code>options(nmar.el_aux_z_threshold = )</code>),</li>
 <li>
 <code>roots</code>: all solutions, if there are several,</li>
@@ -373,7 +361,7 @@ standard deviations. Above 8 the engine warns
 <tr class="odd">
 <td><code>R/core_el.R</code></td>
 <td>
-<span class="math inline">\(\lambda\)</span>, <span class="math inline">\(P(\beta)\)</span> and its derivatives</td>
+<span class="math inline">\lambda</span>, <span class="math inline">P(\beta)</span> and its derivatives</td>
 </tr>
 </tbody>
 </table>

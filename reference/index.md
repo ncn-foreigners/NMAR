@@ -16,6 +16,9 @@
   : Induced logistic regression engine for NMAR
 - [`mbc_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/mbc_engine.md)
   : Multiple bias calibration engine for NMAR
+- [`model_pair()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/model_pair.md)
+  [`print(`*`<nmar_model_pair>`*`)`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/model_pair.md)
+  : Pair of models for multiply robust calibration
 - [`multirobust_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/multirobust_engine.md)
   : Multiply robust calibration engine for NMAR
 - [`selection_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md)
