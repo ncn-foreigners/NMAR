@@ -4,7 +4,8 @@
 #' nonignorable nonresponse.
 #' The estimator solves \eqn{S_2(\boldsymbol{\phi}, \hat{\boldsymbol{\gamma}}) = 0,} using nleqslv to apply EM algorithm.
 #'
-#' @param standardize logical; standardize predictors. Default \code{TRUE}.
+#' @param standardize logical; standardize the covariates (never the outcome) for
+#'   numerical stability. Estimates do not change. Default \code{FALSE}.
 #' @param on_failure character; \code{"return"} or \code{"error"} on solver failure
 #' @param variance_method character; one of  \code{"bootstrap"}, or \code{"none"}.
 #' @param bootstrap_reps integer; number of bootstrap replicates when

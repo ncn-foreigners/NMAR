@@ -237,22 +237,29 @@ exptilt_fit_model <- function(data, model, ...) {
   verboser(sprintf("  Standardization:         %s", if (model$standardize) "enabled" else "disabled"), level = 2)
 
 
+# Only covariates are scaled: y must stay on the scale its density assumes
   scaling_result <- validate_and_apply_nmar_scaling(
     standardize = model$standardize,
-    has_aux = F,
-    response_model_matrix_unscaled = model$data[, c(model$col_y, model$cols_delta), drop = FALSE],
+    has_aux = FALSE,
+    response_model_matrix_unscaled = model$data[, model$cols_delta, drop = FALSE],
     aux_matrix_unscaled = model$data[, model$cols_y_observed, drop = FALSE],
     mu_x_unscaled = NULL,
     weights = model$design_weights,
     weight_mask = model$respondent_mask
   )
+  if (!is.null(scaling_result$nmar_scaling_recipe)) {
+    scaling_result$nmar_scaling_recipe[[model$col_y]] <- list(mean = 0, sd = 1)
+  }
 
   if (model$standardize) {
     verboser("  OK Variables standardized", level = 2)
   }
 
   model$nmar_scaling_recipe <- scaling_result$nmar_scaling_recipe
-  response_model_matrix_scaled <- scaling_result$response_model_matrix_scaled
+  response_model_matrix_scaled <- cbind(
+    model$data[, model$col_y, drop = FALSE],
+    scaling_result$response_model_matrix_scaled
+  )
   auxiliary_matrix_scaled <- scaling_result$auxiliary_matrix_scaled
   mu_x_scaled <- scaling_result$mu_x_scaled
 
