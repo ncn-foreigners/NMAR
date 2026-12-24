@@ -98,7 +98,7 @@ left of `|`; in Heckman’s model it stands only right of it.
 | Engine | Besides the response model it needs | Outcome | Standard errors |
 |----|----|----|----|
 | `calib_engine()` | nothing | any | analytic |
-| `el_engine()` | nothing | any | bootstrap |
+| `el_engine()` | nothing | any | analytic |
 | `tilt_engine()` | model of $Y$ among respondents | normal, binary, count, gamma | analytic |
 | `exptilt_engine()` | model of $Y$ among respondents | normal, log-normal, exponential, binary | bootstrap |
 | `selection_engine()` | model of $Y$ in the full sample | normal, binary, count, gamma | analytic |
@@ -107,7 +107,9 @@ left of `|`; in Heckman’s model it stands only right of it.
 | `exptilt_nonparam_engine()` | table of counts | categorical | none |
 
 `tilt_engine()` is a new implementation of `exptilt_engine()` with
-analytic standard errors.
+analytic standard errors. With as many instruments as needed, as in the
+examples below, `el_engine()` and `calib_engine()` give the same
+estimates. With more instruments they weigh them differently.
 
 ### Auxiliary variables are known for nonrespondents
 
@@ -161,7 +163,7 @@ Empirical likelihood
 nmar(
   y ~ x1 + x2 | x2,
   data = data,
-  engine = el_engine(bootstrap_reps = 100)
+  engine = el_engine()
 )
 ```
 

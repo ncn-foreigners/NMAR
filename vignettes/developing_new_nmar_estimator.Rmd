@@ -216,7 +216,7 @@ Follow EL's `el.survey.design` pattern:
 
 ### 6) `impl/equations.R` / `impl/jacobian.R`
 
-If your estimator uses a system of estimating equations and an analytic Jacobian (like EL),
+If your estimator uses a system of estimating equations and an analytic Jacobian,
 define and document them here.
 
 ### 7) `impl/variance.R`

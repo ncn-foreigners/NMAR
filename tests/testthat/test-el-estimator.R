@@ -46,6 +46,15 @@ test_that("the analytic standard error agrees with the bootstrap", {
   expect_equal(a$se / b$se, 1, tolerance = 0.2)
 })
 
+test_that("respondents-only data show the number of sampled units", {
+  d <- el_ref_data()
+  r <- sum(!is.na(d$y))
+  a <- nmar(f4, d[!is.na(d$y), ], el_engine(auxiliary_means = mu0, n_total = 500))
+  expect_output(print(a), sprintf("Respondents: %d of 500", r))
+  expect_equal(a$se, nmar(f4, d, el_engine(auxiliary_means = mu0))$se, tolerance = 1e-4)
+  expect_false(any(grepl("jacobian|denominator", names(generics::glance(a)))))
+})
+
 test_that("covariates only in the response model are needed for respondents only", {
   d <- el_ref_data()
   a <- nmar(y ~ x2 + x3 + x4 | x1, d, el_engine())

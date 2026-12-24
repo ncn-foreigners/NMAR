@@ -8,8 +8,10 @@
 #' \strong{Formula:} \code{y ~ a | b}. The response probability depends on \code{y},
 #' which is \code{NA} for nonrespondents, and on the covariates \code{b}. The means of
 #' the auxiliary variables \code{a} are reproduced. Covariates that should do both
-#' stand in both blocks, e.g. \code{y ~ x1 + x2 | x1}. Covariates only right of
-#' \code{|} are needed for respondents only.
+#' stand in both blocks, e.g. \code{y ~ x1 + x2 | x1}. This is recommended for every
+#' response covariate that is known for nonrespondents or has a known mean. A covariate
+#' only right of \code{|} is needed for respondents only, but its coefficient is then
+#' often poorly identified, which gives large standard errors.
 #'
 #' \strong{Assumptions:}
 #' \itemize{

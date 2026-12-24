@@ -9,6 +9,18 @@ New engines. Their standard errors are analytic and include the estimation of th
 
 Means of the new engines are divided by the sum of the weights. If the population size is given in `totals`, `print()` shows both.
 
+## `el_engine()`
+
+The estimator is computed by new code. For data frames, and for designs with equal weights or with as many auxiliary variables as needed, the estimates are the same as in 0.3.0.
+
+- Standard errors are analytic by default (`variance_method = "linearization"`) and include the estimation of the response model and of auxiliary means. Until now the default was `"bootstrap"`, which stays available and is needed for trimmed weights. `vcov` of the response coefficients is available, so `summary()` shows their standard errors.
+- **Results that change:** designs with unequal weights and more auxiliary variables than needed. In 60 simulated stratified samples of 600 units the estimate changed by 0.0006 on average and by 0.002 at most; its standard deviation was 0.07.
+- **Results that change:** if the response model is not identified, for example `y ~ x1 | x1`, the estimate is `NA` with a warning. Before, it was a number that depended on the starting value.
+- If the equations have several solutions, a warning is given and `diagnostics$roots` has all of them.
+- With more auxiliary variables than needed `diagnostics$test` tests the response model.
+- `control` has `maxit` and `tol`. The parameters of `nleqslv` are ignored with a warning. `standardize` has no effect any more: results do not depend on the units. `start` uses `beta` only.
+- `print()` and `summary()` have the same layout as for the other new engines. `diagnostics` and `glance()` no longer contain quantities of the old solver, such as `jacobian_condition_number`.
+
 # NMAR 0.3.0
 
 - The repository has the standard layout of an R package: sources are in `R/`, and `man/`, `NAMESPACE` and `README.md` are committed. The package can be installed from GitHub without a build script. Results are the same as in 0.2.0.

@@ -159,10 +159,7 @@ glance.nmar_result <- function(x, ...) {
     converged = isTRUE(x$converged),
     trimmed_fraction = weights_info$trimmed_fraction %||% diagnostics$trimmed_fraction %||% NA_real_,
     variance_method = inference$variance_method,
-    jacobian_condition_number = diagnostics$jacobian_condition_number %||% NA_real_,
     max_equation_residual = diagnostics$max_equation_residual %||% NA_real_,
-    min_denominator = diagnostics$min_denominator %||% NA_real_,
-    fraction_small_denominators = diagnostics$fraction_small_denominators %||% NA_real_,
 
     nobs = sample$n_total,
     nobs_resp = sample$n_respondents,

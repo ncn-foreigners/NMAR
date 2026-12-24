@@ -10,8 +10,9 @@ el_build_result <- function(core, inputs, args, call) {
     weights_info = list(values = core$weights %||% numeric(0),
                         trimmed_fraction = core$diagnostics$trimmed_fraction),
     sample = list(n_total = x$N, n_respondents = sum(x$R), is_survey = !is.null(des),
-                  design = des, n = x$n, sum_weights = sum(x$w),
-                  size_given = !is.null(args$n_total)),
+                  design = des, n = if (is.null(des)) x$N else x$n,
+                  sum_weights = if (is.null(des)) x$N else sum(x$w),
+                  size_given = !is.null(des) && !is.null(args$n_total)),
     inference = list(variance_method = args$variance_method,
                      df = if (is.null(des)) NA_real_ else
                        tryCatch(survey::degf(des), error = function(e) NA_real_),
