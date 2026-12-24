@@ -3,6 +3,12 @@
 NULL
 
 
+# Population size, with the sum of the weights if it differs
+.show_N <- function(x) {
+  paste0(format(x$N), if (abs(x$N_hat / x$N - 1) > 1e-8)
+    paste0(" (sum of weights ", format(x$N_hat), ")"))
+}
+
 .describe <- function(x) {
   if (x$model == "sample") {
     if (x$family$family == "gaussian" && x$family$link == "identity") {
@@ -17,7 +23,7 @@ print.ps_nmar <- function(x, ...) {
   cat("Estimation under NMAR nonresponse\n")
   cat("Outcome: ", .describe(x), "; response: ", x$link, "; method: ", x$method,
       "\n", sep = "")
-  cat("n =", x$n, " respondents r =", x$r, " N =", format(x$N), "\n")
+  cat("n =", x$n, " respondents r =", x$r, " N =", .show_N(x), "\n")
   if (x$n == x$r) cat("No rows for nonrespondents; their share is taken from N.\n")
   if (!x$converged) {
     cat("The solver did NOT converge; no estimates are available.\n")
@@ -46,7 +52,7 @@ summary.ps_nmar <- function(object, level = 0.95, ...) {
                  upper = est + z * sm)
   ig <- .idx_gamma(object$d)
   out <- list(call = object$call, fit = object[c("method", "model", "link",
-    "converged", "n", "r", "N", "family", "design", "aliased", "imputation", "M",
+    "converged", "n", "r", "N", "N_hat", "family", "design", "aliased", "imputation", "M",
     "sampling", "delta", "informative", "informative_test", "el_ratio",
     "totals_from")],
     outcome = tab[seq_len(object$d$P), , drop = FALSE],
@@ -64,7 +70,7 @@ print.summary.ps_nmar <- function(x, digits = 4L, ...) {
   cat("Call:\n")
   print(x$call)
   cat("\nOutcome: ", .describe(f), "; response: ", f$link, "; method: ", f$method,
-      "\nn = ", f$n, ", r = ", f$r, ", N = ", format(f$N), "\n", sep = "")
+      "\nn = ", f$n, ", r = ", f$r, ", N = ", .show_N(f), "\n", sep = "")
   if (f$n == f$r) cat("No rows for nonrespondents; their share is taken from N.\n")
   if (!f$converged) {
     cat("The solver did NOT converge; no estimates are available.\n")

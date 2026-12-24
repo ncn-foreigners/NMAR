@@ -68,6 +68,10 @@
 # themselves are missing, N minus the sum of the respondents' weights.
 .w_miss <- function(d, nr) if (nr$w_obs) sum(nr$w) else d$N - sum(d$w)
 
+# Sum of the weights. Y(2) and Y(3) are divided by it, not by a known N, so that
+# they move with the outcome (Hajek). Both are equal if N comes from the sample.
+.N_hat <- function(d, nr) sum(d$w) + .w_miss(d, nr)
+
 # Y(1), Y(2), Y(3), the respondents' mean, and the unit-level quantities used
 # for variance estimation.
 .estimators <- function(xi, d, nr, imputation = "draw", M = 5L) {
@@ -77,22 +81,23 @@
            naive = sum(d$w * gy) / sum(d$w))
   tr <- sum(d$w * gy)
   W0 <- .w_miss(d, nr)
+  Nh <- .N_hat(d, nr)
   if (nr$cov_obs && nr$w_obs) {
     gi <- if (imputation == "mean") .mom_Rc(xi, d, nr$X, nr$V)$m0 else
       rowMeans(matrix(vapply(seq_len(M), function(m)
         d$g(.rdraw(xi, d, nr$X, nr$V, "Rc")), numeric(nr$n)), nr$n))
-    est["Y2"] <- (tr + sum(nr$w * gi)) / d$N
+    est["Y2"] <- (tr + sum(nr$w * gi)) / Nh
   }
   k <- .kernel(xi, d)
   pz <- .p_z0(xi, d, k)
   if (anyNA(pz)) return(est)
   if (imputation == "mean" || nr$n == 0L) {
-    est["Y3"] <- (tr + W0 * sum(pz * .mom_Rc(xi, d, k = k)$m0)) / d$N
+    est["Y3"] <- (tr + W0 * sum(pz * .mom_Rc(xi, d, k = k)$m0)) / Nh
   } else {
     don <- sample.int(length(pz), nr$n * M, replace = TRUE, prob = pz)
     yy <- .rdraw(xi, d, d$X[don, , drop = FALSE], d$V[don, , drop = FALSE], "Rc")
     w0 <- if (nr$w_obs) nr$w else W0 / nr$n
-    est["Y3"] <- (tr + sum(w0 * rowMeans(matrix(d$g(yy), nr$n, M)))) / d$N
+    est["Y3"] <- (tr + sum(w0 * rowMeans(matrix(d$g(yy), nr$n, M)))) / Nh
   }
   est
 }
