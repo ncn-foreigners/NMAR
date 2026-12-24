@@ -68,8 +68,8 @@
     .sel_likelihood(x, control, informative, estimator == "heckman")
   f$estimator <- estimator
   if (f$converged) {
-    # Y2 and Y3 of the core divide a weighted sum over the sample by N
-    W <- if (f$nr$w_obs) sum(f$d$w) + sum(f$nr$w) else f$d$N
+    # p then contains the difference and the imputed values are wrong
+    W <- .N_hat(f$d, f$nr)
     if (imputation && abs(W / f$d$N - 1) > 0.1) {
       warning("The weights of the sample add up to ", signif(W, 7), ", N is ",
               format(f$d$N, scientific = FALSE), ": the mean of the outcome is ",
@@ -190,10 +190,15 @@
               instruments = setdiff(xt, vn), d = d, nr = nr)
   if (!out$converged) return(out)
   nm <- c(colnames(d$X), d$dnames, paste0("resp:", c(vn, x$y_name)))
-  p <- .finish_fit(list(d = d, nr = nr,
+  p <- withCallingHandlers(.finish_fit(list(d = d, nr = nr,
                         names = list(xi = nm, X = colnames(d$X), V = vn),
                         ynm = x$y_name, imputation = "mean", M = 1L, design = x$des,
-                        sampling = "fixed"), s)
+                        sampling = "fixed"), s),
+    warning = function(w) {                       # .fit_selection() has its own
+      if (startsWith(conditionMessage(w), "The weights add up")) {
+        invokeRestart("muffleWarning")
+      }
+    })
   if (!is.null(p$vcov)) {
     out$vcov <- unname(p$vcov[ig, ig])
     out$parts <- .sand_parts(s$xi, d, nr, x$des)
