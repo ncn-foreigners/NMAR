@@ -235,6 +235,7 @@ fit_mean <- function(fit, z) {
   x$X <- X
   x$y <- y
   x$y_name <- name
+  x$outcome <- outcome
   x$V <- stats::model.matrix(tv, mv)
   x
 }
