@@ -59,6 +59,9 @@
 #' \code{variance_method = "bootstrap"} or can skip variance with
 #' \code{variance_method = "none"}.
 #'
+#' Standard errors of the response coefficients come from the stacked equations of
+#' both steps, so they include the estimation of \eqn{\hat{\mu}(x)}.
+#'
 #' Bootstrap uses no additional packages for IID resampling, and will run
 #' sequentially by default. If the suggested \code{future.apply} package is
 #' installed, IID bootstrap can use \code{future.apply::future_lapply()} according to

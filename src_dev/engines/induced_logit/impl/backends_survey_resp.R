@@ -54,7 +54,6 @@ il_fit_resp_survey_core <- function(design, spec, mu_hat, w_full, standardize, g
   )
   resp_fit <- captured$value
   beta_raw <- il_unquote_backticked_names(stats::coef(resp_fit))
-  vc_raw <- tryCatch(il_unquote_backticked_dimnames(stats::vcov(resp_fit)), error = function(e) NULL)
   gamma_hat_paper <- il_extract_gamma_hat(beta_raw, mu_coef_name = mu_coef_name)
   fitted_vals <- tryCatch(as.numeric(stats::fitted(resp_fit)), error = function(e) numeric(0))
 
@@ -70,22 +69,19 @@ il_fit_resp_survey_core <- function(design, spec, mu_hat, w_full, standardize, g
   if (is.character(ident$warning) && nzchar(ident$warning)) warnings <- c(warnings, ident$warning)
 
   beta_out <- beta_raw
-  vc_out <- vc_raw
   if (isTRUE(standardize)) {
     un <- il_unscale_response_model(
       beta_scaled = beta_raw,
-      vcov_scaled = vc_raw,
+      vcov_scaled = NULL,
       x1_recipe = x1_recipe,
       mu_coef_name = mu_coef_name
     )
     beta_out <- un$coefficients
-    vc_out <- un$vcov
   }
 
   list(
     induced_glm = resp_fit,
     beta_glm = beta_out,
-    vcov = vc_out,
     fitted = fitted_vals,
     gamma_hat_paper = as.numeric(gamma_hat_paper),
     x1_recipe = x1_recipe,
