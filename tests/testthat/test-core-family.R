@@ -136,10 +136,9 @@ test_that("distribution objects reproduce the built-in families", {
   cmp(g(family = N), g(), 1e-6)
   cmp(g(family = N, model = "respondents"), g(model = "respondents"), 1e-6)
   s <- sim_s(dr$Gamma, -0.4, n = 700, seed = 3)
-  cmp(g(family = G), g(family = Gamma("log"), control = ps_control(n_gh = 80L)), 1e-4)
+  cmp(g(family = G), g(family = Gamma("log")), 1e-6)
   cmp(quiet(g(family = G, model = "respondents")),
-      quiet(g(family = Gamma("log"), model = "respondents",
-              control = ps_control(n_gh = 80L))), 1e-5)
+      quiet(g(family = Gamma("log"), model = "respondents")), 1e-6)
   s <- sim_s(dr$poisson, -0.3, n = 700, seed = 3)
   cmp(g(family = P), g(family = poisson()), 1e-6)
   cmp(g(family = P, model = "respondents"), g(family = poisson(), model = "respondents"), 1e-6)
@@ -192,4 +191,25 @@ test_that("fixed parameters, tails and errors", {
   expect_error(ps_family(function(mu, s) NULL, aux = c(t = "log")), "Not among")
   expect_error(ps_nmar(y ~ x + v, ~ v, s$d, s$tot,
                        family = ps_family(function(mu) mu)), "distribution object")
+})
+
+test_that("expectations under a Gamma model are accurate for every shape", {
+  # with Gauss-Laguerre nodes E log(y) was wrong by 0.02 for shape 1 and 0.8 for 0.3
+  f <- ns(".resp_family")(Gamma("log"), 30L)
+  mu <- c(0.5, 2)
+  for (nu in c(0.1, 0.3, 1, 2, 10, 1000)) {
+    for (gy in c(0, 0.5, -0.3 * min(nu, 3 * sqrt(nu)))) {
+      nd <- f$nodes(mu, log(nu), gy)
+      # f(y) exp(-gy y) is a Gamma density with rate nu / mu + gy
+      W <- nd$om * exp(-gy * nd$Y)
+      e <- function(g) unname(rowSums(W * g(nd$Y)) / rowSums(W))
+      rate <- nu / mu + gy
+      expect_equal(rowSums(nd$om), c(1, 1))
+      expect_equal(log(rowSums(W)), -nu * log1p(gy * mu / nu), tolerance = 1e-9)
+      expect_equal(e(identity), nu / rate, tolerance = 1e-9)
+      expect_equal(e(log), digamma(nu) - log(rate), tolerance = 1e-9)
+      expect_equal(e(function(y) log(y)^2), trigamma(nu) + (digamma(nu) - log(rate))^2,
+                   tolerance = 1e-8)
+    }
+  }
 })

@@ -450,24 +450,6 @@
   })
 }
 
-# Gauss-Laguerre rules are inaccurate for log(y), which is in the score for the
-# shape of a Gamma distribution (error 0.1 to 0.2 for shape 0.5). The rule for
-# distribution objects is exact to 1e-14 with 61 nodes.
-.sel_family <- function(family, K) {
-  fam <- .resp_family(family, K)
-  if (fam$name != "Gamma" || !inherits(fam$glm, "family")) return(fam)
-  r <- .de_rule(2L * K + 1L)
-  low <- r$lu < r$lv
-  fam$nodes <- function(mu, disp, gy) {
-    nu <- exp(disp)
-    x <- c(stats::qgamma(r$lu[low], nu, log.p = TRUE),
-           stats::qgamma(r$lv[!low], nu, lower.tail = FALSE, log.p = TRUE))
-    list(Y = outer(mu / nu, pmax(x, 1e-300)),
-         om = matrix(r$w / sum(r$w), length(mu), length(x), byrow = TRUE))
-  }
-  fam
-}
-
 .sel_lik_check <- function(x) {
   if (!is.null(x$C)) {
     stop("`calib` is not used by the likelihood estimators.", call. = FALSE)
@@ -507,8 +489,8 @@
   x$TV <- NULL
   o <- .sel_design(x, control, informative)
   d <- o$d
-  d$fam <- .sel_family(x$family, control$n_gh)
-  d$fam_fine <- .sel_family(x$family, 4L * control$n_gh)
+  d$fam <- .resp_family(x$family, control$n_gh)
+  d$fam_fine <- .resp_family(x$family, 4L * control$n_gh)
   gauss <- d$fam$name == "gaussian" && identical(d$fam$glm$link, "identity")
   d$closed <- gauss && d$link$name == "probit"
   if (heckman && !d$closed) {

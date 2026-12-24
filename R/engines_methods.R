@@ -150,6 +150,9 @@ calib_engine <- function(link = c("logit", "probit", "cloglog"), totals = NULL,
 #' @param score \code{"auto"}, \code{"morikawa"} or \code{"riddles"}, see Details.
 #' @param family Family of the outcome model, e.g. \code{gaussian()},
 #'   \code{binomial()}, \code{poisson()} or \code{Gamma("log")}.
+#'   For a Gamma outcome with strong skewness (shape about 1 or less) the coefficient of the
+#'   outcome in the response model is often poorly determined and confidence intervals
+#'   are too short.
 #' @param informative Use the survey weights to fit the outcome model? Needed for
 #'   \code{"riddles"} if the sampling probabilities depend on \code{y} given the
 #'   covariates.
