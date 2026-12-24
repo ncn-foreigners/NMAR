@@ -71,8 +71,19 @@ enough, and the means of the pairs must not contradict each other.
 If there is no solution, the estimate is \code{NA} with a warning.
 
 \strong{Choice of the pairs:} the outcome models must differ, so in practice at most
-one of them is correct. Few and really different models are better than many similar
-ones.
+one of them is correct. Use few pairs, chosen with care: wrong pairs cost precision.
+One respondent can get a large share of the weight, and then the estimate hardly
+becomes more precise with more data. \code{print()} shows the largest share.
+Simulated bias of the mean, standard deviation and coverage of 95\% intervals (500
+samples, true mean 1.71):
+\tabular{lrrrrrr}{
+\tab n = 500: bias \tab SD \tab coverage \tab n = 2000: bias \tab SD \tab coverage \cr
+one correct pair              \tab  0.00 \tab 0.09 \tab 96\% \tab  0.00 \tab 0.05 \tab 95\% \cr
+one correct, one wrong pair   \tab -0.01 \tab 0.12 \tab 98\% \tab  0.00 \tab 0.06 \tab 96\% \cr
+one correct, two wrong pairs  \tab  0.00 \tab 0.15 \tab 97\% \tab  0.01 \tab 0.10 \tab 91\% \cr
+two pairs, both wrong         \tab -0.24 \tab 0.11 \tab 41\% \tab -0.24 \tab 0.05 \tab  0\% \cr
+\code{calib_engine()}, correct \tab -0.01 \tab 0.09 \tab 95\% \tab 0.00 \tab 0.05 \tab 96\%
+}
 
 The weights are made for the mean of \code{y}. Do not use them for other variables.
 Standard errors come from a bootstrap of all steps, as in the paper. Use

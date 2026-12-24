@@ -20,6 +20,16 @@
 #   - some positive weights satisfy all constraints (assumption 2). For one pair m_k
 #     must be inside the range of a_1k(x) among respondents, so covariates that
 #     hardly predict the outcome are not enough.
+# The theorem also needs that no single weight stays large: only then sum p_i (y_i - a_1k)
+# vanishes for the correct pair. This fails if in the population the maximum of the
+# likelihood is on the boundary, 1 + rho'g(x) = 0 for extreme x, which conditions 10 and
+# 11 of the paper exclude. For one pair it happens if a_1k is unbounded on the side to
+# which the mean has to move; the largest share then decreases only like 1 / max a_1k.
+# With several pairs it happens also with bounded covariates. In a simulation with one
+# correct of three pairs the largest share was 9% for n = 2000 and n = 20000, and the
+# standard deviation 0.10 and 0.09, against 0.05 and 0.015 for the correct pair alone.
+# `max_share` has the largest share.
+#
 # The mean a_1k must differ between the pairs: two pairs with the same f_1k would need
 # the same weighted mean to be equal to two different m_k. So at most one pair can
 # have a correct outcome model, unless others contain it as a special case.
@@ -82,6 +92,7 @@
   out$converged <- TRUE
   out$coefficients[] <- p[[1L]]$gamma[match(x$u_names, nm)]
   out$weights <- f * x$n
+  out$max_share <- max(f)
   out$models <- lapply(seq_along(p), function(k) {
     m <- s$pairs[[k]]
     list(response = if (m$y) stats::setNames(p[[k]]$gamma, c(colnames(m$V), x$y_name)),
@@ -139,7 +150,7 @@
     m$fam$check(x$y)
     m$gamma <- if (length(gamma)) gamma[[k]]
     if (!m$y || !is.null(m$gamma)) return(m)
-    al <- .aliased(cbind(m$V, y = 0 + replace(numeric(x$n), R, x$y))[R, , drop = FALSE])
+    al <- .aliased(cbind(m$V[R, , drop = FALSE], y = x$y))
     if (length(al)) {
       stop("Linearly dependent terms in the response model of pair ", k, ": ",
            paste(al, collapse = ", "), ".", call. = FALSE)

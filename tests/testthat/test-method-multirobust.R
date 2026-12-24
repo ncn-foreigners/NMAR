@@ -39,6 +39,7 @@ test_that("the weights solve the constrained problem of eq. (3.2)", {
   expect_equal(sum(p), 1, tolerance = 1e-9)
   expect_equal(colSums(p * A), m, tolerance = 1e-9, ignore_attr = TRUE)
   expect_true(all(p > 0))
+  expect_equal(a$max_share, max(p))
   # general optimiser on the weights themselves: p = p0 + N u, constraints built in
   N <- qr.Q(qr(cbind(1, A)), complete = TRUE)[, -(1:4)]
   h <- function(u) {

@@ -142,6 +142,7 @@ test_that("multirobust_engine() equals nmar_fit() and repeats with a seed", {
   same(a, b)
   expect_output(print(a), "multiply robust calibration")
   expect_output(print(a), "2. response y + x1; outcome x1 (gaussian): ", fixed = TRUE)
+  expect_output(print(a), "Largest weight of a respondent: [0-9.]+%")
   expect_output(print(e), "Multiply Robust Calibration.*bootstrap")
   expect_null(a$extra$fitted_values)                  # weights are not 1 / p
   a <- nmar(log(exp(y)) ~ x1 | x2, d, multirobust_engine(~ log(exp(y)) + x1, ~ x1,

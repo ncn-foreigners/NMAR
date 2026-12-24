@@ -380,8 +380,19 @@ mbc_engine <- function(validation, also = NULL,
 #' If there is no solution, the estimate is \code{NA} with a warning.
 #'
 #' \strong{Choice of the pairs:} the outcome models must differ, so in practice at most
-#' one of them is correct. Few and really different models are better than many similar
-#' ones.
+#' one of them is correct. Use few pairs, chosen with care: wrong pairs cost precision.
+#' One respondent can get a large share of the weight, and then the estimate hardly
+#' becomes more precise with more data. \code{print()} shows the largest share.
+#' Simulated bias of the mean, standard deviation and coverage of 95\% intervals (500
+#' samples, true mean 1.71):
+#' \tabular{lrrrrrr}{
+#' \tab n = 500: bias \tab SD \tab coverage \tab n = 2000: bias \tab SD \tab coverage \cr
+#' one correct pair              \tab  0.00 \tab 0.09 \tab 96\% \tab  0.00 \tab 0.05 \tab 95\% \cr
+#' one correct, one wrong pair   \tab -0.01 \tab 0.12 \tab 98\% \tab  0.00 \tab 0.06 \tab 96\% \cr
+#' one correct, two wrong pairs  \tab  0.00 \tab 0.15 \tab 97\% \tab  0.01 \tab 0.10 \tab 91\% \cr
+#' two pairs, both wrong         \tab -0.24 \tab 0.11 \tab 41\% \tab -0.24 \tab 0.05 \tab  0\% \cr
+#' \code{calib_engine()}, correct \tab -0.01 \tab 0.09 \tab 95\% \tab 0.00 \tab 0.05 \tab 96\%
+#' }
 #'
 #' The weights are made for the mean of \code{y}. Do not use them for other variables.
 #' Standard errors come from a bootstrap of all steps, as in the paper. Use
@@ -517,7 +528,7 @@ run_engine.nmar_engine_method <- function(engine, formula, data, trace_level = 0
                        test = if (fit$converged && engine$method == "calib")
                          .calib_test(fit), roots = fit$roots,
                        label = fit$label, option = opt, y_mean = fit$y_mean,
-                       pairs = fit$pairs, link = engine$args$link, instruments = fs$instruments),
+                       pairs = fit$pairs, max_share = fit$max_share, link = engine$args$link, instruments = fs$instruments),
     meta = list(engine_name = engine_name(engine), formula = formula),
     extra = list(fit = fit, fitted_values = if (fit$converged &&
       !engine$method %in% .boot_methods) wr / fit$weights),
@@ -566,7 +577,9 @@ engine_name.nmar_engine_method <- function(x) {
   if (is.finite(est) && !is.null(p <- d$pairs)) {
     cat("Pairs of models and the mean that each implies:\n",
         paste0("  ", seq_len(nrow(p)), ". response ", p$response, "; outcome ",
-               p$outcome, " (", p$family, "): ", vapply(p$mean, f, ""), "\n"), sep = "")
+               p$outcome, " (", p$family, "): ", vapply(p$mean, f, ""), "\n"),
+        "Largest weight of a respondent: ", format(100 * d$max_share, digits = 2),
+        "% of the total\n", sep = "")
   }
   if (NROW(d$roots) > 1L) cat("The equations have several solutions, see ",
                               "`x$diagnostics$roots`\n", sep = "")
