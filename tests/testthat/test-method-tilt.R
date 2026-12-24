@@ -65,7 +65,8 @@ test_that("survey designs, with and without a finite population correction", {
   d <- tilt_data("gaussian")
   d$fpc <- 600
   for (fpc in list(NULL, ~fpc)) {
-    des <- survey::svydesign(ids = ~1, strata = ~h, weights = ~w, data = d, fpc = fpc)
+    des <- survey::svydesign(ids = ~1, strata = ~h, weights = ~w, data = d,
+                             fpc = fpc)
     a <- nf(r ~ y + v, des, outcome = y ~ v + z, method = "tilt")
     expect_same_fit(a, psr(y ~ v + z, ~v, des))
   }
@@ -167,7 +168,7 @@ test_that("a solution that explains response badly is not used", {
                           NMAR:::.gamma_mip)
   expect_identical(nrow(s), 1L)
   out <- list(coefficients = coef(a), converged = FALSE, d = o$d)
-  expect_warning(b <- NMAR:::.tilt_choose(out, s, xi, o$pos), "worse than a constant")
+  expect_warning(b <- NMAR:::.tilt_choose(out, s, xi, o$pos), "worse than a const")
   expect_false(b$converged)
   # two solutions that agree with the response indicators: a warning
   s2 <- rbind(s, s)
@@ -183,4 +184,179 @@ test_that("a separated outcome model gives NA and a warning", {
     a <- nf(r ~ y + v, d, outcome = y ~ v + q, method = "tilt", family = binomial()),
     "Separation"), "not solved")
   expect_true(all(is.na(coef(a))))
+})
+
+# ---- Morikawa and Kim ----------------------------------------------------
+
+# Internal design object for the efficient score.
+mk_design <- function(d, informative = FALSE, family = gaussian(), weights = NULL) {
+  x <- NMAR:::.fit_input(r ~ x1 + y, d, NULL, y ~ x1 + x2, NULL, weights, "logit",
+                         family, NULL)
+  o <- NMAR:::.tilt_design(x, NMAR:::ps_control(), informative)
+  o$d$score <- NMAR:::.mk_score
+  o
+}
+
+test_that("the efficient score equals the reference code", {
+  for (err in c("normal", "right")) {
+    d <- skew_data(1500, 4, err)
+    a <- nf(r ~ x1 + y, d, outcome = y ~ x1 + x2, method = "tilt",
+            score = "morikawa")
+    b <- tilt_ref(d, "y", ~ x1 + x2, ~x1)
+    expect_equal(unname(coef(a)), unname(b$coef), tolerance = 1e-6)
+    m <- fm(a, ~y)
+    expect_equal(m$mean, b$mean, tolerance = 1e-7)
+    # the reference leaves out the estimation of f_1, of smaller order
+    expect_equal(m$se, b$se, tolerance = 0.01)
+    # weighted by 1 / p, as for any variable that is not the modelled outcome
+    d$u <- d$y
+    a <- nf(r ~ x1 + y, d, outcome = y ~ x1 + x2, method = "tilt",
+            score = "morikawa")
+    expect_equal(fm(a, ~u)$mean, b$mean_weighted, tolerance = 1e-7)
+  }
+  # with weights in both models, as in the reference
+  set.seed(1)
+  d$w <- runif(nrow(d), 2, 6)
+  a <- nf(r ~ x1 + y, d, outcome = y ~ x1 + x2, method = "tilt", weights = "w",
+          score = "morikawa", informative = TRUE, variance = "superpopulation")
+  b <- tilt_ref(d, "y", ~ x1 + x2, ~x1, w = d$w)
+  expect_equal(unname(coef(a)), unname(b$coef), tolerance = 1e-6)
+  expect_equal(fm(a, ~y)$mean, b$mean, tolerance = 1e-7)
+  expect_equal(fm(a, ~y)$se, b$se, tolerance = 0.01)
+})
+
+test_that("closed forms of the efficient score agree with numerical integration", {
+  d <- mk_design(skew_data(300, 1))$d
+  xi <- c(0.9, 0.4, 0.7, log(0.9), 0.8, 0.2, -0.7)
+  k <- NMAR:::.mk_terms(xi, d, unname(d$X0), unname(d$V0))
+  for (i in 1:3) {
+    mu <- sum(d$X0[i, ] * xi[1:3])
+    e <- function(y) sum(d$V0[i, ] * xi[5:6]) + xi[7] * y
+    f <- function(h) integrate(function(y) dnorm(y, mu, 0.9) * h(y), mu - 12,
+                               mu + 12, rel.tol = 1e-11)$value
+    O <- function(y) exp(-e(y))
+    den <- f(function(y) O(y) * (1 + O(y)))      # E_1(O / p)
+    expect_equal(k$k[i], f(O) / den, tolerance = 1e-8)
+    expect_equal(k$k[i] * k$h[i], f(function(y) y * O(y)) / den, tolerance = 1e-8)
+    expect_equal(k$Ey[i], f(function(y) y * O(y) * (1 + O(y))) / den,
+                 tolerance = 1e-8)
+  }
+})
+
+test_that("derivatives for the efficient score agree with numerical ones", {
+  for (fam in list(gaussian(), gaussian("log"))) {
+    d0 <- skew_data(400, 3)
+    d0$y <- d0$y + (fam$link == "log") * 5
+    d0$w <- runif(400, 1, 3)
+    o <- mk_design(d0, TRUE, family = fam, weights = "w")
+    xi <- if (fam$link == "log") c(1.7, 0.1, 0.1, -0.1, 3, 0.2, -0.4) else
+      c(0.9, 0.4, 0.7, -0.1, 0.8, 0.2, -0.7)
+    eq <- function(x) {
+      q <- NMAR:::.q_mip(x, o$d)
+      colSums(q$R) + colSums(q$Rc)
+    }
+    expect_equal(NMAR:::.jac_mip(xi, o$d), NMAR:::.num_jac(eq, xi),
+                 tolerance = 1e-6)
+    expect_equal(NMAR:::.jac_mip(xi, o$d, TRUE), NMAR:::.jac_mip(xi, o$d)[, 5:7])
+    fn <- NMAR:::.mk_equations(xi, o$d)
+    expect_equal(fn$jac(xi[5:7]), NMAR:::.num_jac(fn$fn, xi[5:7]), tolerance = 1e-6)
+    n <- o$d$N
+    est <- function(x) NMAR:::.row_mk(x, o$d, o$nr)$est * n
+    expect_equal(NMAR:::.row_mk(xi, o$d, o$nr)$D, drop(NMAR:::.num_jac(est, xi)),
+                 tolerance = 1e-6)
+  }
+})
+
+test_that("the efficient score needs a normal outcome and a logit link", {
+  d <- tilt_data("gaussian")
+  expect_error(nf(r ~ y + v, d, outcome = y ~ v + z, method = "tilt",
+                  link = "probit", score = "morikawa"), "normal outcome.*logit")
+  d <- tilt_data("binomial")
+  expect_error(nf(r ~ y + v, d, outcome = y ~ v + z, method = "tilt",
+                  family = binomial(), score = "morikawa"), "normal outcome.*logit")
+})
+
+test_that("a sample with absurd estimates of the reference code gives NA", {
+  d <- skew_data(500, 366, "right")
+  b <- tilt_ref(d, "y", ~ x1 + x2, ~x1)
+  expect_true(b$converged && abs(b$mean) > 1e6)
+  expect_warning(a <- nf(r ~ x1 + y, d, outcome = y ~ x1 + x2, method = "tilt",
+                         score = "morikawa"), "not solved")
+  expect_true(is.na(fm(a, ~y)$mean))
+  # with a solution next to that of the default score the estimate is regular
+  d <- skew_data(500, 13, "left")
+  expect_lt(tilt_ref(d, "y", ~ x1 + x2, ~x1)$mean, -100)
+  a <- nf(r ~ x1 + y, d, outcome = y ~ x1 + x2, method = "tilt", score = "morikawa")
+  expect_equal(fm(a, ~y)$mean, 1, tolerance = 0.1)
+})
+
+# ---- both scores ---------------------------------------------------------
+
+test_that("means do not depend on the origin and scale of the outcome", {
+  d <- skew_data(800, 5)
+  d$y2 <- 100 + 1000 * d$y
+  for (s in c("riddles", "morikawa")) {
+    a <- nf(r ~ x1 + y, d, outcome = y ~ x1 + x2, method = "tilt", score = s)
+    b <- nf(r ~ x1 + y2, d, outcome = y2 ~ x1 + x2, method = "tilt", score = s)
+    ma <- fm(a, ~ y + x2)
+    mb <- fm(b, ~ y2 + x2)
+    expect_equal(mb$mean, c(100, 0) + c(1000, 1) * ma$mean, tolerance = 1e-6)
+    expect_equal(mb$se, c(1000, 1) * ma$se, tolerance = 1e-5)
+    expect_equal(coef(b)[["y2"]], coef(a)[["y"]] / 1000, tolerance = 1e-6)
+  }
+})
+
+test_that("a small residual variance makes the mean of the outcome precise", {
+  set.seed(1)
+  n <- 1000
+  x1 <- rnorm(n)
+  x2 <- rnorm(n)
+  y <- 1 + 0.5 * x1 + 0.8 * x2 + rnorm(n, 0, 0.05)
+  r <- runif(n) < plogis(0.9 + 0.3 * x1 - 0.5 * y)
+  d <- data.frame(y = ifelse(r, y, NA), x1, x2, r)
+  d$u <- d$y                                     # not known to be the outcome
+  for (s in c("riddles", "morikawa")) {
+    a <- nf(r ~ x1 + y, d, outcome = y ~ x1 + x2, method = "tilt", score = s,
+            variance = "finite")
+    m <- fm(a, ~ y + u)
+    expect_equal(m["y", "mean"], mean(y), tolerance = 0.01)
+    expect_lt(m["y", "se"], m["u", "se"] / 3)
+  }
+})
+
+test_that("designs and superpopulation variances agree for both scores", {
+  skip_if_not_installed("survey")
+  d <- skew_data(600, 7)
+  set.seed(7)
+  d$w <- runif(600, 2, 6)
+  des <- survey::svydesign(ids = ~1, weights = ~w, data = d)
+  for (s in c("riddles", "morikawa")) {
+    a <- nf(r ~ x1 + y, des, outcome = y ~ x1 + x2, method = "tilt", score = s)
+    b <- nf(r ~ x1 + y, d, outcome = y ~ x1 + x2, method = "tilt", score = s,
+            weights = "w", variance = "superpopulation")
+    ma <- fm(a, ~ y + x2)
+    mb <- fm(b, ~ y + x2)
+    expect_equal(ma$mean, mb$mean, tolerance = 1e-10)
+    expect_equal(ma$se, mb$se * sqrt(600 / 599), tolerance = 1e-8)
+    expect_equal(a$vcov, b$vcov * 600 / 599, tolerance = 1e-8)
+  }
+})
+
+test_that("finite population: the term for nonrespondents of other variables", {
+  # For the outcome under another name E_0 is known, so the variance of its
+  # weighted mean can be computed with the row of the core without that term.
+  d <- skew_data(4000, 8)
+  d$u <- d$y
+  for (s in c("riddles", "morikawa")) {
+    a <- nf(r ~ x1 + y, d, outcome = y ~ x1 + x2, method = "tilt", score = s,
+            variance = "finite")
+    m <- fm(a, ~u)
+    k <- a$d
+    xi <- unname(a$xi)
+    k$g <- function(y) y - m$mean
+    m0 <- NMAR:::.mom_Rc(xi, k, a$nr$X, a$nr$V)$m0
+    r <- NMAR:::.row_Y1(xi, k, a$nr, a$weights, m0)
+    v <- NMAR:::.row_var(a$parts, r, k, a$nr, NULL)
+    expect_equal(m$se, sqrt(v) / sum(a$weights), tolerance = 0.02)
+  }
 })

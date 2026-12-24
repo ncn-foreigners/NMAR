@@ -10,40 +10,60 @@
 # Without instruments gamma_y is identified only through the form of f_1 and F;
 # such models are errors.
 #
-# The outcome model is fitted to the respondents. gamma then solves the
-# mean-score equations of Riddles, Kim and Im (2016) (eq. 5, with the
-# expectations under f_0 by quadrature): the score of gamma for complete data,
-# with that of a nonrespondent replaced by its mean under f_0. They need a correct
-# f_1.
+# The outcome model is fitted to the respondents. gamma then solves
+#   score = "riddles":  the mean-score equations of Riddles, Kim and Im (2016)
+#            (eq. 5, with the expectations under f_0 by quadrature): the score of
+#            gamma for complete data, with that of a nonrespondent replaced by its
+#            mean under f_0. Needs a correct f_1;
+#   score = "morikawa": sum (1 - R / p) g*(z) = 0 with the efficient g* of Morikawa
+#            and Kim (2021) (eq. 5.2), in closed form for a normal f_1 and a logit
+#            link. The terms have mean zero for any function g*, so a wrong f_1
+#            costs precision but not consistency. The equations may have no
+#            solution near the true value; the estimates are then NA.
 #
-# Means: for the outcome as modelled, observed values of respondents and
-# E_0(y | z) of nonrespondents; for other variables, respondents weighted by w / p.
-# Standard errors include the estimation of both models.
+# Means: for the outcome as modelled, respondents' values and E_0(y | z) of
+# nonrespondents ("riddles"), or R y / p + (1 - R / p) E*(y | z) ("morikawa"); for
+# other variables, respondents weighted by w / p. Standard errors include the
+# estimation of both models.
 #
-# With informative = TRUE the weights enter the equations of both models. It is
-# needed if, given the covariates, the sampling probabilities depend on the
-# outcome.
+# With informative = TRUE the weights enter the equations of both models. For
+# "riddles" it is needed if, given the covariates, the sampling probabilities
+# depend on the outcome; "morikawa" is consistent without it.
 
 .method_tilt <- function() {
   list(label = "exponential tilting", needs = "outcome", fit = .fit_tilt,
        mean = .mean_tilt)
 }
 
-.fit_tilt <- function(x, control, informative = FALSE) {
+.fit_tilt <- function(x, control, score = c("riddles", "morikawa"),
+                      informative = FALSE) {
+  score <- match.arg(score)
   o <- .tilt_design(x, control, isTRUE(informative))
   d <- o$d
   nr <- o$nr
+  mk <- score == "morikawa"
+  if (mk && (d$fam$name != "gaussian" || d$link$name != "logit")) {
+    stop("score = \"morikawa\" is available for a normal outcome and a logit link ",
+         "only.", call. = FALSE)
+  }
   f <- d$fam$fit(d$X, d$y, d$m)
   xi <- c(f$phi, numeric(d$Q + 1L))
   out <- list(coefficients = stats::setNames(numeric(d$Q + 1L), x$u_names),
               converged = FALSE, instruments = o$instruments,
-              options = list(informative = isTRUE(informative)), d = d, nr = nr)
+              options = list(score = score, informative = isTRUE(informative)),
+              d = d, nr = nr)
   if (!f$conv) {
     warning(if (f$separation) "Separation in" else "No convergence of",
             " the outcome model.", call. = FALSE)
     return(out)
   }
-  s <- .tilt_roots(.tilt_starts(xi, d, control), xi, d, control, .gamma_mip)
+  st <- .tilt_starts(xi, d, control)
+  s <- .tilt_roots(if (mk) utils::head(st, 2L) else st, xi, d, control, .gamma_mip)
+  if (mk) {                                      # start from the "riddles" solution
+    out$d$score <- d$score <- .mk_score
+    if (nrow(s)) st <- rbind(s[1L, seq_len(ncol(st))], st)
+    s <- .tilt_roots(st, xi, d, control, .gamma_mk)
+  }
   out <- .tilt_choose(out, s, xi, o$pos)
   if (out$converged) .tilt_result(out, o$pos, x) else out
 }
@@ -208,6 +228,124 @@
   out
 }
 
+# ---- Efficient score of Morikawa and Kim ---------------------------------
+#
+# f_1 = N(mu, s2) and O = (1 - p) / p = exp(-l - g y) with l = v'gamma_v and
+# g = gamma_y. E_1 is the mean under f_1 and E*(a) = E_1(a O / p) / E_1(O / p).
+#   k   = E_1(O) / E_1(O / p) = plogis(t),  t = l + g mu - 1.5 g^2 s2
+#   g*  = E*(p u) = k (v, h),  h = mu - g s2 = E_0(y | z),  u = (v, y)
+#   Ey  = E*(y) = h - g s2 (1 - k)
+
+# These terms and the derivatives of t, h and Ey with respect to the linear
+# predictor of mu, log(sigma) and gamma_y (columns). For gamma_v they are
+# v, 0 and g s2 k (1 - k) v.
+.mk_terms <- function(xi, d, X, V) {
+  s <- .split(xi, d)
+  lin <- drop(X %*% s$beta)
+  mu <- d$fam$linkinv(lin)
+  me <- d$fam$mueta(lin)
+  g <- s$gy
+  s2 <- s$sigma^2
+  t <- drop(V %*% s$gV) + g * mu - 1.5 * g^2 * s2
+  k <- stats::plogis(t)
+  k0 <- stats::plogis(-t)
+  h <- mu - g * s2
+  dt <- cbind(g * me, -3 * g^2 * s2, mu - 3 * g * s2)
+  dh <- cbind(me, -2 * g * s2, -s2)
+  dE <- dh - outer(k0, c(0, 2 * g * s2, s2)) + g * s2 * k * k0 * dt
+  list(k = k, logk = stats::plogis(t, log.p = TRUE), k0 = k0, h = h,
+       Ey = h - g * s2 * k0, dt = dt, dh = dh, dE = dE, dEv = g * s2 * k * k0)
+}
+
+# Contributions (1 - R / p) g*, without g* as `ck`, and their derivative.
+.mk_ck <- function(k, xi, d) {
+  list(R = -exp(k$R$logk - .eta_obs(xi, d)) * .mw(d),
+       Rc = k$Rc$k * (if (is.null(d$m0)) 1 else d$m0))
+}
+
+.mk_both <- function(xi, d) {
+  list(R = .mk_terms(xi, d, d$X, d$V), Rc = .mk_terms(xi, d, d$X0, d$V0))
+}
+
+.q_mk <- function(xi, d, k = .mk_both(xi, d)) {
+  c0 <- .mk_ck(k, xi, d)
+  list(R = cbind(d$V, k$R$h) * c0$R, Rc = cbind(d$V0, k$Rc$h) * c0$Rc)
+}
+
+.jac_mk <- function(xi, d, gamma_only = FALSE, k = .mk_both(xi, d)) {
+  c0 <- .mk_ck(k, xi, d)
+  one <- function(X, V, k, ck) {
+    G <- cbind(V, k$h)
+    A <- G * (ck * k$k0)
+    f <- colSums(ck * k$dh)
+    Jg <- cbind(crossprod(A, V), crossprod(A, k$dt[, 3L]))
+    q <- ncol(G)
+    Jg[q, q] <- Jg[q, q] + f[3L]
+    if (gamma_only) return(Jg)
+    Jt <- cbind(crossprod(A, X * k$dt[, 1L]), crossprod(A, k$dt[, 2L]))
+    p <- ncol(X)
+    Jt[q, ] <- Jt[q, ] + c(crossprod(X, ck * k$dh[, 1L]), f[2L])
+    cbind(Jt, Jg)
+  }
+  J <- one(d$X, d$V, k$R, c0$R) + one(d$X0, d$V0, k$Rc, c0$Rc)
+  ig <- if (gamma_only) seq_len(d$Q + 1L) else .idx_gamma(d)
+  J[, ig] <- J[, ig] - crossprod(cbind(d$V, k$R$h) * c0$R, cbind(d$V, d$y))
+  unname(J)
+}
+
+.mk_score <- list(q = .q_mk, jac = .jac_mk)
+
+# g* is of the order exp(-1.5 g^2 s2): all terms of the equations vanish as
+# |gamma_y| grows, and a solver of the equations as they are can run away to
+# infinity from any starting value. The solver uses them divided by sum k, which has
+# the same solutions and does not vanish.
+.mk_equations <- function(xi, d) {
+  m0 <- if (is.null(d$m0)) 1 else d$m0
+  ev <- function(g, jac) {
+    x <- .with_gamma(xi, d, g)
+    k <- .mk_both(x, d)
+    q <- .q_mk(x, d, k)
+    K <- sum(k$R$k * .mw(d)) + sum(k$Rc$k * m0)
+    f <- (colSums(q$R) + colSums(q$Rc)) / K
+    if (!jac) return(unname(f))
+    kR <- k$R$k * k$R$k0 * .mw(d)
+    kRc <- k$Rc$k * k$Rc$k0 * m0
+    dK <- c(crossprod(d$V, kR) + crossprod(d$V0, kRc),
+            sum(kR * k$R$dt[, 3L]) + sum(kRc * k$Rc$dt[, 3L]))
+    unname((.jac_mk(x, d, TRUE, k) - outer(f, dK)) / K)
+  }
+  list(fn = function(g) ev(g, FALSE), jac = function(g) ev(g, TRUE))
+}
+
+.gamma_mk <- function(xi, d, ctl) {
+  eq <- .mk_equations(xi, d)
+  sol <- .newton(eq$fn, eq$jac, xi[.idx_gamma(d)],
+                 scale = colMeans(abs(cbind(d$V, d$y))) + 1e-300, tol = ctl$tol,
+                 maxit = ctl$maxit)
+  list(xi = .with_gamma(xi, d, sol$par), conv = sol$conv, iter = sol$iter)
+}
+
+# Row of the efficient estimator of the mean of the outcome for .row_var(), in the
+# notation of core_variance.R: e = R y / p + (1 - R / p) Ey.
+.row_mk <- function(xi, d, nr) {
+  k <- .mk_both(xi, d)
+  w <- d$w
+  O <- exp(-.eta_obs(xi, d))
+  r <- d$y - k$R$Ey
+  AR <- w * (d$y + O * r)
+  ARc <- nr$w * k$Rc$Ey
+  one <- function(X, V, k, a) c(crossprod(X, a * k$dE[, 1L]), sum(a * k$dE[, 2L]),
+                                crossprod(V, a * k$dEv), sum(a * k$dE[, 3L]))
+  D <- one(d$X, d$V, k$R, -w * O) + one(d$X0, d$V0, k$Rc, nr$w)
+  ig <- .idx_gamma(d)
+  D[ig] <- D[ig] - crossprod(cbind(d$V, d$y), w * O * r)
+  s2 <- .split(xi, d)$sigma^2
+  list(AR = AR, ARc = ARc, GR = d$y, G0 = k$Rc$h, D = D, Dl = AR - w * k$R$Ey,
+       Fu = function(c) sum((2 * AR - w * (c + d$y)) * (d$y - c)) +
+         sum(nr$w * ((2 * k$Rc$Ey - c - k$Rc$h) * (k$Rc$h - c) - s2)),
+       imp = 0, est = (sum(AR) + sum(ARc)) / d$N)
+}
+
 # ---- Variances and means -------------------------------------------------
 
 .tilt_result <- function(out, pos, x) {
@@ -223,47 +361,70 @@
   out$weights <- .a_obs(xi, d)
   names(out$xi) <- c(colnames(d$X), d$fam$dnames, paste0("resp:", colnames(d$V)),
                      paste0("resp:", x$y_name))
-  sw <- .sandwich(xi, d, out$nr, x$des, "mean")
-  if (is.null(sw)) {
+  nr <- out$nr
+  mk <- !is.null(d$score)
+  if (mk) {
+    r <- .row_mk(xi, d, nr)
+    P <- .sand_parts(xi, d, nr, x$des)
+    out$mean_y <- r$est
+    if (!is.null(P)) out$var_y <- .row_var(P, r, d, nr, x$des) / d$N^2
+  } else {
+    m0 <- .mom_Rc(xi, d, nr$X, nr$V)$m0
+    sw <- .sandwich(xi, d, nr, x$des, "mean")
+    P <- sw$parts
+    out$mean_y <- (sum(d$w * d$y) + sum(nr$w * m0)) / d$N
+    out$var_y <- sw$var[["Y2"]]
+  }
+  if (is.null(P)) {
     warning("Singular Jacobian: the response model is not, or only weakly, ",
             "identified. Standard errors are NA.", call. = FALSE)
     return(out)
   }
   ig <- .idx_gamma(d)
-  out$vcov <- sw$vcov[ig, ig][pos, pos]
-  out$parts <- sw$parts
-  out$var_y <- sw$var[["Y2"]]
-  if (is.null(d$m)) {
-    out$informative_test <- .informative_test(xi, d, out$nr, sw$parts, x$des)
+  out$vcov <- (P$Ai %*% P$B %*% t(P$Ai))[ig, ig][pos, pos]
+  out$parts <- P
+  if (!mk && is.null(d$m)) {                     # "morikawa" does not need it
+    out$informative_test <- .informative_test(xi, d, nr, P, x$des)
     p <- out$informative_test[["p.value"]]
     if (isTRUE(p < 0.01)) {
       warning("The sampling weights are related to the outcome given the ",
-              "covariates (p = ", format.pval(p, 2), "). Consider informative = ",
-              "TRUE.", call. = FALSE)
+              "covariates (p = ", format.pval(p, 2), "): the mean of the outcome ",
+              "is then biased. Consider informative = TRUE.", call. = FALSE)
     }
   }
   out
 }
 
+# With e = z - mean, the row of the core for the total of e / p is used. With a
+# finite population (u = 1) its covariance with the equations for gamma contains
+# e of the nonrespondents, sum_{R^c} q_i e_i. This is estimated by
+# sum_R (1 - p_i) / p_i q_i0 e_i, q_i0 the term of i as a nonrespondent.
 .mean_tilt <- function(fit, Z) {
   d <- fit$d
   nr <- fit$nr
   xi <- unname(fit$xi)
   a <- fit$weights
+  des <- fit$input$des
+  P <- fit$parts
   est <- colSums(a * Z) / sum(a)
   se <- rep(NA_real_, length(est))
-  P <- fit$parts
   is_y <- colnames(Z) == fit$input$y_name
-  if (any(is_y)) {
-    est[is_y] <- (sum(d$w * d$y) + sum(nr$w * .mom_Rc(xi, d, nr$X, nr$V)$m0)) / d$N
-    if (!is.null(P)) se[is_y] <- sqrt(max(fit$var_y, 0))
-  }
+  est[is_y] <- fit$mean_y
   if (is.null(P)) return(list(est = est, se = se))
+  se[is_y] <- sqrt(max(fit$var_y, 0))
+  d1 <- d
+  d1[c("X0", "V0")] <- d[c("X", "V")]
+  d1$m0 <- d$m
+  q0 <- .q_mip(xi, d1)$Rc * (a / d$w - 1)
   for (j in which(!is_y)) {
     e <- Z[, j] - est[j]
     d$g <- function(y) e
     r <- .row_Y1(xi, d, nr, a, rep(0, nr$n))
-    se[j] <- sqrt(max(.row_var(P, r, d, nr, fit$input$des), 0)) / sum(a)
+    v <- .row_var(P, r, d, nr, des)
+    if (is.null(des)) {
+      v <- v + 2 * .u(d) * sum(drop(r$D %*% P$Ai)[P$ig] * colSums(q0 * e))
+    }
+    se[j] <- sqrt(max(v, 0)) / sum(a)
   }
   list(est = est, se = se)
 }
