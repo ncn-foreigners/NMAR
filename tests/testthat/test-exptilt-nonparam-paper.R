@@ -29,3 +29,12 @@ test_that("response covariates may have more than two levels", {
   expect_equal(np(Voted_A + Rest ~ fac | Gender, v)$data_final$Voted_A, f$data_final$Voted_A)
   expect_equal(np(Voted_A + Rest ~ num | Gender, v)$data_final$Voted_A, f$data_final$Voted_A)
 })
+
+test_that("nonrespondents of a cell without respondents are not lost silently", {
+  v <- voting
+  v[1, c("Voted_A", "Voted_B", "Other")] <- 0
+  expect_error(np(Voted_A + Voted_B + Other ~ Gender | Age_group, v), "no respondents.*28")
+  v$Refusal[1] <- 0
+  f <- expect_no_warning(np(Voted_A + Voted_B + Other ~ Gender | Age_group, v))
+  expect_equal(sum(f$data_final[c("Voted_A", "Voted_B", "Other")]), sum(v[c("Voted_A", "Voted_B", "Other", "Refusal")]))
+})

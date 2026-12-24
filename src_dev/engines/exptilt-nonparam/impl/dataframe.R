@@ -115,6 +115,13 @@ exptilt_nonparam.data.frame <- function(
 
 # p matrix
   total_resp_x <- rowSums(n_y_x_matrix)
+  lost <- total_resp_x == 0 & m_x_vec > 0
+  if (any(lost)) {
+    stop(sprintf(
+      "Cells with nonrespondents but no respondents: %s (%s nonrespondents). The method needs respondents in every such cell; merge categories.",
+      paste(unique_x_keys[lost], collapse = ", "), format(sum(m_x_vec[lost]))
+    ), call. = FALSE)
+  }
   total_resp_x[total_resp_x == 0] <- 1
   p_hat_matrix <- n_y_x_matrix / total_resp_x
 
