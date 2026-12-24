@@ -57,7 +57,7 @@ print.nmar_result_exptilt <- function(x, ...) {
                 diagnostics$original_n_total,
                 diagnostics$original_n_resp,
                 diagnostics$original_n_nonresp))
-    cat(sprintf("  Sampled size: %d (preserving ratio)\n", sample$n_total))
+    cat(sprintf("  Sampled size: %d (preserving ratio)\n", diagnostics$sample_size))
   }
 
 # Exptilt-specific diagnostics
@@ -66,7 +66,7 @@ print.nmar_result_exptilt <- function(x, ...) {
   if (!is.null(diagnostics$iterations)) cat("  Iterations:", as.integer(diagnostics$iterations), "\n")
   if (!is.null(diagnostics$variance_method)) cat("  Variance method:", diagnostics$variance_method, "\n")
   if (!is.null(diagnostics$bootstrap_reps)) cat("  Bootstrap reps:", diagnostics$bootstrap_reps, "\n")
-  if (!is.null(diagnostics$stopping_threshold)) cat("  Stopping threshold:", nmar_fmt_num(diagnostics$stopping_threshold, d), "\n")
+  if (!is.null(diagnostics$stopping_threshold)) cat("  Stopping threshold:", format(diagnostics$stopping_threshold), "\n")
 
   invisible(x)
 }

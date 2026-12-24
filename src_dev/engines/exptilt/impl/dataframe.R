@@ -82,7 +82,6 @@ exptilt.data.frame <- function(data, formula,
   original_weight_sum <- sum(design_weights)
 
   if (n_total > sample_size) {
-# if(!is_survey){
     resp_ratio <- n_resp / n_total
     nonresp_ratio <- n_nonresp / n_total
 
@@ -101,7 +100,10 @@ exptilt.data.frame <- function(data, formula,
     design_weights <- design_weights[sampled_idx]
 
     sampling_performed <- TRUE
-# }
+    message(sprintf(
+      "Exponential tilting uses a random subsample of %d of %d rows (argument `sample_size`). The estimate and its standard error refer to the subsample; use set.seed() to reproduce it.",
+      nrow(data), n_total
+    ))
   }
 
 

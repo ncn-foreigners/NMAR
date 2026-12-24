@@ -35,6 +35,7 @@
 #' @param sample_size Integer; maximum sample size for stratified random sampling (default: 2000).
 #'   When the dataset exceeds this size, a stratified random sample is drawn to optimize memory usage.
 #'   The sampling preserves the ratio of respondents to non-respondents in the original data.
+#'   A message tells when this happens. The standard error is then that of the subsample.
 #' @details
 #' \strong{Formula interface:} \code{y ~ outcome_covariates | response_covariates}.
 #' The response model contains \code{y} and the covariates right of \code{|}. The
