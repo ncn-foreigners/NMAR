@@ -55,10 +55,10 @@
 
 # informative: weight the scores (pseudo-likelihood), needed if sampling depends on
 #              y given the covariates. Default: only for the likelihood estimators
-# imputation:  mean of the modelled outcome with the imputation term. It relies on the
-#              distribution of the outcome: with exponential instead of normal errors
-#              (sd 1, logit, n = 2000) its bias was -0.08 for both estimators, that of
-#              the weighted mean 0 for "calibration" and -0.02 for "likelihood"
+# imputation:  mean of the modelled outcome with the imputation term. It relies on
+#              the distribution of the outcome: with exponential instead of normal
+#              errors (sd 1, logit, n = 2000) its bias was -0.07 for "calibration"
+#              and -0.08 for "likelihood", that of the weighted mean 0 and -0.02
 .fit_selection <- function(x, control,
                            estimator = c("calibration", "likelihood", "heckman"),
                            informative = estimator != "calibration",
