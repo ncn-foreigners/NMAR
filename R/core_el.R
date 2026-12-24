@@ -9,6 +9,12 @@
 # gamma minimises P(gamma) = max_lambda D. The weights b_i make the Hessian of
 # D at lambda = 0 equal to minus the Poisson two-phase variance of the totals,
 # so that 2 P(gamma) = h'V^{-1}h to first order, as in the Chang-Kott equations.
+#
+# In general a_i - o takes the place of a_i - 1, and the variance is that of
+# sum_R a_i c_i c_i'(a_i - o). d$el_off = o: 1 (default) if only response is random,
+# 0 for the likelihood of Qin, Leung and Shao (2002), a random sample from the
+# population.
+.el_off <- function(d) if (is.null(d$el_off)) 1 else d$el_off
 
 # L(x) and its first two derivatives.
 .el_L <- function(x) {
@@ -32,11 +38,11 @@
 }
 
 # max_lambda D at given weights a: damped Newton on the concave dual.
-.el_inner <- function(a, C, tot, lambda = NULL, maxit = 100L) {
+.el_inner <- function(a, C, tot, lambda = NULL, maxit = 100L, off = 1) {
   sc <- pmax(colSums(abs(C) * a), abs(tot))
   C <- t(t(C) / sc)
   tot <- tot / sc
-  q <- pmax(a - 1, 0)
+  q <- pmax(a - off, 0)
   D <- function(l) {
     t <- drop(C %*% l)
     x <- q * t
@@ -86,16 +92,16 @@
 .el_profile <- function(xi, d, lambda = NULL, deriv = TRUE) {
   a <- .a_obs(xi, d)
   if (any(!is.finite(a))) return(NULL)
-  s <- .el_inner(a, d$Cmat, d$Ctot, lambda)
+  s <- .el_inner(a, d$Cmat, d$Ctot, lambda, off = .el_off(d))
   if (!s$conv) return(NULL)
   if (!deriv) return(s)
   eo <- .eta_obs(xi, d)
   r1 <- d$link$r1(eo)
   u <- cbind(d$V, d$y)
   t <- drop(d$Cmat %*% s$lambda)
-  q <- pmax(a - 1, 0)
+  q <- pmax(a - .el_off(d), 0)
   L <- .el_L(q * t)
-  pos <- a > 1
+  pos <- a > .el_off(d)
   Da <- t * L$L0 + ifelse(pos, a * t^2 * L$L1, 0)
   Daa <- ifelse(pos, 2 * t^2 * L$L1 + a * t^3 * L$L2, 0)
   Dat <- s$k - ifelse(pos, a * t * s$k^2, 0)
@@ -152,5 +158,5 @@
 # Calibration factors k_i at xi (1 for the other methods).
 .el_k <- function(xi, d) {
   if (!isTRUE(d$el)) return(rep(1, length(d$y)))
-  .el_inner(.a_obs(xi, d), d$Cmat, d$Ctot)$k
+  .el_inner(.a_obs(xi, d), d$Cmat, d$Ctot, off = .el_off(d))$k
 }

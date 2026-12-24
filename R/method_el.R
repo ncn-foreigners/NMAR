@@ -15,12 +15,12 @@
 #
 # With as many totals as parameters k_i = 1, so this is method "calib". The
 # likelihood is then the same at every solution and cannot choose between them.
-# With more totals this is not the estimator of Qin, Leung and Shao (2002) in
-# el_engine(): there the likelihood is that of a random sample from the
-# population, here P has the curvature of the variance of the equations when
-# only response is random (known totals or, with w = 1, totals of the sample).
-# For an iid sample with known population means el_engine() is therefore slightly
-# more precise. Standard errors are first-order: with many extra totals and few
+# With more totals `offset` (o in core_el.R) matters. With 0, the default, and w = 1
+# this is the estimator of Qin, Leung and Shao (2002), whose likelihood is that of a
+# random sample from the population. With 1 P has the curvature of the variance of
+# the equations when only response is random. For an iid sample with known population
+# means 0 is slightly more precise, otherwise both are practically equal in
+# simulations. el_engine() uses this file. Standard errors are first-order: with many extra totals and few
 # respondents they are too small (8 extra totals, n = 300: by up to 17%).
 
 .method_el <- function() {
@@ -28,7 +28,7 @@
        mean = .mean_el)
 }
 
-.fit_el <- function(x, control, root = c("start", "best")) {
+.fit_el <- function(x, control, root = c("start", "best"), offset = 0) {
   root <- match.arg(root)
   if (ncol(x$C) == ncol(x$U)) {
     out <- .fit_calib(x, control)
@@ -41,6 +41,7 @@
   o <- .calib_design(x)
   d <- o$d
   d$el <- TRUE
+  d$el_off <- offset
   s <- .solve_el(d, control, root)
   if (!is.null(s$roots)) {
     colnames(s$roots) <- c(x$u_names, "el_ratio", "max_share")

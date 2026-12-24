@@ -446,7 +446,9 @@ engine_name.nmar_engine_method <- function(x) {
   cat("NMAR Result\n------------\n")
   cat("Estimator: ", .method_label(d), "\n", sep = "")
   cat("Response model: ", d$link, ", ", paste(x, collapse = " + "), "\n", sep = "")
-  cat("Instruments: ", paste(d$instruments, collapse = ", "), "\n", sep = "")
+  if (length(d$instruments)) {
+    cat("Instruments: ", paste(d$instruments, collapse = ", "), "\n", sep = "")
+  }
   cat("Respondents: ", s$n_respondents, " of ", s$n, "\n", sep = "")
   num <- function(v) format(v, big.mark = "", scientific = FALSE, digits = 10L)
   if (isTRUE(s$size_given)) {
@@ -458,7 +460,8 @@ engine_name.nmar_engine_method <- function(x) {
   }
   cat("Mean of respondents: ", f(d$respondents_mean), "\n", sep = "")
   if (!is.finite(est)) {
-    cat("Mean of ", y, ": NA, the equations have no solution\n", sep = "")
+    cat("Mean of ", y, ": NA, ", d$message %||% "the equations have no solution", "\n",
+        sep = "")
   } else {
     cat("Mean of ", y, ": ", f(est), if (is.finite(se)) paste0(" (se ", f(se), ", ",
         format(100 * level), "% CI: ", f(ci[1L]), ", ", f(ci[2L]), ")"), "\n", sep = "")

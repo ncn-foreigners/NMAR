@@ -1,46 +1,24 @@
-#' Build EL result object
-#' @keywords internal
-el_build_result <- function(core_results, inputs, call, formula, engine_name = "empirical_likelihood") {
-  diag_list <- core_results$diagnostics %||% list()
-
-  if (!core_results$converged) {
-    msg <- diag_list$message %||% NA_character_
-    is_svy <- inherits(inputs$analysis_data, "survey.design")
-    result <- new_nmar_result(
-      estimate = NA_real_,
-      estimate_name = inputs$outcome_expr,
-      se = NA_real_,
-      converged = FALSE,
-      model = list(coefficients = NULL, vcov = NULL),
-      weights_info = list(values = numeric(0), trimmed_fraction = NA_real_),
-      sample = list(
-        n_total = inputs$N_pop,
-        n_respondents = sum(inputs$respondent_mask),
-        is_survey = is_svy,
-        design = if (isTRUE(is_svy)) inputs$analysis_data else NULL
-      ),
-      inference = list(variance_method = inputs$variance_method %||% NA_character_, df = NA_real_, message = msg),
-      diagnostics = diag_list,
-      meta = list(engine_name = engine_name, call = call, formula = formula),
-      extra = list(nmar_scaling_recipe = core_results$nmar_scaling_recipe),
-      class = "nmar_result_el"
-    )
-    return(result)
-  }
-
-  result <- new_nmar_result_el(
-    y_hat = core_results$y_hat,
-    se = core_results$se,
-    weights = core_results$weights,
-    coefficients = core_results$coefficients,
-    vcov = core_results$vcov,
-    converged = TRUE,
-    diagnostics = diag_list,
-    inputs = inputs,
-    nmar_scaling_recipe = core_results$nmar_scaling_recipe,
-    fitted_values = core_results$fitted_values,
-    call = call,
-    formula = formula
-  )
-  result
+# Result of el_engine() from the output of el_estimator_core().
+el_build_result <- function(core, inputs, args, call) {
+  x <- core$x
+  des <- if (inherits(inputs$analysis_data, "survey.design")) inputs$analysis_data
+  new_nmar_result(
+    estimate = core$y_hat, se = core$se, estimate_name = inputs$outcome_expr,
+    converged = core$converged,
+    model = list(coefficients = core$coefficients, vcov = core$vcov,
+                 nuisance = core$nuisance),
+    weights_info = list(values = core$weights %||% numeric(0),
+                        trimmed_fraction = core$diagnostics$trimmed_fraction),
+    sample = list(n_total = x$N, n_respondents = sum(x$R), is_survey = !is.null(des),
+                  design = des, n = x$n, sum_weights = sum(x$w),
+                  size_given = !is.null(args$n_total)),
+    inference = list(variance_method = args$variance_method,
+                     df = if (is.null(des)) NA_real_ else
+                       tryCatch(survey::degf(des), error = function(e) NA_real_),
+                     message = core$se_message),
+    diagnostics = core$diagnostics,
+    meta = list(engine_name = "empirical_likelihood", call = call,
+                formula = args$formula),
+    extra = list(fit = core$fit, fitted_values = core$fitted_values),
+    class = c("nmar_result_el", "nmar_result_method"))
 }

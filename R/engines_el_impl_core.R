@@ -1,430 +1,194 @@
-#' Core of the empirical likelihood estimator
-#'
-#' @param missingness_design Respondent-side missingness model design matrix (intercept + predictors).
-#' @param aux_matrix Auxiliary design matrix on respondents (may have zero columns).
-#' @param aux_means Named numeric vector of auxiliary population means (aligned to columns of \code{aux_matrix}).
-#' @param auxiliary_means Named numeric vector of known population means, with stratum shares when these were added.
-#' @param user_auxiliary_means Means as supplied by the user. Bootstrap replicates start from these and add the stratum shares themselves.
-#' @param strata_augmentation Logical. Passed on to bootstrap replicates.
-#' @param respondent_weights Numeric vector of respondent weights aligned with \code{missingness_design} rows.
-#' @param analysis_data Data object used for logging and variance.
-#' @param outcome_expr Character string identifying the outcome expression displayed in outputs.
-#' @param N_pop Population size on the analysis scale.
-#' @param formula Original model formula used for estimation.
-#' @param standardize Logical. Whether to standardize predictors during estimation.
-#' @param trim_cap Numeric. Upper bound for empirical likelihood weight trimming.
-#' @param control List of control parameters for the nonlinear equation solver.
-#' @param on_failure Character. Action when solver fails.
-#' @param family List. Link function specification.
-#' @param variance_method Character. Variance estimation method.
-#' @param bootstrap_reps Integer. Number of bootstrap replications.
-#'
-#' @return List containing estimation results, diagnostics, and metadata.
-#'
-#' @keywords internal
-el_estimator_core <- function(missingness_design,
-                              aux_matrix, aux_means,
-                              respondent_weights,
-                              analysis_data,
-                              outcome_expr,
-                              N_pop, formula,
-                              standardize, trim_cap, control,
-                              on_failure, family = logit_family(),
-                              variance_method, bootstrap_reps,
-                              start = NULL, trace_level = 0,
-                              auxiliary_means = NULL,
-                              user_auxiliary_means = auxiliary_means,
-                              strata_augmentation = TRUE) {
-  force(user_auxiliary_means)
-  force(family)
-  if (!is.matrix(missingness_design)) {
-    stop("Internal error: missingness_design must be a matrix.", call. = FALSE)
+# Estimation for el_engine() -----------------------------------------------
+#
+# el.data.frame() and el.survey.design() prepare the design matrices; the estimator
+# and its standard error are in method_el.R.
+
+# inputs: result of el_prepare_inputs(). means: means of the auxiliary columns.
+# own: names of the columns whose means come from the sample. args: options of the
+# engine. weights: NULL for data frames.
+el_estimator_core <- function(inputs, means, own, weights, args) {
+  say <- create_verboser(args$trace_level)
+  x <- el_model_input(inputs, means, own, weights, args)
+  z <- el_check_auxiliary_inconsistency_matrix(
+    inputs$aux_design_full[inputs$respondent_mask, , drop = FALSE],
+    if (length(setdiff(names(means), own))) means)
+  thr <- getOption("nmar.el_aux_z_threshold", 8)
+  if (!is.numeric(thr) || length(thr) != 1L || !is.finite(thr) || thr <= 0) thr <- 8
+  if (is.finite(z$max_z) && z$max_z > thr) {
+    warning(sprintf(paste0("Auxiliary means appear far from respondents' support ",
+                           "(max |z| = %.2f, threshold = %.2f). Proceeding; see ",
+                           "diagnostics."), z$max_z, thr), call. = FALSE)
   }
-  if (is.null(aux_matrix)) {
-    aux_matrix <- matrix(nrow = nrow(missingness_design), ncol = 0)
-  }
-  if (is.null(aux_means)) {
-    aux_means <- numeric(0)
-  }
-  has_aux <- ncol(aux_matrix) > 0
-
-  verboser <- create_verboser(trace_level)
-  el_log_banner(verboser, "EMPIRICAL LIKELIHOOD ESTIMATION STARTED")
-  el_log_trace(verboser, trace_level)
-
-  missingness_model_matrix_unscaled <- missingness_design
-  aux_matrix_unscaled <- aux_matrix
-  mu_x_unscaled <- aux_means
-  K_aux <- if (has_aux) ncol(aux_matrix_unscaled) else 0
-
-  if (!is.null(outcome_expr) && outcome_expr %in% colnames(missingness_model_matrix_unscaled)) {
-    response_outcome <- missingness_model_matrix_unscaled[, outcome_expr]
-  } else {
-    stop("Internal error: outcome column not found in missingness design.", call. = FALSE)
-  }
-
-  n_resp_weighted <- sum(respondent_weights)
-  K_beta <- ncol(missingness_model_matrix_unscaled)
-  el_log_data_prep(
-    verboser = verboser,
-    outcome_var = outcome_expr,
-    family_name = family$name %||% "<unknown>",
-    K_beta = K_beta,
-    K_aux = K_aux,
-    auxiliary_names = if (K_aux > 0) colnames(aux_matrix_unscaled) else character(0),
-    standardize = standardize,
-    is_survey = inherits(analysis_data, "survey.design"),
-    N_pop = N_pop,
-    n_resp_weighted = n_resp_weighted
-  )
-
-  scaling_result <- validate_and_apply_nmar_scaling(
-    standardize = standardize,
-    has_aux = has_aux,
-    response_model_matrix_unscaled = missingness_model_matrix_unscaled,
-    aux_matrix_unscaled = aux_matrix_unscaled,
-    mu_x_unscaled = mu_x_unscaled,
-    weights = respondent_weights
-  )
-  nmar_scaling_recipe <- scaling_result$nmar_scaling_recipe
-  missingness_model_matrix_scaled <- scaling_result$response_model_matrix_scaled
-  auxiliary_matrix_scaled <- scaling_result$auxiliary_matrix_scaled
-  mu_x_scaled <- scaling_result$mu_x_scaled
-
-  n_resp_weighted <- sum(respondent_weights)
-
-  auxiliary_inconsistency_max_z <- NA_real_
-  auxiliary_inconsistency_cols <- character(0)
-  if (has_aux && !is.null(auxiliary_means)) {
-    thr <- getOption("nmar.el_aux_z_threshold", 8)
-    if (!is.numeric(thr) || length(thr) != 1L || !is.finite(thr) || thr <= 0) thr <- 8
-    chk <- el_check_auxiliary_inconsistency_matrix(aux_matrix_unscaled, provided_means = auxiliary_means)
-    auxiliary_inconsistency_max_z <- chk$max_z
-    auxiliary_inconsistency_cols <- chk$cols
-    if (is.finite(auxiliary_inconsistency_max_z) && auxiliary_inconsistency_max_z > thr) {
-      warning(sprintf(
-        "Auxiliary means appear far from respondents' support (max |z| = %.2f, threshold = %.2f). Proceeding; see diagnostics.",
-        auxiliary_inconsistency_max_z, thr
-      ), call. = FALSE)
+  diag <- list(label = "empirical likelihood", link = args$family$name,
+               instruments = setdiff(colnames(x$C), c("(Intercept)", x$u_names)),
+               respondents_mean = stats::weighted.mean(x$y, x$w[x$R]),
+               auxiliary_means = means,
+               auxiliary_inconsistency_max_z = z$max_z,
+               auxiliary_inconsistency_cols = z$cols)
+  out <- list(x = x, converged = FALSE, y_hat = NA_real_, se = NA_real_)
+  fail <- function(message) {
+    if (args$on_failure == "error") {
+      stop("Empirical likelihood solver failed to converge: ", message, call. = FALSE)
     }
+    warning("No empirical likelihood estimate: ", message, call. = FALSE)
+    out$diagnostics <- c(diag, list(message = message, identified = if (x$short) FALSE))
+    out
   }
+  say(sprintf("Empirical likelihood: %d respondents of %d units, %d totals, %d response parameters",
+              sum(x$R), x$n, ncol(x$C), ncol(x$U)), level = 1, type = "step")
+  if (!is.null(x$problem)) return(fail(x$problem))
+  ctl <- el_control(args$control)
+  ctl$start <- el_start(args$start, x$u_names)
+  f <- .fit_el(x, ctl)
+  say(sprintf("Solved: %s after %d iterations", f$converged, f$iterations %||% 0L),
+      level = 1, type = "result")
+  if (!f$converged) return(fail("the equations have no solution"))
+  fit <- c(list(input = x, control = ctl), f)
 
-  is_survey_design <- inherits(analysis_data, "survey.design")
-  if (is_survey_design) {
-    equation_system_func <- el_build_equation_system_survey(
-      family = family,
-      missingness_model_matrix = missingness_model_matrix_scaled,
-      auxiliary_matrix = auxiliary_matrix_scaled,
-      respondent_weights = respondent_weights,
-      N_pop = N_pop,
-      n_resp_weighted = n_resp_weighted,
-      mu_x_scaled = mu_x_scaled
-    )
-    analytical_jac_func <- el_build_jacobian_survey(
-      family = family,
-      missingness_model_matrix = missingness_model_matrix_scaled,
-      auxiliary_matrix = auxiliary_matrix_scaled,
-      respondent_weights = respondent_weights,
-      N_pop = N_pop,
-      n_resp_weighted = n_resp_weighted,
-      mu_x_scaled = mu_x_scaled
-    )
-  } else {
-    equation_system_func <- el_build_equation_system(
-      family = family,
-      missingness_model_matrix = missingness_model_matrix_scaled,
-      auxiliary_matrix = auxiliary_matrix_scaled,
-      respondent_weights = respondent_weights,
-      N_pop = N_pop,
-      n_resp_weighted = n_resp_weighted,
-      mu_x_scaled = mu_x_scaled
-    )
-    analytical_jac_func <- el_build_jacobian(
-      family = family,
-      missingness_model_matrix = missingness_model_matrix_scaled,
-      auxiliary_matrix = auxiliary_matrix_scaled,
-      respondent_weights = respondent_weights,
-      N_pop = N_pop,
-      n_resp_weighted = n_resp_weighted,
-      mu_x_scaled = mu_x_scaled
-    )
+  # Trimming acts on weights that sum to the respondents' sampling weights.
+  wr <- x$w[x$R]
+  mass <- unname(fit$weights) * sum(wr) / x$N
+  tr <- trim_weights(mass, args$trim_cap)
+  trimmed <- tr$trimmed_fraction > 0
+  if (trimmed && abs(sum(tr$weights) / sum(mass) - 1) > 0.05) {
+    warning(sprintf("Trimming changed the sum of the weights by %.1f%%: trim_cap is too small.",
+                    100 * abs(sum(tr$weights) / sum(mass) - 1)), call. = FALSE)
   }
-
-  K_beta <- ncol(missingness_model_matrix_scaled)
-  K_aux <- ncol(auxiliary_matrix_scaled)
-
-  Xc_centered_diag <- NULL
-  if (K_aux > 0) {
-    mu_match <- as.numeric(mu_x_scaled[colnames(auxiliary_matrix_scaled)])
-    Xc_centered_diag <- sweep(auxiliary_matrix_scaled, 2, mu_match, "-")
-  }
-
-# Counted before solving: the solver may fail because of it
-  identification <- el_check_identification(X_centered = Xc_centered_diag, K_beta = K_beta)
-  el_warn_identification(identification)
-  identified_if_failed <- if (is.null(identification$problem)) NULL else FALSE
-
-  st <- el_build_start(
-    missingness_model_matrix_scaled = missingness_model_matrix_scaled,
-    auxiliary_matrix_scaled = auxiliary_matrix_scaled,
-    nmar_scaling_recipe = nmar_scaling_recipe,
-    start = start,
-    N_pop = N_pop,
-    respondent_weights = respondent_weights
-  )
-  init_beta <- st$init_beta
-  init_z <- st$init_z
-  init_lambda <- st$init_lambda
-  if (is_survey_design) {
-    init_lambda_W <- 0
-    init <- c(unname(init_beta), init_z, init_lambda_W, unname(init_lambda))
-  } else {
-    init <- st$init
-  }
-
-  prep <- el_prepare_nleqslv(control)
-  control_top <- prep$top
-  final_control <- prep$control
-
-  el_log_solver_config(verboser, control_top, final_control)
-  el_log_start_values(verboser, init_beta, init_z, init_lambda)
-
-  t_solve_start <- proc.time()[[3]]
-
-  el_log_solving(verboser)
-  solver_out <- el_run_solver(
-    equation_system_func = equation_system_func,
-    analytical_jac_func = analytical_jac_func,
-    init = init,
-    final_control = final_control,
-    top_args = control_top,
-    solver_method = "auto",
-    use_solver_jac = TRUE,
-    K_beta = K_beta,
-    K_aux = K_aux,
-    respondent_weights = respondent_weights,
-    N_pop = N_pop,
-    trace_level = trace_level
-  )
-  solution <- solver_out$solution
-  solver_method_used <- solver_out$method
-  nleqslv_global_used <- if (!is.null(solver_out$used_top$global)) solver_out$used_top$global else NA_character_
-  nleqslv_xscalm_used <- if (!is.null(solver_out$used_top$xscalm)) solver_out$used_top$xscalm else NA_character_
-
-  converged_success <- !(any(is.na(solution$x)) || solution$termcd > 2)
-  el_log_solver_result(verboser, converged_success, solution, proc.time()[[3]] - t_solve_start)
-
-  if (any(is.na(solution$x)) || solution$termcd > 2) {
-    if (on_failure == "error") {
-      stop(
-        "Empirical likelihood solver failed to converge: ", solution$message,
-        "\n  Try increasing iterations with control = list(maxit = 500) or use on_failure = 'return' for diagnostics.",
-        call. = FALSE
-      )
+  share <- sort(tr$weights / sum(tr$weights), decreasing = TRUE)
+  p <- unname(wr / (fit$weights / (fit$cal_factor %||% 1)))
+  h <- colSums(x$C[x$R, , drop = FALSE] * fit$weights) - x$tot
+  size <- colSums(abs(x$C[x$R, , drop = FALSE]) * fit$weights)
+  out$converged <- TRUE
+  out$y_hat <- sum(tr$weights * x$y) / sum(tr$weights)
+  out$weights <- tr$weights
+  out$coefficients <- fit$coefficients
+  out$nuisance <- list(W_hat = sum(mass * p) / sum(mass))
+  out$fitted_values <- p
+  out$fit <- fit
+  out$diagnostics <- c(diag, list(
+    identified = TRUE, message = NA_character_, solver_iterations = fit$iterations,
+    max_equation_residual = max(abs(h) / pmax(size, 1e-300)),
+    constraint_sum_aux = h[-1L] / x$N, trimmed_fraction = tr$trimmed_fraction,
+    weight_max_share = share[1L], weight_top5_share = sum(utils::head(share, 5L)),
+    weight_ess = sum(tr$weights)^2 / sum(tr$weights^2), roots = fit$roots,
+    test = if (ncol(x$C) > ncol(x$U)) .calib_test(fit)))
+  if (args$variance_method == "bootstrap") {
+    b <- el_bootstrap(out$y_hat, inputs$analysis_data, args)
+    out$se <- b$se
+    out$se_message <- b$message
+  } else if (args$variance_method == "linearization") {
+    out$vcov <- fit$vcov
+    if (trimmed) {
+      warning("There is no analytic standard error for trimmed weights. Use ",
+              "variance_method = \"bootstrap\".", call. = FALSE)
     } else {
-      return(list(
-        converged = FALSE,
-        diagnostics = list(
-          convergence_code = solution$termcd,
-          message = solution$message,
-          identified = identified_if_failed,
-          auxiliary_inconsistency_max_z = auxiliary_inconsistency_max_z,
-          auxiliary_inconsistency_cols = auxiliary_inconsistency_cols
-        ),
-        nmar_scaling_recipe = nmar_scaling_recipe
-      ))
+      out$se <- .mean_el(fit, cbind(x$y))$se
     }
   }
+  out
+}
 
-  estimates <- solution$x
-  beta_hat_scaled <- estimates[1:K_beta]
-  if (is_survey_design) {
-    z_idx <- K_beta + 1L
-    lambda_W_idx <- K_beta + 2L
-    lambda_start_idx <- K_beta + 3L
-    lambda_hat <- if (K_aux > 0) estimates[lambda_start_idx:(lambda_start_idx + K_aux - 1L)] else numeric(0)
-    lambda_W_solved <- estimates[lambda_W_idx]
+# Input of the methods in method_*.R, see .fit_input(). Auxiliary columns are
+# centred at their means, so their totals are zero whatever the population size.
+# `problem` says why there can be no solution, `short` that there are fewer totals
+# than parameters.
+el_model_input <- function(inputs, means, own, weights, args) {
+  R <- inputs$respondent_mask
+  w <- weights %||% rep(1, length(R))
+  U <- inputs$missingness_design
+  A <- inputs$aux_design_full
+  C <- cbind("(Intercept)" = 1, if (ncol(A)) sweep(A, 2L, means[colnames(A)]))
+  tot <- stats::setNames(c(inputs$N_pop, numeric(ncol(A))), colnames(C))
+  if (is.null(args$n_total)) own <- c("(Intercept)", own)
+  des <- NULL
+  se <- args$variance_method == "linearization"
+  if (!is.null(weights) && se) des <- .read_design(inputs$analysis_data)$des
+  keep <- w > 0                                  # zero: units outside a domain
+  if (!all(keep)) {
+    U <- U[keep[R], , drop = FALSE]
+    C <- C[keep, , drop = FALSE]
+    R <- R[keep]
+    w <- w[keep]
+  }
+  x <- list(R = R, w = w, n = length(R), des = des, se = se,
+            variance = if (is.null(weights)) "superpopulation" else "design",
+            link = el_link(args$family), U = U, u_names = colnames(U),
+            y = U[, inputs$outcome_expr], N = inputs$N_pop, short = FALSE)
+  CR <- C[R, , drop = FALSE]
+  dep <- .aliased(CR)
+  k <- setdiff(colnames(C), dep)
+  x$C <- C[, k, drop = FALSE]
+  x$tot <- tot[k]
+  x$own <- intersect(own, k)
+  x$short <- length(k) < ncol(U)
+  x$problem <- if (length(a <- .aliased(U))) {
+    paste0("linearly dependent terms in the response model: ", paste(a, collapse = ", "))
+  } else if (x$short) {
+    sprintf(paste0("the response model is not identified: %d response parameters, but ",
+                   "only %d %s (independent auxiliary variables plus the response rate). ",
+                   "Add auxiliary variables left of `|` that are not in the response model"),
+            ncol(U), length(k), ngettext(length(k), "constraint", "constraints"))
+  } else if (sum(w[R]) >= x$N) {
+    "the respondents' weights sum to at least the population size"
   } else {
-    z_idx <- K_beta + 1L
-    lambda_hat <- if (K_aux > 0) estimates[(K_beta + 2):(K_beta + 1 + K_aux)] else numeric(0)
-    lambda_W_solved <- NULL
+    tryCatch({
+      .check_dependent(CR, tot, k, dep)
+      .check_totals(sweep(CR[, k, drop = FALSE], 2L, c(0, means[k[-1L]]), "+"),
+                    x$N * c(1, means[k[-1L]]), x$N)
+      NULL
+    }, error = conditionMessage)
   }
-  solver_time <- proc.time()[[3]] - t_solve_start
+  x
+}
 
-  post <- el_post_solution(
-    estimates = estimates,
-    missingness_model_matrix_scaled = missingness_model_matrix_scaled,
-    missingness_model_matrix_unscaled = missingness_model_matrix_unscaled,
-    auxiliary_matrix_scaled = auxiliary_matrix_scaled,
-    mu_x_scaled = mu_x_scaled,
-    response_outcome = response_outcome,
-    family = family,
-    N_pop = N_pop,
-    respondent_weights = respondent_weights,
-    K_beta = K_beta,
-    K_aux = K_aux,
-    nmar_scaling_recipe = nmar_scaling_recipe,
-    standardize = standardize,
-    trim_cap = trim_cap,
-    X_centered = Xc_centered_diag,
-    lambda_W = lambda_W_solved
-  )
-  if (post$error) {
-    if (on_failure == "error") {
-      stop(post$message, call. = FALSE)
-    } else {
-      return(list(
-        converged = FALSE,
-        diagnostics = list(convergence_code = -1, message = post$message, identified = identified_if_failed),
-        nmar_scaling_recipe = nmar_scaling_recipe
-      ))
-    }
+el_control <- function(control) {
+  do.call(ps_control, control[intersect(names(control), names(formals(ps_control)))])
+}
+
+# Starting values of the response coefficients; those not given are 0.
+el_start <- function(start, names) {
+  b <- start$beta
+  if (is.null(b)) return(NULL)
+  if (is.null(names(b))) stop("start$beta must be a named vector.", call. = FALSE)
+  out <- stats::setNames(numeric(length(names)), names)
+  b <- b[names(b) %in% names]
+  out[names(b)] <- b
+  unname(out)
+}
+
+# Link functions of the core for a family object. Families other than logit and
+# probit need `linkinv` and `mu.eta`; `d2mu.deta2` is computed numerically if missing.
+el_link <- function(family) {
+  e <- c(-2, 0.3, 1)
+  for (nm in c("logit", "probit")) {
+    l <- .make_link(nm)
+    if (identical(family$name, nm) && isTRUE(all.equal(family$linkinv(e), l$p(e)))) return(l)
   }
-  y_hat <- post$y_hat
-  w_unnorm_trimmed <- post$weights
-  beta_hat_unscaled <- post$beta_hat_unscaled
-  W_hat <- post$W_hat
-  lambda_hat <- post$lambda_hat
-  eta_i_hat <- post$eta_i_hat
-  w_i_hat <- post$w_i_hat
-  denominator_hat <- post$denominator_hat
-  lambda_W_hat <- post$lambda_W_hat
+  p <- family$linkinv
+  m <- family$mu.eta
+  m2 <- family$d2mu.deta2 %||% function(e) (m(e + 1e-5) - m(e - 1e-5)) / 2e-5
+  list(name = family$name, p = p, q = function(e) 1 - p(e), logp = function(e) log(p(e)),
+       ip = function(e) 1 / p(e), r1 = function(e) m(e) / p(e),
+       r0 = function(e) m(e) / (1 - p(e)),
+       d1 = function(e) m2(e) / p(e) - (m(e) / p(e))^2,
+       d0 = function(e) m2(e) / (1 - p(e)) + (m(e) / (1 - p(e)))^2,
+       lo = function(e) log(1 - p(e)) - log(p(e)),
+       linkfun = function(q) vapply(q, function(v)
+         stats::uniroot(function(e) p(e) - v, c(-30, 30), extendInt = "upX",
+                        tol = 1e-10)$root, 0))
+}
 
-  el_log_weight_diagnostics(verboser, W_hat, w_unnorm_trimmed, post$trimmed_fraction)
-  el_log_detailed_diagnostics(verboser, beta_hat_unscaled, W_hat, lambda_W_hat, lambda_hat, denominator_hat)
-
-  diag_pack <- el_compute_diagnostics(
-    estimates = estimates,
-    equation_system_func = equation_system_func,
-    analytical_jac_func = analytical_jac_func,
-    post = post,
-    respondent_weights = respondent_weights,
-    auxiliary_matrix_scaled = auxiliary_matrix_scaled,
-    K_beta = K_beta,
-    K_aux = K_aux,
-    X_centered = Xc_centered_diag
-  )
-# Too few constraints were reported before solving
-  if (is.null(identification$problem)) {
-    identification <- el_check_identification(
-      X_centered = Xc_centered_diag,
-      K_beta = K_beta,
-      jacobian = tryCatch(analytical_jac_func(estimates), error = function(e) NULL)
-    )
-    el_warn_identification(identification)
-  }
-
-  constraint_eqW_sum <- diag_pack$constraint_sum_W
-  constraint_aux_sum <- diag_pack$constraint_sum_aux
-  constraint_link_sum <- diag_pack$constraint_sum_link
-  sum_respondent_weights <- diag_pack$sum_respondent_weights
-  sum_unnormalized_weights_untrimmed <- diag_pack$sum_unnormalized_weights_untrimmed
-  normalization_ratio <- diag_pack$normalization_ratio
-
-  if (is.finite(post$trimmed_fraction) && post$trimmed_fraction > 0) {
-    sum_w_trimmed <- sum(w_unnorm_trimmed)
-    sum_w_untrimmed <- sum_unnormalized_weights_untrimmed
-    trimming_mass_shift <- if (is.finite(sum_w_untrimmed) && sum_w_untrimmed > 0) {
-      abs(sum_w_trimmed / sum_w_untrimmed - 1)
-    } else {
-      NA_real_
-    }
-
-    if (is.finite(trimming_mass_shift) && trimming_mass_shift > 0.05) {
-      warning(
-        sprintf(
-          "Trimming changed the total unnormalized EL mass by %.1f%% (>5%% threshold).\n",
-          trimming_mass_shift * 100
-        ),
-        "This typically indicates trim_cap is too tight to preserve total mass.\n",
-        "Bootstrap variance is recommended when trimming is active.",
-        call. = FALSE
-      )
-    }
-  }
-
-  denom_q <- diag_pack$denom_q
-  denom_cnt_1e4 <- diag_pack$denom_cnt_1e4
-  weight_max_share <- diag_pack$weight_max_share
-  weight_top5_share <- diag_pack$weight_top5_share
-  weight_ess <- diag_pack$weight_ess
-
-  se_y_hat <- NA
-  vcov_unscaled <- NULL
-  vcov_message <- "Calculation successful"
-
-  el_log_variance_header(verboser, variance_method, bootstrap_reps)
-
-  t_var_start <- proc.time()[[3]]
-
-  var_out <- el_compute_variance(
-    y_hat = y_hat,
-    full_data = analysis_data,
-    formula = formula,
-    N_pop = N_pop,
-    variance_method = variance_method,
-    bootstrap_reps = bootstrap_reps,
-    standardize = standardize,
-    trim_cap = trim_cap,
-    on_failure = on_failure,
-    auxiliary_means = user_auxiliary_means,
-    control = control,
-    start = start,
-    family = family,
-    strata_augmentation = strata_augmentation
-  )
-  vcov_message <- var_out$message
-  se_y_hat <- var_out$se
-  variance_time <- proc.time()[[3]] - t_var_start
-  el_log_variance_result(verboser, se_y_hat, variance_time)
-
-  el_log_final(verboser, y_hat, se_y_hat)
-
-  return(list(
-    y_hat = y_hat, se = se_y_hat, weights = w_unnorm_trimmed,
-    coefficients = list(response_model = beta_hat_unscaled, nuisance = list(W_hat = W_hat, lambda_x = lambda_hat)),
-    vcov = vcov_unscaled, converged = TRUE,
-    diagnostics = list(
-      convergence_code = solution$termcd,
-      message = solution$message,
-      vcov_message = vcov_message,
-      trimmed_fraction = post$trimmed_fraction,
-      solver_method = solver_method_used,
-      nleqslv_global = nleqslv_global_used,
-      nleqslv_xscalm = nleqslv_xscalm_used,
-      solver_iterations = if (!is.null(solution$iter)) solution$iter else NA,
-      solver_time = solver_time,
-      variance_time = variance_time,
-      reparam_W = "logit",
-      max_equation_residual = diag_pack$max_equation_residual,
-      jacobian_condition_number = diag_pack$jacobian_condition_number,
-      identified = is.null(identification$problem),
-      auxiliary_inconsistency_max_z = auxiliary_inconsistency_max_z,
-      auxiliary_inconsistency_cols = auxiliary_inconsistency_cols,
-      min_denominator = diag_pack$denom_stats$min,
-      fraction_small_denominators = diag_pack$denom_stats$p_small,
-      denom_q01 = denom_q[[1]],
-      denom_q05 = denom_q[[2]],
-      denom_median = denom_q[[3]],
-      denom_count_lt_1e4 = denom_cnt_1e4,
-      denom_floor = diag_pack$denom_floor,
-      denom_floor_hits = diag_pack$denom_stats$p_floor,
-      weight_max_share = weight_max_share,
-      weight_top5_share = weight_top5_share,
-      weight_ess = weight_ess,
-      constraint_sum_W = constraint_eqW_sum,
-      constraint_sum_aux = constraint_aux_sum,
-      constraint_sum_link = constraint_link_sum,
-      sum_respondent_weights = sum_respondent_weights,
-      sum_unnormalized_weights_untrimmed = sum_unnormalized_weights_untrimmed,
-      normalization_ratio = normalization_ratio,
-      max_constraint_residual = max(
-        abs(constraint_eqW_sum),
-        if (length(constraint_aux_sum) > 0) max(abs(constraint_aux_sum)) else 0,
-        if (is.finite(constraint_link_sum)) abs(constraint_link_sum) else 0,
-        na.rm = TRUE
-      )
-    ),
-    nmar_scaling_recipe = nmar_scaling_recipe, fitted_values = drop(w_i_hat)
-  ))
+# Every replicate is a new fit with the options as the user gave them.
+el_bootstrap <- function(y_hat, data, args) {
+  args$variance_method <- "none"
+  args$control$multistart <- FALSE
+  fun <- function(data, ...) do.call(el, c(list(data = data), args))
+  tryCatch({
+    b <- bootstrap_variance(data = data, estimator_func = fun, point_estimate = y_hat,
+                            bootstrap_reps = args$bootstrap_reps)
+    list(se = b$se, message = NA_character_)
+  }, error = function(e) {
+    warning("Bootstrap failed: ", conditionMessage(e), call. = FALSE)
+    list(se = NA_real_, message = paste("Bootstrap failed:", conditionMessage(e)))
+  })
 }

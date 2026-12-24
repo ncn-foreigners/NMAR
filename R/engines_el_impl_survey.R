@@ -2,11 +2,11 @@
 #'
 #' @keywords internal
 el.survey.design <- function(data, formula,
-                             auxiliary_means = NULL, standardize = TRUE,
+                             auxiliary_means = NULL,
                              strata_augmentation = TRUE,
                              trim_cap = Inf, control = list(),
                              on_failure = c("return", "error"),
-                             variance_method = c("bootstrap", "none"),
+                             variance_method = c("linearization", "bootstrap", "none"),
                              bootstrap_reps = 500,
                              n_total = NULL, start = NULL, trace_level = 0,
                              family = logit_family(), ...) {
@@ -111,36 +111,19 @@ el.survey.design <- function(data, formula,
     weights_full = weights_initial
   )
 
-  core_results <- el_estimator_core(
-    missingness_design = inputs$missingness_design,
-    aux_matrix = auxiliary_summary$auxiliary_design,
-    aux_means = auxiliary_summary$means,
-    respondent_weights = inputs$respondent_weights,
-    analysis_data = inputs$analysis_data,
-    outcome_expr = inputs$outcome_expr,
-    N_pop = inputs$N_pop,
-    formula = formula,
-    standardize = standardize,
-    trim_cap = trim_cap,
-    control = control,
-    on_failure = on_failure,
-    family = family,
-    variance_method = variance_method,
-    bootstrap_reps = bootstrap_reps,
-    start = start,
-    trace_level = trace_level,
-    auxiliary_means = auxiliary_means_eff,
-    user_auxiliary_means = auxiliary_means,
-    strata_augmentation = strata_augmentation
+  args <- list(
+    formula = formula, auxiliary_means = auxiliary_means,
+    strata_augmentation = strata_augmentation, trim_cap = trim_cap, control = control,
+    on_failure = on_failure, variance_method = variance_method,
+    bootstrap_reps = bootstrap_reps, n_total = n_total, start = start,
+    trace_level = trace_level, family = family
   )
-
-  if (is.list(core_results$diagnostics)) {
-    core_results$diagnostics$auxiliary_means <- auxiliary_summary$means
-    core_results$diagnostics$auxiliary_matrix <- auxiliary_summary$auxiliary_design
-  }
-
-  inputs$variance_method <- variance_method
-  el_build_result(core_results, inputs, cl, formula)
+  core <- el_estimator_core(
+    inputs, means = auxiliary_summary$means,
+    own = setdiff(names(auxiliary_summary$means), names(auxiliary_means)),
+    weights = weights_initial, args = args
+  )
+  el_build_result(core, inputs, args, cl)
 }
 
 el_get_design_context <- function(design) {

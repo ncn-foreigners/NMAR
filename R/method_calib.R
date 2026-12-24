@@ -75,6 +75,7 @@
               d = d, nr = nr)
   if (!s$converged) return(out)
   out$weights <- .a_obs(s$xi, d)
+  if (isFALSE(x$se)) return(out)                 # standard errors not wanted
   P <- .sand_parts(s$xi, d, nr, x$des)
   if (is.null(P)) {
     warning("Singular Jacobian: the response model is not, or only weakly, ",
@@ -117,6 +118,7 @@
   p0 <- min(max(sum(d$w) / d$N, 0.01), 0.99)
   g0 <- c(d$link$linkfun(p0), numeric(q - 1L))
   starts <- list(g0)
+  if (!is.null(control$start)) starts <- c(list(control$start), starts)
   if (control$multistart) {
     r2 <- colSums(stats::lm.fit(d$Cmat, U)$residuals^2) > 1e-8 * colSums(U^2)
     for (j in which(r2)) for (k in c(-1, 1, -2, 2)) {
@@ -142,8 +144,9 @@
   if (length(sols) > 1L) {
     roots <- do.call(rbind, lapply(sols, `[[`, "xi"))
     warning("The calibration equations have ", length(sols), " solutions; see ",
-            "`roots`. The one found ", if (ok[1L]) "from response at random" else
-              "first", " is used.", call. = FALSE)
+            "`roots`. The one found ", if (!ok[1L]) "first" else
+              if (is.null(control$start)) "from response at random" else
+                "from `start`", " is used.", call. = FALSE)
   }
   list(xi = sols[[1L]]$xi, converged = TRUE, iterations = sols[[1L]]$iter,
        roots = roots)

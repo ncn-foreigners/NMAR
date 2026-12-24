@@ -243,14 +243,15 @@
 
 # Row of the Horvitz-Thompson type estimator. With empirical likelihood the
 # weights are a_i k_i, which to first order replaces g by its residual from the
-# regression on c with weights a (a - 1), plus the regression on the totals.
+# regression on c with weights a (a - o), o = .el_off(d), plus the regression on the
+# totals.
 .row_Y1 <- function(xi, d, nr, a = .a_obs(xi, d), mz = NULL) {
   g <- g0 <- d$g(d$y)
   dT <- NULL
   add <- 0
   add0 <- rep(0, nr$n)
   if (isTRUE(d$el)) {
-    f <- pmax(a * (a - 1), 0)
+    f <- pmax(a * (a - .el_off(d)), 0)
     b <- .solve_safe(crossprod(d$Cmat * f, d$Cmat), crossprod(d$Cmat * f, g))
     g <- g - drop(d$Cmat %*% b)
     dT <- b
