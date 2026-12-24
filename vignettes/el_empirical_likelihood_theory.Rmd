@@ -82,8 +82,8 @@ Note: QLS use $\theta$ for the response-model parameter. In this vignette that p
 ## Data and Interface Constraints
 
 Before applying the EL equations, the implementation enforces several constraints on the formula and data
-(`el_prepare_inputs()` in `src_dev/engines/el/impl/input.R` and the entry points in
-`src_dev/engines/el/impl/dataframe.R` and `src_dev/engines/el/impl/survey.R`):
+(`el_prepare_inputs()` in `R/engines_el_impl_input.R` and the entry points in
+`R/engines_el_impl_dataframe.R` and `R/engines_el_impl_survey.R`):
 
 - **Single outcome source**: The LHS expression must reference exactly one outcome source variable in `data`
   (for example `Y_miss`). Any transformation is applied to this variable in the model frame, and the transformed
@@ -308,14 +308,14 @@ $$\sum a_i (w_i - W) / D_i = 0$$
 **Auxiliary constraints** ($L$ equations):
 $$\sum a_i (X_i - \mu_x) / D_i = 0$$
 
-These are exactly how `el_build_equation_system` constructs the function in code (`src_dev/engines/el/impl/equations.R`).
+These are exactly how `el_build_equation_system` constructs the function in code (`R/engines_el_impl_equations.R`).
 
 Intuition: the $\beta$-equations equate the score of the respondent log-likelihood with the EL penalty term $\lambda_W \mu_{\eta,i}/D_i$. The $W$-equation centers the modeled response probabilities around the unconditional mean $W$ under the EL weights. The auxiliary equations calibrate the centered auxiliaries to zero mean under the EL weights.
 
 ### Code cross-reference
 
 This table maps the theory blocks to the exact builders and argument/variable names in:
-`src_dev/engines/el/impl/equations.R` and `src_dev/engines/el/impl/jacobian.R`.
+`R/engines_el_impl_equations.R` and `R/engines_el_impl_jacobian.R`.
 
 #### Estimating-equation builders (`equations.R`)
 
@@ -404,7 +404,7 @@ The corresponding design-weighted QLS estimating system in $(\beta, W, \lambda_W
   \]
   where $T_0 = N_{\mathrm{pop}} - \sum_{i\in R} d_i$ on the analysis scale.
 
-In code this system is implemented by `el_build_equation_system_survey()` in `src_dev/engines/el/impl/equations.R`. The parameter vector is
+In code this system is implemented by `el_build_equation_system_survey()` in `R/engines_el_impl_equations.R`. The parameter vector is
 \[
 \theta_{\text{survey}} = (\beta, z, \lambda_W, \lambda_x),\qquad z = \operatorname{logit}(W),
 \]
@@ -425,7 +425,7 @@ The EL constraints then include additional terms of the form
 \[
 \sum_{i\in R} d_i p_i \bigl(\mathbf{1}\{H_i = h\} - W_h\bigr) = 0
 \]
-for each nonreference stratum $h$. This forces the EL weights to reproduce the design-implied stratum shares while still adjusting within strata for NMAR. In the implementation this augmentation is performed in the survey entry point (`src_dev/engines/el/impl/survey.R`) before auxiliary means are resolved, and the resulting augmented auxiliaries flow through to `el_build_equation_system()` or `el_build_equation_system_survey()` depending on the data type. The behavior is controlled by the logical `strata_augmentation` argument of `el_engine()` (default `TRUE`). It has an effect only when `data` is a `survey.design` with defined strata.
+for each nonreference stratum $h$. This forces the EL weights to reproduce the design-implied stratum shares while still adjusting within strata for NMAR. In the implementation this augmentation is performed in the survey entry point (`R/engines_el_impl_survey.R`) before auxiliary means are resolved, and the resulting augmented auxiliaries flow through to `el_build_equation_system()` or `el_build_equation_system_survey()` depending on the data type. The behavior is controlled by the logical `strata_augmentation` argument of `el_engine()` (default `TRUE`). It has an effect only when `data` is a `survey.design` with defined strata.
 
 Implementation detail: when the user does not supply `auxiliary_means`, the targets for the augmented stratum indicators are obtained automatically as the design-weighted means of those dummy columns in the full sample (via `el_resolve_auxiliaries()`), which equals the design-implied stratum shares on the analysis scale. When the user does supply `auxiliary_means`, the augmentation appends the implied $W_h$ targets to that vector.
 
@@ -508,7 +508,7 @@ $$\frac{\partial H}{\partial z} = -\sum a_i \text{inv}_i^2 \left(\frac{\partial 
 $$\frac{\partial H}{\partial \lambda_x} = -X_{\text{centered}}^T \operatorname{diag}(a_i\,\text{inv}_i^2) X_{\text{centered}}.$$
 
 These expressions match the unguarded analytic derivatives. In the code
-(`src_dev/engines/el/impl/jacobian.R`), any terms involving derivatives of
+(`R/engines_el_impl_jacobian.R`), any terms involving derivatives of
 $1/D_i$ are additionally multiplied by the active mask $\mathbb{1}\{D_i^{\text{raw}} > \delta\}$
 to respect the denominator floor used for numerical stability.
 
@@ -576,7 +576,7 @@ Degrees-of-freedom: For confidence intervals, we use survey degrees-of-freedom (
 - **Transform**: $\beta_{\text{unscaled}} = D \beta_{\text{scaled}}$. If a covariance matrix is available,
   $\text{vcov}_{\text{unscaled}} = D \, \text{vcov}_{\text{scaled}} \, D^T$
 
-Code: centralized in `src_dev/shared/scaling.R`. Engines call `validate_and_apply_nmar_scaling()` and
+Code: centralized in `R/shared_scaling.R`. Engines call `validate_and_apply_nmar_scaling()` and
 `unscale_coefficients()`. For the EL engine, only $\beta$ is currently unscaled because no analytic
 coefficient covariance is computed.
 
@@ -590,16 +590,16 @@ coefficient covariance is computed.
 
 Code mapping:
 
-- Engine: `el_engine(..., family, standardize, trim_cap, variance_method, ...)` in `src_dev/engines/el/engine.R`
-- Dispatch: `run_engine.nmar_engine_el(...)` in `src_dev/engines/el/run_engine.R` adapts the formula and forwards arguments to internal `el()` methods.
-  - `el.data.frame()` / `el.survey.design()` in `src_dev/engines/el/impl/dataframe.R` and `src_dev/engines/el/impl/survey.R` prepare inputs, call `el_estimator_core()`, and wrap results.
-- EL Core: `el_estimator_core(...)` in `src_dev/engines/el/impl/core.R` runs:
-  - Construct $F(\theta)$ via `el_build_equation_system()` (`src_dev/engines/el/impl/equations.R`).
+- Engine: `el_engine(..., family, standardize, trim_cap, variance_method, ...)` in `R/engines_el_engine.R`
+- Dispatch: `run_engine.nmar_engine_el(...)` in `R/engines_el_run_engine.R` adapts the formula and forwards arguments to internal `el()` methods.
+  - `el.data.frame()` / `el.survey.design()` in `R/engines_el_impl_dataframe.R` and `R/engines_el_impl_survey.R` prepare inputs, call `el_estimator_core()`, and wrap results.
+- EL Core: `el_estimator_core(...)` in `R/engines_el_impl_core.R` runs:
+  - Construct $F(\theta)$ via `el_build_equation_system()` (`R/engines_el_impl_equations.R`).
   - Solve $F(\theta)=0$ via `nleqslv` (Newton with analytic Jacobian when available, Broyden fallback).
   - Build EL weights, mean, and diagnostics.
-- Jacobian: `el_build_jacobian(...)` in `src_dev/engines/el/impl/jacobian.R` returns analytic A whenever family supplies `d2mu.deta2` (logit, probit).
-- Variance: Bootstrap variance is implemented in `src_dev/shared/bootstrap.R`.
-- S3 result: `src_dev/engines/el/s3.R` defines EL-specific print and summary methods (`print.nmar_result_el`, `summary.nmar_result_el`). Generic methods such as `tidy()`, `glance()`, `weights()`, and `coef()` are defined for the parent `nmar_result` class in `src_dev/S3/nmar_result_methods.R`.
+- Jacobian: `el_build_jacobian(...)` in `R/engines_el_impl_jacobian.R` returns analytic A whenever family supplies `d2mu.deta2` (logit, probit).
+- Variance: Bootstrap variance is implemented in `R/shared_bootstrap.R`.
+- S3 result: `R/engines_el_s3.R` defines EL-specific print and summary methods (`print.nmar_result_el`, `summary.nmar_result_el`). Generic methods such as `tidy()`, `glance()`, `weights()`, and `coef()` are defined for the parent `nmar_result` class in `R/S3_nmar_result_methods.R`.
 
 ### Practical Notes
 

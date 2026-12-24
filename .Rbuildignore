@@ -4,7 +4,6 @@
 ^\.Rproj\.user$
 ^src$
 ^thrash$
-^build_r_folder\.R$
 ^LICENSE\.md$
 ^doc$
 ^Meta$
@@ -16,8 +15,6 @@
 ^vignettes/induced_logit_theory\.Rmd$
 ^vignettes/developing_new_nmar_estimator\.Rmd$
 ^pkgdown\.yml$
-^\.gitignore-prod$
-^src_dev$
 ^\.pre-commit-config\.yaml$
 ^README\.Rmd$
 ^README\.html$

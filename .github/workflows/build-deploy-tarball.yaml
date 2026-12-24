@@ -1,15 +1,13 @@
 name: Release Candidate
 
 on:
-  pull_request:
-    branches: [ "main" ]
+  workflow_dispatch: # started by hand before a release; WinBuilder mails the maintainer
 
 jobs:
   # -----------------------------------------------------------------------------
   # JOB 1: Build Artifact
   # -----------------------------------------------------------------------------
   build:
-    if: github.head_ref == 'package-pre_prod'
     runs-on: ubuntu-latest
     outputs:
       tarball: ${{ steps.pkg_info.outputs.tarball }}
@@ -57,37 +55,20 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - uses: r-lib/actions/setup-r@v2
-        with:
-           r-version: 'release'
-           use-public-rspm: true # Speeds up installation
-
-      # ADDED: Ensures devtools installs without missing system library errors
-      - uses: r-lib/actions/setup-r-dependencies@v2
-        with:
-          extra-packages: devtools
-
       - name: Download Artifact
         uses: actions/download-artifact@v4
         with:
           name: cran-tarball
           path: .
 
+      # WinBuilder mails its results to the maintainer. The job fails if an upload fails.
       - name: Submit to WinBuilder
         run: |
-          pkg_tarball <- "${{ needs.build.outputs.tarball }}"
-          print(paste("Submitting", pkg_tarball))
-
-          tryCatch(
-            devtools::check_win_release(pkg = pkg_tarball),
-            error = function(e) message("Release upload failed: ", e$message)
-          )
-
-          tryCatch(
-            devtools::check_win_devel(pkg = pkg_tarball),
-            error = function(e) message("Devel upload failed: ", e$message)
-          )
-        shell: Rscript {0}
+          for r in R-release R-devel; do
+            curl --fail --show-error --silent --retry 3 \
+              --upload-file "${{ needs.build.outputs.tarball }}" \
+              "ftp://win-builder.r-project.org/$r/"
+          done
 
   # -----------------------------------------------------------------------------
   # JOB 3: Validate

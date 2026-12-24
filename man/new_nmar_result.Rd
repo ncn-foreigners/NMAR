@@ -21,7 +21,7 @@ fields are optional:
 \code{NA_real_} when not available).
 \item \code{model}, \code{weights_info}, \code{sample}, \code{inference},
 \code{diagnostics}, \code{meta}, \code{extra}: lists that may be partially
-pecified or \code{NULL}; \code{validate_nmar_result()} will back-fill
+specified or \code{NULL}; \code{validate_nmar_result()} will back-fill
 missing subfields with safe defaults.
 item \code{class}: engine-specific result subclass name, e.g.
 \code{"nmar_result_el"}; it is combined with the parent class

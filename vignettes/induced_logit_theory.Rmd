@@ -28,7 +28,7 @@ in the `NMAR` package. It has two goals:
    Nonignorable Missing Data" (Li, Qin, and Liu, 2023), including the stable
    computation of the estimand.
 2. Map each mathematical step to the concrete implementation in
-   `src_dev/engines/induced_logit/`, including the package's survey-design
+   `R/engines_induced_logit_*.R`, including the package's survey-design
    extension and its explicit limitations.
 
 ## Summary
@@ -102,7 +102,7 @@ In the package, covariate blocks are determined by the formula interface:
 Mapping to code:
 
 - Formula parsing, validation, and cached design matrices:
-  `src_dev/engines/induced_logit/impl/input.R`
+  `R/engines_induced_logit_impl_input.R`
   (`induced_logit_prepare_inputs()`).
 
 ### Models
@@ -158,7 +158,7 @@ with stabilized (log-sum-exp) computations to avoid overflow/underflow.
 Mapping to code:
 
 - Moment calculations:
-  `src_dev/engines/induced_logit/impl/numerics.R`
+  `R/engines_induced_logit_impl_numerics.R`
 
 ### Estimand identity
 
@@ -282,10 +282,10 @@ This derived quantity is included in `NMAR` diagnostics as
 Mapping to code:
 
 - Response regression and sign mapping:
-  `src_dev/engines/induced_logit/impl/fit_response.R`
+  `R/engines_induced_logit_impl_fit_response.R`
   (`il_extract_gamma_hat()` and callers).
 - Derived diagnostics including `alpha0_hat_paper`:
-  `src_dev/engines/induced_logit/impl/estimand.R`.
+  `R/engines_induced_logit_impl_estimand.R`.
 
 ### Identifiability diagnostic
 
@@ -302,7 +302,7 @@ The implementation enforces two guards on the Step 2 design matrix:
 Mapping to code:
 
 - Rank and conditioning checks:
-  `src_dev/engines/induced_logit/impl/fit_utils.R`
+  `R/engines_induced_logit_impl_fit_utils.R`
   (`il_enforce_response_model_identifiability()`).
 
 ## Estimation: the 2-step estimator
@@ -362,14 +362,14 @@ These checks are performed once up front so that downstream computations
 Implementation crosswalk:
 
 - Input preprocessing and cached design matrices:
-  `src_dev/engines/induced_logit/impl/input.R`
+  `R/engines_induced_logit_impl_input.R`
   (`induced_logit_prepare_inputs()`):
   - parses the partitioned formula and extracts the mu RHS block
   - constructs `spec$model_frame`, `spec$respondent_mask`, and caches
     `spec$mu_mat_full = model.matrix(mu_rhs, data = model_frame)`
   - enforces the fully observed covariate and factor-level constraints above
 - Outcome regression fits:
-  `src_dev/engines/induced_logit/impl/fit_mu.R`
+  `R/engines_induced_logit_impl_fit_mu.R`
   - `il_fit_mu_iid_core()` selects the unscaled vs scaled path based on
     `standardize`
   - `il_fit_mu_unscaled()` fits `stats::lm.fit()` on respondents and computes
@@ -459,14 +459,14 @@ If the checks fail, the induced-logit engine returns a non-converged result
 Implementation crosswalk:
 
 - IID induced-logit response fit:
-  `src_dev/engines/induced_logit/impl/fit_response.R`
+  `R/engines_induced_logit_impl_fit_response.R`
   - `il_build_response_design()` builds the Step 2 predictors from cached
     `spec$x1_mat_full` and the computed `mu_hat`
   - `il_fit_resp_iid_core()` fits the binomial GLM via `glm.fit()` and extracts
     `gamma_hat_paper = -coef(mu_hat)`
   - `il_extract_gamma_hat()` implements the sign mapping and validates finiteness
 - Identifiability diagnostics (rank and conditioning checks):
-  `src_dev/engines/induced_logit/impl/fit_utils.R`
+  `R/engines_induced_logit_impl_fit_utils.R`
   - `il_response_model_diagnostics_matrix()` computes rank and a condition number
   - `il_enforce_response_model_identifiability()` enforces thresholds and
     returns a warning message for moderately high condition numbers
@@ -596,13 +596,13 @@ the reference value.
 Implementation crosswalk:
 
 - Estimand computation:
-  `src_dev/engines/induced_logit/impl/estimand.R`
+  `R/engines_induced_logit_impl_estimand.R`
   - `il_compute_estimand()` computes $\hat\eta$ and $\bar\mu$ (unweighted or
     weighted), moment terms, and derived diagnostics `alpha_hat_paper` and
     `alpha0_hat_paper`
 - Stabilized log-sum-exp computations for $\log \hat M_1$ and
   $\hat M_2/\hat M_1$ (weighted and unweighted):
-  `src_dev/engines/induced_logit/impl/numerics.R`
+  `R/engines_induced_logit_impl_numerics.R`
   - `il_m2_over_m1_ratio()` and `il_log_m1_hat()` are the unweighted helpers
   - `il_m2_over_m1_ratio_weighted()` and `il_log_m1_hat_weighted()` implement
     the weighted analog using shifts based on `log(weights) + gamma * eps`
@@ -650,8 +650,8 @@ preserved.
 Implementation crosswalk:
 
 - Standardization helpers and coefficient unscaling:
-  `src_dev/engines/induced_logit/impl/fit_utils.R`
-  and `src_dev/shared/scaling.R`
+  `R/engines_induced_logit_impl_fit_utils.R`
+  and `R/shared_scaling.R`
   - `il_scale_mu_matrix()` implements the "do not center without intercept" rule
   - `il_scale_matrix()` scales the $x_1$ block
   - `il_unscale_response_model()` maps Step 2 coefficients and vcov back to the
@@ -659,7 +659,7 @@ Implementation crosswalk:
   - `unscale_coefficients()` applies the affine scaling recipe to coefficients
     and covariance matrices
 - Stabilized moments:
-  `src_dev/engines/induced_logit/impl/numerics.R`
+  `R/engines_induced_logit_impl_numerics.R`
 
 ## Survey designs: extension and assumptions
 
@@ -707,11 +707,11 @@ engine behavior is controlled by `survey_design_policy`:
 Implementation crosswalk:
 
 - Survey entry point and design validation:
-  `src_dev/engines/induced_logit/impl/survey.R`
+  `R/engines_induced_logit_impl_survey.R`
   - `il_validate_supported_survey_design()` enforces the design policy
 - Survey backends:
-  `src_dev/engines/induced_logit/impl/backends_survey_mu.R` and
-  `src_dev/engines/induced_logit/impl/backends_survey_resp.R`
+  `R/engines_induced_logit_impl_backends_survey_mu.R` and
+  `R/engines_induced_logit_impl_backends_survey_resp.R`
   - Step 1 uses `survey::svyglm()` on the respondent subset design
   - Step 2 uses `survey::svyglm()` on a design with injected `r` and `mu_hat`
 
@@ -770,11 +770,11 @@ replicate weights:
 Implementation crosswalk:
 
 - Engine variance wrapper:
-  `src_dev/engines/induced_logit/impl/variance.R`
+  `R/engines_induced_logit_impl_variance.R`
   - `il_compute_variance()` calls `bootstrap_variance()` with an estimator
     function that refits induced-logit with `variance_method = "none"`
 - Shared bootstrap framework:
-  `src_dev/shared/bootstrap.R`
+  `R/shared_bootstrap.R`
   - `bootstrap_variance.data.frame()` implements IID row resampling and uses an
     optional `resample_guard`
   - `bootstrap_variance.survey.design()` implements replicate-weight bootstrap
@@ -841,11 +841,11 @@ inherits from `nmar_result`. The induced-logit result stores:
 
 Implementation crosswalk:
 
-- Engine: `src_dev/engines/induced_logit/engine.R`
-- Run method: `src_dev/engines/induced_logit/run_engine.R`
+- Engine: `R/engines_induced_logit_engine.R`
+- Run method: `R/engines_induced_logit_run_engine.R`
 - Result builders and S3 view methods:
-  `src_dev/engines/induced_logit/impl/result_builders.R` and
-  `src_dev/engines/induced_logit/s3.R`
+  `R/engines_induced_logit_impl_result_builders.R` and
+  `R/engines_induced_logit_s3.R`
 
 ## Worked examples
 
