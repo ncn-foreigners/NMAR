@@ -13,6 +13,7 @@
 # (nonrespondents) hold the sampling weights. The models then describe the
 # population, and their scores are weighted (pseudo-likelihood). d$m = NULL
 # means unweighted scores.
+# model = "none":        no outcome model, calibration only (fit.R).
 # `d` is the internal design object built by ps_nmar().
 
 .split <- function(xi, d) {
@@ -97,6 +98,7 @@
 # Unit-level scores for the outcome-model parameters. Sample route: eq.
 # (15a)-(15b); respondents' route: scores of the GLM f_R.
 .scores_theta <- function(xi, d) {
+  if (d$model == "none") return(matrix(0, length(d$y), 0L))
   s <- .split(xi, d)
   if (d$model == "respondents") {
     lin <- drop(d$X %*% s$beta)
@@ -508,7 +510,7 @@
 .A_stack <- function(xi, d, M = NULL) {
   it <- .idx_theta(d)
   ig <- .idx_gamma(d)
-  St <- if (d$model == "sample") .jac_theta(xi, d) else .jac_glm(xi, d)
+  St <- switch(d$model, sample = .jac_theta(xi, d), respondents = .jac_glm(xi, d))
   G <- switch(d$method,
     calibration = cbind(.h_jac_theta(xi, d), .h_jac_gamma(xi, d)),
     chang_kott = cbind(matrix(0, length(ig), length(it)),
@@ -519,8 +521,10 @@
 }
 
 # Chang-Kott weighting matrix M = H' V^{-1}, V the variance of the
-# calibration totals (Poisson, or `vfun` for complex designs).
+# calibration totals (Poisson, or `vfun` for complex designs). d$M: a given
+# matrix instead (method_calib.R).
 .ck_M <- function(xi, d, vfun = .ck_vmat) {
+  if (!is.null(d$M)) return(d$M)
   crossprod(.h_jac_gamma(xi, d), .solve_safe(vfun(xi, d), diag(ncol(d$Cmat))))
 }
 
