@@ -23,7 +23,7 @@ exptilt.data.frame <- function(data, formula,
   is_survey <- !is.null(survey_design)
 
 
-  res = et_extract_formula(format(formula), data)
+  res = et_extract_formula(formula, data)
   Y = res$Y
   X = res$X
   Z = res$Z
@@ -186,7 +186,7 @@ exptilt_fit_model <- function(data, model, ...) {
   verboser(trace_msg, level = 1)
 
 
-  formula_str <- deparse(model$formula)
+  formula_str <- paste(deparse(model$formula), collapse = " ")
   verboser(sprintf("Formula: %s", formula_str), level = 1)
 
   pct_nonresp <- 100 * model$original_n_resp / model$original_n_total
@@ -299,7 +299,7 @@ exptilt_fit_model <- function(data, model, ...) {
   verboser("", level = 1)
   verboser("-- CONDITIONAL DENSITY ESTIMATION --", level = 1)
   dens_response <- generate_conditional_density(model)
-  model$density_fun <- dens_response$density_function
+  model$density <- dens_response
   model$density_num_of_coefs <- dens_response$num_of_coefs
   model$chosen_y_dens <- dens_response$chosen_distribution
 

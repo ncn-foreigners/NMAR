@@ -23,7 +23,7 @@ exptilt_nonparam.data.frame <- function(
   }
 
 
-  res <- et_extract_formula(format(formula), data, allow_z_categorical = TRUE)
+  res <- et_extract_formula(formula, data, allow_z_categorical = TRUE)
 
 
   Y <- as.data.frame(res$Y)
