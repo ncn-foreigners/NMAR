@@ -22,6 +22,6 @@
 #' }
 #' @source Riddles, M. K., Kim, J. K., & Im, J. (2016).
 #'         A Propensity-Score-Adjustment Method for Nonignorable Nonresponse.
-#'         *Journal of Survey Statistics and Methodology*, 4(1), 1–31.
-#'         (Data from Table 9, p. 20).
+#'         *Journal of Survey Statistics and Methodology*, 4(2), 215–245.
+#'         (Data from Table 9).
 "voting"

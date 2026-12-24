@@ -23,6 +23,8 @@ Parametric tilting (`exptilt_engine()`):
 Other engines:
 
 - `exptilt_nonparam_engine()`: rows of the same cell share its nonrespondents. Before, each row received all of them.
+- `exptilt_nonparam_engine()`: response covariates with more than two categories are accepted, and so is a formula without an instrument. Both stopped with an error.
+- `exptilt_nonparam_engine()`: cells with nonrespondents but no respondents are an error. Their nonrespondents were lost.
 - `el_engine()`: bootstrap replicates respect `strata_augmentation` and add stratum shares once.
 - `el_engine()`: a stratum may stand in the formula and in the design; the result was `NA`.
 - `el_engine()`: with respondents-only survey data, stratum shares are no longer added, with a warning. They were computed from respondents and biased the estimate. Known shares can be given in `auxiliary_means`.
@@ -32,6 +34,7 @@ Other engines:
 ## New warnings and messages
 
 - `el_engine()` warns when the response model is not identified, for example `y ~ x1 | x1`. The estimate then depends on the starting value.
+- `exptilt_nonparam_engine()` warns when the response model is not identified, for example with an instrument of two categories and three outcomes.
 - `exptilt_nonparam_engine()` warns when the EM algorithm did not converge; `print()` shows the true status.
 - `exptilt_engine()` tells when it uses a subsample (`sample_size`).
 - `induced_logit_engine()` warns when the outcome is binary. Its help page states that the errors must be independent of the covariates.
@@ -41,6 +44,7 @@ Other engines:
 - Tilting accepts transformations, factor levels such as `50+` and functions defined inside other functions.
 - Tilting results contain `n_total` and `n_respondents`.
 - `el_engine(control = list(allowSingular = TRUE))` is accepted.
+- The examples of `exptilt_nonparam_engine()` use age as the response covariate and gender as the instrument, as in Riddles, Kim and Im (2016). They were reversed.
 - The tilting tutorial described the block right of `|` as the instrument. It holds the response covariates.
 - The induced-logit example in the README was not identified and returned `NA`.
 
