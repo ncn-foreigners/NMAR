@@ -43,7 +43,7 @@ print.nmar_result_exptilt <- function(x, ...) {
     cat("Estimator:", meta$engine_name, "\n")
   }
   if (is.finite(sample$n_total)) {
-    cat("Sample size:", sample$n_total)
+    cat(if (isTRUE(sample$is_survey)) "Sum of design weights:" else "Sample size:", nmar_fmt_num(sample$n_total, 0))
     if (is.finite(sample$n_respondents)) {
       cat(sprintf(" (respondents: %d)", sample$n_respondents))
     }

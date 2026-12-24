@@ -79,6 +79,7 @@ exptilt.data.frame <- function(data, formula,
   if (!is_survey) {
     design_weights <- rep(1, nrow(data))
   }
+  original_weight_sum <- sum(design_weights)
 
   if (n_total > sample_size) {
 # if(!is_survey){
@@ -132,6 +133,7 @@ exptilt.data.frame <- function(data, formula,
     sample_size = sample_size,
     sampling_performed = sampling_performed,
     original_n_total = original_n_total,
+    original_weight_sum = original_weight_sum,
     original_n_resp = original_n_resp,
     original_n_nonresp = original_n_nonresp
   )
@@ -614,7 +616,7 @@ exptilt_estimator_core <- function(data, model, ...) {
 # vcov = if (use_bootstrap) default_vcov else var_results$vcov,
     model = model,
     converged = TRUE,
-    weights = model$design_weights,
+    weights = et_respondent_weights(model),
     variance_message = variance_message
   )
 
