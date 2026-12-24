@@ -185,7 +185,10 @@
 
 # ---- Mean-score (missing information principle) equations for gamma ------
 # sum_R F'/F u_i(y_i) - sum_{R^c} E_0{F' / (1 - F) u_i(Y) | z_i} = 0.
+# d$score: other equations for gamma of the same kind (method_tilt.R), a list of
+# functions q and jac with the arguments and values of .q_mip() and .jac_mip().
 .q_mip <- function(xi, d) {
+  if (!is.null(d$score)) return(d$score$q(xi, d))
   r1 <- d$link$r1(.eta_obs(xi, d))
   k <- .kernel(xi, d, d$X0, d$V0)
   B <- k$W0 * d$link$r0(k$E)
@@ -204,6 +207,7 @@
 # Jacobian of the mean-score equations. Expectations are differentiated through
 # the density: d E_0(q) = E_0(dq) + Cov_0(q, d log f_0*).
 .jac_mip <- function(xi, d, gamma_only = FALSE) {
+  if (!is.null(d$score)) return(d$score$jac(xi, d, gamma_only))
   s <- .split(xi, d)
   eo <- .eta_obs(xi, d)
   d1 <- d$link$d1(eo)
