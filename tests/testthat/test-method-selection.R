@@ -84,6 +84,18 @@ test_that("calibration with a design or another family equals the core", {
                c(p$estimates[["Y2"]], p$se[["Y2_sandwich"]]), tolerance = 1e-7)
 })
 
+test_that("weights that do not add up to N: the weighted mean is used", {
+  # Y2 divides the weighted sum over the sample by N: 0.01 instead of 1 here
+  d <- sel_data()
+  tot <- 100 * colSums(cbind("(Intercept)" = 1, d[c("x1", "x2")]))
+  lk <- function(...) nf(r ~ x1 + y, d, calib = ~ x1 + x2, outcome = y ~ x1 + x2,
+                         totals = tot, ...)
+  expect_warning(a <- lk(), "weights of the sample add up to 1200, N is 120000")
+  expect_match(a$y_mean, "Y1")
+  expect_equal(fm(a, ~y), fm(lk(imputation = FALSE), ~y))
+  expect_equal(fm(a, ~y)$mean, 1, tolerance = .1)
+})
+
 test_that("calibration names the totals that are missing", {
   d <- sel_data(400)
   expect_error(nf(r ~ x1 + y, d, calib = ~x2, outcome = y ~ x1 + x2),

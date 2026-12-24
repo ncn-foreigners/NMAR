@@ -68,6 +68,15 @@
     .sel_likelihood(x, control, informative, estimator == "heckman")
   f$estimator <- estimator
   if (f$converged) {
+    # Y2 and Y3 of the core divide a weighted sum over the sample by N
+    W <- if (f$nr$w_obs) sum(f$d$w) + sum(f$nr$w) else f$d$N
+    if (imputation && abs(W / f$d$N - 1) > 0.1) {
+      warning("The weights of the sample add up to ", signif(W, 7), ", N is ",
+              format(f$d$N, scientific = FALSE), ": the mean of the outcome is ",
+              "computed with weights w / p, without the imputation term.",
+              call. = FALSE)
+      imputation <- FALSE
+    }
     k <- if (!imputation) "Y1" else if (!is.na(f$estimates[["Y2"]])) "Y2" else
       if (!is.na(f$estimates[["Y3"]])) "Y3" else "Y1"
     f$y_mean <- c(Y1 = "Y1: mean weighted by w / p",
