@@ -139,7 +139,7 @@ test_that("as many totals as parameters: solutions have the same likelihood", {
   expect_gt(NMAR:::.el_profile(c(1.9839, -.6342), D, deriv = FALSE)$value, 7)
 })
 
-test_that("more totals than parameters: the best of several optima is used", {
+test_that("root = \"best\" uses the best of several optima", {
   # by a grid search over the coefficient of y, P has minima 6.477 at -0.74 and
   # 6.099 at -2.89; response at random leads to the first
   set.seed(63)
@@ -148,7 +148,8 @@ test_that("more totals than parameters: the best of several optima is used", {
   y <- drop(1 + X %*% c(.5, .8, .4, 0, 0)) + (rexp(n) - 1) * .8
   r <- runif(n) < plogis(.4 + .3 * X[, 1] - .5 * y)
   d <- data.frame(X, y = ifelse(r, y, NA), r)
-  expect_warning(a <- nf(r ~ x1 + y, d, calib = c5, method = "el"), "2 local maxima")
+  expect_warning(a <- nf(r ~ x1 + y, d, calib = c5, method = "el",
+                         root = "best"), "2 local maxima")
   expect_equal(unname(a$roots[, "el_ratio"]) / 2, c(6.099453, 6.476715),
                tolerance = 1e-6)
   expect_equal(unname(a$roots[, "y"]), c(-2.889669, -.7415874), tolerance = 1e-5)
@@ -161,7 +162,7 @@ test_that("more totals than parameters: the best of several optima is used", {
   expect_equal(coef(b), a$roots[2, 1:3], tolerance = 1e-6)
 })
 
-test_that("the best solution can be spurious; root = \"start\" avoids it", {
+test_that("the best solution can be spurious and is not the default", {
   # true mean 1; at the solution with the smaller ratio one unit has a fifth of
   # the weight
   set.seed(100025)
@@ -173,8 +174,8 @@ test_that("the best solution can be spurious; root = \"start\" avoids it", {
   tot <- c("(Intercept)" = n, x1 = 0, x2 = 0, x3 = 0)
   el <- function(...) nf(r ~ x1 + y, d, calib = ~ x1 + x2 + x3, totals = tot,
                          method = "el", ...)
-  expect_warning(a <- el(), "highest one is used")
-  expect_warning(b <- el(root = "start"), "response at random is used")
+  expect_warning(a <- el(root = "best"), "highest one is used")
+  expect_warning(b <- el(), "response at random is used")
   expect_equal(fm(a, ~y)$mean, 2.629, tolerance = 1e-3)
   expect_equal(fm(b, ~y)$mean, 1.022, tolerance = 1e-3)
   expect_equal(a$roots, b$roots[2:1, ])

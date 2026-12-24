@@ -28,7 +28,7 @@
        mean = .mean_el)
 }
 
-.fit_el <- function(x, control, root = c("best", "start")) {
+.fit_el <- function(x, control, root = c("start", "best")) {
   root <- match.arg(root)
   if (ncol(x$C) == ncol(x$U)) {
     out <- .fit_calib(x, control)
@@ -58,8 +58,8 @@
 # So the search goes on from there along the profile of P over the coefficient of
 # every variable that is not a calibration variable, where the other coefficients
 # follow in the direction -H_oo^{-1} H_oj.
-# root = "best" uses the smallest P, "start" the solution found from response at
-# random. P can be small because the variance is large: with a skewed outcome a
+# root = "start" uses the solution found from response at random, "best" the
+# smallest P. P can be small because the variance is large: with a skewed outcome a
 # strong effect of y can put a large part of the weight on a few units. `roots`
 # has the ratio statistic 2P and the largest share of a unit in the weights.
 .solve_el <- function(d, control, root) {
