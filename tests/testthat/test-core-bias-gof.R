@@ -53,9 +53,10 @@ test_that("grouped tests for binary and count outcomes", {
   d <- s$data
   set.seed(1)
   i <- s$R
-  d$y[i] <- rbinom(sum(i), 1, plogis(-1 + 2 * d$z[i]^2))
+  d$y[i] <- rbinom(sum(i), 1, plogis(-1 + d$z[i] + d$z[i]^2))
   bad <- ps_nmar(y ~ v + z, ~ v, d, s$totals, model = "respondents",
                  family = binomial(), method = "mip", imputation = "mean")
+  expect_lt(abs(bad$coefficients$response[["y"]]), 1)    # a solution, not a limit
   expect_lt(ps_gof(bad, B = 39, seed = 1)$chisq[["p.value"]], 1e-6)
   p <- sim_resp("poisson", n = 1500, seed = 2)
   h <- ps_gof(ps_nmar(y ~ v + z, ~ v, p$data, p$totals, model = "respondents",

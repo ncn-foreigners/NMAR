@@ -600,6 +600,13 @@
           sum(abs(d$y) * .mw(d)) * n / length(d$y))
   jac <- function(g) .jac_mip(.with_gamma(xi, d, g), d, gamma_only = TRUE)
   sol <- .newton(fn, jac, xi[ig], scale = sc, tol = ctl$tol, maxit = ctl$maxit)
+  if (sol$conv) {
+    # The equations can also vanish as |gamma_y| grows. At a solution the next
+    # Newton step is about 0, at infinity it is not.
+    st <- .solve_eq(jac(sol$par), fn(sol$par))
+    typ <- 1 / pmax(sqrt(colMeans(cbind(d$V, d$y)^2)), 1e-300)
+    sol$conv <- !is.null(st) && all(abs(st) < 1e-4 * pmax(abs(sol$par), typ))
+  }
   list(xi = .with_gamma(xi, d, sol$par), conv = sol$conv, iter = sol$iter)
 }
 
