@@ -114,3 +114,50 @@ test_that("a fit without a solution gives NA and a warning", {
   expect_false(a$converged)
   expect_true(all(is.na(coef(a))) && is.na(fm(a, ~y)$mean))
 })
+
+# Skewed outcome, 11 totals, n = 300: often several solutions
+skewed_data <- function(seed) {
+  set.seed(seed)
+  Z <- matrix(rnorm(3000), 300)
+  colnames(Z) <- paste0("z", 1:10)
+  y <- 2 + drop(Z %*% rep(sqrt(.33 / .67 / 10), 10)) + rexp(300) - 1
+  r <- runif(300) < plogis(.6 - .6 * (y - 2) + .3 * Z[, 1])
+  data.frame(y = ifelse(r, y, NA), r, Z)
+}
+
+test_that("several solutions are reported and the closest to the totals is used", {
+  cal <- reformulate(paste0("z", 1:10))
+  found <- 0
+  for (s in 1:12) {
+    d <- skewed_data(s)
+    w <- NULL
+    a <- withCallingHandlers(nf(r ~ z1 + y, d, calib = cal, reduce = "regression"),
+      warning = function(e) {
+        w <<- conditionMessage(e)
+        invokeRestart("muffleWarning")
+      })
+    if (is.null(a$roots)) next
+    found <- found + 1
+    expect_match(w, "solutions; see `roots`")
+    dist <- apply(a$roots, 1, function(g) {
+      h <- NMAR:::.h_cal(g, a$d)
+      eq <- max(abs(a$d$M %*% h)) / 300
+      expect_lt(eq, 1e-6)                                  # each one is a solution
+      sum(h * solve(NMAR:::.ck_vmat(g, a$d), h))
+    })
+    expect_equal(unname(a$roots[which.min(dist), ]), unname(coef(a)))
+  }
+  expect_gt(found, 0)
+})
+
+test_that("the test of extra totals equals Hansen's J of the core", {
+  d <- calib_data()
+  a <- nf(responded ~ x1 + y, d, calib = ~ x1 + x2 + x3, weights = "w", reduce = "gmm")
+  p <- suppressMessages(NMAR:::ps_nmar(y ~ x1 + x2 + x3, ~x1, d, pop_totals = "sample",
+    weights = "w", method = "chang_kott", imputation = "mean"))
+  j <- NMAR:::.calib_test(a)
+  expect_equal(j$df, 1L)
+  expect_equal(j$J, NMAR:::.j_test(p)$J, tolerance = 1e-6)
+  b <- nf(responded ~ x1 + y, d, calib = ~ x1 + x2)
+  expect_match(NMAR:::.calib_test(b)$note, "nothing to test")
+})
