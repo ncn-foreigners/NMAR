@@ -56,9 +56,10 @@ test_that("the weights solve the constrained problem of eq. (3.2)", {
 test_that("the response models are estimated by calibration", {
   d <- mr_data()
   a <- three(d)
-  expect_equal(coef(a), coef(nf(r ~ x2 + y, d, calib = ~ x1 + I(x1^2) + x2)),
+  k <- ~ x1 + I(x1^2) + x2
+  expect_equal(coef(a), coef(nf(r ~ x2 + y, d, calib = k, reduce = "regression")),
                tolerance = 1e-6)
-  b <- nf(r ~ x1 + y, d, calib = ~ x1 + I(x1^2) + x2)
+  b <- nf(r ~ x1 + y, d, calib = k, reduce = "regression")
   expect_equal(a$models[[2]]$response, coef(b), tolerance = 1e-6)
   expect_null(a$models[[3]]$response)                 # response at random
 })

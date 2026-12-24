@@ -24,9 +24,11 @@
 # the same weighted mean to be equal to two different m_k. So at most one pair can
 # have a correct outcome model, unless others contain it as a special case.
 #
-# The response models are estimated by calibration, sum (R / pi_k - 1) h(x) = 0, with
-# method "calib" (Chang and Kott, 2008, if there are more equations than parameters).
-# h has the calibration variables and the covariates of the response model.
+# The response models are estimated by calibration, sum (R / pi_k - 1) h(x) = 0, h the
+# calibration variables and the covariates of the response model. With more equations
+# than parameters the version "regression" of method "calib" is used. The iterations of
+# "gmm" often do not converge if the response model is wrong, as some are here: with
+# n = 500 in up to 18% of the bootstrap samples.
 # Two things differ from the paper. The means under f_0k are computed by quadrature,
 # not from L random draws (the theorem needs L -> infinity). And where the
 # paper fixes the response coefficients in its simulation, they are estimated here
@@ -224,7 +226,7 @@
   x <- list(U = cbind(m$V[R, , drop = FALSE], s$y[R]), C = m$C, tot = colSums(m$C),
             R = R, w = rep(1, n), n = n, N = n, own = colnames(m$C), link = s$link,
             variance = "superpopulation", se = FALSE)
-  f <- .fit_calib(x, control)
+  f <- .fit_calib(x, control, reduce = "regression")
   if (f$converged) f
 }
 
