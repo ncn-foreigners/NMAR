@@ -297,6 +297,20 @@ el_estimator_core <- function(missingness_design,
     K_aux = K_aux,
     X_centered = Xc_centered_diag
   )
+  identification <- el_check_identification(
+    jacobian = tryCatch(analytical_jac_func(estimates), error = function(e) NULL),
+    X_centered = Xc_centered_diag,
+    K_beta = K_beta
+  )
+  if (!is.null(identification$problem)) {
+    warning(
+      "The response model is not identified: ", identification$problem, ". ",
+      "The estimate may depend on the starting value. Add auxiliary variables left of `|` ",
+      "that are not in the response model.",
+      call. = FALSE
+    )
+  }
+
   constraint_eqW_sum <- diag_pack$constraint_sum_W
   constraint_aux_sum <- diag_pack$constraint_sum_aux
   constraint_link_sum <- diag_pack$constraint_sum_link
@@ -381,6 +395,7 @@ el_estimator_core <- function(missingness_design,
       reparam_W = "logit",
       max_equation_residual = diag_pack$max_equation_residual,
       jacobian_condition_number = diag_pack$jacobian_condition_number,
+      identified = is.null(identification$problem),
       auxiliary_inconsistency_max_z = auxiliary_inconsistency_max_z,
       auxiliary_inconsistency_cols = auxiliary_inconsistency_cols,
       min_denominator = diag_pack$denom_stats$min,
