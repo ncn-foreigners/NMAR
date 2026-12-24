@@ -2,7 +2,7 @@
 #' @importFrom generics tidy glance
 #' @importFrom stats weights fitted
 NULL
-## Exptilt-specific print/summary implementations (src_dev)
+## Exptilt-specific print/summary implementations
 
 #' Print method for Exponential Tilting results (engine-specific)
 #'
