@@ -191,9 +191,13 @@ test_that("Infeasible/inconsistent auxiliaries trigger a warning and diagnostics
   df$Y_miss[!R] <- NA_real_
   eng <- el_engine(auxiliary_means = c(X = 10), variance_method = "none", on_failure = "return")
   expect_warning(
-    fit <- nmar(Y_miss ~ X, data = df, engine = eng),
-    regexp = "Auxiliary means appear far from respondents' support"
+    expect_warning(
+      fit <- nmar(Y_miss ~ X, data = df, engine = eng),
+      regexp = "Auxiliary means appear far from respondents' support"
+    ),
+    "outside the respondents' range"
   )
+  expect_false(fit$converged)
   expect_true("auxiliary_inconsistency_max_z" %in% names(fit$diagnostics))
   expect_true("auxiliary_inconsistency_cols" %in% names(fit$diagnostics))
 })
@@ -211,9 +215,7 @@ test_that("EL removes auxiliary intercept (+1) silently", {
 
   eng <- el_engine(variance_method = "none")
 
-  res1 <- nmar(Y_miss ~ X + 1, data = df, engine = eng, trace_level = 0)
-  expect_s3_class(res1, "nmar_result_el")
-
-  res2 <- nmar(Y_miss ~ X + 1 | Z, data = df, engine = eng, trace_level = 0)
-  expect_s3_class(res2, "nmar_result_el")
+  f <- function(formula) nmar(formula, data = df, engine = eng)$y_hat
+  expect_true(is.finite(f(Y_miss ~ X + Z + 1 | Z)))
+  expect_equal(f(Y_miss ~ X + Z + 1 | Z), f(Y_miss ~ X + Z | Z))
 })

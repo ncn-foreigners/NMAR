@@ -58,11 +58,9 @@ test_that("Engines accept parentheses and transforms in RHS partitions", {
   df$Y_miss[R == 0] <- NA_real_
   if (!anyNA(df$Y_miss)) df$Y_miss[1] <- NA_real_
 # EL with grouped aux and transformed response predictor
-  eng_el <- el_engine(auxiliary_means = c(X1 = 0, X2 = 0), variance_method = "none")
-  expect_error(
-    nmar(Y_miss ~ (X1 + X2) | (Z1 + I(X1^2)), data = df, engine = eng_el),
-    NA
-  )
+  eng_el <- el_engine(variance_method = "none")
+  fit <- nmar(Y_miss ~ (X1 + X2 + Z1 + I(X1^2)) | (Z1 + I(X1^2)), data = df, engine = eng_el)
+  expect_equal(names(coef(fit)), c("(Intercept)", "Y_miss", "Z1", "I(X1^2)"))
 # ET with simple pattern (no overlap: response-only depends on Z1 and its transform)
   eng_et <- exptilt_engine(y_dens = "normal", variance_method = "none", standardize = FALSE)
   expect_error(

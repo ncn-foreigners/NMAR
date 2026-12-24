@@ -1,11 +1,7 @@
 test_that("nmar result metadata records the user call", {
   skip_if_not_installed("nleqslv")
 
-  set.seed(1)
-  df <- data.frame(
-    Y = c(1, NA, 2, NA, 3),
-    X = rnorm(5)
-  )
+  df <- stats::setNames(make_iid_nmar(200, seed = 1), c("Y", "X"))
   eng <- el_engine(variance_method = "none", standardize = FALSE)
 
   fit <- nmar(Y ~ X, data = df, engine = eng)
@@ -19,11 +15,7 @@ test_that("nmar result metadata records the user call", {
 test_that("engine call is preserved in result metadata", {
   skip_if_not_installed("nleqslv")
 
-  set.seed(2)
-  df <- data.frame(
-    Y = c(1, NA, 2, 4, NA),
-    X = rnorm(5)
-  )
+  df <- stats::setNames(make_iid_nmar(200, seed = 2), c("Y", "X"))
   eng <- el_engine(variance_method = "none", standardize = FALSE)
   fit <- nmar(Y ~ X, data = df, engine = eng)
 
@@ -39,11 +31,7 @@ test_that("engine call is preserved in result metadata", {
 test_that("formula.nmar_result returns the estimation formula", {
   skip_if_not_installed("nleqslv")
 
-  set.seed(3)
-  df <- data.frame(
-    Y = c(1, NA, 2, 5, NA),
-    X = rnorm(5)
-  )
+  df <- stats::setNames(make_iid_nmar(200, seed = 3), c("Y", "X"))
   eng <- el_engine(variance_method = "none", standardize = FALSE)
   fit <- nmar(Y ~ X, data = df, engine = eng)
   expect_s3_class(fit, "nmar_result")

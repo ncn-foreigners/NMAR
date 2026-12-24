@@ -2,7 +2,7 @@ test_that("el_prepare_inputs handles non-default contrasts for factor auxiliarie
   set.seed(456)
   n <- 60
   F <- factor(sample(letters[1:4], n, replace = TRUE))
-  Y <- 1 + rnorm(n)
+  Y <- as.numeric(F) + rnorm(n)
   R <- runif(n) < 0.7
   df <- data.frame(Y_miss = Y, F = F)
   df$Y_miss[!R] <- NA_real_
@@ -16,7 +16,7 @@ test_that("el_prepare_inputs handles non-default contrasts for factor auxiliarie
 
   eng <- el_engine(auxiliary_means = NULL, variance_method = "none")
   fit <- nmar(Y_miss ~ F, data = df, engine = eng)
-  expect_s3_class(fit, "nmar_result_el")
+  expect_true(fit$converged)
 })
 
 test_that("auxiliary factors use k-1 coding with sum contrasts and explicit +0", {

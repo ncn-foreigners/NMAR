@@ -18,7 +18,7 @@ test_that("respondents-only data.frame with auxiliaries requires auxiliary_means
       data = df,
       formula = Y_miss ~ X,
       auxiliary_means = c(X = mean(df$X)),
-      n_total = nrow(df),
+      n_total = 2 * nrow(df),
       variance_method = "none"
     ),
     "nmar_result_el"
@@ -46,7 +46,7 @@ test_that("respondents-only survey design with auxiliaries requires auxiliary_me
       data = des,
       formula = Y_miss ~ X,
       auxiliary_means = c(X = mean(df$X)),
-      n_total = sum(weights(des)),
+      n_total = 2 * sum(weights(des)),
       variance_method = "none",
       strata_augmentation = FALSE
     ),

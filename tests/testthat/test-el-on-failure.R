@@ -9,10 +9,14 @@ test_that("on_failure=return: inconsistent aux means yield a warning and diagnos
   df[!R, "Y_miss"] <- NA_real_
   bad_aux <- c(X1 = 10, X2 = -10)
   expect_warning(
-    fit <- el.data.frame(df, Y_miss ~ X1 + X2,
-                                 auxiliary_means = bad_aux, on_failure = "return", variance_method = "none"),
-    regexp = "Auxiliary means appear far from respondents' support"
+    expect_warning(
+      fit <- el.data.frame(df, Y_miss ~ X1 + X2,
+                           auxiliary_means = bad_aux, on_failure = "return", variance_method = "none"),
+      regexp = "Auxiliary means appear far from respondents' support"
+    ),
+    "No empirical likelihood estimate"
   )
+  expect_true(is.na(fit$y_hat))
 # Soft diagnostics fields must exist
   expect_true("auxiliary_inconsistency_max_z" %in% names(fit$diagnostics))
   expect_true("auxiliary_inconsistency_cols" %in% names(fit$diagnostics))

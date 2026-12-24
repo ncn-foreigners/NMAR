@@ -116,9 +116,9 @@ test_that("respondents-only data frame requires n_total", {
     fixed = FALSE
   )
   eng_with_total <- el_engine(variance_method = "none", n_total = 100)
-  expect_s3_class(
-    nmar(Y_miss ~ 1, data = df, engine = eng_with_total),
-    "nmar_result_el"
+  expect_warning(
+    expect_s3_class(nmar(Y_miss ~ 1, data = df, engine = eng_with_total), "nmar_result_el"),
+    "not identified"
   )
 })
 
