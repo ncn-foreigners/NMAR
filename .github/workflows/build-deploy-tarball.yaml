@@ -1,15 +1,13 @@
 name: Release Candidate
 
 on:
-  pull_request:
-    branches: [ "main" ]
+  workflow_dispatch: # started by hand before a release; WinBuilder mails the maintainer
 
 jobs:
   # -----------------------------------------------------------------------------
   # JOB 1: Build Artifact
   # -----------------------------------------------------------------------------
   build:
-    if: github.head_ref == 'package-pre_prod'
     runs-on: ubuntu-latest
     outputs:
       tarball: ${{ steps.pkg_info.outputs.tarball }}
