@@ -14,17 +14,19 @@
 #' @param control Named list of control parameters passed to \code{nleqslv::nleqslv}.
 #'   Common parameters include:
 #'   \itemize{
-#'     \item \code{maxit}: Maximum number of iterations (default: 100)
+#'     \item \code{maxit}: Maximum number of iterations (default: 150)
 #'     \item \code{method}: Solver method - \code{"Newton"} or \code{"Broyden"} (default: \code{"Newton"})
 #'     \item \code{global}: Global strategy - \code{"dbldog"}, \code{"pwldog"}, \code{"qline"}, \code{"gline"}, \code{"hook"}, or \code{"none"} (default: \code{"dbldog"})
 #'     \item \code{xtol}: Tolerance for relative error in solution (default: 1e-8)
-#'     \item \code{ftol}: Tolerance for function value (default: 1e-8)
+#'     \item \code{ftol}: Tolerance for function value (default: \code{stopping_threshold})
 #'     \item \code{btol}: Tolerance for backtracking (default: 0.01)
-#'     \item \code{allowSingular}: Allow singular Jacobians (default: \code{TRUE})
+#'     \item \code{allowSingular}: Allow singular Jacobians (default: \code{FALSE})
 #'   }
 #'   See \code{?nleqslv::nleqslv} for full details.
-#' @param stopping_threshold Numeric; early stopping threshold. If the maximum absolute value
-#'   of the score function falls below this threshold, the algorithm stops early (default: 1).
+#' @param stopping_threshold Numeric; tolerance for the largest component of the
+#'   score, divided by the sum of weights and by the root mean square of its
+#'   covariate (default \code{1e-6}). Values above \code{1e-4} are reduced to it
+#'   with a warning.
 #' @param family character; response model family, either \code{"logit"} or \code{"probit"},
 #'   or a family object created by \code{logit_family()} / \code{probit_family()}.
 #' @param y_dens Outcome density model (\code{"auto"}, \code{"normal"}, \code{"lognormal"}, \code{"exponential"}, or \code{"binomial"}).
@@ -106,8 +108,6 @@
 #'
 #' exptilt_config <- exptilt_engine(
 #'   y_dens = 'normal',
-#'   control = list(maxit = 10),
-#'   stopping_threshold = 0.1,
 #'   standardize = FALSE,
 #'   family = 'logit',
 #'   bootstrap_reps = 5
@@ -127,7 +127,7 @@ exptilt_engine <- function(
     control = list(),
     family = c("logit", "probit"),
     y_dens = c("normal", "lognormal", "exponential", "binomial"),
-    stopping_threshold = 1,
+    stopping_threshold = 1e-6,
     sample_size = 2000
     ) {
   on_failure <- match.arg(on_failure)

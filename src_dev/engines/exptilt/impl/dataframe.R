@@ -8,7 +8,7 @@ exptilt.data.frame <- function(data, formula,
                                variance_method = c("bootstrap", 'none'),
                                bootstrap_reps = 10,
                                control = list(),
-                               stopping_threshold = 1,
+                               stopping_threshold = 1e-6,
                                on_failure = c("return", "error"),
                                supress_warnings = FALSE,
                                design_weights = NULL,
@@ -21,7 +21,7 @@ exptilt.data.frame <- function(data, formula,
   variance_method <- match.arg(variance_method)
   on_failure <- match.arg(on_failure)
   is_survey <- !is.null(survey_design)
-
+  stopping_threshold <- et_check_threshold(stopping_threshold)
 
   res = et_extract_formula(formula, data)
   Y = res$Y
@@ -273,7 +273,7 @@ exptilt_fit_model <- function(data, model, ...) {
   model$features_are_scaled <- TRUE
 
 
-  model$theta <- stats::runif(length(model$cols_delta) + 2, -0.1, 0.1)
+  model$theta <- numeric(length(model$cols_delta) + 2)
   names(model$theta) <- c("(Intercept)", model$cols_delta, model$col_y)
 
   verboser("", level = 2)
@@ -349,52 +349,10 @@ exptilt_estimator_core <- function(data, model, ...) {
   model$cols_required <- colnames(model$data)
   verboser <- model$verboser
 
-# Optimized solver: Let nleqslv do its own iteration instead of manual loop
-# Add early stopping based on score magnitude
-  early_stop_threshold <- model$stopping_threshold
-
   verboser("", level = 1)
   verboser("-- NONLINEAR SOLVER (nleqslv) --", level = 1)
-  verboser(sprintf("  Early stopping threshold: %.4f", early_stop_threshold), level = 2)
-# browser()
-  target_function <- function(theta) {
-# model$theta <<- theta
-    O_matrix_nieobs_current <- generate_Odds(model, theta)
-    result <- step_func(model, theta, O_matrix_nieobs_current)
-
-# Early stopping: if score is very small, return zero to signal convergence
-# browser()
-    if (max(abs(result)) < early_stop_threshold) {
-      return(rep(0, length(result)))
-    }
-    return(result)
-  }
-
-  nleqslv_args <- list(
-    x = model$theta,
-    fn = target_function
-  )
-
-# Add method and global if provided in control
-  if (!is.null(model$control$method)) {
-    nleqslv_args$method <- model$control$method
-  }
-  if (!is.null(model$control$global)) {
-    nleqslv_args$global <- model$control$global
-  }
-
-# Add other control parameters if any are provided
-  control_params <- model$control[!names(model$control) %in% c("method", "global")]
-  if (length(control_params) > 0) {
-    nleqslv_args$control <- control_params
-  }
-
-  if (!is.null(nleqslv_args$method)) {
-    verboser(sprintf("  Method:                   %s", nleqslv_args$method), level = 2)
-  }
-  if (!is.null(nleqslv_args$global)) {
-    verboser(sprintf("  Global strategy:          %s", nleqslv_args$global), level = 2)
-  }
+  verboser(sprintf("  Score tolerance:          %g", model$stopping_threshold), level = 2)
+  control_params <- model$control
   if (length(control_params) > 0) {
     verboser("  Control parameters:", level = 3)
     for (param_name in names(control_params)) {
@@ -403,9 +361,18 @@ exptilt_estimator_core <- function(data, model, ...) {
   }
 
   verboser("  Solving...", level = 1)
-# browser()
-  solution <- do.call(nleqslv, nleqslv_args)
-# browser()
+  w <- model$design_weights
+  rms <- function(x, w) sqrt(sum(w * as.numeric(x)^2) / sum(w))
+  z <- rbind(model$data_1, model$data_0)[, model$cols_delta, drop = FALSE]
+  w_z <- c(w[model$respondent_mask], w[!model$respondent_mask])
+  solution <- et_solve(
+    score = function(theta) step_func(model, theta, generate_Odds(model, theta)),
+    names = names(model$theta),
+    scale = c(1, vapply(z, rms, numeric(1), w = w_z), rms(model$y_1, w[model$respondent_mask])),
+    weight_sum = sum(w),
+    threshold = model$stopping_threshold,
+    control = model$control
+  )
 
   model$theta <- solution$x
   model$loss_value <- solution$fvec
