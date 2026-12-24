@@ -24,7 +24,8 @@
 # Means: for the outcome as modelled, respondents' values and E_0(y | z) of
 # nonrespondents ("riddles"), or R y / p + (1 - R / p) E*(y | z) ("morikawa"); for
 # other variables, respondents weighted by w / p. Standard errors include the
-# estimation of both models.
+# estimation of both models. For a finite population they use E_0 and f_0 also with
+# "morikawa", so they need f_1 even where the estimates do not.
 #
 # With informative = TRUE the weights enter the equations of both models. For
 # "riddles" it is needed if, given the covariates, the sampling probabilities
