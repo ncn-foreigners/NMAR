@@ -53,16 +53,16 @@ exptilt.data.frame <- function(data, formula,
 
   Z = Z[, !colnames(Z) %in% c("(Intercept)", outcome_var), drop = FALSE]
 
-  cols_y_observed <- as.vector(colnames(X))
+# The outcome density needs the response covariates too: without them the
+# density of y among nonrespondents is wrong whenever y depends on them
+  cols_y_observed <- union(colnames(X), colnames(Z))
   cols_delta <- as.vector(colnames(Z))
 
   et_validate_df(X, Y, Z)
 
-
   data <- cbind(
     as.data.frame(Y),
-    as.data.frame(X),
-    as.data.frame(Z)
+    as.data.frame(cbind(X, Z[, setdiff(colnames(Z), colnames(X)), drop = FALSE]))
   )
 
   n_total <- nrow(data)
@@ -301,6 +301,9 @@ exptilt_fit_model <- function(data, model, ...) {
   dens_response <- generate_conditional_density(model)
   model$density <- dens_response
   model$density_num_of_coefs <- dens_response$num_of_coefs
+  if (length(dens_response$dropped) > 0) {
+    verboser(sprintf("  Dropped from the density (collinear): %s", paste(dens_response$dropped, collapse = ", ")), level = 1)
+  }
   model$chosen_y_dens <- dens_response$chosen_distribution
 
   verboser(sprintf("  Selected distribution:   %s", model$chosen_y_dens), level = 1)

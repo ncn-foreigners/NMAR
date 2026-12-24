@@ -31,6 +31,14 @@
 #'   When the dataset exceeds this size, a stratified random sample is drawn to optimize memory usage.
 #'   The sampling preserves the ratio of respondents to non-respondents in the original data.
 #' @details
+#' \strong{Formula interface:} \code{y ~ outcome_covariates | response_covariates}.
+#' The response model contains \code{y} and the covariates right of \code{|}. The
+#' outcome density among respondents contains the covariates of both blocks, and a
+#' covariate may stand in both. At least one covariate should stand only left of
+#' \code{|}: it is the instrument (nonresponse instrumental variable), related to
+#' \code{y} but not to response given \code{y} and the response covariates. Without
+#' it the model is identified only by the assumed form of the density.
+#'
 #' The method is a robust Propensity-Score Adjustment (PSA) approach for Not Missing at Random (NMAR).
 #' It uses Maximum Likelihood Estimation (MLE), basing the likelihood on the observed part of the sample (\eqn{f(\boldsymbol{Y}_i | \delta_i = 1, \boldsymbol{X}_i)}), making it robust against outcome model misspecification.
 #' The propensity score is estimated by assuming an instrumental variable (\eqn{X_2}) that is independent of the response status given other covariates and the study variable.
