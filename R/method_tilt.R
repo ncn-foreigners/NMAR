@@ -21,7 +21,8 @@
 #            costs precision but not consistency. The equations may have no
 #            solution near the true value; the estimates are then NA.
 #
-# Means: for the outcome as modelled, respondents' values and E_0(y | z) of
+# Means are divided by the sum of the weights, also if the population size is given.
+# For the outcome as modelled they use respondents' values and E_0(y | z) of
 # nonrespondents ("riddles"), or R y / p + (1 - R / p) E*(y | z) ("morikawa"); for
 # other variables, respondents weighted by w / p. Standard errors include the
 # estimation of both models. For a finite population they use E_0 and f_0 also with
@@ -101,9 +102,9 @@
   fam$check(x$y)
   d <- list(X = x$X[R, , drop = FALSE], V = x$V[R, , drop = FALSE], y = x$y,
             w = x$w[R], rows = which(R), P = ncol(x$X), D = fam$D, Q = ncol(x$V),
-            N = x$N, method = "mip", model = "respondents", link = x$link,
-            fam = fam, g = identity, el = FALSE, own = if (length(x$own)) x$own,
-            TV = x$TV, X0 = x$X[!R, , drop = FALSE], V0 = x$V[!R, , drop = FALSE])
+            N = sum(x$w), method = "mip", model = "respondents", link = x$link,
+            fam = fam, g = identity, el = FALSE, own = "(Intercept)",
+            X0 = x$X[!R, , drop = FALSE], V0 = x$V[!R, , drop = FALSE])
   if (length(d$y) <= d$P + d$D + d$Q) {
     stop("Too few respondents for the model.", call. = FALSE)
   }
