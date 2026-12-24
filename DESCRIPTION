@@ -1,7 +1,7 @@
 Package: NMAR
 Type: Package
 Title: Estimation under not Missing at Random Nonresponse
-Version: 0.2.0
+Version: 0.3.0
 Authors@R: 
     c(person(given = "Maciej",
              family = "Beresewicz",
@@ -36,7 +36,6 @@ Imports:
     utils,
     generics,
     Formula
-RoxygenNote: 7.3.3
 Suggests:
     knitr,
     rmarkdown,
@@ -55,3 +54,4 @@ Depends:
     R (>= 3.5)
 LazyData: true
 Language: en-US
+Config/roxygen2/version: 8.1.2
