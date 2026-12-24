@@ -67,18 +67,19 @@
   out
 }
 
-.mbc_model <- function(f, x) {
+.mbc_model <- function(f, x, arg = "also") {
   tt <- stats::terms(f, data = x$data)
   if (length(f) != 2L || !attr(tt, "intercept")) {
-    stop("`also` must contain one-sided formulas with an intercept.", call. = FALSE)
+    stop("`", arg, "` must contain one-sided formulas with an intercept.",
+         call. = FALSE)
   }
   lab <- attr(tt, "term.labels")
   y <- lab == x$y_name
   tv <- stats::terms(stats::reformulate(c("1", lab[!y])))
   environment(tv) <- environment(f)
   V <- stats::model.matrix(tv, stats::model.frame(tv, x$data, na.action = stats::na.pass))
-  if (anyNA(V)) stop("The outcome must enter the models in `also` as in the outcome ",
-                     "model, and covariates must be observed.", call. = FALSE)
+  if (anyNA(V)) stop("The outcome must enter the models in `", arg, "` as in the ",
+                     "outcome model, and covariates must be observed.", call. = FALSE)
   list(U = NULL, V = V, y = any(y))
 }
 
