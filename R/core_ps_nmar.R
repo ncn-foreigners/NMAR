@@ -284,8 +284,8 @@
 #'   \code{"wr"} (the sampling fraction is ignored: the population is much
 #'   larger than the sum of the weights). With the first two and all weights
 #'   equal to 1 the sample is the population, and only nonresponse contributes to
-#'   the standard errors. \code{"wr"} is the default if the totals are those of
-#'   the sample and neither weights nor a design are given.
+#'   the standard errors. \code{"wr"} is the default if neither weights nor a
+#'   design are given.
 #' @param informative Set to TRUE if, given the covariates, the sampling
 #'   probabilities depend on the outcome. The outcome model then describes the
 #'   population (\code{model = "sample"}) or the population units that would
@@ -509,12 +509,11 @@ ps_nmar <- function(outcome, response = ~1, data, pop_totals = NULL,
   if (length(own) && anyNA(w_all)) {
     stop("Totals of the sample need the weights of all units.")
   }
-  if (length(setdiff(own, "(Intercept)")) && auto_s && is.null(des) &&
-      is.null(weights)) {
+  if (auto_s && is.null(des) && is.null(weights)) {
     sampling <- "wr"
-    message("Totals of the sample without weights or design: standard errors ",
-            "refer to a much larger population (sampling = \"wr\"). For the mean ",
-            "of the sample itself give the totals as a numeric vector.")
+    message("No weights or design: standard errors refer to a much larger ",
+            "population (sampling = \"wr\"). For the mean of the sample itself use ",
+            "sampling = \"fixed\".")
   }
   if (sampling == "wr" && !is.null(des)) {
     stop("sampling = \"wr\" is for designs without strata and clusters; with a ",

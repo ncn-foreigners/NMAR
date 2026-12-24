@@ -31,7 +31,8 @@ test_that("the AR curve agrees with the point estimates and the J test", {
 
 test_that("the statistic equals the minimised GMM objective in linearised form", {
   s <- sim_ps(900)
-  f <- ps_nmar(f_out, f_resp, s$data, s$totals, imputation = "mean", method = "chang_kott")
+  f <- ps_nmar(f_out, f_resp, s$data, s$totals, imputation = "mean", method = "chang_kott",
+               sampling = "fixed")
   st <- ns(".ar_setup")(f)
   gy <- -0.3
   p <- st$at(gy, st$start)
@@ -72,7 +73,8 @@ test_that("the statistic has the right mean when the instruments are irrelevant"
     d$y <- 1 + 0.4 * d$v + rnorm(n, 0, 0.7)
     tot <- c("(Intercept)" = n, colSums(d[c("v", "z1", "z2")]))
     d$y[runif(n) > plogis(0.5 + 0.2 * d$v - 0.5 * d$y)] <- NA
-    f <- quiet(ps_nmar(y ~ v + z1 + z2, ~ v, d, tot, imputation = "mean"))
+    f <- quiet(ps_nmar(y ~ v + z1 + z2, ~ v, d, tot, imputation = "mean",
+                       sampling = "fixed"))
     st <- ns(".ar_setup")(f)
     st$at(-0.5, st$start)$AR
   }, 0)
@@ -119,8 +121,9 @@ test_that("designs, weights, direct effects and the mean-score route work", {
   # respondents' route: sample totals (mip) equal known totals when w = 1
   r <- sim_resp("gaussian", 1500)
   m <- ps_nmar(y ~ v + z, ~ v, r$data, r$totals[1], model = "respondents",
-               method = "mip", imputation = "mean")
-  k <- ps_nmar(y ~ v + z, ~ v, r$data, r$totals, model = "respondents", imputation = "mean")
+               method = "mip", imputation = "mean", sampling = "fixed")
+  k <- ps_nmar(y ~ v + z, ~ v, r$data, r$totals, model = "respondents", imputation = "mean",
+               sampling = "fixed")
   a <- ps_ar(m)
   b <- ps_ar(k)
   expect_equal(a$gamma_y, b$gamma_y, tolerance = 1e-6)

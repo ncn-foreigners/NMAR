@@ -169,7 +169,7 @@ test_that("ps_sensitivity works for the other routes and checks its input", {
 
 test_that("summary names the sampling approximation in use", {
   s <- sim_ps(600)
-  f <- ps_nmar(f_out, f_resp, s$data, s$totals)
+  f <- ps_nmar(f_out, f_resp, s$data, s$totals, sampling = "fixed")
   expect_output(print(summary(f)), "fixed-size sampling design")
   g <- ps_nmar(f_out, f_resp, s$data, s$totals, sampling = "poisson")
   expect_output(print(summary(g)), "Poisson sampling design")

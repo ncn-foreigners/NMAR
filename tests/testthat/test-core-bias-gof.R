@@ -23,7 +23,7 @@ test_that("ps_bias: estimates, invariance and components", {
 test_that("ps_bias: totals of the sample and known totals agree", {
   s <- sim_resp("binomial", n = 3000, seed = 2)
   a <- list(y ~ v + z, ~ v, s$data, model = "respondents", family = binomial(),
-            method = "mip", imputation = "mean")
+            method = "mip", imputation = "mean", sampling = "fixed")
   f1 <- suppressMessages(do.call(ps_nmar, a))
   f2 <- do.call(ps_nmar, c(a, list(pop_totals = s$totals)))
   b1 <- ps_bias(f1)

@@ -319,7 +319,7 @@ test_that("ps_replicate without a design object, and its refusals", {
   f <- fit(d, tot(d), weights = "w", strata = "st", cluster = "cl", method = "chang_kott")
   r <- ps_replicate(f, data = d, refit = FALSE)
   expect_equal(r$se[["Y1"]], f$se[["Y1_sandwich"]], tolerance = 0.05)
-  g <- fit(transform(d, w = 1), tot(d, 1))
+  g <- fit(transform(d, w = 1), tot(d, 1), sampling = "fixed")
   expect_error(ps_replicate(g, data = d), "the sample is the population")
   D <- survey::svydesign(ids = ~cl, weights = ~w, data = d)
   J <- survey::as.svrepdesign(D)
