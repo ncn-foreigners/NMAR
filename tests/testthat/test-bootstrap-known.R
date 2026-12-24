@@ -71,14 +71,17 @@ test_that("designs with a finite population correction or PPS are flagged", {
 
 test_that("the backend option is checked, and future gives usable replicates", {
   d <- data.frame(y = rnorm(50))
-  withr::local_options(nmar.bootstrap_apply = "cluster")
+  old <- options(nmar.bootstrap_apply = "cluster")
+  on.exit(options(old))
   expect_error(boot(d, wmean, 0, bootstrap_reps = 5), "must be one of")
   options(nmar.bootstrap_apply = NA)
   expect_error(boot(d, wmean, 0, bootstrap_reps = 5), "must be one of")
   skip_if_not_installed("future.apply")
   options(nmar.bootstrap_apply = "future")
-  a <- withr::with_seed(9, boot(d, wmean, 0, bootstrap_reps = 6))
-  b <- withr::with_seed(9, boot(d, wmean, 0, bootstrap_reps = 6))
+  set.seed(9)
+  a <- boot(d, wmean, 0, bootstrap_reps = 6)
+  set.seed(9)
+  b <- boot(d, wmean, 0, bootstrap_reps = 6)
   expect_equal(a$replicates, b$replicates)
   expect_length(unique(a$replicates), 6L)
   ap <- NMAR:::nmar_bootstrap_apply
