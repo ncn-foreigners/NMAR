@@ -494,7 +494,7 @@ outcome model for different things:
   the response model. If the outcome model is wrong, these values are
   wrong too, and so are the response model and the mean.
 - **Morikawa and Kim (2021)** solve
-  $\sum_i \{1 - R_i / p_i\} g(\boldsymbol{x}_i) = 0$. If the response
+  $\sum_i (1 - R_i / p_i) g(\boldsymbol{x}_i) = 0$. If the response
   model is correct, $1 - R_i / p_i$ has mean zero for any function $g$.
   The outcome model only serves to choose a good $g$: a wrong one costs
   precision, but causes no bias.

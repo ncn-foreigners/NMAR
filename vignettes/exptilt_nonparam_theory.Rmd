@@ -111,7 +111,7 @@ The final output `data_to_return` is the object of primary interest for analysis
 
 This final adjusted table represents the completed dataset, where the "Refusal" counts have been redistributed across the outcome columns according to the NMAR model.
 
-### Final Proportion $\hat{\theta}_j$
+### Final Proportion
 
 The final population proportion for an outcome $j$, $\hat{\theta}_j$, is the total (weighted) adjusted count for outcome $j$ divided by the total (weighted) population. This is calculated *from* the `data_to_return` object.
 
