@@ -1,6 +1,7 @@
 # Exponential Tilting (Nonparametric)
 
 ``` r
+
 library(NMAR)
 ```
 
@@ -33,6 +34,7 @@ Both the outcome of interest and the auxiliary covariates are discrete
   (e.g., `Refusal`)
 
 ``` r
+
 # Test data (Riddles 2016)
 head(voting)
 #>   Gender Age_group Voted_A Voted_B Other Refusal Total
@@ -54,14 +56,21 @@ The model is specified via a two-part formula: `Outcome_Counts` ~
 columns. - **RHS**: Covariates influencing response probability (left of
 \|) and the instrumental variable (right of \|)
 
+As in the paper, response depends on age and the vote, and gender is the
+instrument. The model is identified only if, in every age group, the
+instrument has at least as many categories as the outcome. Gender has
+two, so we compare party A with all others. With three parties the
+engine warns that the model is not identified.
+
 ``` r
+
 np_em_config <- exptilt_nonparam_engine(
   refusal_col = "Refusal",
-  max_iter = 100, # Maximum EM iterations
-  tol_value = 0.1 # Convergence tolerance
+  max_iter = 5000 # Maximum EM iterations; EM is slow on these data
 )
 
-em_formula <- Voted_A + Voted_B + Other ~ Gender | Age_group
+voting$Not_A <- voting$Voted_B + voting$Other
+em_formula <- Voted_A + Not_A ~ Age_group | Gender
 
 results_em_np <- nmar(formula = em_formula, data = voting, engine = np_em_config, trace_level = 0)
 ```
@@ -74,37 +83,56 @@ the estimated nonresponse odds. These adjusted counts allow for the
 direct calculation of corrected population proportions
 
 ``` r
+
 print(results_em_np$data_final)
-#>    Voted_A  Voted_B     Other Gender Age_group
-#> 1 105.7271 129.7191  4.553824   Male     20-29
-#> 2 129.8415 287.1473 10.011131   Male     30-39
-#> 3 162.7556 326.6639  5.580552   Male     40-49
-#> 4 669.4366 413.9703  3.593145   Male       50+
-#> 5 134.0864 191.1140  9.799682 Female     20-29
-#> 6 157.4218 282.6429  5.935294 Female     30-39
-#> 7 201.3671 298.8497  5.783269 Female     40-49
-#> 8 658.0469 270.0901  8.862970 Female       50+
+#>    Voted_A    Not_A Age_group Gender
+#> 1  93.0000 147.0000     20-29   Male
+#> 2 104.0084 322.9916     30-39   Male
+#> 3 194.9997 300.0003     40-49   Male
+#> 4 734.0000 353.0000       50+   Male
+#> 5 106.0000 229.0000     20-29 Female
+#> 6 129.0086 316.9914     30-39 Female
+#> 7 238.9997 267.0003     40-49 Female
+#> 8 712.0000 225.0000       50+ Female
+
+votes <- c("Voted_A", "Not_A")
+round(100 * rbind(
+  respondents = colSums(voting[votes]) / sum(voting[votes]),
+  adjusted = colSums(results_em_np$data_final[votes]) / sum(voting$Total)
+), 1)
+#>             Voted_A Not_A
+#> respondents    48.5  51.5
+#> adjusted       51.7  48.3
 ```
+
+The official result for party A was 51.2 percent. The paper reports 51.0
+percent (Table 10); it does not say how it treated the third category.
+
+The engine gives no standard errors.
 
 Beyond the adjusted data, the result object contains diagnostic
 information and intermediate matrices used in the EM algorithm. These
 can be inspected to assess convergence and model internals.
 
 Key components include: - `$fit_stats`: Contains the number of
-iterations performed and the convergence status (TRUE/FALSE). -
-`$loss_value`: The final sum of absolute differences in the odds matrix,
-indicating the precision of convergence relative to tol_value. -
-`$p_hat_y_given_x_matrix`: The estimated conditional probabilities of
-the outcome given covariates, calculated from the respondent data. -
-`$n_y_x_matrix` and `$m_x_vec`: The internally used matrices for
-weighted respondent and nonrespondent counts, respectively.
+iterations performed the convergence status, and whether the model is
+identified. - `$loss_value`: The final sum of absolute differences in
+the odds matrix, indicating the precision of convergence relative to
+tol_value. - `$p_hat_y_given_x_matrix`: The estimated conditional
+probabilities of the outcome given covariates, calculated from the
+respondent data. - `$n_y_x_matrix` and `$m_x_vec`: The internally used
+matrices for weighted respondent and nonrespondent counts, respectively.
 
 ``` r
+
 print(results_em_np$fit_stats)
 #> $iterations
-#> [1] 2
+#> [1] 919
 #> 
 #> $converged
+#> [1] TRUE
+#> 
+#> $identified
 #> [1] TRUE
 ```
 
@@ -115,6 +143,7 @@ extracts sampling weights and scales the observed counts prior to the EM
 procedure, ensuring estimates reflect the target population.
 
 ``` r
+
 # Example: Integration with the survey package
 if (requireNamespace("survey", quietly = TRUE)) {
   library(survey)
@@ -141,13 +170,13 @@ if (requireNamespace("survey", quietly = TRUE)) {
 #> The following object is masked from 'package:graphics':
 #> 
 #>     dotchart
-#>    Voted_A  Voted_B     Other Gender Age_group
-#> 1 113.0123 138.5787  4.860519   Male     20-29
-#> 2 126.2632 278.9687  9.711809   Male     30-39
-#> 3 165.7664 332.5443  5.676708   Male     40-49
-#> 4 690.8249 426.8706  3.700616   Male       50+
-#> 5 136.7994 194.9707 10.001422 Female     20-29
-#> 6 156.5905 281.1372  5.905697 Female     30-39
-#> 7 216.5900 321.4294  6.222056 Female     40-49
-#> 8 654.9408 268.7998  8.824640 Female       50+
+#>     Voted_A    Not_A Age_group Gender
+#> 1  99.37496 157.0765     20-29   Male
+#> 2 101.07173 313.8720     30-39   Male
+#> 3 198.54016 305.4473     40-49   Male
+#> 4 757.22606 364.1700       50+   Male
+#> 5 108.14262 233.6289     20-29 Female
+#> 6 128.32413 315.3093     30-39 Female
+#> 7 257.06230 287.1792     40-49 Female
+#> 8 708.63014 223.9351       50+ Female
 ```

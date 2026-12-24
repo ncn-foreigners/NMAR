@@ -1,15 +1,17 @@
-pandoc: 3.1.11
-pkgdown: 2.2.0
+pandoc: 3.8.3
+pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
   developing_new_nmar_estimator: developing_new_nmar_estimator.html
   el_empirical_likelihood_theory: el_empirical_likelihood_theory.html
   exptilt_nonparam_theory: exptilt_nonparam_theory.html
   exptilt_theory: exptilt_theory.html
+  induced_logit_theory: induced_logit_theory.html
   tutorial_empirical_likelihood: tutorial_empirical_likelihood.html
   tutorial_exptilt_nonparam: tutorial_exptilt_nonparam.html
   tutorial_exptilt: tutorial_exptilt.html
-last_built: 2026-02-04T15:25Z
+  tutorial_induced_logit: tutorial_induced_logit.html
+last_built: 2026-12-24T13:00Z
 urls:
   reference: https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference
   article: https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/articles

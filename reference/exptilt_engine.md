@@ -16,7 +16,7 @@ exptilt_engine(
   control = list(),
   family = c("logit", "probit"),
   y_dens = c("normal", "lognormal", "exponential", "binomial"),
-  stopping_threshold = 1,
+  stopping_threshold = 1e-06,
   sample_size = 2000
 )
 ```
@@ -25,11 +25,14 @@ exptilt_engine(
 
 - standardize:
 
-  logical; standardize predictors. Default `TRUE`.
+  logical; standardize the covariates (never the outcome) for numerical
+  stability. Estimates do not change. Default `FALSE`.
 
 - on_failure:
 
-  character; `"return"` or `"error"` on solver failure
+  character; what to do when the solver finds no solution: `"return"`
+  gives a warning and `NA` for the estimate and the coefficients,
+  `"error"` stops
 
 - variance_method:
 
@@ -47,10 +50,10 @@ exptilt_engine(
 - control:
 
   Named list of control parameters passed to
-  [`nleqslv::nleqslv`](https://rdrr.io/pkg/nleqslv/man/nleqslv.html).
+  [`nleqslv::nleqslv`](https://bertcarnell.github.io/nleqslv/reference/nleqslv.html).
   Common parameters include:
 
-  - `maxit`: Maximum number of iterations (default: 100)
+  - `maxit`: Maximum number of iterations (default: 150)
 
   - `method`: Solver method - `"Newton"` or `"Broyden"` (default:
     `"Newton"`)
@@ -60,14 +63,14 @@ exptilt_engine(
 
   - `xtol`: Tolerance for relative error in solution (default: 1e-8)
 
-  - `ftol`: Tolerance for function value (default: 1e-8)
+  - `ftol`: Tolerance for function value (default: `stopping_threshold`)
 
   - `btol`: Tolerance for backtracking (default: 0.01)
 
-  - `allowSingular`: Allow singular Jacobians (default: `TRUE`)
+  - `allowSingular`: Allow singular Jacobians (default: `FALSE`)
 
   See
-  [`?nleqslv::nleqslv`](https://rdrr.io/pkg/nleqslv/man/nleqslv.html)
+  [`?nleqslv::nleqslv`](https://bertcarnell.github.io/nleqslv/reference/nleqslv.html)
   for full details.
 
 - family:
@@ -85,16 +88,18 @@ exptilt_engine(
 
 - stopping_threshold:
 
-  Numeric; early stopping threshold. If the maximum absolute value of
-  the score function falls below this threshold, the algorithm stops
-  early (default: 1).
+  Numeric; tolerance for the largest component of the score, divided by
+  the sum of weights and by the root mean square of its covariate
+  (default `1e-6`). Values above `1e-4` are reduced to it with a
+  warning.
 
 - sample_size:
 
   Integer; maximum sample size for stratified random sampling (default:
   2000). When the dataset exceeds this size, a stratified random sample
   is drawn to optimize memory usage. The sampling preserves the ratio of
-  respondents to non-respondents in the original data.
+  respondents to non-respondents in the original data. A message tells
+  when this happens. The standard error is then that of the subsample.
 
 ## Value
 
@@ -103,6 +108,15 @@ is a configuration list; it is not a fit. Pass it to
 [nmar](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md).
 
 ## Details
+
+**Formula interface:** `y ~ outcome_covariates | response_covariates`.
+The response model contains `y` and the covariates right of `|`. The
+outcome density among respondents contains the covariates of both
+blocks, and a covariate may stand in both. At least one covariate should
+stand only left of `|`: it is the instrument (nonresponse instrumental
+variable), related to `y` but not to response given `y` and the response
+covariates. Without it the model is identified only by the assumed form
+of the density.
 
 The method is a robust Propensity-Score Adjustment (PSA) approach for
 Not Missing at Random (NMAR). It uses Maximum Likelihood Estimation
@@ -176,8 +190,6 @@ x <- res_test_data$X
 
 exptilt_config <- exptilt_engine(
   y_dens = 'normal',
-  control = list(maxit = 10),
-  stopping_threshold = 0.1,
   standardize = FALSE,
   family = 'logit',
   bootstrap_reps = 5
@@ -192,8 +204,8 @@ res <- nmar(formula = formula, data = x, engine = exptilt_config, trace_level = 
 #> [INFO]  
 #> [INFO] -- DATA SUMMARY -- 
 #> [INFO]   Total observations:      500 
-#> [INFO]   Respondents:             349 (30.2%) 
-#> [INFO]   Non-respondents:         151 (69.8%) 
+#> [INFO]   Respondents:             374 (25.2%) 
+#> [INFO]   Non-respondents:         126 (74.8%) 
 #> [INFO]  
 #> [INFO] -- CONDITIONAL DENSITY ESTIMATION -- 
 #> [INFO]   Selected distribution:   normal 
@@ -207,26 +219,28 @@ res <- nmar(formula = formula, data = x, engine = exptilt_config, trace_level = 
 #> [INFO] -- VARIANCE ESTIMATION (Bootstrap) -- 
 #> [INFO]   Bootstrap replications:   5 
 #> [INFO]   OK Bootstrap complete 
-#> [INFO]   Standard error:           0.059915 
+#> [INFO]   Standard error:           0.032852 
 #> [INFO]  
 #> [RESULT] ============================================================ 
 #> [RESULT]   ESTIMATION COMPLETE 
 #> [RESULT] ============================================================ 
-#> [RESULT]   Mean estimate:            -1.008413 
-#> [RESULT]   Standard error:           0.059915 
-#> [RESULT]   95% CI:                   [-1.125846, -0.890980] 
+#> [RESULT]   Mean estimate:            -0.987259 
+#> [RESULT]   Standard error:           0.032852 
+#> [RESULT]   95% CI:                   [-1.051649, -0.922869] 
 #> [RESULT] ============================================================ 
 summary(res)
 #> NMAR Model Summary (Exponential tilting)
 #> =================================
-#> Y mean: -1.008413 (0.059915)
-#> 95% CI: (-1.125844, -0.890982)
+#> Y mean: -0.987259 (0.032852)
+#> 95% CI: (-1.051648, -0.922870)
 #> Converged: TRUE 
 #> Variance method: bootstrap 
-#> Call: nmar(Y ~ x1, data = <data.frame: N=?>, engine = exponential_tilting)
+#> Total units: 500 
+#> Respondents: 374 
+#> Call: nmar(Y ~ x1, data = <data.frame: N=500>, engine = exponential_tilting)
 #> 
 #> Response-model (theta) coefficients:
-#>   (Intercept)          : 0.770027
-#>   Y                    : -0.068508
+#>   (Intercept)          : 0.909072
+#>   Y                    : -0.194629
 # }
 ```

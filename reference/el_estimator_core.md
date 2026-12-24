@@ -23,7 +23,9 @@ el_estimator_core(
   bootstrap_reps,
   start = NULL,
   trace_level = 0,
-  auxiliary_means = NULL
+  auxiliary_means = NULL,
+  user_auxiliary_means = auxiliary_means,
+  strata_augmentation = TRUE
 )
 ```
 
@@ -95,7 +97,17 @@ el_estimator_core(
 
 - auxiliary_means:
 
-  Named numeric vector of known population means supplied by the user.
+  Named numeric vector of known population means, with stratum shares
+  when these were added.
+
+- user_auxiliary_means:
+
+  Means as supplied by the user. Bootstrap replicates start from these
+  and add the stratum shares themselves.
+
+- strata_augmentation:
+
+  Logical. Passed on to bootstrap replicates.
 
 ## Value
 

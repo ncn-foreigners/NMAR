@@ -7,9 +7,11 @@
 <url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/articles/exptilt_nonparam_theory.html</loc></url>
 <url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/articles/exptilt_theory.html</loc></url>
 <url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/articles/index.html</loc></url>
+<url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/articles/induced_logit_theory.html</loc></url>
 <url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/articles/tutorial_empirical_likelihood.html</loc></url>
 <url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/articles/tutorial_exptilt.html</loc></url>
 <url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/articles/tutorial_exptilt_nonparam.html</loc></url>
+<url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/articles/tutorial_induced_logit.html</loc></url>
 <url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/authors.html</loc></url>
 <url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/index.html</loc></url>
 <url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/news/index.html</loc></url>
@@ -66,6 +68,7 @@
 <url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_run_solver.html</loc></url>
 <url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_validate_design_spec.html</loc></url>
 <url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_validate_matrix.html</loc></url>
+<url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_warn_identification.html</loc></url>
 <url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/enforce_nonneg_weights.html</loc></url>
 <url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/engine_config.html</loc></url>
 <url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/engine_name.html</loc></url>
@@ -80,6 +83,7 @@
 <url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/generate_conditional_density.html</loc></url>
 <url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/glance.nmar_result.html</loc></url>
 <url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/index.html</loc></url>
+<url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/induced_logit_engine.html</loc></url>
 <url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/logit_family.html</loc></url>
 <url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/merge_nleqslv_top.html</loc></url>
 <url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/new_nmar_engine_el.html</loc></url>
@@ -98,6 +102,7 @@
 <url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/print.nmar_result.html</loc></url>
 <url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/print.nmar_result_el.html</loc></url>
 <url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/print.nmar_result_exptilt.html</loc></url>
+<url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/print.nmar_result_induced_logit.html</loc></url>
 <url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/print.summary_nmar_result.html</loc></url>
 <url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/probit_family.html</loc></url>
 <url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/riddles_case1.html</loc></url>
@@ -113,6 +118,7 @@
 <url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/summary.nmar_result.html</loc></url>
 <url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/summary.nmar_result_el.html</loc></url>
 <url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/summary.nmar_result_exptilt.html</loc></url>
+<url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/summary.nmar_result_induced_logit.html</loc></url>
 <url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tidy.nmar_result.html</loc></url>
 <url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/trim_weights.html</loc></url>
 <url><loc>https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/unscale_coefficients.html</loc></url>

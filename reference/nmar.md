@@ -33,7 +33,9 @@ nmar(formula, data, engine, trace_level = 0)
   [`el_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md),
   [`exptilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_engine.md),
   or
-  [`exptilt_nonparam_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_nonparam_engine.md).
+  [`exptilt_nonparam_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_nonparam_engine.md),
+  or
+  [`induced_logit_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/induced_logit_engine.md).
   This object defines the estimation method and tuning parameters.
 
 - trace_level:
@@ -67,6 +69,7 @@ to access estimates, standard errors, weights, and diagnostics.
 [`el_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md),
 [`exptilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_engine.md),
 [`exptilt_nonparam_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_nonparam_engine.md),
+[`induced_logit_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/induced_logit_engine.md),
 [`summary.nmar_result`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/summary.nmar_result.md),
 [`weights.nmar_result`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/weights.nmar_result.md)
 
@@ -77,31 +80,32 @@ set.seed(1)
 n <- 200
 x1 <- rnorm(n)
 z1 <- rnorm(n)
-y_true <- 0.5 + 0.3 * x1 + 0.2 * z1 + rnorm(n, sd = 0.3)
+x2 <- rnorm(n)
+y_true <- 0.5 + 0.3 * x1 + 0.3 * x2 + 0.2 * z1 + rnorm(n, sd = 0.3)
 resp <- rbinom(n, 1, plogis(2 + 0.1 * y_true + 0.1 * z1))
 if (all(resp == 1)) resp[sample.int(n, 1)] <- 0L
 y_obs <- ifelse(resp == 1, y_true, NA_real_)
 
 # Empirical likelihood engine
-df_el <- data.frame(Y_miss = y_obs, X = x1, Z = z1)
+df_el <- data.frame(Y_miss = y_obs, X = x1, X2 = x2, Z = z1)
 eng_el <- el_engine(variance_method = "none")
-fit_el <- nmar(Y_miss ~ X | Z, data = df_el, engine = eng_el)
+fit_el <- nmar(Y_miss ~ X + X2 | Z, data = df_el, engine = eng_el)
 summary(fit_el)
 #> NMAR Model Summary
 #> =================
-#> Y_miss mean: 0.527456
+#> Y_miss mean: 0.500120
 #> Converged: TRUE 
 #> Variance method: none 
 #> Variance notes: Variance skipped (variance_method='none') 
 #> Total units: 200 
-#> Respondents: 179 
-#> Call: nmar(Y_miss ~ X | Z, data = <data.frame: N=200>, engine = empirical_likelihood)
+#> Respondents: 174 
+#> Call: nmar(Y_miss ~ X + X2 | Z, data = <data.frame: N=200>, engine = empirical_likelihood)
 #> 
 #> Missingness-model coefficients:
 #>              Estimate
-#> (Intercept)  2.460382
-#> Y_miss       0.118914
-#> Z           -0.875952
+#> (Intercept)  1.953601
+#> Y_miss      -0.094875
+#> Z           -0.039515
 
 # \donttest{
 # Exponential tilting engine
@@ -115,40 +119,42 @@ fit_et <- nmar(y ~ x2 | x1, data = dat_et, engine = eng_et)
 summary(fit_et)
 #> NMAR Model Summary (Exponential tilting)
 #> =================================
-#> y mean: 0.515218
+#> y mean: 0.468654
 #> Converged: TRUE 
 #> Variance method: none 
-#> Call: nmar(y ~ x2 | x1, data = <data.frame: N=?>, engine = exponential_tilting)
+#> Total units: 200 
+#> Respondents: 174 
+#> Call: nmar(y ~ x2 | x1, data = <data.frame: N=200>, engine = exponential_tilting)
 #> 
 #> Response-model (theta) coefficients:
-#>   (Intercept)          : 2.214475
-#>   x1                   : 0.120835
-#>   y                    : -0.161063
+#>   (Intercept)          : 1.524344
+#>   x1                   : -0.620696
+#>   y                    : 1.117354
 
 # Survey design
 if (requireNamespace("survey", quietly = TRUE)) {
   w <- runif(n, 0.5, 2)
   des <- survey::svydesign(ids = ~1, weights = ~w,
-                           data = data.frame(Y_miss = y_obs, X = x1, Z = z1))
+                           data = data.frame(Y_miss = y_obs, X = x1, X2 = x2, Z = z1))
   eng_svy <- el_engine(variance_method = "none")
-  fit_svy <- nmar(Y_miss ~ X | Z, data = des, engine = eng_svy)
+  fit_svy <- nmar(Y_miss ~ X + X2 | Z, data = des, engine = eng_svy)
   summary(fit_svy)
 }
 #> NMAR Model Summary
 #> =================
-#> Y_miss mean: 0.516401
+#> Y_miss mean: 0.501769
 #> Converged: TRUE 
 #> Variance method: none 
 #> Variance notes: Variance skipped (variance_method='none') 
-#> Total units: 253.0348 
-#> Respondents: 179 
-#> Call: nmar(Y_miss ~ X | Z, data = <survey.design: N=253.035>, engine = empirical_likelihood)
+#> Total units: 249.0937 
+#> Respondents: 174 
+#> Call: nmar(Y_miss ~ X + X2 | Z, data = <survey.design: N=249.094>, engine = empirical_likelihood)
 #> 
 #> Missingness-model coefficients:
 #>              Estimate
-#> (Intercept)  1.938651
-#> Y_miss       0.265915
-#> Z           -0.046734
+#> (Intercept)  2.026022
+#> Y_miss      -0.292000
+#> Z            0.230702
 
 # Bootstrap variance usage
 # future.apply is optional, if installed, bootstrap may run in parallel under
@@ -158,8 +164,8 @@ eng_boot <- el_engine(
   variance_method = "bootstrap",
   bootstrap_reps = 20
 )
-fit_boot <- nmar(Y_miss ~ X | Z, data = df_el, engine = eng_boot)
+fit_boot <- nmar(Y_miss ~ X + X2 | Z, data = df_el, engine = eng_boot)
 se(fit_boot)
-#> [1] 0.02756337
+#> [1] 0.04488882
 # }
 ```

@@ -4,7 +4,7 @@
 
 This vignette demonstrates the empirical likelihood estimator for Not
 Missing at Random data in the `NMAR` package. The primary estimand is
-the full-data mean of the outcome $Y$ under the QLS NMAR model. The
+the full-data mean of the outcome $`Y`$ under the QLS NMAR model. The
 method implements the estimator of Qin, Leung, and Shao (2002), using
 empirical likelihood weights that satisfy estimating equations for the
 response mechanism and auxiliary moment constraints. For full
@@ -29,7 +29,7 @@ Key features:
 - Specify the model with a two-sided formula:
   `Y_miss ~ auxiliaries | response_predictors`.
   - The response model always includes an intercept and the evaluated
-    LHS outcome expression $Y$ for respondents.
+    LHS outcome expression $`Y`$ for respondents.
   - Variables on the first RHS (left of `|`) enter only the auxiliary
     constraints (not the response model).
   - Variables on the second RHS (right of `|`) enter only the response
@@ -40,12 +40,17 @@ Key features:
     - Alternatively, set `auxiliary_means = NULL` to estimate auxiliary
       means from the full input (unweighted for IID data.
       Design-weighted for surveys), corresponding to the QLS case that
-      uses $\bar{X}$ when $X$ is observed for all sampled units.
+      uses $`\bar X`$ when $`X`$ is observed for all sampled units.
   - Predictors to the right of `|` enter only the response model (no
     auxiliary constraint) and do not need population means.
   - If you want a covariate to enter both the auxiliary constraints and
     the response model (as in the original QLS setup), include it on
-    both sides, for example: `Y_miss ~ X | X`.
+    both sides, for example: `Y_miss ~ X1 + X2 | X1`.
+  - The model is identified only with enough auxiliaries: at least as
+    many as there are response predictors, counting the outcome.
+    `Y_miss ~ X1 | X1` has one auxiliary for two predictors (`Y_miss`
+    and `X1`), so the estimate would depend on the starting value. The
+    engine gives a warning.
 - Choose the engine: `el_engine(...)`, e.g.,
   `el_engine(auxiliary_means = c(X1 = 0), variance_method = "bootstrap", standardize = TRUE)`.
 - Fit:
@@ -62,6 +67,7 @@ We simulate an NMAR mechanism where the response probability depends on
 the unobserved outcome.
 
 ``` r
+
 set.seed(123)
 library(NMAR)
 
@@ -79,6 +85,7 @@ dat$Y_miss[!R] <- NA_real_
 ```
 
 ``` r
+
 engine <- el_engine(auxiliary_means = c(X = 0), variance_method = "none", standardize = TRUE)
 # Fit EL estimator
 fit <- nmar(
@@ -107,6 +114,7 @@ summary(fit)
 Probit family:
 
 ``` r
+
 engine <- el_engine(auxiliary_means = c(X = 0), family = "probit", variance_method = "none", standardize = TRUE)
 
 fit_probit <- nmar(
@@ -134,6 +142,7 @@ summary(fit_probit)
 Tidy/glance summaries (via the `generics` package):
 
 ``` r
+
 generics::tidy(fit)
 #>          term   estimate std.error conf.low conf.high component statistic
 #> 1      Y_miss  1.8786601        NA       NA        NA  estimand        NA
@@ -147,15 +156,16 @@ generics::glance(fit)
 #>     y_hat std.error conf.low conf.high converged trimmed_fraction
 #> 1 1.87866        NA       NA        NA      TRUE                0
 #>   variance_method jacobian_condition_number max_equation_residual
-#> 1            none                  36.83019           5.17808e-13
+#> 1            none                  36.83019          5.280221e-13
 #>   min_denominator fraction_small_denominators nobs nobs_resp is_survey
 #> 1       0.4613402                           0  500       150     FALSE
 ```
 
 Outputs and diagnostics at a glance (probability-scale weights sum to 1.
-Population-scale weights sum to the analysis total $N_{\text{pop}}$):
+Population-scale weights sum to the analysis total $`N_\text{pop}`$):
 
 ``` r
+
 head(weights(fit), 10)
 #>  [1] 0.008384402 0.008937803 0.004381958 0.014450653 0.006959120 0.007160884
 #>  [7] 0.005995129 0.006358571 0.007390444 0.007842733
@@ -173,7 +183,7 @@ fit$diagnostics[c(
   "fraction_small_denominators"
 )]
 #> $max_equation_residual
-#> [1] 5.17808e-13
+#> [1] 5.280221e-13
 #> 
 #> $jacobian_condition_number
 #> [1] 36.83019
@@ -194,6 +204,7 @@ parallel execution. You can control this via
 `options(nmar.bootstrap_apply = "auto"|"base"|"future")`.
 
 ``` r
+
 set.seed(123)
 engine <- el_engine(
   auxiliary_means = c(X = 0),
@@ -220,6 +231,7 @@ the total sample size via `n_total` in the engine so the estimator can
 recover the population response rate:
 
 ``` r
+
 set.seed(124)
 N <- 300
 X <- rnorm(N)
@@ -254,39 +266,41 @@ not constrained as auxiliaries) by placing them to the right of `|` in
 the formula.
 
 ``` r
+
 set.seed(125)
 N <- 400
-X <- rnorm(N)
+X1 <- rnorm(N)
+X2 <- rnorm(N)
 Z <- rnorm(N)
-Y <- 1 + 0.6 * X + 0.3 * Z + rnorm(N)
+Y <- 1 + 0.6 * X1 + 0.6 * X2 + 0.3 * Z + rnorm(N)
 p <- plogis(-0.6 + 0.5 * scale(Y)[, 1] + 0.4 * Z)
 R <- runif(N) < p
-df2 <- data.frame(Y_miss = Y, X = X, Z = Z)
+df2 <- data.frame(Y_miss = Y, X1 = X1, X2 = X2, Z = Z)
 df2$Y_miss[!R] <- NA_real_
-engine <- el_engine(auxiliary_means = c(X = 0), variance_method = "none", standardize = TRUE)
+engine <- el_engine(auxiliary_means = c(X1 = 0, X2 = 0), variance_method = "none", standardize = TRUE)
 
-# Use X as auxiliary (known population mean 0), and Z as response-only predictor
+# X1 and X2 are auxiliaries (known population means 0), Z is a response-only predictor
 fit_resp_only <- nmar(
-  formula = Y_miss ~ X | Z,
+  formula = Y_miss ~ X1 + X2 | Z,
   data = df2,
   engine = engine
 )
 summary(fit_resp_only)
 #> NMAR Model Summary
 #> =================
-#> Y_miss mean: 1.136991
+#> Y_miss mean: 1.218885
 #> Converged: TRUE 
 #> Variance method: none 
 #> Variance notes: Variance skipped (variance_method='none') 
 #> Total units: 400 
-#> Respondents: 139 
-#> Call: nmar(Y_miss ~ X | Z, data = <data.frame: N=400>, engine = empirical_likelihood)
+#> Respondents: 151 
+#> Call: nmar(Y_miss ~ X1 + X2 | Z, data = <data.frame: N=400>, engine = empirical_likelihood)
 #> 
 #> Missingness-model coefficients:
 #>              Estimate
-#> (Intercept) -1.019139
-#> Y_miss       0.369372
-#> Z           -0.232795
+#> (Intercept) -0.687871
+#> Y_miss       0.114509
+#> Z            0.446710
 ```
 
 Auxiliary means and formulas:
@@ -312,6 +326,7 @@ size), pass an appropriate population total via
 the intended scale.
 
 ``` r
+
 suppressPackageStartupMessages(library(survey))
 data(api, package = "survey")
 
@@ -328,26 +343,26 @@ dclus1 <- svydesign(id = ~dnum, weights = ~pw, data = apiclus1, fpc = ~fpc)
 engine <- el_engine(auxiliary_means = NULL, variance_method = "none", standardize = TRUE)
 
 fit_svy <- nmar(
-  formula = api00_miss ~ ell | ell,
+  formula = api00_miss ~ ell + meals | ell,
   data = dclus1,
   engine = engine
 )
 summary(fit_svy)
 #> NMAR Model Summary
 #> =================
-#> api00_miss mean: 667.708681
+#> api00_miss mean: 632.168654
 #> Converged: TRUE 
 #> Variance method: none 
 #> Variance notes: Variance skipped (variance_method='none') 
 #> Total units: 6194 
 #> Respondents: 65 
-#> Call: nmar(api00_miss ~ ell | ell, data = <survey.design: N=6194>, engine = empirical_likelihood)
+#> Call: nmar(api00_miss ~ ell + meals | ell, data = <survey.design: N=6194>, engine = empirical_likelihood)
 #> 
 #> Missingness-model coefficients:
 #>              Estimate
-#> (Intercept) -1.246046
-#> api00_miss   0.000168
-#> ell          0.019037
+#> (Intercept) -6.673386
+#> api00_miss   0.007602
+#> ell          0.043242
 ```
 
 ## Practical guidance
@@ -389,6 +404,7 @@ Troubleshooting:
   `control` (passed to `nleqslv`):
 
 ``` r
+
 ctrl <- list(maxit = 200, xtol = 1e-10, ftol = 1e-10)
 eng_ctrl <- el_engine(auxiliary_means = c(X = 0), variance_method = "none", control = ctrl)
 invisible(nmar(Y_miss ~ X, data = dat, engine = eng_ctrl))
@@ -410,14 +426,15 @@ invisible(nmar(Y_miss ~ X, data = dat, engine = eng_ctrl))
   Likelihood Theory for NMAR”.
 
 ``` r
+
 sessionInfo()
-#> R version 4.5.2 (2025-10-31)
+#> R version 4.6.2 (2026-10-29)
 #> Platform: x86_64-pc-linux-gnu
-#> Running under: Ubuntu 24.04.3 LTS
+#> Running under: Ubuntu 26.04.1 LTS
 #> 
 #> Matrix products: default
 #> BLAS:   /usr/lib/x86_64-linux-gnu/openblas-pthread/libblas.so.3 
-#> LAPACK: /usr/lib/x86_64-linux-gnu/openblas-pthread/libopenblasp-r0.3.26.so;  LAPACK version 3.12.0
+#> LAPACK: /usr/lib/x86_64-linux-gnu/openblas-pthread/libopenblasp-r0.3.32.so;  LAPACK version 3.12.0
 #> 
 #> locale:
 #>  [1] LC_CTYPE=C.UTF-8       LC_NUMERIC=C           LC_TIME=C.UTF-8       
@@ -433,17 +450,18 @@ sessionInfo()
 #> [8] base     
 #> 
 #> other attached packages:
-#> [1] survey_4.4-8   survival_3.8-3 Matrix_1.7-4   NMAR_0.1.2    
+#> [1] survey_4.5      survival_3.8-12 Matrix_1.7-6    NMAR_0.2.0     
 #> 
 #> loaded via a namespace (and not attached):
-#>  [1] jsonlite_2.0.0    compiler_4.5.2    Rcpp_1.1.1        nleqslv_3.3.5    
-#>  [5] parallel_4.5.2    jquerylib_0.1.4   globals_0.19.0    splines_4.5.2    
-#>  [9] systemfonts_1.3.1 textshaping_1.0.4 yaml_2.3.12       fastmap_1.2.0    
-#> [13] lattice_0.22-7    R6_2.6.1          generics_0.1.4    Formula_1.2-5    
-#> [17] knitr_1.51        future_1.69.0     desc_1.4.3        DBI_1.2.3        
-#> [21] bslib_0.10.0      rlang_1.1.7       cachem_1.1.0      xfun_0.56        
-#> [25] fs_1.6.6          sass_0.4.10       cli_3.6.5         pkgdown_2.2.0    
-#> [29] progressr_0.18.0  digest_0.6.39     lifecycle_1.0.5   evaluate_1.0.5   
-#> [33] listenv_0.10.0    codetools_0.2-20  ragg_1.5.0        mitools_2.4      
-#> [37] parallelly_1.46.1 rmarkdown_2.30    tools_4.5.2       htmltools_0.5.9
+#>  [1] jsonlite_2.1.0    compiler_4.6.2    Rcpp_1.1.2        nleqslv_3.4.0    
+#>  [5] parallel_4.6.2    jquerylib_0.1.4   globals_0.21.0    splines_4.6.2    
+#>  [9] systemfonts_1.3.6 textshaping_1.1.0 yaml_2.3.12       fastmap_1.2.0    
+#> [13] lattice_0.23-1    R6_2.6.1          generics_0.1.4    Formula_1.2-6    
+#> [17] knitr_1.53        future_1.83.0     desc_1.4.3        DBI_1.4.0        
+#> [21] bslib_0.12.0      rlang_1.3.0       cachem_1.1.0      xfun_0.64        
+#> [25] fs_2.1.0          sass_0.5.0        otel_0.3.0        cli_3.6.6        
+#> [29] pkgdown_2.2.1     progressr_1.2.0   digest_0.6.39     lifecycle_1.0.5  
+#> [33] evaluate_1.0.5    listenv_1.2.0     codetools_0.2-20  ragg_1.6.0       
+#> [37] mitools_2.7       parallelly_1.50.0 rmarkdown_2.33    tools_4.6.2      
+#> [41] htmltools_0.5.9
 ```

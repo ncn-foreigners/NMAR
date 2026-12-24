@@ -64,7 +64,7 @@ el_engine(
 - control:
 
   Optional solver configuration forwarded to
-  [`nleqslv::nleqslv()`](https://rdrr.io/pkg/nleqslv/man/nleqslv.html).
+  [`nleqslv::nleqslv()`](https://bertcarnell.github.io/nleqslv/reference/nleqslv.html).
   Provide a single list that may include solver tolerances (e.g.,
   `xtol`, `ftol`, `maxit`) and, optionally, top-level entries `global`
   and `xscalm` for globalization and scaling. Example:
@@ -76,7 +76,10 @@ el_engine(
   strata structure are augmented with stratum indicators and
   corresponding population shares in the auxiliary block (proposed by Wu
   2005). Has no effect for `data.frame` inputs or survey designs without
-  strata.
+  strata. With respondents-only data it is skipped with a warning,
+  because the shares cannot be estimated from respondents. To use known
+  shares, put the stratum left of `|` and give them in
+  `auxiliary_means`.
 
 - n_total:
 
@@ -159,7 +162,7 @@ outcome on the RHS is rejected. The response model always includes an
 intercept, while the auxiliary block never includes an intercept.
 
 To include a covariate in both the auxiliary constraints and the
-response model, repeat it on both sides, e.g. `y_miss ~ X | X`.
+response model, repeat it on both sides, e.g. `y_miss ~ X + X2 | X`.
 
 **Auxiliary means**: If `auxiliary_means = NULL` (default) and the
 outcome contains at least one `NA`, auxiliary means are estimated from
@@ -174,10 +177,17 @@ internally.
 same analysis scale as `weights(design)`. The default is
 `sum(weights(design))`.
 
-**Convergence and identification**: the stacked EL system can have
-multiple solutions. Adding response-only predictors (variables to the
-right of `|`) can make the problem sensitive to starting values. Inspect
-diagnostics such as `jacobian_condition_number` and consider supplying
+**Convergence and identification**: the auxiliary variables must supply
+at least as many linearly independent constraints as the response model
+has coefficients besides the intercept (the outcome is one of them). So
+`y ~ x1 | x1` is not identified, while `y ~ x1 + x2 | x1` is. With fewer
+constraints the estimate depends on the starting value and a warning is
+given; `diagnostics$identified` is then `FALSE`.
+
+The stacked EL system can also have multiple solutions. Adding
+response-only predictors (variables to the right of `|`) can make the
+problem sensitive to starting values. Inspect diagnostics such as
+`jacobian_condition_number` and consider supplying
 `start = list(beta = ..., W = ...)` when needed.
 
 **Variance**: The EL engine supports bootstrap standard errors via
@@ -241,59 +251,60 @@ likelihood method in survey sampling. Survey Methodology, 31(2),
 set.seed(1)
 n <- 200
 X <- rnorm(n)
-Y <- 2 + 0.5 * X + rnorm(n)
+X2 <- rnorm(n)
+Y <- 2 + 0.5 * X + 0.5 * X2 + rnorm(n)
 p <- plogis(-0.7 + 0.4 * scale(Y)[, 1])
 R <- runif(n) < p
 if (all(R)) R[1] <- FALSE
-df <- data.frame(Y_miss = Y, X = X)
+df <- data.frame(Y_miss = Y, X = X, X2 = X2)
 df$Y_miss[!R] <- NA_real_
 
 # Estimate auxiliary mean from full data
 eng <- el_engine(auxiliary_means = NULL, variance_method = "none")
 
-# Put X in both the auxiliary block and the response model
-fit <- nmar(Y_miss ~ X | X, data = df, engine = eng)
+# X is in both blocks; X2 is only an auxiliary and identifies the model
+fit <- nmar(Y_miss ~ X + X2 | X, data = df, engine = eng)
 summary(fit)
 #> NMAR Model Summary
 #> =================
-#> Y_miss mean: 2.250442
+#> Y_miss mean: 2.376111
 #> Converged: TRUE 
 #> Variance method: none 
 #> Variance notes: Variance skipped (variance_method='none') 
 #> Total units: 200 
 #> Respondents: 76 
-#> Call: nmar(Y_miss ~ X | X, data = <data.frame: N=200>, engine = empirical_likelihood)
+#> Call: nmar(Y_miss ~ X + X2 | X, data = <data.frame: N=200>, engine = empirical_likelihood)
 #> 
 #> Missingness-model coefficients:
 #>              Estimate
-#> (Intercept) -1.434576
-#> Y_miss       0.408022
-#> X            0.133420
+#> (Intercept) -0.097038
+#> Y_miss      -0.175724
+#> X            0.362032
 
 # \donttest{
 # Response-only predictors can be placed to the right of |
 Z <- rnorm(n)
-df2 <- data.frame(Y_miss = Y, X = X, Z = Z)
+df2 <- data.frame(Y_miss = Y, X = X, X2 = X2, Z = Z)
 df2$Y_miss[!R] <- NA_real_
 eng2 <- el_engine(auxiliary_means = NULL, variance_method = "none")
-fit2 <- nmar(Y_miss ~ X | Z, data = df2, engine = eng2)
+fit2 <- nmar(Y_miss ~ X + X2 | Z, data = df2, engine = eng2)
 print(fit2)
-#> Call: nmar(Y_miss ~ X | Z, data = <data.frame: N=200>, engine = empirical_likelihood)
+#> Call: nmar(Y_miss ~ X + X2 | Z, data = <data.frame: N=200>, engine = empirical_likelihood)
 #> 
 #> NMAR Result
 #> ------------
-#> Y_miss mean: 2.107642
+#> Y_miss mean: 1.892075
 #> Converged: TRUE 
 #> Variance method: none 
 #> Estimator: empirical_likelihood 
 #> Sample size: 200 (respondents: 76)
 #> 
 #> Method: empirical_likelihood
-#> Max equation residual: 8.894e-09
-#> Constraint sum (W): 8.894e-09
+#> Max equation residual: 6.925e-09
+#> Constraint sum (W): -6.925e-09
 #> Constraint sums (aux):
-#>            X 
-#> 1.806571e-09 
+#>             X            X2 
+#> -5.517169e-09  5.171333e-09 
 
 # Survey design usage
 if (requireNamespace("survey", quietly = TRUE)) {
@@ -304,7 +315,7 @@ if (requireNamespace("survey", quietly = TRUE)) {
 }
 #> NMAR Model Summary
 #> =================
-#> Y_miss mean: 2.099150
+#> Y_miss mean: 1.833388
 #> Converged: TRUE 
 #> Variance method: none 
 #> Variance notes: Variance skipped (variance_method='none') 
@@ -314,7 +325,7 @@ if (requireNamespace("survey", quietly = TRUE)) {
 #> 
 #> Missingness-model coefficients:
 #>              Estimate
-#> (Intercept) -2.113955
-#> Y_miss       0.747676
+#> (Intercept) -1.592435
+#> Y_miss       0.577973
 # }
 ```

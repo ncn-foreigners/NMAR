@@ -43,7 +43,7 @@ el_run_solver(
 - top_args:
 
   List of top-level
-  [`nleqslv::nleqslv`](https://rdrr.io/pkg/nleqslv/man/nleqslv.html)
+  [`nleqslv::nleqslv`](https://bertcarnell.github.io/nleqslv/reference/nleqslv.html)
   args (e.g., `global`, `xscalm`).
 
 - solver_method:

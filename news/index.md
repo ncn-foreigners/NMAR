@@ -1,6 +1,101 @@
 # Changelog
 
+## NMAR 0.2.0
+
+### New
+
+- Add induced logistic regression estimator via
+  [`induced_logit_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/induced_logit_engine.md),
+  implementing the induced-logit approach of Li, Qin and Liu (2023) for
+  NMAR outcomes (with a weight-based extension for
+  `survey::survey.design` objects).
+
+### Results that change
+
+Parametric tilting
+([`exptilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_engine.md)):
+
+- Response covariates (right of `|`) now also enter the outcome density.
+  Without them the estimate was biased whenever the outcome depended on
+  them. A covariate may stand in both blocks.
+- Survey weights enter the outcome density. They were ignored, which
+  gave biased estimates when weights were related to the outcome.
+- The exponential density used the linear predictor in place of the
+  mean.
+- The solver starts at zero and uses the score divided by the sum of
+  weights, so results no longer depend on the seed, the scale of the
+  weights or units. The default of `stopping_threshold` is `1e-6`;
+  values above `1e-4` are reduced with a warning.
+- `standardize = TRUE` no longer rescales the outcome.
+- A fit that did not converge gives a warning and `NA`, or an error with
+  `on_failure = "error"`. Before, it was reported as converged.
+- [`weights()`](https://rdrr.io/r/stats/weights.html) returns the design
+  weight divided by the response probability, for respondents, instead
+  of the design weights.
+
+Other engines:
+
+- [`exptilt_nonparam_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_nonparam_engine.md):
+  rows of the same cell share its nonrespondents. Before, each row
+  received all of them.
+- [`exptilt_nonparam_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_nonparam_engine.md):
+  response covariates with more than two categories are accepted, and so
+  is a formula without an instrument. Both stopped with an error.
+- [`exptilt_nonparam_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_nonparam_engine.md):
+  cells with nonrespondents but no respondents are an error. Their
+  nonrespondents were lost.
+- [`el_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md):
+  bootstrap replicates respect `strata_augmentation` and add stratum
+  shares once.
+- [`el_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md):
+  a stratum may stand in the formula and in the design; the result was
+  `NA`.
+- [`el_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md):
+  with respondents-only survey data, stratum shares are no longer added,
+  with a warning. They were computed from respondents and biased the
+  estimate. Known shares can be given in `auxiliary_means`.
+- [`el_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md):
+  stratum shares added to `auxiliary_means` refer to the sum of the
+  weights, not to `n_total`.
+- [`induced_logit_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/induced_logit_engine.md):
+  standard errors of the response coefficients include the estimation of
+  the outcome regression. They were 9-17% too small.
+
+### New warnings and messages
+
+- [`el_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md)
+  warns when the response model is not identified, for example
+  `y ~ x1 | x1`. The estimate then depends on the starting value.
+- [`exptilt_nonparam_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_nonparam_engine.md)
+  warns when the response model is not identified, for example with an
+  instrument of two categories and three outcomes.
+- [`exptilt_nonparam_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_nonparam_engine.md)
+  warns when the EM algorithm did not converge;
+  [`print()`](https://rdrr.io/r/base/print.html) shows the true status.
+- [`exptilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_engine.md)
+  tells when it uses a subsample (`sample_size`).
+- [`induced_logit_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/induced_logit_engine.md)
+  warns when the outcome is binary. Its help page states that the errors
+  must be independent of the covariates.
+
+### Other fixes
+
+- Tilting accepts transformations, factor levels such as `50+` and
+  functions defined inside other functions.
+- Tilting results contain `n_total` and `n_respondents`.
+- `el_engine(control = list(allowSingular = TRUE))` is accepted.
+- The examples of
+  [`exptilt_nonparam_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_nonparam_engine.md)
+  use age as the response covariate and gender as the instrument, as in
+  Riddles, Kim and Im (2016). They were reversed.
+- The tilting tutorial described the block right of `|` as the
+  instrument. It holds the response covariates.
+- The induced-logit example in the README was not identified and
+  returned `NA`.
+
 ## NMAR 0.1.2
+
+CRAN release: 2026-02-05
 
 - Bootstrap replicate evaluation backend is now configurable via
   `options(nmar.bootstrap_apply = "auto"|"base"|"future")`. Default

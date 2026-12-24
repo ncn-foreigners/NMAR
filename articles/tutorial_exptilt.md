@@ -1,6 +1,7 @@
 # Exponential Tilting
 
 ``` r
+
 library(NMAR)
 ```
 
@@ -20,12 +21,15 @@ follows a known distribution (e.g., normal).
 
 - **Outcome Variable**: A continuous variable subject to nonresponse
   (e.g., `y`).
-- **Covariates for outcome model**: Variables trying to model Outcome
-  Variable (e.g., `x`).
-- **Instrumental Variable**: (optional) A variable affecting response
-  probability but not directly related to the outcome.
+- **Outcome covariates**: Variables related to the outcome (e.g., `x`).
+- **Response covariates**: (optional) Variables that affect response
+  directly, besides the outcome.
+- **Instrument**: At least one outcome covariate that is not a response
+  covariate. It is related to the outcome, but not to response given the
+  outcome and the response covariates.
 
 ``` r
+
 set.seed(1108)
 head(riddles_case1)
 #>            x          y     y_true delta
@@ -38,6 +42,7 @@ head(riddles_case1)
 ```
 
 ``` r
+
 y_original <- riddles_case1$y_true # to compare with true values
 ```
 
@@ -47,25 +52,25 @@ The estimation is configured using `exptilt_engine`. Critical parameters
 include the assumed outcome density for respondents and the variance
 estimation method
 
-The model is specified via a formula: Outcome ~ Response_Covariates \|
-Instrument.
+The model is specified via a formula:
+`Outcome ~ Outcome_Covariates | Response_Covariates`.
 
-- **LHS**: The outcome variable (Y) containing missing values.
-- **RHS** (Left of \|): Covariates included in the response propensity
-  model .
-- **RHS** (Right of \|): The instrumental variable. The method assumes
-  this variable predicts the outcome but is conditionally independent of
-  the response status .
+- **LHS**: The outcome variable (`Y`) containing missing values. It
+  always enters the response model.
+- **RHS, left of `|`**: Covariates of the outcome model. Those that are
+  not repeated right of `|` are the instruments.
+- **RHS, right of `|`**: Covariates of the response model. They also
+  enter the outcome model. Without `|`, response depends on the outcome
+  only.
 
 ``` r
+
 # Exptilt engine configuration
 exptilt_config <- exptilt_engine(
   y_dens = 'normal', # Assume f(y|x, delta=1) is Normal
   family = 'logit', # Logit link for response probability
   variance_method = 'bootstrap',
   bootstrap_reps = 5,
-  control = list(maxit = 10), # Solver control parameters
-  stopping_threshold = 0.01, # Convergence threshold
   standardize = FALSE
 )
 
@@ -82,43 +87,68 @@ The adjusted mean is calculated using propensity score weighting, where
 the weights are derived from the fitted nonignorable response model
 
 ``` r
+
 print(res)
 #> NMAR Result (Exponential tilting)
 #> -------------------------------
-#> y mean: -1.003197 (0.077755)
+#> y mean: -1.003283 (0.079007)
 #> Converged: TRUE 
 #> Variance method: bootstrap 
 #> Estimator: exponential_tilting 
+#> Sample size: 500 (respondents: 368)
 #> 
 #> Exptilt diagnostics:
-#>   Loss value: 0.000000 0.000000 
-#>   Iterations: 5 
+#>   Loss value: 0.000000 -0.000000 
+#>   Iterations: 4 
 #>   Variance method: bootstrap 
 #>   Bootstrap reps: 5 
-#>   Stopping threshold: 0.010000
+#>   Stopping threshold: 1e-06
 ```
 
 ``` r
+
 coef(res)
 #> (Intercept)           y 
-#>   0.8629256  -0.1722635
+#>   0.8631302  -0.1720469
 ```
 
 Comparing the results to the true population mean (known from the
 synthetic generation) demonstrates the bias correction.
 
 ``` r
+
 y_true_mean <- mean(riddles_case1$y_true)
 est_mean <- as.numeric(res$y_hat)
 se <- res$se
 
 cat('Estimated (NMAR) Mean:', sprintf('%.4f', est_mean),
     ' (SE:', sprintf('%.4f', se), ')\n')
-#> Estimated (NMAR) Mean: -1.0032  (SE: 0.0778 )
+#> Estimated (NMAR) Mean: -1.0033  (SE: 0.0790 )
 cat('True Y Mean:          ', sprintf('%.4f', y_true_mean), '\n')
 #> True Y Mean:           -1.0105
 cat('Naive (MCAR) Mean:     ', sprintf('%.4f', mean(riddles_case1$y, na.rm = TRUE)), '\n')
 #> Naive (MCAR) Mean:      -1.0716
+```
+
+## Response covariates
+
+Here response depends on the outcome and on `x1`, and `x2` is the
+instrument. The true mean is 1.
+
+``` r
+
+set.seed(1)
+n <- 1500
+x1 <- rnorm(n)
+x2 <- rnorm(n)
+y <- 1 + 0.5 * x1 + 0.8 * x2 + rnorm(n, sd = 0.8)
+observed <- runif(n) < plogis(0.9 + 0.3 * x1 - 0.5 * y)
+dat <- data.frame(y = ifelse(observed, y, NA), x1, x2)
+
+fit <- nmar(y ~ x2 | x1, data = dat, engine = exptilt_engine(variance_method = "none"))
+c(respondents = mean(dat$y, na.rm = TRUE), tilting = as.numeric(fit$y_hat))
+#> respondents     tilting 
+#>   0.7719791   0.9971366
 ```
 
 ## Survey designs
@@ -132,6 +162,7 @@ and the solution to the mean score equation, ensuring population-level
 inference
 
 ``` r
+
 # if survey is installed
 if (requireNamespace("survey", quietly = TRUE)) {
 
@@ -144,11 +175,9 @@ if (requireNamespace("survey", quietly = TRUE)) {
      on_failure = "error",
      bootstrap_reps = 5,
      supress_warnings = FALSE,
-     control = list(maxit = 15, method = "Newton"),
      family = "logit",
      y_dens = "normal",
-     variance_method = "bootstrap",
-     stopping_threshold = 1
+     variance_method = "bootstrap"
 )
 
 
@@ -188,8 +217,8 @@ if (requireNamespace("survey", quietly = TRUE)) {
 #> [INFO]   Number of parameters:    2 
 #> [DETAIL-3]  
 #> [INFO]   Initial values: 
-#> [INFO]     (Intercept)               = -0.0496  [response model intercept] 
-#> [INFO]     y                         =  0.0673  [outcome effect on response] 
+#> [INFO]     (Intercept)               =  0.0000  [response model intercept] 
+#> [INFO]     y                         =  0.0000  [outcome effect on response] 
 #> [INFO]  
 #> [INFO] -- CONDITIONAL DENSITY ESTIMATION -- 
 #> [INFO]   Selected distribution:   normal 
@@ -198,67 +227,65 @@ if (requireNamespace("survey", quietly = TRUE)) {
 #> [INFO]  
 #> 
 #> Call:
-#> glm(formula = formula, family = gaussian(), data = data)
+#> glm(formula = y ~ M - 1, family = gaussian(), weights = w)
 #> 
 #> Coefficients:
-#>             Estimate Std. Error t value Pr(>|t|)    
-#> (Intercept) -1.06281    0.04866  -21.84   <2e-16 ***
-#> x            1.11333    0.06712   16.59   <2e-16 ***
+#>              Estimate Std. Error t value Pr(>|t|)    
+#> M(Intercept) -1.06440    0.04864  -21.88   <2e-16 ***
+#> Mx            1.11698    0.06711   16.64   <2e-16 ***
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 #> 
-#> (Dispersion parameter for gaussian family taken to be 0.8711681)
+#> (Dispersion parameter for gaussian family taken to be 0.8704937)
 #> 
-#>     Null deviance: 558.57  on 367  degrees of freedom
-#> Residual deviance: 318.85  on 366  degrees of freedom
-#> AIC: 997.58
+#>     Null deviance: 981.97  on 368  degrees of freedom
+#> Residual deviance: 318.60  on 366  degrees of freedom
+#> AIC: 997.89
 #> 
 #> Number of Fisher Scoring iterations: 2
 #> 
 #> [INFO]   Computing density matrices... 
 #> [INFO]  
 #> [INFO] -- NONLINEAR SOLVER (nleqslv) -- 
-#> [INFO]   Early stopping threshold: 1.0000 
-#> [INFO]   Method:                   Newton 
-#> [INFO]   Control parameters: 
-#> [INFO]     maxit = 15 
+#> [INFO]   Score tolerance:          1e-06 
 #> [INFO]   Solving... 
 #> [INFO]  
 #> [INFO]   OK Converged 
-#> [INFO]   Iterations:               3 
+#> [INFO]   Iterations:               4 
 #> [INFO]   Termination code:         1 
 #> [INFO]   Max |score|:              0.000000 
 #> [INFO]   Final parameter estimates (scaled): 
-#> [INFO]     (Intercept)          =  0.853226  [response intercept] 
-#> [INFO]     y                    = -0.179754  [outcome -> response] 
+#> [INFO]     (Intercept)          =  0.868226  [response intercept] 
+#> [INFO]     y                    = -0.167347  [outcome -> response] 
 #> [INFO]  
 #> [INFO] -- VARIANCE ESTIMATION (Bootstrap) -- 
 #> [INFO]   Bootstrap replications:   5 
 #> [INFO]   OK Bootstrap complete 
-#> [INFO]   Standard error:           0.072753 
+#> [INFO]   Standard error:           0.089055 
 #> [INFO]  
 #> [RESULT] ============================================================ 
 #> [RESULT]   ESTIMATION COMPLETE 
 #> [RESULT] ============================================================ 
-#> [RESULT]   Mean estimate:            -0.998354 
-#> [RESULT]   Standard error:           0.072753 
-#> [RESULT]   95% CI:                   [-1.140950, -0.855758] 
+#> [RESULT]   Mean estimate:            -1.004595 
+#> [RESULT]   Standard error:           0.089055 
+#> [RESULT]   95% CI:                   [-1.179144, -0.830047] 
 #> [INFO]  
 #> [INFO]   Response model coefficients: 
-#> [INFO]     (Intercept)         :  0.853226  (Intercept) 
-#> [INFO]     y                   : -0.179754  (Effect of y on response prob.) 
+#> [INFO]     (Intercept)         :  0.868226  (Intercept) 
+#> [INFO]     y                   : -0.167347  (Effect of y on response prob.) 
 #> [RESULT] ============================================================ 
 #> NMAR Result (Exponential tilting)
 #> -------------------------------
-#> y mean: -0.998354 (0.072753)
+#> y mean: -1.004595 (0.089055)
 #> Converged: TRUE 
 #> Variance method: bootstrap 
 #> Estimator: exponential_tilting 
+#> Sum of design weights: 501 (respondents: 368)
 #> 
 #> Exptilt diagnostics:
-#>   Loss value: 0.000000 0.000000 
-#>   Iterations: 3 
+#>   Loss value: 0.000000 -0.000000 
+#>   Iterations: 4 
 #>   Variance method: bootstrap 
 #>   Bootstrap reps: 5 
-#>   Stopping threshold: 1.000000
+#>   Stopping threshold: 1e-06
 ```

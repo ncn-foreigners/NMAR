@@ -29,6 +29,14 @@ both data.frame and survey design objects
   Appendix 2  
   <https://doi.org/10.1093/jssam/smv047>
 
+- [Induced Logistic
+  Regression](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/articles/tutorial_induced_logit.md):
+
+  Practical tutorial for the induced logistic regression estimator for
+  Not Missing at Random outcomes implemented in the NMAR package.
+  Includes data-frame and survey-design usage, bootstrap variance,
+  diagnostics, and troubleshooting.
+
 ### Developer
 
 - [Developing a New NMAR
@@ -51,3 +59,11 @@ both data.frame and survey design objects
 
 - [Nonparametric Exponential Tilting
   Theory](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/articles/exptilt_nonparam_theory.md):
+
+- [Induced Logistic Regression Theory for
+  NMAR](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/articles/induced_logit_theory.md):
+
+  Mathematical details and implementation crosswalk for the induced
+  logistic regression estimator for NMAR nonresponse implemented in the
+  NMAR package, including the IID estimator in Li-Qin-Liu and the
+  package’s survey-design extension.

@@ -103,6 +103,7 @@ Create the following files under `src_dev/engines/<method>/`:
 #### 1) `engine.R` - engine constructor
 
 ``` r
+
 method_engine <- function(
   standardize = TRUE,
   variance_method = c("bootstrap", "none"),
@@ -150,6 +151,7 @@ run_engine.nmar_engine_<method> <- function(engine, formula, data, trace_level =
 #### 3) `impl/<method>.R` - define the method generic
 
 ``` r
+
 #' @param data A data.frame or survey.design.
 #' @keywords internal
 method <- function(data, ...) UseMethod("method")
@@ -158,6 +160,7 @@ method <- function(data, ...) UseMethod("method")
 #### 4) `impl/dataframe.R` - method for IID data
 
 ``` r
+
 #' @keywords internal
 method.data.frame <- function(data, formula, standardize = TRUE, auxiliary_means = NULL, ...) {
   # Prepare inputs, you may adapt from EL's el_prepare_inputs() pattern
@@ -269,6 +272,7 @@ Minimal constructor example (inside
 `src_dev/engines/<method>/impl/constructors.R`):
 
 ``` r
+
 #' @keywords internal
 new_nmar_result_method <- function(y_hat, se,
                                    estimate_name = NA_character_,

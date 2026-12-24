@@ -37,7 +37,7 @@ A data frame with 500 rows and 4 variables:
 
 Riddles, M. K., Kim, J. K., & Im, J. (2016). A
 Propensity-Score-Adjustment Method for Nonignorable Nonresponse. Journal
-of Survey Statistics and Methodology, 4(1), 1-31.
+of Survey Statistics and Methodology, 4(2), 215-245.
 
 ## Details
 

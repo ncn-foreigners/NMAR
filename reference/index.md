@@ -8,6 +8,8 @@
   : Exponential tilting engine for NMAR
 - [`exptilt_nonparam_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_nonparam_engine.md)
   : Nonparametric exponential tilting engine for NMAR
+- [`induced_logit_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/induced_logit_engine.md)
+  : Induced logistic regression engine for NMAR
 
 ## NMAR
 
@@ -28,6 +30,8 @@
   : Print method for EL results
 - [`print(`*`<nmar_result_exptilt>`*`)`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/print.nmar_result_exptilt.md)
   : Print method for Exponential Tilting results (engine-specific)
+- [`print(`*`<nmar_result_induced_logit>`*`)`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/print.nmar_result_induced_logit.md)
+  : Print method for induced-logit results
 - [`print(`*`<summary_nmar_result>`*`)`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/print.summary_nmar_result.md)
   : Print method for summary.nmar_result
 - [`summary(`*`<nmar_result>`*`)`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/summary.nmar_result.md)
@@ -36,6 +40,8 @@
   : Summary method for EL results
 - [`summary(`*`<nmar_result_exptilt>`*`)`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/summary.nmar_result_exptilt.md)
   : Summary method for Exponential Tilting results (engine-specific)
+- [`summary(`*`<nmar_result_induced_logit>`*`)`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/summary.nmar_result_induced_logit.md)
+  : Summary method for induced-logit results
 - [`tidy(`*`<nmar_result>`*`)`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tidy.nmar_result.md)
   : Tidy summary for NMAR results
 
