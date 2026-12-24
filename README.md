@@ -26,9 +26,10 @@ high incomes may refuse to report them more often. Available methods:
 - calibration weighting (Chang and Kott, 2008; Kott and Liao, 2017),
 - empirical likelihood (Qin, Leung and Shao, 2002),
 - exponential tilting (Riddles, Kim and Im, 2016; Morikawa and Kim,
-  2021), also non-parametric for categorical data,
+  2021), also for outcomes with several categories,
 - selection models (Heckman, 1979; Pfeffermann and Sikov, 2011),
 - multiple bias calibration (Cho, Kim and Qiu, 2025),
+- multiply robust calibration (Han, 2018),
 - induced logistic regression (Li, Qin and Liu, 2023).
 
 The package allows for:
@@ -103,12 +104,15 @@ left of `|`; in Heckman’s model it stands only right of it.
 | `exptilt_engine()` | model of $Y$ among respondents | normal, log-normal, exponential, binary | bootstrap |
 | `selection_engine()` | model of $Y$ in the full sample | normal, binary, count, gamma | analytic |
 | `mbc_engine()` | several response models, normal model of $Y$, validation sample | continuous | bootstrap |
+| `multirobust_engine()` | several pairs of a response model and a model of $Y$ among respondents | normal, binary, count, gamma | bootstrap |
 | `induced_logit_engine()` | linear model of $Y$ among respondents, errors independent of $\boldsymbol{X}$ | continuous | bootstrap |
+| `categorical_engine()` | shares of $Y$ among respondents in cells, or their multinomial logit model | categorical | analytic |
 | `exptilt_nonparam_engine()` | table of counts | categorical | none |
 
 `tilt_engine()` is a new implementation of `exptilt_engine()` with
-analytic standard errors. With as many instruments as needed, as in the
-examples below, `el_engine()` and `calib_engine()` give the same
+analytic standard errors, and `categorical_engine()` of
+`exptilt_nonparam_engine()`. With as many instruments as needed, as in
+the examples below, `el_engine()` and `calib_engine()` give the same
 estimates. With more instruments they weigh them differently.
 
 ### Auxiliary variables are known for nonrespondents
@@ -311,6 +315,48 @@ nmar(
   y ~ x1 + x2 | x2,
   data = data,
   engine = mbc_engine(validation = validation, also = ~ x1 + x2)
+)
+```
+
+</td>
+
+</tr>
+
+<tr>
+
+<td>
+
+Multiply robust calibration with two pairs of models
+</td>
+
+<td>
+
+``` r
+nmar(
+  y ~ x1 + x2 | x2,
+  data = data,
+  engine = multirobust_engine(also_response = ~ y + x1, also_outcome = ~ x1)
+)
+```
+
+</td>
+
+</tr>
+
+<tr>
+
+<td>
+
+Shares of a categorical outcome
+</td>
+
+<td>
+
+``` r
+nmar(
+  vote ~ region + age | age,
+  data = data,
+  engine = categorical_engine()
 )
 ```
 
@@ -619,6 +665,35 @@ round(t(results), 3)
 #> selection_likelihood 3.145 0.067 1.911 0.196
 ```
 
+An outcome with several categories: the exit poll `voting` with one row
+per voter. Response depends on the vote and gender, age is the
+instrument. The model estimates that all voters of B responded, which
+gives a warning.
+
+``` r
+parties <- c("Voted_A", "Voted_B", "Other", "Refusal")
+polls <- data.frame(
+  voting[rep(1:8, 4), c("Gender", "Age_group")],
+  vote = rep(c("A", "B", "Other", NA), each = 8),
+  n = unlist(voting[parties])
+)
+polls <- polls[rep(1:32, polls$n), ]
+nmar(vote ~ Age_group | Gender, data = polls, engine = categorical_engine())
+#> Warning: Boundary solution: all units of B are estimated to respond.
+#> NMAR Result
+#> ------------
+#> Estimator: tilting for a categorical outcome, shares of respondents in cells
+#> Response model: logit, voteB + voteOther + GenderMale
+#> Instruments: Age_group
+#> Respondents: 3728 of 4473
+#> Shares of vote:
+#>       Respondents Estimate       SE     2.5 %   97.5 %
+#> A        0.485247 0.529725 0.019658  0.491197 0.568253
+#> B        0.502682 0.418958 0.043338  0.334017 0.503899
+#> Other    0.012071 0.051317 0.030285 -0.008040 0.110674
+#> Boundary solution: response probability 1 for B
+```
+
 Results support `summary()`, `coef()`, `confint()`, `se()`, `weights()`,
 `fitted()`, `tidy()` and `glance()`.
 
@@ -630,6 +705,9 @@ Results support `summary()`, `coef()`, `confint()`, `se()`, `weights()`,
 - Cho, S., Kim, J. K., and Qiu, Y. (2025). Multiple bias calibration for
   valid statistical inference under nonignorable nonresponse.
   Biometrics, 81(2), ujaf044. <https://doi.org/10.1093/biomtc/ujaf044>
+- Han, P. (2018). Calibration and multiple robustness when data are
+  missing not at random. Statistica Sinica, 28(4), 1725-1740.
+  <https://doi.org/10.5705/ss.202015.0408>
 - Heckman, J. J. (1979). Sample selection bias as a specification error.
   Econometrica, 47(1), 153-161. <https://doi.org/10.2307/1912352>
 - Kott, P. S., and Liao, D. (2017). Calibration weighting for

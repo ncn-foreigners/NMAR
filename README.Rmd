@@ -33,10 +33,11 @@ example, people with high incomes may refuse to report them more often. Availabl
 
 - calibration weighting (Chang and Kott, 2008; Kott and Liao, 2017),
 - empirical likelihood (Qin, Leung and Shao, 2002),
-- exponential tilting (Riddles, Kim and Im, 2016; Morikawa and Kim, 2021), also
-  non-parametric for categorical data,
+- exponential tilting (Riddles, Kim and Im, 2016; Morikawa and Kim, 2021), also for outcomes
+  with several categories,
 - selection models (Heckman, 1979; Pfeffermann and Sikov, 2011),
 - multiple bias calibration (Cho, Kim and Qiu, 2025),
+- multiply robust calibration (Han, 2018),
 - induced logistic regression (Li, Qin and Liu, 2023).
 
 The package allows for:
@@ -245,6 +246,34 @@ nmar(
   y ~ x1 + x2 | x2,
   data = data,
   engine = mbc_engine(validation = validation, also = ~ x1 + x2)
+)
+```
+
+</td>
+</tr>
+<tr>
+<td>Multiply robust calibration with two pairs of models</td>
+<td>
+
+```{r, eval = FALSE}
+nmar(
+  y ~ x1 + x2 | x2,
+  data = data,
+  engine = multirobust_engine(also_response = ~ y + x1, also_outcome = ~ x1)
+)
+```
+
+</td>
+</tr>
+<tr>
+<td>Shares of a categorical outcome</td>
+<td>
+
+```{r, eval = FALSE}
+nmar(
+  vote ~ region + age | age,
+  data = data,
+  engine = categorical_engine()
 )
 ```
 
@@ -474,6 +503,8 @@ Results support `summary()`, `coef()`, `confint()`, `se()`, `weights()`, `fitted
 - Cho, S., Kim, J. K., and Qiu, Y. (2025). Multiple bias calibration for valid statistical
   inference under nonignorable nonresponse. Biometrics, 81(2), ujaf044.
   <https://doi.org/10.1093/biomtc/ujaf044>
+- Han, P. (2018). Calibration and multiple robustness when data are missing not at random.
+  Statistica Sinica, 28(4), 1725-1740. <https://doi.org/10.5705/ss.202015.0408>
 - Heckman, J. J. (1979). Sample selection bias as a specification error. Econometrica, 47(1),
   153-161. <https://doi.org/10.2307/1912352>
 - Kott, P. S., and Liao, D. (2017). Calibration weighting for nonresponse that is not missing at

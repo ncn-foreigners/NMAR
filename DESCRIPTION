@@ -26,7 +26,8 @@ Description: Methods to estimate finite-population parameters under nonresponse 
     <doi:10.1093/jssam/smv047>, Morikawa and Kim (2021) <doi:10.1214/21-AOS2070>), calibration
     weighting (Chang and Kott (2008) <doi:10.1093/biomet/asn022>), selection models (Heckman
     (1979) <doi:10.2307/1912352>), multiple bias calibration (Cho, Kim and Qiu (2025)
-    <doi:10.1093/biomtc/ujaf044>), and induced logistic regression (Li, Qin and Liu (2023)
+    <doi:10.1093/biomtc/ujaf044>), multiply robust calibration (Han (2018)
+    <doi:10.5705/ss.202015.0408>), and induced logistic regression (Li, Qin and Liu (2023)
     <doi:10.1111/biom.13881>). Supports independent samples and complex survey designs via objects
     from the 'survey' package. Provides diagnostics and optional variance estimates.
 License: MIT + file LICENSE
