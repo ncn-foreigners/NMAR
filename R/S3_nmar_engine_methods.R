@@ -40,6 +40,10 @@ s3_engine_label <- function(name) {
     exponential_tilting = "Exponential Tilting (ET)",
     exponential_tilting_nonparam = "Exponential Tilting (nonparametric)",
     induced_logistic = "Induced Logistic Regression",
+    calibration = "Calibration Weighting",
+    tilting = "Exponential Tilting (analytic variance)",
+    selection = "Selection Model",
+    multiple_bias_calibration = "Multiple Bias Calibration",
     name
   )
 }
@@ -76,6 +80,8 @@ s3_engine_display_keys <- function(x) {
     out <- c(out, "refusal_col", "max_iter", "tol_value")
   } else if ("nmar_engine_induced_logit" %in% cls) {
     out <- c(out, "on_failure", "survey_design_policy", "keep_fits")
+  } else if ("nmar_engine_method" %in% cls) {
+    out <- c(out, "link", "score", "estimator", "reduce", "imputation")
   }
   out
 }
@@ -93,6 +99,8 @@ s3_engine_display_keys <- function(x) {
 #' @export
 print.nmar_engine <- function(x, ...) {
   nm <- engine_name(x)
+  if (inherits(x, "nmar_engine_method")) x[names(x$options)] <- x$options
+  if (inherits(x, "nmar_engine_method")) x$link <- x$args$link
   cat("NMAR engine: ", s3_engine_label(nm), "\n", sep = "")
 
   keys <- intersect(s3_engine_display_keys(x), names(x))
@@ -143,6 +151,8 @@ print.nmar_engine <- function(x, ...) {
 #' @export
 format.nmar_engine <- function(x, ...) {
   nm <- s3_engine_label(engine_name(x))
+  if (inherits(x, "nmar_engine_method")) x[names(x$options)] <- x$options
+  if (inherits(x, "nmar_engine_method")) x$link <- x$args$link
   keys <- intersect(s3_engine_display_keys(x), names(x))
   parts <- character()
   for (k in keys) {
