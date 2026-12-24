@@ -23,19 +23,10 @@ exptilt_nonparam.data.frame <- function(
   }
 
 
-  res <- et_extract_formula(format(formula), data, allow_z_categorical = TRUE)
-
-
-  Y <- as.data.frame(res$Y)
-  X <- as.data.frame(res$X)
-
-  if (!is.null(res$Z)) {
-    Z <- as.data.frame(res$Z)
-  } else {
-# if no instrument provided, create dummy intercept
-    Z <- data.frame(`(Intercept)` = rep(1, nrow(data)))
-    colnames(Z) <- "(Intercept)"
-  }
+  blocks <- et_np_blocks(formula, data)
+  Y <- blocks$Y
+  X <- blocks$X
+  Z <- blocks$Z
 
   et_np_validate_df(X, Y, Z, refuse_col = refusal_col)
 
@@ -43,10 +34,8 @@ exptilt_nonparam.data.frame <- function(
   x1_cols <- colnames(X)
   x2_cols <- colnames(Z)
 
+  data_orig <- cbind(as.data.frame(data)[outcome_cols], X, Z, as.data.frame(data)[refusal_col])
 
-  data_orig <- data[, c(outcome_cols, x1_cols, x2_cols, refusal_col)]
-
-# build working dataset (numeric X/Y, potentially categorical Z)
   refusal_vec <- data[[refusal_col]]
   data_working <- cbind(Y, X, Z)
   data_working[[refusal_col]] <- refusal_vec
@@ -126,6 +115,13 @@ exptilt_nonparam.data.frame <- function(
 
 # p matrix
   total_resp_x <- rowSums(n_y_x_matrix)
+  lost <- total_resp_x == 0 & m_x_vec > 0
+  if (any(lost)) {
+    stop(sprintf(
+      "Cells with nonrespondents but no respondents: %s (%s nonrespondents). The method needs respondents in every such cell; merge categories.",
+      paste(unique_x_keys[lost], collapse = ", "), format(sum(m_x_vec[lost]))
+    ), call. = FALSE)
+  }
   total_resp_x[total_resp_x == 0] <- 1
   p_hat_matrix <- n_y_x_matrix / total_resp_x
 
@@ -135,6 +131,17 @@ exptilt_nonparam.data.frame <- function(
   n_y_x1_matrix <- as.matrix(n_y_x1_df[unique_x1_keys, outcome_cols])
 
   verboser("  OK Fixed matrices computed.", level = 2)
+
+  weak <- et_np_not_identified(n_y_x_matrix, x_to_x1_map[unique_x_keys, "x1_key"])
+  if (length(weak)) {
+    warning(
+      "The response model is not identified: fewer independent cells of the instrument (right of `|`) ",
+      "than outcome categories", if (length(x1_cols)) paste0(" for ", paste(weak, collapse = ", ")),
+      ". The estimate depends on the starting value. Use an instrument with more categories or ",
+      "merge outcome categories.",
+      call. = FALSE
+    )
+  }
 
 # EM
   verboser("", level = 1)
@@ -170,6 +177,13 @@ exptilt_nonparam.data.frame <- function(
     diff <- sum(abs(odds_matrix - odds_old), na.rm = TRUE)
     if (diff < tol_value) break
   }
+  converged <- is.finite(diff) && diff < tol_value
+  if (!converged) {
+    warning(sprintf(
+      "The EM algorithm did not converge in %d iterations (change in the odds %.2g, tolerance %.2g). Increase `max_iter`.",
+      iter, diff, tol_value
+    ), call. = FALSE)
+  }
 
 
   odds_joined_matrix <- odds_matrix[p_hat_x1_keys, , drop = FALSE]
@@ -180,7 +194,10 @@ exptilt_nonparam.data.frame <- function(
 
   data_to_return <- data_orig
 
-  m_y_x_mapped <- m_y_x_matrix[data_working$x_key, ]
+# Rows of the same cell share its nonrespondents in proportion to their own
+  cell_total <- m_x_vec[data_working$x_key]
+  row_share <- ifelse(cell_total > 0, weighted_m_data / cell_total, 0)
+  m_y_x_mapped <- m_y_x_matrix[data_working$x_key, , drop = FALSE] * row_share
 
   original_counts <- as.matrix(data_to_return[, outcome_cols])
 
@@ -215,11 +232,47 @@ exptilt_nonparam.data.frame <- function(
     ),
     fit_stats = list(
       iterations = iter,
-      converged = (iter < max_iter)
+      converged = converged,
+      identified = length(weak) == 0L
     ),
     loss_value = diff,
     odds_ratio = odds_matrix,
     m_y_x1 = m_y_x1_matrix,
     m_y_x = m_y_x_matrix
   ))
+}
+
+#' Outcome counts, response covariates and instrument of a formula
+#'
+#' All covariates define cells, so they are kept as they are and not turned into
+#' dummy variables.
+#' @keywords internal
+#' @noRd
+et_np_blocks <- function(formula, data) {
+  f <- Formula::Formula(formula)
+  data <- as.data.frame(data)
+  block <- function(k) {
+    if (k > length(f)[2]) return(data[, 0, drop = FALSE])
+    mf <- stats::model.frame(stats::formula(f, lhs = 0, rhs = k), data = data, na.action = stats::na.pass)
+    attr(mf, "terms") <- NULL
+    mf
+  }
+  Y <- stats::model.frame(f, data = data, lhs = 1, rhs = 0, na.action = stats::na.pass)
+  list(Y = as.data.frame(data.matrix(Y)), X = block(1L), Z = block(2L))
+}
+
+#' Response cells whose odds are not identified
+#'
+#' In a cell of x1 the nonrespondents satisfy m(x) = sum_y n(y, x) O(x1, y), one
+#' equation for each category of the instrument. The odds are determined if the
+#' counts n(y, x) have as many independent rows as there are outcome categories.
+#' @keywords internal
+#' @noRd
+et_np_not_identified <- function(n_y_x, x1_key) {
+  ok <- vapply(split(seq_len(nrow(n_y_x)), x1_key), function(i) {
+    N <- n_y_x[i, , drop = FALSE]
+    N <- N[rowSums(N) > 0, colSums(N) > 0, drop = FALSE]
+    ncol(N) == 0L || (nrow(N) >= ncol(N) && qr(N / rowSums(N))$rank == ncol(N))
+  }, logical(1))
+  names(ok)[!ok]
 }

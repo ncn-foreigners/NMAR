@@ -49,14 +49,16 @@ The `exptilt_nonparam_engine` specifies the column containing nonrespondent coun
 The model is specified via a two-part formula: `Outcome_Counts` ~ `Response_Covariates` | `Instrument`:
 - **LHS**: Sum of outcome columns.
 - **RHS**: Covariates influencing response probability (left of |) and the instrumental variable (right of |)
+
+As in the paper, response depends on age and the vote, and gender is the instrument. The model is identified only if, in every age group, the instrument has at least as many categories as the outcome. Gender has two, so we compare party A with all others. With three parties the engine warns that the model is not identified.
 ```{r}
 np_em_config <- exptilt_nonparam_engine(
   refusal_col = "Refusal",
-  max_iter = 100, # Maximum EM iterations
-  tol_value = 0.1 # Convergence tolerance
+  max_iter = 5000 # Maximum EM iterations; EM is slow on these data
 )
 
-em_formula <- Voted_A + Voted_B + Other ~ Gender | Age_group
+voting$Not_A <- voting$Voted_B + voting$Other
+em_formula <- Voted_A + Not_A ~ Age_group | Gender
 
 results_em_np <- nmar(formula = em_formula, data = voting, engine = np_em_config, trace_level = 0)
 ```
@@ -67,11 +69,21 @@ The data_final object returns the reconstructed population. The algorithm redist
 
 ```{r}
 print(results_em_np$data_final)
+
+votes <- c("Voted_A", "Not_A")
+round(100 * rbind(
+  respondents = colSums(voting[votes]) / sum(voting[votes]),
+  adjusted = colSums(results_em_np$data_final[votes]) / sum(voting$Total)
+), 1)
 ```
+The official result for party A was 51.2 percent. The paper reports 51.0 percent (Table 10); it does not say how it treated the third category.
+
+The engine gives no standard errors.
+
 Beyond the adjusted data, the result object contains diagnostic information and intermediate matrices used in the EM algorithm. These can be inspected to assess convergence and model internals.
 
 Key components include:
-- `$fit_stats`: Contains the number of iterations performed and the convergence status (TRUE/FALSE).
+- `$fit_stats`: Contains the number of iterations performed the convergence status, and whether the model is identified.
 - `$loss_value`: The final sum of absolute differences in the odds matrix, indicating the precision of convergence relative to tol_value.
  - `$p_hat_y_given_x_matrix`: The estimated conditional probabilities of the outcome given covariates, calculated from the respondent data.
  - `$n_y_x_matrix` and `$m_x_vec`: The internally used matrices for weighted respondent and nonrespondent counts, respectively.

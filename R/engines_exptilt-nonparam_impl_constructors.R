@@ -23,8 +23,8 @@ new_nmar_result_exptilt_nonparam <- function(
     engine_params = engine_params,
     fit_stats = fit_stats,
     loss_value = loss_value,
-    data_final = data_to_return
-
+    data_final = data_to_return,
+    converged = isTRUE(fit_stats$converged)
   )
   class(result) <- c("nmar_result_exptilt_nonparam", "nmar_result")
   return(result)

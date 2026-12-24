@@ -17,7 +17,8 @@ el_compute_variance(
   auxiliary_means,
   control,
   start,
-  family
+  family,
+  strata_augmentation = TRUE
 )
 }
 \description{

@@ -3,7 +3,9 @@
 #' @param missingness_design Respondent-side missingness model design matrix (intercept + predictors).
 #' @param aux_matrix Auxiliary design matrix on respondents (may have zero columns).
 #' @param aux_means Named numeric vector of auxiliary population means (aligned to columns of \code{aux_matrix}).
-#' @param auxiliary_means Named numeric vector of known population means supplied by the user.
+#' @param auxiliary_means Named numeric vector of known population means, with stratum shares when these were added.
+#' @param user_auxiliary_means Means as supplied by the user. Bootstrap replicates start from these and add the stratum shares themselves.
+#' @param strata_augmentation Logical. Passed on to bootstrap replicates.
 #' @param respondent_weights Numeric vector of respondent weights aligned with \code{missingness_design} rows.
 #' @param analysis_data Data object used for logging and variance.
 #' @param outcome_expr Character string identifying the outcome expression displayed in outputs.
@@ -30,7 +32,10 @@ el_estimator_core <- function(missingness_design,
                               on_failure, family = logit_family(),
                               variance_method, bootstrap_reps,
                               start = NULL, trace_level = 0,
-                              auxiliary_means = NULL) {
+                              auxiliary_means = NULL,
+                              user_auxiliary_means = auxiliary_means,
+                              strata_augmentation = TRUE) {
+  force(user_auxiliary_means)
   force(family)
   if (!is.matrix(missingness_design)) {
     stop("Internal error: missingness_design must be a matrix.", call. = FALSE)
@@ -148,6 +153,17 @@ el_estimator_core <- function(missingness_design,
   K_beta <- ncol(missingness_model_matrix_scaled)
   K_aux <- ncol(auxiliary_matrix_scaled)
 
+  Xc_centered_diag <- NULL
+  if (K_aux > 0) {
+    mu_match <- as.numeric(mu_x_scaled[colnames(auxiliary_matrix_scaled)])
+    Xc_centered_diag <- sweep(auxiliary_matrix_scaled, 2, mu_match, "-")
+  }
+
+# Counted before solving: the solver may fail because of it
+  identification <- el_check_identification(X_centered = Xc_centered_diag, K_beta = K_beta)
+  el_warn_identification(identification)
+  identified_if_failed <- if (is.null(identification$problem)) NULL else FALSE
+
   st <- el_build_start(
     missingness_model_matrix_scaled = missingness_model_matrix_scaled,
     auxiliary_matrix_scaled = auxiliary_matrix_scaled,
@@ -211,6 +227,7 @@ el_estimator_core <- function(missingness_design,
         diagnostics = list(
           convergence_code = solution$termcd,
           message = solution$message,
+          identified = identified_if_failed,
           auxiliary_inconsistency_max_z = auxiliary_inconsistency_max_z,
           auxiliary_inconsistency_cols = auxiliary_inconsistency_cols
         ),
@@ -233,11 +250,6 @@ el_estimator_core <- function(missingness_design,
     lambda_W_solved <- NULL
   }
   solver_time <- proc.time()[[3]] - t_solve_start
-  Xc_centered_diag <- NULL
-  if (K_aux > 0) {
-    mu_match <- as.numeric(mu_x_scaled[colnames(auxiliary_matrix_scaled)])
-    Xc_centered_diag <- sweep(auxiliary_matrix_scaled, 2, mu_match, "-")
-  }
 
   post <- el_post_solution(
     estimates = estimates,
@@ -263,7 +275,7 @@ el_estimator_core <- function(missingness_design,
     } else {
       return(list(
         converged = FALSE,
-        diagnostics = list(convergence_code = -1, message = post$message),
+        diagnostics = list(convergence_code = -1, message = post$message, identified = identified_if_failed),
         nmar_scaling_recipe = nmar_scaling_recipe
       ))
     }
@@ -292,6 +304,16 @@ el_estimator_core <- function(missingness_design,
     K_aux = K_aux,
     X_centered = Xc_centered_diag
   )
+# Too few constraints were reported before solving
+  if (is.null(identification$problem)) {
+    identification <- el_check_identification(
+      X_centered = Xc_centered_diag,
+      K_beta = K_beta,
+      jacobian = tryCatch(analytical_jac_func(estimates), error = function(e) NULL)
+    )
+    el_warn_identification(identification)
+  }
+
   constraint_eqW_sum <- diag_pack$constraint_sum_W
   constraint_aux_sum <- diag_pack$constraint_sum_aux
   constraint_link_sum <- diag_pack$constraint_sum_link
@@ -345,10 +367,11 @@ el_estimator_core <- function(missingness_design,
     standardize = standardize,
     trim_cap = trim_cap,
     on_failure = on_failure,
-    auxiliary_means = auxiliary_means,
+    auxiliary_means = user_auxiliary_means,
     control = control,
     start = start,
-    family = family
+    family = family,
+    strata_augmentation = strata_augmentation
   )
   vcov_message <- var_out$message
   se_y_hat <- var_out$se
@@ -375,6 +398,7 @@ el_estimator_core <- function(missingness_design,
       reparam_W = "logit",
       max_equation_residual = diag_pack$max_equation_residual,
       jacobian_condition_number = diag_pack$jacobian_condition_number,
+      identified = is.null(identification$problem),
       auxiliary_inconsistency_max_z = auxiliary_inconsistency_max_z,
       auxiliary_inconsistency_cols = auxiliary_inconsistency_cols,
       min_denominator = diag_pack$denom_stats$min,

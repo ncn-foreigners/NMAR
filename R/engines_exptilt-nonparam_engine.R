@@ -12,7 +12,8 @@
 #' @param max_iter integer; the maximum number of iterations for the EM algorithm.
 #' @param tol_value numeric; the convergence tolerance for the EM algorithm. The
 #'   loop stops when the sum of absolute changes in the odds matrix is
-#'   less than this value.
+#'   less than this value. EM can be slow: the \code{voting} data need about 3000
+#'   iterations. A warning is given when \code{max_iter} is reached first.
 #'
 #' @details
 #' This engine is designed for cases where all variables (outcomes $Y$,
@@ -21,7 +22,14 @@
 #'
 #' The method assumes an instrumental variable \eqn{X_2} is available. The
 #' response probability is assumed to depend on \eqn{X_1} and $Y$, but *not*
-#' on \eqn{X_2}.
+#' on \eqn{X_2}. In the formula \eqn{X_1} stands left of \code{|} and
+#' \eqn{X_2} right of it.
+#'
+#' The model is identified if, for every value of \eqn{X_1}, the instrument has at
+#' least as many categories as the outcome and the distribution of the outcome
+#' differs between them. Otherwise a warning is given, because the estimate
+#' depends on the starting value. Cells with nonrespondents but no respondents are
+#' an error. Standard errors are not available.
 #'
 #' The EM algorithm iteratively solves for the nonresponse odds:
 #' \deqn{
@@ -46,41 +54,22 @@
 #' (See **Appendix 2** for this specific method).
 #'
 #' @examples
-#' # Test data (Riddles 2016, Table 9)
-#' voting_data_example <- data.frame(
-#'   Gender = rep(c("Male", "Male", "Male", "Male", "Female", "Female", "Female", "Female"), 1),
-#'   Age_group = c("20-29", "30-39", "40-49", ">=50", "20-29", "30-39", "40-49", "50+"),
-#'   Voted_A = c(93, 104, 146, 560, 106, 129, 170, 501),
-#'   Voted_B = c(115, 233, 295, 350, 159, 242, 262, 218),
-#'   Other = c(4, 8, 5, 3, 8, 5, 5, 7),
-#'   Refusal = c(28, 82, 49, 174, 62, 70, 69, 211),
-#'   Total = c(240, 427, 495, 1087, 335, 446, 506, 937)
+#' # Exit poll of Riddles et al. (2016, Table 9). As in the paper, response depends
+#' # on age and the vote, and gender is the instrument. Two genders can identify two
+#' # outcomes, so parties other than A are taken together.
+#' data(voting)
+#' voting$Not_A <- voting$Voted_B + voting$Other
+#'
+#' fit <- nmar(
+#'   Voted_A + Not_A ~ Age_group | Gender,
+#'   data = voting,
+#'   engine = exptilt_nonparam_engine(refusal_col = "Refusal", max_iter = 5000)
 #' )
 #'
-#' np_em_config <- exptilt_nonparam_engine(
-#'   refusal_col = "Refusal",
-#'   max_iter = 100,
-#'   tol_value = 0.001
-#' )
-#'
-#' # Formula: Y1 + Y2 + ... ~ X1_vars | X2_vars
-#' # Here, Y = Voted_A, Voted_B, Other
-#' #      x1 = Gender (response model)
-#' #      x2 = Age_group (instrumental variable)
-#' em_formula <- Voted_A + Voted_B + Other ~ Gender | Age_group
-#'
-#' \donttest{
-#' results_em_np <- nmar(
-#'   formula = em_formula,
-#'   data = voting_data_example,
-#'   engine = np_em_config,
-#'   trace_level = 0
-#' )
-#'
-#' # View the final adjusted counts
-#' # (Original counts + expected non-respondent counts)
-#' print(results_em_np$data_final)
-#' }
+#' # Respondents and expected nonrespondents
+#' fit$data_final
+#' # Share of party A: 51.7%, official result 51.2%, respondents 48.5%
+#' colSums(fit$data_final[c("Voted_A", "Not_A")]) / sum(voting$Total)
 #' @keywords engine
 #' @export
 exptilt_nonparam_engine <- function(

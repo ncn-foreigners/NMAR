@@ -1,9 +1,7 @@
 #' @importFrom stats formula model.frame na.pass terms
-et_extract_formula <- function(formula_str, data, allow_z_categorical = FALSE) {
-# browser()
-
-
-  f <- Formula::Formula(as.formula(formula_str))
+et_extract_formula <- function(formula, data, allow_z_categorical = FALSE) {
+# Keep the formula object: its environment holds functions defined by the user
+  f <- Formula::Formula(formula)
   num_rhs_parts <- length(f)[2]
 
 # --- Y:  (LHS) ---
@@ -14,7 +12,7 @@ et_extract_formula <- function(formula_str, data, allow_z_categorical = FALSE) {
   f_X <- formula(f, lhs = 0, rhs = 1)
   X_terms <- attr(terms(f_X), "term.labels")
 
-  X_mat <- model.matrix(f_X, data = data)
+  X_mat <- model.matrix(f_X, data = model.frame(f_X, data = data, na.action = na.pass))
   X_mat <- X_mat[, colnames(X_mat) != "(Intercept)", drop = FALSE]
 
 # Check for name mismatch
@@ -27,24 +25,16 @@ et_extract_formula <- function(formula_str, data, allow_z_categorical = FALSE) {
     f_Z <- formula(f, lhs = 0, rhs = 2)
     Z_terms <- attr(terms(f_Z), "term.labels")
     if (allow_z_categorical) {
-     Z_mat = data[, Z_terms, drop = FALSE]
+      Z_mat <- data[, Z_terms, drop = FALSE]
+    } else {
+      mf_Z <- model.frame(f_Z, data = data, na.action = na.pass)
+      Z_mat <- model.matrix(f_Z, data = mf_Z)
+      Z_mat <- Z_mat[, colnames(Z_mat) != "(Intercept)", drop = FALSE]
     }
-    else {
 
-# Z_mat <- model.matrix(f_Z, data = data, na.action = na.pass)
-    mf_Z <- model.frame(f_Z, data = data, na.action = na.pass)
-    Z_mat <- model.matrix(f_Z, data = mf_Z)
-
-# This removes the intercept, leaving the two broken columns
-    Z_mat <- Z_mat[, colnames(Z_mat) != "(Intercept)", drop = FALSE]
-}
-
-# It checks if 2 columns exist (they do: "" and "x3")
-# It then renames them to c("Y", "x3")
+# Factors with more than two levels keep the names given by model.matrix()
     if (ncol(Z_mat) == length(Z_terms)) {
       colnames(Z_mat) <- Z_terms
-    } else {
-      warning("Column/Term mismatch in Z matrix. Names may be incorrect.")
     }
 
   } else {

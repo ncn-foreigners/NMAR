@@ -3,7 +3,7 @@
 %   R/engines_exptilt_impl_generate_conditional_density.R
 \name{generate_conditional_density}
 \alias{generate_conditional_density}
-\title{Generate conditional density}
+\title{Fit the outcome density among respondents}
 \usage{
 generate_conditional_density(model)
 }
@@ -11,6 +11,8 @@ generate_conditional_density(model)
 \item{model}{An internal exptilt object}
 }
 \description{
-Generate conditional density
+The model is fitted on the numeric design matrix, so column names never have
+to be valid R names. Design weights enter the coefficients and the residual
+variance, so the density refers to the population. Columns collinear in the whole sample are dropped.
 }
 \keyword{internal}

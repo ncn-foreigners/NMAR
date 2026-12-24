@@ -32,7 +32,8 @@ Key features:
   - Variables on the outcome RHS (e.g., `X1 + X2`) are auxiliaries. Supply their known population means via `auxiliary_means = c(X1 = ..., X2 = ...)`.
     - Alternatively, set `auxiliary_means = NULL` to estimate auxiliary means from the full input (unweighted for IID data. Design-weighted for surveys), corresponding to the QLS case that uses \(\bar X\) when \(X\) is observed for all sampled units.
   - Predictors to the right of `|` enter only the response model (no auxiliary constraint) and do not need population means.
-  - If you want a covariate to enter both the auxiliary constraints and the response model (as in the original QLS setup), include it on both sides, for example: `Y_miss ~ X | X`.
+  - If you want a covariate to enter both the auxiliary constraints and the response model (as in the original QLS setup), include it on both sides, for example: `Y_miss ~ X1 + X2 | X1`.
+  - The model is identified only with enough auxiliaries: at least as many as there are response predictors, counting the outcome. `Y_miss ~ X1 | X1` has one auxiliary for two predictors (`Y_miss` and `X1`), so the estimate would depend on the starting value. The engine gives a warning.
 - Choose the engine: `el_engine(...)`, e.g., `el_engine(auxiliary_means = c(X1 = 0), variance_method = "bootstrap", standardize = TRUE)`.
 - Fit: `nmar(formula = Y_miss ~ X1 + X2 | Z1 + Z2, data = df_or_design, engine = el_engine(...))`.
 - Inspect: `summary()`, `confint()`, `weights()`, `fitted()`, and `fit$diagnostics`.
@@ -162,18 +163,19 @@ You can include predictors that enter only the response model (and are not const
 ```{r}
 set.seed(125)
 N <- 400
-X <- rnorm(N)
+X1 <- rnorm(N)
+X2 <- rnorm(N)
 Z <- rnorm(N)
-Y <- 1 + 0.6 * X + 0.3 * Z + rnorm(N)
+Y <- 1 + 0.6 * X1 + 0.6 * X2 + 0.3 * Z + rnorm(N)
 p <- plogis(-0.6 + 0.5 * scale(Y)[, 1] + 0.4 * Z)
 R <- runif(N) < p
-df2 <- data.frame(Y_miss = Y, X = X, Z = Z)
+df2 <- data.frame(Y_miss = Y, X1 = X1, X2 = X2, Z = Z)
 df2$Y_miss[!R] <- NA_real_
-engine <- el_engine(auxiliary_means = c(X = 0), variance_method = "none", standardize = TRUE)
+engine <- el_engine(auxiliary_means = c(X1 = 0, X2 = 0), variance_method = "none", standardize = TRUE)
 
-# Use X as auxiliary (known population mean 0), and Z as response-only predictor
+# X1 and X2 are auxiliaries (known population means 0), Z is a response-only predictor
 fit_resp_only <- nmar(
-  formula = Y_miss ~ X | Z,
+  formula = Y_miss ~ X1 + X2 | Z,
   data = df2,
   engine = engine
 )
@@ -207,7 +209,7 @@ dclus1 <- svydesign(id = ~dnum, weights = ~pw, data = apiclus1, fpc = ~fpc)
 engine <- el_engine(auxiliary_means = NULL, variance_method = "none", standardize = TRUE)
 
 fit_svy <- nmar(
-  formula = api00_miss ~ ell | ell,
+  formula = api00_miss ~ ell + meals | ell,
   data = dclus1,
   engine = engine
 )

@@ -8,7 +8,7 @@ exptilt.data.frame <- function(data, formula,
                                variance_method = c("bootstrap", 'none'),
                                bootstrap_reps = 10,
                                control = list(),
-                               stopping_threshold = 1,
+                               stopping_threshold = 1e-6,
                                on_failure = c("return", "error"),
                                supress_warnings = FALSE,
                                design_weights = NULL,
@@ -21,9 +21,9 @@ exptilt.data.frame <- function(data, formula,
   variance_method <- match.arg(variance_method)
   on_failure <- match.arg(on_failure)
   is_survey <- !is.null(survey_design)
+  stopping_threshold <- et_check_threshold(stopping_threshold)
 
-
-  res = et_extract_formula(format(formula), data)
+  res = et_extract_formula(formula, data)
   Y = res$Y
   X = res$X
   Z = res$Z
@@ -53,16 +53,16 @@ exptilt.data.frame <- function(data, formula,
 
   Z = Z[, !colnames(Z) %in% c("(Intercept)", outcome_var), drop = FALSE]
 
-  cols_y_observed <- as.vector(colnames(X))
+# The outcome density needs the response covariates too: without them the
+# density of y among nonrespondents is wrong whenever y depends on them
+  cols_y_observed <- union(colnames(X), colnames(Z))
   cols_delta <- as.vector(colnames(Z))
 
   et_validate_df(X, Y, Z)
 
-
   data <- cbind(
     as.data.frame(Y),
-    as.data.frame(X),
-    as.data.frame(Z)
+    as.data.frame(cbind(X, Z[, setdiff(colnames(Z), colnames(X)), drop = FALSE]))
   )
 
   n_total <- nrow(data)
@@ -79,9 +79,9 @@ exptilt.data.frame <- function(data, formula,
   if (!is_survey) {
     design_weights <- rep(1, nrow(data))
   }
+  original_weight_sum <- sum(design_weights)
 
   if (n_total > sample_size) {
-# if(!is_survey){
     resp_ratio <- n_resp / n_total
     nonresp_ratio <- n_nonresp / n_total
 
@@ -100,7 +100,10 @@ exptilt.data.frame <- function(data, formula,
     design_weights <- design_weights[sampled_idx]
 
     sampling_performed <- TRUE
-# }
+    message(sprintf(
+      "Exponential tilting uses a random subsample of %d of %d rows (argument `sample_size`). The estimate and its standard error refer to the subsample; use set.seed() to reproduce it.",
+      nrow(data), n_total
+    ))
   }
 
 
@@ -132,6 +135,7 @@ exptilt.data.frame <- function(data, formula,
     sample_size = sample_size,
     sampling_performed = sampling_performed,
     original_n_total = original_n_total,
+    original_weight_sum = original_weight_sum,
     original_n_resp = original_n_resp,
     original_n_nonresp = original_n_nonresp
   )
@@ -186,7 +190,7 @@ exptilt_fit_model <- function(data, model, ...) {
   verboser(trace_msg, level = 1)
 
 
-  formula_str <- deparse(model$formula)
+  formula_str <- paste(deparse(model$formula), collapse = " ")
   verboser(sprintf("Formula: %s", formula_str), level = 1)
 
   pct_nonresp <- 100 * model$original_n_resp / model$original_n_total
@@ -237,22 +241,29 @@ exptilt_fit_model <- function(data, model, ...) {
   verboser(sprintf("  Standardization:         %s", if (model$standardize) "enabled" else "disabled"), level = 2)
 
 
+# Only covariates are scaled: y must stay on the scale its density assumes
   scaling_result <- validate_and_apply_nmar_scaling(
     standardize = model$standardize,
-    has_aux = F,
-    response_model_matrix_unscaled = model$data[, c(model$col_y, model$cols_delta), drop = FALSE],
+    has_aux = FALSE,
+    response_model_matrix_unscaled = model$data[, model$cols_delta, drop = FALSE],
     aux_matrix_unscaled = model$data[, model$cols_y_observed, drop = FALSE],
     mu_x_unscaled = NULL,
     weights = model$design_weights,
     weight_mask = model$respondent_mask
   )
+  if (!is.null(scaling_result$nmar_scaling_recipe)) {
+    scaling_result$nmar_scaling_recipe[[model$col_y]] <- list(mean = 0, sd = 1)
+  }
 
   if (model$standardize) {
     verboser("  OK Variables standardized", level = 2)
   }
 
   model$nmar_scaling_recipe <- scaling_result$nmar_scaling_recipe
-  response_model_matrix_scaled <- scaling_result$response_model_matrix_scaled
+  response_model_matrix_scaled <- cbind(
+    model$data[, model$col_y, drop = FALSE],
+    scaling_result$response_model_matrix_scaled
+  )
   auxiliary_matrix_scaled <- scaling_result$auxiliary_matrix_scaled
   mu_x_scaled <- scaling_result$mu_x_scaled
 
@@ -266,7 +277,7 @@ exptilt_fit_model <- function(data, model, ...) {
   model$features_are_scaled <- TRUE
 
 
-  model$theta <- stats::runif(length(model$cols_delta) + 2, -0.1, 0.1)
+  model$theta <- numeric(length(model$cols_delta) + 2)
   names(model$theta) <- c("(Intercept)", model$cols_delta, model$col_y)
 
   verboser("", level = 2)
@@ -299,8 +310,11 @@ exptilt_fit_model <- function(data, model, ...) {
   verboser("", level = 1)
   verboser("-- CONDITIONAL DENSITY ESTIMATION --", level = 1)
   dens_response <- generate_conditional_density(model)
-  model$density_fun <- dens_response$density_function
+  model$density <- dens_response
   model$density_num_of_coefs <- dens_response$num_of_coefs
+  if (length(dens_response$dropped) > 0) {
+    verboser(sprintf("  Dropped from the density (collinear): %s", paste(dens_response$dropped, collapse = ", ")), level = 1)
+  }
   model$chosen_y_dens <- dens_response$chosen_distribution
 
   verboser(sprintf("  Selected distribution:   %s", model$chosen_y_dens), level = 1)
@@ -339,52 +353,10 @@ exptilt_estimator_core <- function(data, model, ...) {
   model$cols_required <- colnames(model$data)
   verboser <- model$verboser
 
-# Optimized solver: Let nleqslv do its own iteration instead of manual loop
-# Add early stopping based on score magnitude
-  early_stop_threshold <- model$stopping_threshold
-
   verboser("", level = 1)
   verboser("-- NONLINEAR SOLVER (nleqslv) --", level = 1)
-  verboser(sprintf("  Early stopping threshold: %.4f", early_stop_threshold), level = 2)
-# browser()
-  target_function <- function(theta) {
-# model$theta <<- theta
-    O_matrix_nieobs_current <- generate_Odds(model, theta)
-    result <- step_func(model, theta, O_matrix_nieobs_current)
-
-# Early stopping: if score is very small, return zero to signal convergence
-# browser()
-    if (max(abs(result)) < early_stop_threshold) {
-      return(rep(0, length(result)))
-    }
-    return(result)
-  }
-
-  nleqslv_args <- list(
-    x = model$theta,
-    fn = target_function
-  )
-
-# Add method and global if provided in control
-  if (!is.null(model$control$method)) {
-    nleqslv_args$method <- model$control$method
-  }
-  if (!is.null(model$control$global)) {
-    nleqslv_args$global <- model$control$global
-  }
-
-# Add other control parameters if any are provided
-  control_params <- model$control[!names(model$control) %in% c("method", "global")]
-  if (length(control_params) > 0) {
-    nleqslv_args$control <- control_params
-  }
-
-  if (!is.null(nleqslv_args$method)) {
-    verboser(sprintf("  Method:                   %s", nleqslv_args$method), level = 2)
-  }
-  if (!is.null(nleqslv_args$global)) {
-    verboser(sprintf("  Global strategy:          %s", nleqslv_args$global), level = 2)
-  }
+  verboser(sprintf("  Score tolerance:          %g", model$stopping_threshold), level = 2)
+  control_params <- model$control
   if (length(control_params) > 0) {
     verboser("  Control parameters:", level = 3)
     for (param_name in names(control_params)) {
@@ -393,16 +365,26 @@ exptilt_estimator_core <- function(data, model, ...) {
   }
 
   verboser("  Solving...", level = 1)
-# browser()
-  solution <- do.call(nleqslv, nleqslv_args)
-# browser()
+  w <- model$design_weights
+  rms <- function(x, w) sqrt(sum(w * as.numeric(x)^2) / sum(w))
+  z <- rbind(model$data_1, model$data_0)[, model$cols_delta, drop = FALSE]
+  w_z <- c(w[model$respondent_mask], w[!model$respondent_mask])
+  solution <- et_solve(
+    score = function(theta) step_func(model, theta, generate_Odds(model, theta)),
+    names = names(model$theta),
+    scale = c(1, vapply(z, rms, numeric(1), w = w_z), rms(model$y_1, w[model$respondent_mask])),
+    weight_sum = sum(w),
+    threshold = model$stopping_threshold,
+    control = model$control
+  )
 
   model$theta <- solution$x
   model$loss_value <- solution$fvec
   model$iterations <- solution$iter
+  model$converged <- et_converged(solution, model$stopping_threshold)
 
 # Convergence status messages
-  conv_status <- if (solution$termcd <= 2) "OK Converged" else "Warning: Convergence issue"
+  conv_status <- if (model$converged) "OK Converged" else "Warning: Convergence issue"
   verboser("", level = 1)
   verboser(sprintf("  %s", conv_status), level = 1)
   verboser(sprintf("  Iterations:               %d", solution$iter), level = 1)
@@ -421,11 +403,6 @@ exptilt_estimator_core <- function(data, model, ...) {
       label <- "[missingness pred.]"
     }
     verboser(sprintf("    %-20s = %9.6f  %s", param_name, model$theta[i], label), level = 3)
-  }
-
-# Check convergence
-  if (solution$termcd > 2) {
-    cat("Warning: nleqslv termcd =", solution$termcd, "| max|score| =", max(abs(solution$fvec)), "\n")
   }
 
   if (model$standardize) {
@@ -447,6 +424,22 @@ exptilt_estimator_core <- function(data, model, ...) {
     }
   }
 
+  if (!model$converged) {
+    msg <- sprintf(
+      "Exponential tilting did not converge (nleqslv code %d, largest score %.2g after %d iterations).",
+      solution$termcd, max(abs(solution$fvec)), solution$iter
+    )
+    if (identical(model$on_failure, "error")) stop(msg, call. = FALSE)
+    warning(msg, " Returning NA; the last iterate is in `diagnostics$last_iterate`.", call. = FALSE)
+    model$last_iterate <- model$theta
+    model$theta[] <- NA_real_
+    result <- new_nmar_result_exptilt(
+      estimate = NA_real_, se = NA_real_, coefficients = model$theta, model = model,
+      converged = FALSE, weights = NULL, variance_message = "Not computed: the fit did not converge"
+    )
+    return(validate_nmar_result(result, "nmar_result_exptilt"))
+  }
+
   model$data_1 <- model$data[model$respondent_mask, , drop = FALSE]
   model$data_0 <- model$data[!model$respondent_mask, , drop = FALSE]
   model$y_1 <- if (nrow(model$data_1)) model$data_1[, model$col_y, drop = TRUE] else numeric(0)
@@ -462,6 +455,7 @@ exptilt_estimator_core <- function(data, model, ...) {
 # , vcov = default_vcov
                       )
   se_final <- NaN
+  variance_message <- NA_character_
 
 # Initialize bootstrap flag if not present
   if (is.null(model$is_bootstrap_running)) {
@@ -537,6 +531,7 @@ exptilt_estimator_core <- function(data, model, ...) {
       bootstrap_model <- model$original_params
       bootstrap_model$variance_method <- "none"
       bootstrap_model$is_bootstrap_running <- TRUE
+      bootstrap_model$on_failure <- "return"
       bootstrap_model$verboser <- function(...) invisible(NULL)
 # bootstrap_model$verbose <- FALSE
       bootstrap_model$trace_level = 0
@@ -573,9 +568,13 @@ exptilt_estimator_core <- function(data, model, ...) {
     }
 
 
-    bootstrap_results <- do.call(bootstrap_variance, base_args)
+# Replicates that fail must not discard the point estimate
+    bootstrap_results <- tryCatch(do.call(bootstrap_variance, base_args), error = function(e) {
+      variance_message <<- paste("Bootstrap failed:", conditionMessage(e))
+      warning(variance_message, call. = FALSE)
+      list(se = NA_real_)
+    })
     se_final <- bootstrap_results$se
-# browser()
     verboser("  OK Bootstrap complete", level = 1)
     verboser(sprintf("  Standard error:           %.6f", se_final), level = 1)
   } else if (isTRUE(model$is_bootstrap_running)) {
@@ -619,8 +618,8 @@ exptilt_estimator_core <- function(data, model, ...) {
 # vcov = if (use_bootstrap) default_vcov else var_results$vcov,
     model = model,
     converged = TRUE,
-    weights = model$design_weights,
-    variance_message = NA_character_
+    weights = et_respondent_weights(model),
+    variance_message = variance_message
   )
 
   return(validate_nmar_result(result, "nmar_result_exptilt"))

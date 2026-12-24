@@ -125,7 +125,7 @@ The `exptilt` / `exptilt.data.frame` user-facing function accepts a number of ar
 -   `variance_method`: `"delta"` or `"bootstrap"` for variance estimation.
 -   `bootstrap_reps`: number of bootstrap replications when bootstrap is used.
 -   `control`: list of control parameters forwarded to the nonlinear solver (`nleqslv`).
--   `stopping_threshold`: numeric; the sup-norm threshold for early stopping of the score (see above).
+-   `stopping_threshold`: numeric; tolerance for the normalized score (see below).
 -   `on_failure`: behavior on failure (`"return"` or `"error"`).
 -   `supress_warnings`: logical to silence certain warnings.
 -   `design_weights`: optional vector of respondent design weights (or full-sample weights which are subset internally).
@@ -142,7 +142,7 @@ The EM-like update displayed in the theoretical notes (equation (14)) $$\hat\phi
 
 ## Stopping criterion (maximum-norm)
 
-Practical optimization requires a convergence criterion. The implementation uses the maximum absolute component of the vector-valued score as a stopping rule. Concretely, if the solver produces a score vector $S_2(\phi)$ with $$\max_{m=1,\dots,p} |S_{2,m}(\phi)| < \varepsilon$$ for a user-specified `stopping_threshold = \varepsilon`, the algorithm treats this as converged. In the code this is used as an early-exit inside the target-function passed to the nonlinear solver: when the score's sup-norm is below the threshold, a zero vector is returned to signal convergence and avoid further unnecessary computations.
+Practical optimization requires a convergence criterion. The solver starts at $\phi = 0$. Each component of the score is divided by the sum of the design weights $N_w$ and by the root mean square $s_m$ of its covariate, and the solution must satisfy $$\max_{m=1,\dots,p} \frac{|S_{2,m}(\phi)|}{N_w s_m} \le \varepsilon,$$ where $\varepsilon$ is `stopping_threshold` (default `1e-6`). The result therefore does not depend on the sample size, the scale of the weights or the units of the covariates. If the condition is not met the fit is reported as not converged and the estimate is `NA`.
 
 This choice matches the intuition that the root-finder should stop when the estimating equations are (componentwise) negligibly small.
 
