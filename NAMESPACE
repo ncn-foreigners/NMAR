@@ -2,8 +2,10 @@
 
 S3method(coef,nmar_il_mu_fit)
 S3method(coef,nmar_result)
+S3method(coef,ps_nmar)
 S3method(coef,summary_nmar_result)
 S3method(confint,nmar_result)
+S3method(confint,ps_nmar)
 S3method(confint,summary_nmar_result)
 S3method(engine_config,nmar_engine)
 S3method(engine_name,nmar_engine)
@@ -21,16 +23,33 @@ S3method(glance,nmar_result)
 S3method(induced_logit,data.frame)
 S3method(induced_logit,default)
 S3method(induced_logit,survey.design)
+S3method(nobs,ps_nmar)
+S3method(plot,ps_ar)
+S3method(plot,ps_sensitivity)
 S3method(predict,nmar_il_mu_fit)
+S3method(predict,ps_nmar)
 S3method(print,nmar_engine)
 S3method(print,nmar_result)
 S3method(print,nmar_result_el)
 S3method(print,nmar_result_exptilt)
 S3method(print,nmar_result_induced_logit)
+S3method(print,ps_ar)
+S3method(print,ps_bias)
+S3method(print,ps_boot)
+S3method(print,ps_diagnostics)
+S3method(print,ps_family)
+S3method(print,ps_gof)
+S3method(print,ps_nmar)
+S3method(print,ps_replicate)
+S3method(print,ps_select)
+S3method(print,ps_sensitivity)
+S3method(print,ps_totals)
+S3method(print,summary.ps_nmar)
 S3method(print,summary_nmar_result)
 S3method(print,summary_nmar_result_el)
 S3method(print,summary_nmar_result_exptilt)
 S3method(print,summary_nmar_result_induced_logit)
+S3method(residuals,ps_nmar)
 S3method(run_engine,nmar_engine_el)
 S3method(run_engine,nmar_engine_exptilt)
 S3method(run_engine,nmar_engine_exptilt_nonparam)
@@ -40,9 +59,12 @@ S3method(summary,nmar_result)
 S3method(summary,nmar_result_el)
 S3method(summary,nmar_result_exptilt)
 S3method(summary,nmar_result_induced_logit)
+S3method(summary,ps_nmar)
 S3method(tidy,nmar_result)
 S3method(vcov,nmar_result)
+S3method(vcov,ps_nmar)
 S3method(weights,nmar_result)
+S3method(weights,ps_nmar)
 export(el_engine)
 export(engine_config)
 export(engine_name)
@@ -80,16 +102,20 @@ importFrom(stats,
   model.frame,
   model.matrix,
   na.pass,
+  nobs,
   plogis,
   pnorm,
+  predict,
   quasibinomial,
   resid,
+  residuals,
   rnorm,
   sd,
   setNames,
   terms,
   update,
   var,
+  vcov,
   weights
 )
 importFrom(utils,modifyList)

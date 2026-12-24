@@ -35,7 +35,10 @@ Imports:
     nleqslv,
     utils,
     generics,
-    Formula
+    Formula,
+    graphics,
+    grDevices,
+    parallel
 Suggests:
     knitr,
     rmarkdown,
