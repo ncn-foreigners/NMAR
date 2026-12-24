@@ -12,8 +12,10 @@
 # (eq. 16), so the estimator is protected against wrong response models only as far
 # as the outcome model is correct. The outcome model is estimated from a validation
 # sample without missing values. The EL-M algorithm for data without one (eq. 17-18)
-# is left out: as printed, eq. 17 has the mean of pi_k on its right-hand side only
-# for the correct model, and with n = 100 000 it gave a wrong outcome model.
+# is left out: the right-hand side of eq. 17 is the mean of pi_k only for the correct
+# model. In the authors' own results the bias of the mean (-0.011 to 0.010) is the
+# same for n = 1000 and 4000. With n = 500 000 the outcome model stays wrong and one
+# respondent has 6% of the total weight.
 # The response models are estimated by calibration weighting; models without the
 # outcome by maximum likelihood. Standard errors: bootstrap of all steps.
 

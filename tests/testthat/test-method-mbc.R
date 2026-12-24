@@ -101,3 +101,27 @@ test_that("what the method cannot do is an error", {
   expect_error(f(validation = s$v, also = list(~ 0 + x2)), "with an intercept")
   expect_error(f(validation = s$v, also = list(~ x2 + I(y^2))), "covariates must be")
 })
+
+test_that("the authors' results for single samples are reproduced", {
+  # github.com/SeonghunCho/MBC-Nonignorable, output/res_sim1, seeds 1235 and 1236,
+  # RM1. They fix the error variance at its true value, hence the tolerance.
+  one <- function(seed) {
+    set.seed(seed)
+    n <- 2000
+    s <- sqrt(1 / 3)
+    g <- function(n) {
+      x1 <- 1 + rnorm(n, 0, s)
+      x2 <- 1 + rnorm(n, 0, s)
+      data.frame(x1, x2)
+    }
+    d <- g(n)
+    d$y <- .5 + d$x1 + .5 * d$x2 + rnorm(n, 0, s)
+    d$r <- runif(n) <= plogis(.879 + .5 * d$x1 - .5 * d$x2)
+    v <- g(n / 10)
+    v$y <- .5 + v$x1 + .5 * v$x2 + rnorm(n / 10, 0, s)
+    d$y[!d$r] <- NA
+    fm(three(list(d = d, v = v)), ~y)$mean
+  }
+  expect_lt(abs(one(1235) - 1.98388), 2e-4)
+  expect_lt(abs(one(1236) - 1.98219), 1e-3)
+})
