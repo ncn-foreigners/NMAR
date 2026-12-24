@@ -37,7 +37,8 @@ test_that("engines have a name and a short print", {
 })
 
 test_that("invalid numeric options fall back to the defaults", {
-  withr::local_options(nmar.eta_cap = -1, nmar.grad_eps = "a", nmar.grad_d = NA, nmar.el_denom_floor = 0)
+  old <- options(nmar.eta_cap = -1, nmar.grad_eps = "a", nmar.grad_d = NA, nmar.el_denom_floor = 0)
+  on.exit(options(old))
   expect_equal(NMAR:::nmar_get_numeric_settings(), list(eta_cap = 50, grad_eps = 1e-6, grad_d = 1e-3))
   expect_equal(NMAR:::nmar_get_el_denom_floor(), 1e-8)
 })
