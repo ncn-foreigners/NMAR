@@ -38,6 +38,7 @@ Other engines:
 - Tilting results contain `n_total` and `n_respondents`.
 - `el_engine(control = list(allowSingular = TRUE))` is accepted.
 - The tilting tutorial described the block right of `|` as the instrument. It holds the response covariates.
+- The induced-logit example in the README was not identified and returned `NA`.
 
 # NMAR 0.1.2
 - Bootstrap replicate evaluation backend is now configurable via `options(nmar.bootstrap_apply = "auto"|"base"|"future")`. Default bootstrap behavior (`nmar.bootstrap_apply = "auto"`) uses `base::lapply()` unless the current future plan has more than one worker; if so, it uses `future.apply::future_lapply(future.seed = TRUE)` when available.
