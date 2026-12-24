@@ -21,6 +21,8 @@ Other engines:
 - `exptilt_nonparam_engine()`: rows of the same cell share its nonrespondents. Before, each row received all of them.
 - `el_engine()`: bootstrap replicates respect `strata_augmentation` and add stratum shares once.
 - `el_engine()`: a stratum may stand in the formula and in the design; the result was `NA`.
+- `el_engine()`: with respondents-only survey data, stratum shares are no longer added, with a warning. They were computed from respondents and biased the estimate. Known shares can be given in `auxiliary_means`.
+- `el_engine()`: stratum shares added to `auxiliary_means` refer to the sum of the weights, not to `n_total`.
 - `induced_logit_engine()`: standard errors of the response coefficients include the estimation of the outcome regression. They were 9-17% too small.
 
 ## New warnings and messages

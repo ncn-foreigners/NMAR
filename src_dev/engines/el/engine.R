@@ -65,6 +65,9 @@
 #' with an identifiable strata structure are augmented with stratum indicators
 #' and corresponding population shares in the auxiliary block (proposed by Wu 2005).
 #' Has no effect for \code{data.frame} inputs or survey designs without strata.
+#' With respondents-only data it is skipped with a warning, because the shares
+#' cannot be estimated from respondents. To use known shares, put the stratum left
+#' of \code{|} and give them in \code{auxiliary_means}.
 #' @param n_total numeric; optional when supplying respondents-only data (no \code{NA} in the
 #' outcome). For \code{data.frame} inputs, set to the total number of sampled units
 #' before filtering to respondents. For \code{survey.design} inputs, set to the total
