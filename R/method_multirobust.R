@@ -77,7 +77,7 @@
               converged = FALSE, s = s, B = B)
   p <- .mr_pairs(s, control)
   if (!is.character(p)) {
-    al <- .aliased(cbind(one = 1, vapply(p, `[[`, x$y, "a1")))
+    al <- .aliased(cbind(one = 1, vapply(p, `[[`, p[[1L]]$a1, "a1")))
     if (length(al)) {
       stop("not identified: the outcome models must give different predictions, but ",
            "for respondents that of pair ", max(as.integer(al)), " is a linear ",

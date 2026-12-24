@@ -153,3 +153,27 @@ test_that("multirobust_engine() equals nmar_fit() and repeats with a seed", {
   d$x1[which(is.na(d$y))[1]] <- NA
   expect_error(nmar(y ~ x1 | x2, d, e), "covariates of all units.*values in x1")
 })
+
+test_that("integer outcomes and covariates give the results of numeric ones", {
+  set.seed(12)
+  n <- 1500
+  d <- data.frame(x1 = sample(0:3, n, TRUE), x2 = sample(0:1, n, TRUE))
+  d$y <- rpois(n, exp(.6 + .3 * d$x1 + .2 * d$x2))
+  val <- d[1:300, ]
+  d$y[runif(n) > plogis(1.8 - .25 * d$y)] <- NA
+  num <- function(d) as.data.frame(lapply(d, as.numeric))
+  expect_type(d$y, "integer")
+  eng <- list(calib_engine(), tilt_engine("riddles", family = poisson()),
+              selection_engine(family = poisson()), el_engine(), categorical_engine("cells"),
+              multirobust_engine(also_outcome = ~ x1, family = poisson(), bootstrap_reps = 0),
+              mbc_engine(val, bootstrap_reps = 0))
+  for (e in eng) {
+    f <- function(d) suppressWarnings(nmar(y ~ x1 + x2 | x2, d, e))
+    D <- d
+    if (engine_name(e) == "categorical_tilting") D$y <- as.integer(d$y > 2)
+    a <- f(D)
+    expect_true(all(is.finite(a$y_hat)))
+    expect_equal(a$y_hat, f(num(D))$y_hat)
+    expect_equal(a$se, f(num(D))$se)
+  }
+})
