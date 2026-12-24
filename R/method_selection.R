@@ -707,7 +707,8 @@
   se[own] <- fit$se[[k]]
   if (any(!own) && isFALSE(fit$finite_ip)) {     # "calibration": the core warns
     warning("E(1/p) is infinite under the fitted models, so means weighted by ",
-            "w / p have no finite variance.", call. = FALSE)
+            "w / p have no finite variance. `imputation = TRUE` avoids such ",
+            "weights, but relies more on the outcome model.", call. = FALSE)
   }
   if (!is.null(fit$parts)) for (j in which(!own)) {
     d <- fit$d

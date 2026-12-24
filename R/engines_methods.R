@@ -45,6 +45,9 @@
 #' \code{y} among respondents, and not many in small samples: with 300 units and 11
 #' totals, 95\% intervals covered the true mean in 84--88\% of simulated samples.
 #'
+#' \strong{Several solutions:} the equations can have more than one, mostly with a
+#' skewed outcome. The one found from response at random is used, with a warning.
+#'
 #' \strong{More totals than parameters:} two versions are available. \code{"gmm"}
 #' (Chang and Kott, 2008) has the same or smaller mean squared error in simulations.
 #' \code{"regression"} (Kott and Liao, 2017, eq. 11) has less bias, but often several
@@ -343,8 +346,9 @@ mbc_engine <- function(validation, also = NULL,
   bar <- function(e) is.call(e) && identical(e[[1L]], as.name("|"))
   a <- if (bar(rhs)) rhs[[2L]] else rhs
   b <- if (bar(rhs)) rhs[[3L]] else 1
-  if (bar(a) || any(c("|", ".") %in% c(all.names(a), all.names(b)))) {
-    stop("Write the formula as y ~ a | b, with one `|` and without `.`.", call. = FALSE)
+  if (any(c("|", ".", "offset") %in% c(all.names(a), all.names(b)))) {
+    stop("Write the formula as y ~ a | b, with one `|` and without `.` and offsets.",
+         call. = FALSE)
   }
   vars <- if (.is_design(data)) names(data$variables) else names(data)
   miss <- setdiff(all.vars(formula), c(vars, ls(environment(formula))))

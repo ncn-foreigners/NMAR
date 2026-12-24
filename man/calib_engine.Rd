@@ -53,6 +53,9 @@ solution is a warning that the model does not fit. Choose covariates that predic
 \code{y} among respondents, and not many in small samples: with 300 units and 11
 totals, 95\% intervals covered the true mean in 84--88\% of simulated samples.
 
+\strong{Several solutions:} the equations can have more than one, mostly with a
+skewed outcome. The one found from response at random is used, with a warning.
+
 \strong{More totals than parameters:} two versions are available. \code{"gmm"}
 (Chang and Kott, 2008) has the same or smaller mean squared error in simulations.
 \code{"regression"} (Kott and Liao, 2017, eq. 11) has less bias, but often several
