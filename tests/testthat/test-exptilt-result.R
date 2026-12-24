@@ -1,0 +1,21 @@
+test_that("weights are design weight over response probability (T5)", {
+  skip_if_not_installed("survey")
+  d <- gen_tilt(400, 12)
+  set.seed(13)
+  d$w <- runif(400, 1, 4)
+  f <- fit_tilt(y ~ x2 | x1, survey::svydesign(ids = ~1, weights = ~w, data = d))
+  r <- !is.na(d$y)
+  b <- coef(f)
+  w <- d$w[r] / plogis(b[["(Intercept)"]] + b[["x1"]] * d$x1[r] + b[["y"]] * d$y[r])
+  expect_equal(as.numeric(weights(f)), w / sum(w), tolerance = 1e-10)
+  expect_equal(sum(weights(f) * d$y[r]), f$y_hat, tolerance = 1e-10)
+  expect_equal(sum(weights(f, scale = "population")), sum(d$w), tolerance = 1e-10)
+})
+
+test_that("sample counts are filled in (n_total)", {
+  d <- gen_tilt(400, 12)
+  f <- fit_tilt(y ~ x2 | x1, d)
+  expect_equal(f$sample$n_total, 400)
+  expect_equal(f$sample$n_respondents, sum(!is.na(d$y)))
+  expect_output(print(f), "Sample size: 400")
+})

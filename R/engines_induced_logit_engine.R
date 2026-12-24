@@ -22,6 +22,11 @@
 #'
 #' \strong{Assumptions:}
 #' \itemize{
+#' \item Among respondents, \eqn{Y = \mu(x) + \varepsilon} with \eqn{\varepsilon}
+#' independent of \eqn{x}. With an error variance that depends on \eqn{x} the
+#' estimate can be far off, and nothing in the output shows it: check the residuals
+#' of the outcome regression. A binary outcome cannot satisfy the assumption and
+#' gives a warning.
 #' \item This method is not doubly robust. Misspecifying either the outcome
 #' regression \eqn{\mu(x;\xi)} or the response model can bias \eqn{\hat\tau}.
 #' \item Step 1 is implemented as a linear regression on
@@ -58,6 +63,9 @@
 #' \strong{Variance}: The induced logit engine supports bootstrap standard errors via
 #' \code{variance_method = "bootstrap"} or can skip variance with
 #' \code{variance_method = "none"}.
+#'
+#' Standard errors of the response coefficients come from the stacked equations of
+#' both steps, so they include the estimation of \eqn{\hat{\mu}(x)}.
 #'
 #' Bootstrap uses no additional packages for IID resampling, and will run
 #' sequentially by default. If the suggested \code{future.apply} package is

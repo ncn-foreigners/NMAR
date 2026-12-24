@@ -65,6 +65,9 @@
 #' with an identifiable strata structure are augmented with stratum indicators
 #' and corresponding population shares in the auxiliary block (proposed by Wu 2005).
 #' Has no effect for \code{data.frame} inputs or survey designs without strata.
+#' With respondents-only data it is skipped with a warning, because the shares
+#' cannot be estimated from respondents. To use known shares, put the stratum left
+#' of \code{|} and give them in \code{auxiliary_means}.
 #' @param n_total numeric; optional when supplying respondents-only data (no \code{NA} in the
 #' outcome). For \code{data.frame} inputs, set to the total number of sampled units
 #' before filtering to respondents. For \code{survey.design} inputs, set to the total
@@ -95,7 +98,7 @@
 #' intercept, while the auxiliary block never includes an intercept.
 #'
 #' To include a covariate in both the auxiliary constraints and the response
-#' model, repeat it on both sides, e.g. \code{y_miss ~ X | X}.
+#' model, repeat it on both sides, e.g. \code{y_miss ~ X + X2 | X}.
 #'
 #' \strong{Auxiliary means}: If \code{auxiliary_means = NULL} (default) and the
 #' outcome contains at least one \code{NA}, auxiliary means are estimated from the
@@ -109,8 +112,14 @@
 #' be on the same analysis scale as \code{weights(design)}. The
 #' default is \code{sum(weights(design))}.
 #'
-#' \strong{Convergence and identification}: the stacked EL system can have
-#' multiple solutions. Adding response-only predictors (variables to the right
+#' \strong{Convergence and identification}: the auxiliary variables must supply at
+#' least as many linearly independent constraints as the response model has
+#' coefficients besides the intercept (the outcome is one of them). So
+#' \code{y ~ x1 | x1} is not identified, while \code{y ~ x1 + x2 | x1} is. With
+#' fewer constraints the estimate depends on the starting value and a warning is
+#' given; \code{diagnostics$identified} is then \code{FALSE}.
+#'
+#' The stacked EL system can also have multiple solutions. Adding response-only predictors (variables to the right
 #' of \code{|}) can make the problem sensitive to starting values. Inspect
 #' diagnostics such as \code{jacobian_condition_number} and consider supplying
 #' \code{start = list(beta = ..., W = ...)} when needed.
@@ -154,27 +163,28 @@
 #' set.seed(1)
 #' n <- 200
 #' X <- rnorm(n)
-#' Y <- 2 + 0.5 * X + rnorm(n)
+#' X2 <- rnorm(n)
+#' Y <- 2 + 0.5 * X + 0.5 * X2 + rnorm(n)
 #' p <- plogis(-0.7 + 0.4 * scale(Y)[, 1])
 #' R <- runif(n) < p
 #' if (all(R)) R[1] <- FALSE
-#' df <- data.frame(Y_miss = Y, X = X)
+#' df <- data.frame(Y_miss = Y, X = X, X2 = X2)
 #' df$Y_miss[!R] <- NA_real_
 #'
 #' # Estimate auxiliary mean from full data
 #' eng <- el_engine(auxiliary_means = NULL, variance_method = "none")
 #'
-#' # Put X in both the auxiliary block and the response model
-#' fit <- nmar(Y_miss ~ X | X, data = df, engine = eng)
+#' # X is in both blocks; X2 is only an auxiliary and identifies the model
+#' fit <- nmar(Y_miss ~ X + X2 | X, data = df, engine = eng)
 #' summary(fit)
 #'
 #' \donttest{
 #' # Response-only predictors can be placed to the right of |
 #' Z <- rnorm(n)
-#' df2 <- data.frame(Y_miss = Y, X = X, Z = Z)
+#' df2 <- data.frame(Y_miss = Y, X = X, X2 = X2, Z = Z)
 #' df2$Y_miss[!R] <- NA_real_
 #' eng2 <- el_engine(auxiliary_means = NULL, variance_method = "none")
-#' fit2 <- nmar(Y_miss ~ X | Z, data = df2, engine = eng2)
+#' fit2 <- nmar(Y_miss ~ X + X2 | Z, data = df2, engine = eng2)
 #' print(fit2)
 #'
 #' # Survey design usage

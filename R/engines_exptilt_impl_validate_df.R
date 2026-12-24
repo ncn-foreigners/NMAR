@@ -7,26 +7,12 @@ et_validate_df <- function(X, Y, Z) {
   is_Y_empty <- is.null(Y) || nrow(Y) == 0 || ncol(Y) == 0
   is_Z_empty <- is.null(Z) || nrow(Z) == 0 || ncol(Z) == 0
 
-# Validate Column Names (Disjoint Sets) ---
+# --- The outcome must not be a covariate; X and Z may share columns ---
 
-
-  all_sets <- list()
-  if (!is_X_empty) all_sets$X <- colnames(X)
-  if (!is_Y_empty) all_sets$Y <- colnames(Y)
-  if (!is_Z_empty) all_sets$Z <- colnames(Z)
-
-
-  if (length(all_sets) > 1) {
-    all_names_vector <- unlist(all_sets, use.names = FALSE)
-
-
-    if (any(duplicated(all_names_vector))) {
-
-      duplicates <- unique(all_names_vector[duplicated(all_names_vector)])
-
-      stop(paste("Validation Error (1): Column names must be disjoint (unique) across X, Y, and Z.",
-                 "Found shared columns:", paste(duplicates, collapse = ", ")))
-    }
+  shared <- intersect(colnames(Y), c(colnames(X), colnames(Z)))
+  if (length(shared) > 0) {
+    stop("Validation Error (1): The outcome must not appear among the covariates: ",
+         paste(shared, collapse = ", "))
   }
 
 # --- At least 1 NA in Y ---

@@ -131,34 +131,48 @@ fit_et <- nmar(
 summary(fit_et)
 #> NMAR Model Summary (Exponential tilting)
 #> =================================
-#> y mean: -1.003975
+#> y mean: -1.003283
 #> Converged: TRUE 
 #> Variance method: none 
-#> Call: nmar(y ~ x, data = <data.frame: N=?>, engine = exponential_tilting)
+#> Total units: 500 
+#> Respondents: 368 
+#> Call: nmar(y ~ x, data = <data.frame: N=500>, engine = exponential_tilting)
 #> 
 #> Response-model (theta) coefficients:
-#>   (Intercept)          : 0.864091
-#>   y                    : -0.170214
+#>   (Intercept)          : 0.863130
+#>   y                    : -0.172047
 
-# Induced logistic regression (IL)
+# Induced logistic regression (IL): x is not a response covariate
 fit_il <- nmar(
-  y ~ x | x,
+  y ~ x,
   data = riddles_case1,
   engine = induced_logit_engine(variance_method = "none", standardize = TRUE)
 )
 summary(fit_il)
 #> NMAR Model Summary
 #> =================
-#> y mean: NA
-#> Converged: FALSE 
+#> y mean: -1.001792
+#> Converged: TRUE 
 #> Variance method: none 
-#> Variance notes: Induced-logit response model is not identifiable: design matrix is rank deficient.
-#>   rank = 2, ncol = 3 
+#> Variance notes: Variance skipped (variance_method='none') 
 #> Total units: 500 
 #> Respondents: 368 
-#> Call: nmar(y ~ x | x, data = <data.frame: N=500>, engine = induced_logistic)
+#> Call: nmar(y ~ x, data = <data.frame: N=500>, engine = induced_logistic)
 #> 
 #> Induced-logit diagnostics:
+#>   eta_hat: 0.736000 
+#>   mu_bar: -1.042030 
+#>   M2/M1: 0.152416 
+#>   gamma (paper): 0.174218 
+#>   alpha0 (paper; derived): -0.861600 
+#> 
+#> Missingness-model coefficients (GLM, logit Pr(R=1|x)):
+#>   Note: paper parameters have the opposite sign; gamma_paper = -coef(mu_hat).
+#>              Estimate Std. Error   z value Pr(>|z|)
+#> (Intercept)  0.848362   0.161249  5.261197 0.000000
+#> mu_hat      -0.174218   0.126125 -1.381305 0.167185
+#> 
+#> Gamma (paper; = -coef(mu_hat)): 0.174218
 ```
 
 Result objects returned by `nmar()` support methods such as `summary()`,

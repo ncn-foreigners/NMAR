@@ -67,23 +67,23 @@ el.survey.design <- function(data, formula,
 
   auxiliary_means_eff <- auxiliary_means
   if (isTRUE(strata_augmentation) && !is.null(strata_factor) && length(unique(strata_factor)) > 1L) {
-    if (isTRUE(all(inputs$respondent_mask))) {
+    aug <- el_augment_strata_aux(
+      aux_design_full = inputs$aux_design_full,
+      strata_factor = strata_factor,
+      weights_full = weights_initial,
+      auxiliary_means = auxiliary_means_eff
+    )
+    if (!respondents_only) {
+      inputs$aux_design_full <- aug$mat
+      auxiliary_means_eff <- aug$means
+    } else if (NCOL(aug$mat) > NCOL(inputs$aux_design_full)) {
       warning(
-        "Wu-style strata augmentation with respondents-only survey data uses respondent weights ",
-        "to approximate stratum shares; this is generally not recommended. ",
-        "Consider strata_augmentation = FALSE or encoding known stratum totals via auxiliary_means.",
+        "Wu-style strata augmentation with respondents-only survey data is skipped: respondents do ",
+        "not show the stratum shares when response depends on the outcome. To use known shares, put ",
+        "the stratum left of `|` and give the shares in auxiliary_means.",
         call. = FALSE
       )
     }
-    aug <- el_augment_strata_aux(
-      aux_design_full = inputs$aux_design_full,
-      strata_factor = strata_factor %||% NULL,
-      weights_full = weights_initial,
-      N_pop = inputs$N_pop,
-      auxiliary_means = auxiliary_means_eff
-    )
-    inputs$aux_design_full <- aug$mat
-    auxiliary_means_eff <- aug$means
   }
 
   X_full <- inputs$aux_design_full
@@ -129,7 +129,9 @@ el.survey.design <- function(data, formula,
     bootstrap_reps = bootstrap_reps,
     start = start,
     trace_level = trace_level,
-    auxiliary_means = auxiliary_means_eff
+    auxiliary_means = auxiliary_means_eff,
+    user_auxiliary_means = auxiliary_means,
+    strata_augmentation = strata_augmentation
   )
 
   if (is.list(core_results$diagnostics)) {

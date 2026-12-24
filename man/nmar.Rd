@@ -51,15 +51,16 @@ set.seed(1)
 n <- 200
 x1 <- rnorm(n)
 z1 <- rnorm(n)
-y_true <- 0.5 + 0.3 * x1 + 0.2 * z1 + rnorm(n, sd = 0.3)
+x2 <- rnorm(n)
+y_true <- 0.5 + 0.3 * x1 + 0.3 * x2 + 0.2 * z1 + rnorm(n, sd = 0.3)
 resp <- rbinom(n, 1, plogis(2 + 0.1 * y_true + 0.1 * z1))
 if (all(resp == 1)) resp[sample.int(n, 1)] <- 0L
 y_obs <- ifelse(resp == 1, y_true, NA_real_)
 
 # Empirical likelihood engine
-df_el <- data.frame(Y_miss = y_obs, X = x1, Z = z1)
+df_el <- data.frame(Y_miss = y_obs, X = x1, X2 = x2, Z = z1)
 eng_el <- el_engine(variance_method = "none")
-fit_el <- nmar(Y_miss ~ X | Z, data = df_el, engine = eng_el)
+fit_el <- nmar(Y_miss ~ X + X2 | Z, data = df_el, engine = eng_el)
 summary(fit_el)
 
 \donttest{
@@ -77,9 +78,9 @@ summary(fit_et)
 if (requireNamespace("survey", quietly = TRUE)) {
   w <- runif(n, 0.5, 2)
   des <- survey::svydesign(ids = ~1, weights = ~w,
-                           data = data.frame(Y_miss = y_obs, X = x1, Z = z1))
+                           data = data.frame(Y_miss = y_obs, X = x1, X2 = x2, Z = z1))
   eng_svy <- el_engine(variance_method = "none")
-  fit_svy <- nmar(Y_miss ~ X | Z, data = des, engine = eng_svy)
+  fit_svy <- nmar(Y_miss ~ X + X2 | Z, data = des, engine = eng_svy)
   summary(fit_svy)
 }
 
@@ -91,7 +92,7 @@ eng_boot <- el_engine(
   variance_method = "bootstrap",
   bootstrap_reps = 20
 )
-fit_boot <- nmar(Y_miss ~ X | Z, data = df_el, engine = eng_boot)
+fit_boot <- nmar(Y_miss ~ X + X2 | Z, data = df_el, engine = eng_boot)
 se(fit_boot)
 }
 }

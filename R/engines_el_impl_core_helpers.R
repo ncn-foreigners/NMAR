@@ -321,6 +321,56 @@ el_compute_diagnostics <- function(estimates,
   )
 }
 
+#' Identification of the EL system at the solution
+#'
+#' The response model has \code{K_beta} parameters. They are determined by the
+#' linearly independent auxiliary constraints and the response rate. With fewer
+#' constraints the solution depends on the starting value. When the count is
+#' sufficient, the condition number of the Jacobian is used, after rows and columns
+#' are brought to the same size so that units of the data do not matter.
+#'
+#' @return A list with \code{condition_number} and \code{problem}, which is
+#'   \code{NULL} for an identified model.
+#' @keywords internal
+#' @noRd
+el_check_identification <- function(X_centered, K_beta, jacobian = NULL, condition_warn = 1e8) {
+  n_constraints <- 1L
+  if (!is.null(X_centered)) n_constraints <- n_constraints + length(nmar_independent_columns(X_centered))
+
+  condition <- if (is.null(jacobian)) NA_real_ else tryCatch({
+    J <- as.matrix(jacobian)
+    size <- function(v) ifelse(is.finite(v) & v > 0, sqrt(v), 1)
+    for (i in 1:10) {
+      J <- J / size(apply(abs(J), 1, max))
+      J <- sweep(J, 2, size(apply(abs(J), 2, max)), "/")
+    }
+    kappa(J)
+  }, error = function(e) NA_real_)
+
+  problem <- NULL
+  if (K_beta > n_constraints) {
+    problem <- sprintf(
+      "%d response parameters, but only %d %s (independent auxiliary variables plus the response rate)",
+      K_beta, n_constraints, ngettext(n_constraints, "constraint", "constraints")
+    )
+  } else if (!is.na(condition) && condition > condition_warn) {
+    problem <- sprintf("the equations are nearly singular (condition number %.2g)", condition)
+  }
+  list(condition_number = condition, problem = problem)
+}
+
+#' Warn when the response model is not identified
+#' @keywords internal
+el_warn_identification <- function(identification) {
+  if (is.null(identification$problem)) return(invisible(NULL))
+  warning(
+    "The response model is not identified: ", identification$problem, ". ",
+    "The estimate may depend on the starting value. Add auxiliary variables left of `|` ",
+    "that are not in the response model.",
+    call. = FALSE
+  )
+}
+
 #' Variance driver
 #' @keywords internal
 el_compute_variance <- function(y_hat,
@@ -335,7 +385,8 @@ el_compute_variance <- function(y_hat,
                                 auxiliary_means,
                                 control,
                                 start,
-                                family) {
+                                family,
+                                strata_augmentation = TRUE) {
   if (identical(variance_method, "none")) {
     return(list(se = NA_real_, message = "Variance skipped (variance_method='none')"))
   }
@@ -348,7 +399,8 @@ el_compute_variance <- function(y_hat,
       control = control,
       n_total = N_pop %||% NULL,
       start = start,
-      family = family
+      family = family,
+      strata_augmentation = strata_augmentation
     )
 
     est_closure <- function(data, formula, engine_args, ...) {

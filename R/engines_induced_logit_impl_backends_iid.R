@@ -20,7 +20,6 @@ il_backend_iid <- function(data) {
       list(
         induced_glm = res$induced_glm,
         beta_glm = il_unquote_backticked_names(res$beta_glm),
-        vcov = res$vcov,
         fitted = res$fitted,
         gamma_hat_paper = res$gamma_hat_paper,
         x1_recipe = res$x1_recipe %||% NULL,

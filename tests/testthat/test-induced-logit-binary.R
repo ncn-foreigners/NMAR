@@ -1,0 +1,15 @@
+test_that("a binary outcome gives a warning (I2)", {
+  set.seed(4)
+  n <- 600
+  d <- data.frame(x1 = rnorm(n), x2 = rnorm(n))
+  y <- 1 + 0.5 * d$x1 + 0.8 * d$x2 + rnorm(n)
+  r <- runif(n) < plogis(0.9 - 0.5 * y)
+  d$y <- ifelse(r, y, NA)
+  d$b <- as.numeric(d$y > 1)
+  eng <- induced_logit_engine(variance_method = "none")
+  expect_warning(nmar(b ~ x1 + x2 | x1, d, eng), "two distinct values")
+  expect_no_warning(nmar(y ~ x1 + x2 | x1, d, eng))
+  skip_if_not_installed("survey")
+  des <- survey::svydesign(ids = ~1, weights = ~1, data = d)
+  expect_warning(nmar(b ~ x1 + x2 | x1, des, eng), "two distinct values")
+})

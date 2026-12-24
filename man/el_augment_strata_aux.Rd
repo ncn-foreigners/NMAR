@@ -8,12 +8,14 @@ el_augment_strata_aux(
   aux_design_full,
   strata_factor,
   weights_full,
-  N_pop,
   auxiliary_means
 )
 }
 \description{
 Augments the auxiliary design with strata dummies and appends stratum-share
-means when user-supplied \code{auxiliary_means} are present.
+means when user-supplied \code{auxiliary_means} are present. Dummies already in
+the span of the auxiliaries and the intercept, such as a stratum that also
+stands in the formula, are left out. Shares refer to the sum of
+\code{weights_full}, so the weights must cover nonrespondents too.
 }
 \keyword{internal}

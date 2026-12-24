@@ -46,6 +46,7 @@ induced_logit.data.frame <- function(data, formula,
   tryCatch(
     {
       spec <- induced_logit_prepare_inputs(formula = formula, data = data)
+      il_warn_binary_outcome(spec)
       fit <- il_fit_from_backend(
         spec = spec,
         backend = il_backend_iid(data),
@@ -136,6 +137,7 @@ induced_logit.survey.design <- function(data, formula,
       )
 
       spec <- induced_logit_prepare_inputs(formula = formula, data = design$variables)
+      il_warn_binary_outcome(spec)
       backend <- il_backend_survey(design)
       fit <- il_fit_from_backend(spec = spec, backend = backend, standardize = opts$standardize, control = opts$control)
       tau_hat <- as.numeric(fit$point$tau_hat)

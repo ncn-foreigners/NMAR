@@ -52,40 +52,44 @@ export(induced_logit_engine)
 export(nmar)
 export(se)
 import(generics)
-importFrom(generics,glance)
-importFrom(generics,tidy)
+importFrom(generics,
+  glance,
+  tidy
+)
 importFrom(nleqslv,nleqslv)
-importFrom(stats,AIC)
-importFrom(stats,Gamma)
-importFrom(stats,aggregate)
-importFrom(stats,as.formula)
-importFrom(stats,binomial)
-importFrom(stats,coef)
-importFrom(stats,confint)
-importFrom(stats,cov)
-importFrom(stats,dbinom)
-importFrom(stats,dexp)
-importFrom(stats,dgamma)
-importFrom(stats,dlnorm)
-importFrom(stats,dnorm)
-importFrom(stats,fitted)
-importFrom(stats,formula)
-importFrom(stats,gaussian)
-importFrom(stats,getCall)
-importFrom(stats,glm)
-importFrom(stats,lm)
-importFrom(stats,median)
-importFrom(stats,model.frame)
-importFrom(stats,model.matrix)
-importFrom(stats,na.pass)
-importFrom(stats,plogis)
-importFrom(stats,pnorm)
-importFrom(stats,resid)
-importFrom(stats,rnorm)
-importFrom(stats,sd)
-importFrom(stats,setNames)
-importFrom(stats,terms)
-importFrom(stats,update)
-importFrom(stats,var)
-importFrom(stats,weights)
+importFrom(stats,
+  AIC,
+  Gamma,
+  aggregate,
+  as.formula,
+  coef,
+  confint,
+  cov,
+  dbinom,
+  dexp,
+  dgamma,
+  dlnorm,
+  dnorm,
+  fitted,
+  formula,
+  gaussian,
+  getCall,
+  glm,
+  lm,
+  median,
+  model.frame,
+  model.matrix,
+  na.pass,
+  plogis,
+  pnorm,
+  quasibinomial,
+  resid,
+  rnorm,
+  sd,
+  setNames,
+  terms,
+  update,
+  var,
+  weights
+)
 importFrom(utils,modifyList)

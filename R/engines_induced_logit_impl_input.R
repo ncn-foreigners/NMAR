@@ -180,3 +180,22 @@ induced_logit_prepare_inputs <- function(formula, data) {
     x1_mat_full = x1_mat
   )
 }
+
+#' Warn about outcomes that cannot meet the independence assumption
+#'
+#' The method needs errors of the outcome regression that are independent of the
+#' covariates. This is impossible for an outcome with two values.
+#'
+#' @keywords internal
+#' @noRd
+il_warn_binary_outcome <- function(spec) {
+  y <- spec$model_frame[[spec$outcome]][spec$respondent_mask]
+  if (length(unique(y)) <= 2L) {
+    warning(
+      "The outcome has at most two distinct values. Induced logit assumes regression errors ",
+      "independent of the covariates, which a binary outcome cannot satisfy: the estimate may be biased.",
+      call. = FALSE
+    )
+  }
+  invisible(NULL)
+}
