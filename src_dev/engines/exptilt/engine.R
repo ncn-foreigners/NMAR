@@ -6,7 +6,9 @@
 #'
 #' @param standardize logical; standardize the covariates (never the outcome) for
 #'   numerical stability. Estimates do not change. Default \code{FALSE}.
-#' @param on_failure character; \code{"return"} or \code{"error"} on solver failure
+#' @param on_failure character; what to do when the solver finds no solution:
+#'   \code{"return"} gives a warning and \code{NA} for the estimate and the
+#'   coefficients, \code{"error"} stops
 #' @param variance_method character; one of  \code{"bootstrap"}, or \code{"none"}.
 #' @param bootstrap_reps integer; number of bootstrap replicates when
 #'   \code{variance_method = "bootstrap"}.

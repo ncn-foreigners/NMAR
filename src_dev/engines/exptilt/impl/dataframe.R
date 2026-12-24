@@ -377,9 +377,10 @@ exptilt_estimator_core <- function(data, model, ...) {
   model$theta <- solution$x
   model$loss_value <- solution$fvec
   model$iterations <- solution$iter
+  model$converged <- et_converged(solution, model$stopping_threshold)
 
 # Convergence status messages
-  conv_status <- if (solution$termcd <= 2) "OK Converged" else "Warning: Convergence issue"
+  conv_status <- if (model$converged) "OK Converged" else "Warning: Convergence issue"
   verboser("", level = 1)
   verboser(sprintf("  %s", conv_status), level = 1)
   verboser(sprintf("  Iterations:               %d", solution$iter), level = 1)
@@ -398,11 +399,6 @@ exptilt_estimator_core <- function(data, model, ...) {
       label <- "[missingness pred.]"
     }
     verboser(sprintf("    %-20s = %9.6f  %s", param_name, model$theta[i], label), level = 3)
-  }
-
-# Check convergence
-  if (solution$termcd > 2) {
-    cat("Warning: nleqslv termcd =", solution$termcd, "| max|score| =", max(abs(solution$fvec)), "\n")
   }
 
   if (model$standardize) {
@@ -424,6 +420,22 @@ exptilt_estimator_core <- function(data, model, ...) {
     }
   }
 
+  if (!model$converged) {
+    msg <- sprintf(
+      "Exponential tilting did not converge (nleqslv code %d, largest score %.2g after %d iterations).",
+      solution$termcd, max(abs(solution$fvec)), solution$iter
+    )
+    if (identical(model$on_failure, "error")) stop(msg, call. = FALSE)
+    warning(msg, " Returning NA; the last iterate is in `diagnostics$last_iterate`.", call. = FALSE)
+    model$last_iterate <- model$theta
+    model$theta[] <- NA_real_
+    result <- new_nmar_result_exptilt(
+      estimate = NA_real_, se = NA_real_, coefficients = model$theta, model = model,
+      converged = FALSE, weights = NULL, variance_message = "Not computed: the fit did not converge"
+    )
+    return(validate_nmar_result(result, "nmar_result_exptilt"))
+  }
+
   model$data_1 <- model$data[model$respondent_mask, , drop = FALSE]
   model$data_0 <- model$data[!model$respondent_mask, , drop = FALSE]
   model$y_1 <- if (nrow(model$data_1)) model$data_1[, model$col_y, drop = TRUE] else numeric(0)
@@ -439,6 +451,7 @@ exptilt_estimator_core <- function(data, model, ...) {
 # , vcov = default_vcov
                       )
   se_final <- NaN
+  variance_message <- NA_character_
 
 # Initialize bootstrap flag if not present
   if (is.null(model$is_bootstrap_running)) {
@@ -514,6 +527,7 @@ exptilt_estimator_core <- function(data, model, ...) {
       bootstrap_model <- model$original_params
       bootstrap_model$variance_method <- "none"
       bootstrap_model$is_bootstrap_running <- TRUE
+      bootstrap_model$on_failure <- "return"
       bootstrap_model$verboser <- function(...) invisible(NULL)
 # bootstrap_model$verbose <- FALSE
       bootstrap_model$trace_level = 0
@@ -550,9 +564,13 @@ exptilt_estimator_core <- function(data, model, ...) {
     }
 
 
-    bootstrap_results <- do.call(bootstrap_variance, base_args)
+# Replicates that fail must not discard the point estimate
+    bootstrap_results <- tryCatch(do.call(bootstrap_variance, base_args), error = function(e) {
+      variance_message <<- paste("Bootstrap failed:", conditionMessage(e))
+      warning(variance_message, call. = FALSE)
+      list(se = NA_real_)
+    })
     se_final <- bootstrap_results$se
-# browser()
     verboser("  OK Bootstrap complete", level = 1)
     verboser(sprintf("  Standard error:           %.6f", se_final), level = 1)
   } else if (isTRUE(model$is_bootstrap_running)) {
@@ -597,7 +615,7 @@ exptilt_estimator_core <- function(data, model, ...) {
     model = model,
     converged = TRUE,
     weights = model$design_weights,
-    variance_message = NA_character_
+    variance_message = variance_message
   )
 
   return(validate_nmar_result(result, "nmar_result_exptilt"))

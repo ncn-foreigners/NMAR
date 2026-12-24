@@ -15,6 +15,7 @@ new_nmar_result_exptilt <- function(estimate, se, coefficients
   diagnostics <- list(
     loss_value = model$loss_value,
     iterations = model$iterations,
+    last_iterate = model$last_iterate,
     variance_method = model$variance_method,
     bootstrap_reps = model$bootstrap_reps,
     control = model$control,

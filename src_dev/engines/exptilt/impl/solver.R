@@ -53,3 +53,15 @@ et_solve <- function(score, names, scale, weight_sum, threshold, control = list(
   solution$x <- setNames(solution$x / scale, names)
   solution
 }
+
+#' Did the solver find a root?
+#'
+#' Codes above 4 mean a singular or unusable Jacobian. Otherwise the size of the
+#' score decides, because code 2 (small steps) also occurs away from a root.
+#'
+#' @keywords internal
+#' @noRd
+et_converged <- function(solution, threshold) {
+  all(is.finite(solution$x)) && all(is.finite(solution$fvec)) &&
+    solution$termcd %in% 1:4 && max(abs(solution$fvec)) <= max(threshold, 1e-6)
+}

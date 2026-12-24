@@ -28,6 +28,7 @@ generate_test_data <- function(n_rows = 400, n_cols = 2, case = 2, x_var = 0.5, 
   X$Y[mask] <- NA
   return(list(X = X, Y_original = Y_original))
 }
+set.seed(101)
 data_OK <- generate_test_data(n_rows = 5, n_cols = 2, case = 1)$X
 data_OK_full <- generate_test_data(n_rows = 100, n_cols = 2, case = 1)$X
 
@@ -36,8 +37,7 @@ test_that("exptilt returns OK data for correct input", {
   exptilt_config_ok <- exptilt_engine(
     family = 'probit',
     y_dens = 'normal',
-    control = list(maxit = 5),
-    stopping_threshold = 0.01
+    control = list(maxit = 100)
   )
 
   res <- nmar(formula = formula_ok, data = data_OK_full, engine = exptilt_config_ok)
@@ -58,8 +58,7 @@ test_that("exptilt returns error for faulty data", {
   exptilt_config_ok <- exptilt_engine(
     family = 'probit',
     y_dens = 'normal',
-    control = list(maxit = 5),
-    stopping_threshold = 0.01
+    control = list(maxit = 100)
   )
 
   data_constant_y <- data_OK
@@ -83,8 +82,7 @@ test_that("exptilt returns error for faulty formulas", {
   exptilt_config_ok <- exptilt_engine(
     family = 'probit',
     y_dens = 'normal',
-    control = list(maxit = 5),
-    stopping_threshold = 0.01
+    control = list(maxit = 100)
   )
 
   expect_error(nmar(formula = not_existing_col ~ x1 + x2, data = data_OK, engine = exptilt_config_ok))
@@ -118,8 +116,7 @@ test_that("exptilt returns error for empty data", {
   formula_ok <- Y ~ x1 + x2
   exptilt_config_ok <- exptilt_engine(
     family = 'probit',
-    y_dens = 'normal',
-    stopping_threshold = 0.01
+    y_dens = 'normal'
   )
 
   data_empty <- data_OK[0, ]
@@ -130,8 +127,7 @@ test_that("exptilt returns error for missing values in covariates", {
   formula_ok <- Y ~ x1 + x2
   exptilt_config_ok <- exptilt_engine(
     family = 'probit',
-    y_dens = 'normal',
-    stopping_threshold = 0.01
+    y_dens = 'normal'
   )
 
   data_na_covariates <- data_OK
