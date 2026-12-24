@@ -270,6 +270,9 @@ scale_coefficients <- function(beta_unscaled, recipe, columns) {
   if (is.null(beta_unscaled) || length(beta_unscaled) == 0) {
     return(setNames(numeric(length(columns)), columns))
   }
+  if (is.null(names(beta_unscaled))) {
+    stop("Starting values of the coefficients must be a named vector.", call. = FALSE)
+  }
   beta_unscaled <- beta_unscaled[intersect(names(beta_unscaled), columns)]
   out <- setNames(numeric(length(columns)), columns)
 
@@ -281,7 +284,7 @@ scale_coefficients <- function(beta_unscaled, recipe, columns) {
     }
   }
 # intercept: b0_scaled = b0_unscaled + sum_j b_j_unscaled * mean_j
-  b0_un <- if (!is.null(beta_unscaled[["(Intercept)"]])) beta_unscaled[["(Intercept)"]] else 0
+  b0_un <- if ("(Intercept)" %in% names(beta_unscaled)) beta_unscaled[["(Intercept)"]] else 0
   adj <- 0
   for (nm in columns) {
     if (nm == "(Intercept)") next
