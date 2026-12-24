@@ -24,18 +24,18 @@ An engine object of class \code{c("nmar_engine_exptilt_nonparam","nmar_engine")}
 \description{
 Constructs a configuration for the nonparametric exponential tilting estimator
 under nonignorable nonresponse.
-This engine implements the "Fully Nonparametric Approach" from **Appendix 2**
+This engine implements the "Fully Nonparametric Approach" from \strong{Appendix 2}
 of Riddles et al. (2016). The estimator uses an
 Expectation-Maximization (EM) algorithm to directly estimate the
 nonresponse odds \eqn{O(x_1, y)} for aggregated, categorical data.
 }
 \details{
-This engine is designed for cases where all variables (outcomes $Y$,
-response predictors $X_1$, and instrumental variables $X_2$) are categorical,
+This engine is designed for cases where all variables (outcomes \eqn{Y},
+response predictors \eqn{X_1}, and instrumental variables \eqn{X_2}) are categorical,
 and the input \code{data} is pre-aggregated into strata.
 
 The method assumes an instrumental variable \eqn{X_2} is available. The
-response probability is assumed to depend on \eqn{X_1} and $Y$, but *not*
+response probability is assumed to depend on \eqn{X_1} and \eqn{Y}, but \emph{not}
 on \eqn{X_2}. In the formula \eqn{X_1} stands left of \code{|} and
 \eqn{X_2} right of it.
 
@@ -51,10 +51,10 @@ O^{(t+1)}(x_1^*, y^*) = \frac{M_{y^*x_1^*}^{(t)}}{N_{y^*x_1^*}}
 }
 where \eqn{M_{y^*x_1^*}^{(t)}} is the expected count of non-respondents
 (calculated in the E-step) and \eqn{N_{y^*x_1^*}} is the observed count
-of respondents for a given stratum $(x_1, y)$.
+of respondents for a given stratum \eqn{(x_1, y)}.
 
 The final output from the \code{\link{nmar}} call is an object containing
-\code{data_to_return}, an aggregated data frame where the original
+\code{data_final}, an aggregated data frame where the original
 'refusal' counts have been redistributed into the outcome columns
 (e.g., 'Voted_A', 'Voted_B') as expected non-respondent counts.
 }
@@ -80,6 +80,6 @@ colSums(fit$data_final[c("Voted_A", "Not_A")]) / sum(voting$Total)
 Minsun Kim Riddles, Jae Kwang Kim, Jongho Im
 A Propensity-score-adjustment Method for Nonignorable Nonresponse
 \emph{Journal of Survey Statistics and Methodology}, Volume 4, Issue 2, June 2016, Pages 215–245.
-(See **Appendix 2** for this specific method).
+(See \strong{Appendix 2} for this specific method).
 }
 \keyword{engine}
