@@ -22,7 +22,7 @@ fields are optional:
   when not available).
 
 - `model`, `weights_info`, `sample`, `inference`, `diagnostics`, `meta`,
-  `extra`: lists that may be partially pecified or `NULL`;
+  `extra`: lists that may be partially specified or `NULL`;
   [`validate_nmar_result()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/validate_nmar_result.md)
   will back-fill missing subfields with safe defaults. item `class`:
   engine-specific result subclass name, e.g. `"nmar_result_el"`; it is

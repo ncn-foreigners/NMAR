@@ -5,26 +5,24 @@
 This vignette demonstrates the induced logistic regression estimator for
 Not Missing at Random outcomes implemented in the `NMAR` package.
 
-The primary estimand is the full-data mean of the outcome $`Y`$:
+The primary estimand is the full-data mean of the outcome \\Y\\:
 
-``` math
-\tau = E(Y).
-```
+\\ \tau = E(Y). \\
 
-The method targets $`\tau`$ under a model in which the response
+The method targets \\\tau\\ under a model in which the response
 probability can depend on the possibly missing outcome, for example
-through a logistic model of the form
-$`\Pr(R=1\mid X,Y) = 1 / (1 + \exp\{\alpha_0 + x_1^T\beta + \gamma Y\})`$.
+through a logistic model of the form \\\Pr(R=1\mid X,Y) = 1 / (1 +
+\exp\\\alpha_0 + x_1^T\beta + \gamma Y\\)\\.
 
 Induced-logit follows the 2-step construction of Li, Qin, and Liu
 (2023):
 
-1.  Fit an outcome regression on respondents to estimate
-    $`\mu(x;\xi) = E(Y \mid X=x, R=1)`$.
-2.  Fit an induced logistic regression for the response indicator $`R`$
-    on $`x_1`$ and $`\hat\mu(x)`$.
+1.  Fit an outcome regression on respondents to estimate \\\mu(x;\xi) =
+    E(Y \mid X=x, R=1)\\.
+2.  Fit an induced logistic regression for the response indicator \\R\\
+    on \\x_1\\ and \\\hat\mu(x)\\.
 
-The output is a plug-in estimate of $`\tau`$ based on $`\hat\mu(x)`$,
+The output is a plug-in estimate of \\\tau\\ based on \\\hat\mu(x)\\,
 the fitted response rate, and a stabilized exponential-tilt moment ratio
 computed from respondent residuals.
 
@@ -33,9 +31,9 @@ Assumptions and scope:
 - Only the outcome may be missing. Covariates used in either model must
   be fully observed for all sampled units.
 - The method is not doubly robust: misspecifying either the mu
-  regression or the response model can bias $`\hat\tau`$.
-- Identification can be weak when $`\hat\mu(x)`$ is (nearly) collinear
-  with the $`x_1`$ predictors.
+  regression or the response model can bias \\\hat\tau\\.
+- Identification can be weak when \\\hat\mu(x)\\ is (nearly) collinear
+  with the \\x_1\\ predictors.
 
 The package also supports `survey::survey.design` objects via a
 weight-based pseudo-likelihood extension. This survey extension is not
@@ -91,7 +89,7 @@ summary(fit)
 
 We simulate an NMAR mechanism where response depends on the (possibly
 missing) outcome. This violates MAR, and induced-logit targets the
-full-data mean $`E(Y)`$ under its modeling assumptions.
+full-data mean \\E(Y)\\ under its modeling assumptions.
 
 ``` r
 
@@ -182,7 +180,7 @@ c(
 
 The induced-logit result exposes:
 
-- `fit$y_hat`: the estimate of $`\tau = E(Y)`$.
+- `fit$y_hat`: the estimate of \\\tau = E(Y)\\.
 - `coef(fit)`: the Step 2 GLM coefficients for `logit{Pr(R=1|x)}` on the
   GLM scale.
 - `fitted(fit)`: fitted response probabilities.
@@ -263,28 +261,28 @@ generics::glance(fit)
 
 The induced-logit engine uses the two RHS blocks:
 
-- Left block (mu): `y_miss ~ mu_covariates | ...` fits $`\hat\mu(x)`$ on
+- Left block (mu): `y_miss ~ mu_covariates | ...` fits \\\hat\mu(x)\\ on
   respondents only.
 - Right block (x1): `... | x1_covariates` fits the induced response
-  model for $`R`$ using predictors $`x_1`$ and $`\hat\mu(x)`$.
+  model for \\R\\ using predictors \\x_1\\ and \\\hat\mu(x)\\.
 
 Practical guidance for choosing blocks:
 
-- Put covariates that help predict $`Y`$ among respondents into the mu
+- Put covariates that help predict \\Y\\ among respondents into the mu
   block.
 - Put covariates you believe directly affect response into the x1 block.
-- Identification and stability: Step 2 regresses $`R`$ on both $`x_1`$
-  and $`\hat\mu(x)`$. If $`\hat\mu(x)`$ is (nearly) a linear combination
-  of the $`x_1`$ design matrix columns, the induced-logit fit can be
+- Identification and stability: Step 2 regresses \\R\\ on both \\x_1\\
+  and \\\hat\mu(x)\\. If \\\hat\mu(x)\\ is (nearly) a linear combination
+  of the \\x_1\\ design matrix columns, the induced-logit fit can be
   weakly identified or fail. Inspect
   `fit$diagnostics$response_model_condition_number` and be cautious when
   it is very large.
-- A common pattern is to include a “shadow variable” (predicts $`Y`$ but
+- A common pattern is to include a “shadow variable” (predicts \\Y\\ but
   does not enter the response model) in the mu block but not in the x1
   block.
 
 If you omit the `|` block, the response model uses only an intercept and
-$`\hat\mu(x)`$:
+\\\hat\mu(x)\\:
 
 ``` r
 
@@ -535,13 +533,13 @@ se(fit_svy_boot)
 
 ### Model specification tips
 
-- Separate roles: use the mu block for predicting $`Y`$ among
+- Separate roles: use the mu block for predicting \\Y\\ among
   respondents, and the x1 block for variables you believe directly
   affect response.
 - Avoid redundancy: do not put the exact same information in both blocks
-  if it makes $`\hat\mu(x)`$ nearly a linear combination of the x1
+  if it makes \\\hat\mu(x)\\ nearly a linear combination of the x1
   design matrix.
-- Consider a shadow variable: include a predictor of $`Y`$ in the mu
+- Consider a shadow variable: include a predictor of \\Y\\ in the mu
   block that is excluded from the x1 block.
 
 ### Checklist after fitting
@@ -549,14 +547,14 @@ se(fit_svy_boot)
 Inspect these diagnostics to assess stability and plausibility:
 
 - `eta_hat`: observed response rate.
-- `gamma_hat_paper`: paper-scale coefficient on $`\hat\mu(x)`$ in
+- `gamma_hat_paper`: paper-scale coefficient on \\\hat\mu(x)\\ in
   Step 2. Extremely large magnitude can indicate separation or weak
   identification.
 - `response_model_condition_number`: conditioning of the Step 2 design
   matrix. Very large values indicate weak identification.
 - `m2_over_m1` and `log_m1_hat`: exponential-tilt moment summaries,
   extreme values can indicate an unstable tilt implied by
-  $`\hat\gamma`$.
+  \\\hat\gamma\\.
 - `alpha0_hat_paper`: derived intercept on the paper scale (see the
   theory vignette).
 - `warnings`: captured warnings from Step 1 and Step 2 fits.
@@ -598,9 +596,9 @@ fit$diagnostics$warnings
 
 ### Common tuning choices
 
-- Identification: Step 2 fits a logistic regression of $`R`$ on $`x_1`$
-  and $`\hat\mu(x)`$. If $`\hat\mu(x)`$ is (nearly) collinear with the
-  $`x_1`$ design matrix, the induced-logit parameters can be weakly
+- Identification: Step 2 fits a logistic regression of \\R\\ on \\x_1\\
+  and \\\hat\mu(x)\\. If \\\hat\mu(x)\\ is (nearly) collinear with the
+  \\x_1\\ design matrix, the induced-logit parameters can be weakly
   identified or not identifiable. Inspect
   `fit$diagnostics$response_model_condition_number`.
 - Standardization: `standardize = TRUE` often improves numerical
@@ -642,7 +640,7 @@ Common error messages and typical causes:
   duplicate predictors).
 - “Induced-logit response model is nearly non-identifiable (extreme
   conditioning)”: Step 2 is extremely ill-conditioned (often
-  $`\hat\mu(x)`$ nearly collinear with $`x_1`$). Consider simplifying
+  \\\hat\mu(x)\\ nearly collinear with \\x_1\\). Consider simplifying
   blocks or using `standardize = TRUE`.
 - “Induced-logit response model did not converge”: the Step 2 GLM did
   not converge. Increase iterations via `control = list(maxit = ...)`,
@@ -691,7 +689,7 @@ sessionInfo()
 #> [8] base     
 #> 
 #> other attached packages:
-#> [1] survey_4.5      survival_3.8-12 Matrix_1.7-6    NMAR_0.2.0     
+#> [1] survey_4.5      survival_3.8-12 Matrix_1.7-6    NMAR_0.3.0     
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] jsonlite_2.1.0    compiler_4.6.2    Rcpp_1.1.2        nleqslv_3.4.0    

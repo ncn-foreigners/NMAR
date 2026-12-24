@@ -18,7 +18,7 @@ el_prepare_inputs(
 
 ## Details
 
-Enforeces the following format required by the rest of el code:
+Enforces the following format required by the rest of el code:
 
 - LHS references exactly one outcome source variable in `data`; any
   transforms are applied via the formula environment and must be defined

@@ -7,22 +7,23 @@ This guide explains how to add and integrate a new Not Missing at Random
 used by the empirical likelihood engine and emphasizing a clean
 separation of concerns:
 
-- Shared, reusable utilities live in `src_dev/shared/` (scaling,
-  families, bootstrap, numerics, weights, verbosity).
-- Estimator-specific math and code live in `src_dev/engines/<method>/`.
+- Shared, reusable utilities live in `R/shared_*.R` (scaling, families,
+  bootstrap, numerics, weights, verbosity).
+- Estimator-specific math and code live in `R/engines_<method>_*.R`.
 
 > Repository conventions
 >
-> - Always edit source under `src_dev/`. Do not edit generated artifacts
->   in `R/`, `man/`, or `NAMESPACE` by hand.
-> - Before running tests, vignettes, or pkgdown, refresh generated
->   sources with `Rscript build_r_folder.R` (or
->   `source("build_r_folder.R")` from an R session).
+> - Sources are in `R/`. The file name gives the place of the code:
+>   `R/engines_el_impl_core.R` is the core of the `el` engine,
+>   `R/shared_scaling.R` is shared by all engines.
+> - `man/`, `NAMESPACE` and `README.md` are generated and committed. Do
+>   not edit them by hand: run `devtools::document()` and
+>   `devtools::build_readme()`.
 > - In development, prefer `devtools::load_all()` over
 >   [`library(NMAR)`](https://github.com/ncn-foreigners/NMAR) so you
 >   always load the current working tree.
-> - If you change roxygen comments, run `devtools::document()` after
->   refreshing `R/` so Rd/NAMESPACE are rebuilt from current sources.
+> - If you change roxygen comments, run `devtools::document()` and
+>   commit the result.
 > - Use testthat v3 under `tests/testthat/` and run `devtools::test()`
 >   before opening a PR.
 > - Recommended before publishing:
@@ -44,7 +45,7 @@ separation of concerns:
     over [`sapply()`](https://rdrr.io/r/base/lapply.html).
 3.  Avoid adding new dependencies without prior discussion. Prefer base
     R and existing shared infrastructure.
-4.  Reuse `src_dev/shared/` for method-agnostic components (scaling,
+4.  Reuse `R/shared_*.R` for method-agnostic components (scaling,
     families, bootstrap, numerics).
 5.  Use S3 with explicit constructors and validators for engine and
     result objects.
@@ -64,8 +65,8 @@ separation of concerns:
   and return class `nmar_result_<method>`.
 - Add tests under `tests/testthat/` (at least: smoke test, argument
   validation, and one regression test).
-- Refresh generated files and validate: `Rscript build_r_folder.R`, then
-  `devtools::document()`, then `devtools::test()`.
+- Refresh generated files and validate: `devtools::document()`, then
+  `devtools::test()`.
 - If you add a developer article or vignette, register it in
   `_pkgdown.yml`. Note that this guide is intentionally excluded from
   the package tarball via `.Rbuildignore` but can still be built into
@@ -98,7 +99,9 @@ User workflow:
 Assume your engine will be named `<method>` (e.g., `exptilt2`, `abc`,
 etc.).
 
-Create the following files under `src_dev/engines/<method>/`:
+Create the following files. Each name below gets the prefix
+`R/engines_<method>_`, and `impl/` becomes `impl_` (for example
+`R/engines_<method>_impl_constructors.R`):
 
 #### 1) `engine.R` - engine constructor
 
@@ -269,7 +272,7 @@ assigning `y_hat` directly. The helper attaches classes, adds the parent
 so missing pieces are filled with safe defaults.
 
 Minimal constructor example (inside
-`src_dev/engines/<method>/impl/constructors.R`):
+`R/engines_<method>_impl_constructors.R`):
 
 ``` r
 
@@ -323,7 +326,7 @@ Implement, or rely on parent defaults:
 
 ### 3) Reusing shared infrastructure
 
-Use these shared modules in `src_dev/shared/`:
+Use these shared modules (`R/shared_*.R`):
 
 #### Scaling
 
@@ -369,9 +372,9 @@ Use these shared modules in `src_dev/shared/`:
 
 ### 4) Engine boundaries and naming
 
-- Do not call helpers from other engines’ `impl/` folders. Engines
-  should depend only on `src_dev/shared/` and their own
-  `src_dev/engines/<method>/impl/`.
+- Do not call helpers from the `impl` files of other engines. Engines
+  should depend only on `R/shared_*.R` and their own
+  `R/engines_<method>_impl_*.R`.
 - Prefix engine-specific helpers with `<method>_` (e.g., `el_...` for
   empirical likelihood) to signal ownership and avoid accidental reuse.
 - The parent S3 class `nmar_result` provides default methods (`vcov`,

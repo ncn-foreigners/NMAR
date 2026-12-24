@@ -10,7 +10,13 @@
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
 <link rel="icon" sizes="any" href="../favicon.ico">
 <link rel="manifest" href="../site.webmanifest">
-<script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
+  window.MathJax = {
+    chtml: {
+      fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
+    }
+  };
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
@@ -29,7 +35,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -95,26 +101,28 @@ Random (NMAR) statistical estimator into <code>NMAR</code>, following
 the architecture used by the empirical likelihood engine and emphasizing
 a clean separation of concerns:</p>
 <ul>
-<li>Shared, reusable utilities live in <code>src_dev/shared/</code>
+<li>Shared, reusable utilities live in <code>R/shared_*.R</code>
 (scaling, families, bootstrap, numerics, weights, verbosity).</li>
 <li>Estimator-specific math and code live in
-<code>src_dev/engines/&lt;method&gt;/</code>.</li>
+<code>R/engines_&lt;method&gt;_*.R</code>.</li>
 </ul>
 <blockquote>
 <p>Repository conventions</p>
 <ul>
-<li>Always edit source under <code>src_dev/</code>. Do not edit
-generated artifacts in <code>R/</code>, <code>man/</code>, or
-<code>NAMESPACE</code> by hand.</li>
-<li>Before running tests, vignettes, or pkgdown, refresh generated
-sources with <code>Rscript build_r_folder.R</code> (or
-<code>source("build_r_folder.R")</code> from an R session).</li>
+<li>Sources are in <code>R/</code>. The file name gives the place of the
+code: <code>R/engines_el_impl_core.R</code> is the core of the
+<code>el</code> engine, <code>R/shared_scaling.R</code> is shared by all
+engines.</li>
+<li>
+<code>man/</code>, <code>NAMESPACE</code> and <code>README.md</code>
+are generated and committed. Do not edit them by hand: run
+<code>devtools::document()</code> and
+<code>devtools::build_readme()</code>.</li>
 <li>In development, prefer <code>devtools::load_all()</code> over
 <code><a href="https://github.com/ncn-foreigners/NMAR" class="external-link">library(NMAR)</a></code> so you always load the current working
 tree.</li>
 <li>If you change roxygen comments, run
-<code>devtools::document()</code> after refreshing <code>R/</code> so
-Rd/NAMESPACE are rebuilt from current sources.</li>
+<code>devtools::document()</code> and commit the result.</li>
 <li>Use testthat v3 under <code>tests/testthat/</code> and run
 <code>devtools::test()</code> before opening a PR.</li>
 <li>Recommended before publishing:
@@ -136,7 +144,7 @@ with informative <code><a href="https://rdrr.io/r/base/stop.html" class="externa
 <code><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply()</a></code>, explicit loops) over <code><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply()</a></code>.</li>
 <li>Avoid adding new dependencies without prior discussion. Prefer base
 R and existing shared infrastructure.</li>
-<li>Reuse <code>src_dev/shared/</code> for method-agnostic components
+<li>Reuse <code>R/shared_*.R</code> for method-agnostic components
 (scaling, families, bootstrap, numerics).</li>
 <li>Use S3 with explicit constructors and validators for engine and
 result objects.</li>
@@ -160,7 +168,6 @@ class <code>nmar_result_&lt;method&gt;</code>.</li>
 <li>Add tests under <code>tests/testthat/</code> (at least: smoke test,
 argument validation, and one regression test).</li>
 <li>Refresh generated files and validate:
-<code>Rscript build_r_folder.R</code>, then
 <code>devtools::document()</code>, then
 <code>devtools::test()</code>.</li>
 <li>If you add a developer article or vignette, register it in
@@ -203,8 +210,10 @@ containing the primary estimand and supporting data for S3 methods.</li>
 </h3>
 <p>Assume your engine will be named <code>&lt;method&gt;</code> (e.g.,
 <code>exptilt2</code>, <code>abc</code>, etc.).</p>
-<p>Create the following files under
-<code>src_dev/engines/&lt;method&gt;/</code>:</p>
+<p>Create the following files. Each name below gets the prefix
+<code>R/engines_&lt;method&gt;_</code>, and <code>impl/</code> becomes
+<code>impl_</code> (for example
+<code>R/engines_&lt;method&gt;_impl_constructors.R</code>):</p>
 <div class="section level4">
 <h4 id="engine-r---engine-constructor">1) <code>engine.R</code> - engine constructor<a class="anchor" aria-label="anchor" href="#engine-r---engine-constructor"></a>
 </h4>
@@ -376,7 +385,7 @@ parent <code>"nmar_result"</code> class, and routes the object through
 <code><a href="../reference/validate_nmar_result.html">validate_nmar_result()</a></code> so missing pieces are filled with
 safe defaults.</p>
 <p>Minimal constructor example (inside
-<code>src_dev/engines/&lt;method&gt;/impl/constructors.R</code>):</p>
+<code>R/engines_&lt;method&gt;_impl_constructors.R</code>):</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co">#' @keywords internal</span></span>
 <span><span class="va">new_nmar_result_method</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">y_hat</span>, <span class="va">se</span>,</span>
@@ -428,7 +437,7 @@ the shared schema.</li>
 <div class="section level3">
 <h3 id="reusing-shared-infrastructure">3) Reusing shared infrastructure<a class="anchor" aria-label="anchor" href="#reusing-shared-infrastructure"></a>
 </h3>
-<p>Use these shared modules in <code>src_dev/shared/</code>:</p>
+<p>Use these shared modules (<code>R/shared_*.R</code>):</p>
 <div class="section level4">
 <h4 id="scaling">Scaling<a class="anchor" aria-label="anchor" href="#scaling"></a>
 </h4>
@@ -492,9 +501,9 @@ corresponding <code>rscales</code> entries are removed before calling
 <h3 id="engine-boundaries-and-naming">4) Engine boundaries and naming<a class="anchor" aria-label="anchor" href="#engine-boundaries-and-naming"></a>
 </h3>
 <ul>
-<li>Do not call helpers from other engines’ <code>impl/</code> folders.
-Engines should depend only on <code>src_dev/shared/</code> and their own
-<code>src_dev/engines/&lt;method&gt;/impl/</code>.</li>
+<li>Do not call helpers from the <code>impl</code> files of other
+engines. Engines should depend only on <code>R/shared_*.R</code> and
+their own <code>R/engines_&lt;method&gt;_impl_*.R</code>.</li>
 <li>Prefix engine-specific helpers with <code>&lt;method&gt;_</code>
 (e.g., <code>el_...</code> for empirical likelihood) to signal ownership
 and avoid accidental reuse.</li>

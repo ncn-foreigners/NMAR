@@ -1,5 +1,24 @@
 # Changelog
 
+## NMAR 0.3.0
+
+- The repository has the standard layout of an R package: sources are in
+  `R/`, and `man/`, `NAMESPACE` and `README.md` are committed. The
+  package can be installed from GitHub without a build script. Results
+  are the same as in 0.2.0.
+- Formulas are displayed on the help pages of the website.
+- [`coef()`](https://rdrr.io/r/stats/coef.html) and
+  [`confint()`](https://rdrr.io/r/stats/confint.html) of
+  [`summary()`](https://rdrr.io/r/base/summary.html) return the
+  response-model coefficients for
+  [`exptilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_engine.md).
+  They returned `NULL`.
+- `el_engine(start = )` accepts coefficients without `(Intercept)`,
+  which then starts at 0, and asks for names if there are none. Both
+  stopped with “subscript out of bounds”.
+- Clear errors for a formula without an outcome and for `bootstrap_reps`
+  that is infinite or has several values.
+
 ## NMAR 0.2.0
 
 ### New

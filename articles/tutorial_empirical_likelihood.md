@@ -4,7 +4,7 @@
 
 This vignette demonstrates the empirical likelihood estimator for Not
 Missing at Random data in the `NMAR` package. The primary estimand is
-the full-data mean of the outcome $`Y`$ under the QLS NMAR model. The
+the full-data mean of the outcome \\Y\\ under the QLS NMAR model. The
 method implements the estimator of Qin, Leung, and Shao (2002), using
 empirical likelihood weights that satisfy estimating equations for the
 response mechanism and auxiliary moment constraints. For full
@@ -29,7 +29,7 @@ Key features:
 - Specify the model with a two-sided formula:
   `Y_miss ~ auxiliaries | response_predictors`.
   - The response model always includes an intercept and the evaluated
-    LHS outcome expression $`Y`$ for respondents.
+    LHS outcome expression \\Y\\ for respondents.
   - Variables on the first RHS (left of `|`) enter only the auxiliary
     constraints (not the response model).
   - Variables on the second RHS (right of `|`) enter only the response
@@ -40,7 +40,7 @@ Key features:
     - Alternatively, set `auxiliary_means = NULL` to estimate auxiliary
       means from the full input (unweighted for IID data.
       Design-weighted for surveys), corresponding to the QLS case that
-      uses $`\bar X`$ when $`X`$ is observed for all sampled units.
+      uses \\\bar X\\ when \\X\\ is observed for all sampled units.
   - Predictors to the right of `|` enter only the response model (no
     auxiliary constraint) and do not need population means.
   - If you want a covariate to enter both the auxiliary constraints and
@@ -162,7 +162,7 @@ generics::glance(fit)
 ```
 
 Outputs and diagnostics at a glance (probability-scale weights sum to 1.
-Population-scale weights sum to the analysis total $`N_\text{pop}`$):
+Population-scale weights sum to the analysis total \\N\_\text{pop}\\):
 
 ``` r
 
@@ -450,7 +450,7 @@ sessionInfo()
 #> [8] base     
 #> 
 #> other attached packages:
-#> [1] survey_4.5      survival_3.8-12 Matrix_1.7-6    NMAR_0.2.0     
+#> [1] survey_4.5      survival_3.8-12 Matrix_1.7-6    NMAR_0.3.0     
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] jsonlite_2.1.0    compiler_4.6.2    Rcpp_1.1.2        nleqslv_3.4.0    

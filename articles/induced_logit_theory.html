@@ -10,7 +10,13 @@
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
 <link rel="icon" sizes="any" href="../favicon.ico">
 <link rel="manifest" href="../site.webmanifest">
-<script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
+  window.MathJax = {
+    chtml: {
+      fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
+    }
+  };
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
@@ -29,7 +35,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -94,7 +100,7 @@ described in “Instability of Inverse Probability Weighting Methods and a
 Remedy for Nonignorable Missing Data” (Li, Qin, and Liu, 2023),
 including the stable computation of the estimand.</li>
 <li>Map each mathematical step to the concrete implementation in
-<code>src_dev/engines/induced_logit/</code>, including the package’s
+<code>R/engines_induced_logit_*.R</code>, including the package’s
 survey-design extension and its explicit limitations.</li>
 </ol>
 <div class="section level2">
@@ -103,21 +109,19 @@ survey-design extension and its explicit limitations.</li>
 <div class="section level3">
 <h3 id="data-structure">Data structure<a class="anchor" aria-label="anchor" href="#data-structure"></a>
 </h3>
-<p>We observe
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>Y</mi><mi>i</mi></msub><msub><mi>R</mi><mi>i</mi></msub><mo>,</mo><msub><mi>X</mi><mi>i</mi></msub><mo>,</mo><msub><mi>R</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(Y_i R_i, X_i, R_i)</annotation></semantics></math>
-for sampled units
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>=</mo><mn>1</mn><mo>,</mo><mi>.</mi><mi>.</mi><mi>.</mi><mo>,</mo><mi>n</mi></mrow><annotation encoding="application/x-tex">i = 1, ..., n</annotation></semantics></math>,
+<p>We observe <span class="math inline">\((Y_i R_i, X_i, R_i)\)</span>
+for sampled units <span class="math inline">\(i = 1, ..., n\)</span>,
 where:</p>
 <ul>
 <li>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Y</mi><mi>i</mi></msub><annotation encoding="application/x-tex">Y_i</annotation></semantics></math>
-is a scalar outcome that may be missing</li>
+<span class="math inline">\(Y_i\)</span> is a scalar outcome that
+may be missing</li>
 <li>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>i</mi></msub><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">R_i \in \{0, 1\}</annotation></semantics></math>
-is the response indicator (1 = observed outcome)</li>
+<span class="math inline">\(R_i \in \{0, 1\}\)</span> is the
+response indicator (1 = observed outcome)</li>
 <li>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>X</mi><mi>i</mi></msub><annotation encoding="application/x-tex">X_i</annotation></semantics></math>
-is a vector of fully observed covariates</li>
+<span class="math inline">\(X_i\)</span> is a vector of fully
+observed covariates</li>
 </ul>
 <p>In the package interface, nonresponse is represented by
 <code>NA</code> in the outcome column.</p>
@@ -126,14 +130,14 @@ is a vector of fully observed covariates</li>
 <h3 id="models">Models<a class="anchor" aria-label="anchor" href="#models"></a>
 </h3>
 <p>The paper assumes a logistic missingness model of the form</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">Pr</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mo>=</mo><mn>1</mn><mo>∣</mo><mi>X</mi><mo>=</mo><mi>x</mi><mo>,</mo><mi>Y</mi><mo>=</mo><mi>y</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">{</mo><msub><mi>α</mi><mn>0</mn></msub><mo>+</mo><msubsup><mi>x</mi><mn>1</mn><mi>T</mi></msubsup><mi>β</mi><mo>+</mo><mi>γ</mi><mi>y</mi><mo stretchy="false" form="postfix">}</mo></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">
+<p><span class="math display">\[
 \Pr(R = 1 \mid X = x, Y = y)
 = \frac{1}{1 + \exp\{\alpha_0 + x_1^T\beta + \gamma y\}}.
-</annotation></semantics></math></p>
+\]</span></p>
 <p>It also assumes an outcome regression model for respondents</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>;</mo><mi>ξ</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>E</mi><mo stretchy="false" form="prefix">(</mo><mi>Y</mi><mo>∣</mo><mi>X</mi><mo>=</mo><mi>x</mi><mo>,</mo><mi>R</mi><mo>=</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mo>,</mo></mrow><annotation encoding="application/x-tex">
+<p><span class="math display">\[
 \mu(x;\xi) = E(Y \mid X = x, R = 1),
-</annotation></semantics></math></p>
+\]</span></p>
 <p>and leaves the respondent error distribution otherwise unrestricted
 (this is the key to avoiding unstable MGF estimation in the IPW
 estimating equations).</p>
@@ -142,9 +146,9 @@ estimating equations).</p>
 <h3 id="estimand">Estimand<a class="anchor" aria-label="anchor" href="#estimand"></a>
 </h3>
 <p>The target parameter is the population mean</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mi>E</mi><mo stretchy="false" form="prefix">(</mo><mi>Y</mi><mo stretchy="false" form="postfix">)</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">
+<p><span class="math display">\[
 \tau = E(Y).
-</annotation></semantics></math></p>
+\]</span></p>
 </div>
 </div>
 <div class="section level2">
@@ -155,48 +159,37 @@ estimating equations).</p>
 </h3>
 <ul>
 <li>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>=</mo><mn>1</mn><mo>,</mo><mi>.</mi><mi>.</mi><mi>.</mi><mo>,</mo><mi>n</mi></mrow><annotation encoding="application/x-tex">i = 1, ..., n</annotation></semantics></math>
-index sampled units.</li>
+<span class="math inline">\(i = 1, ..., n\)</span> index sampled
+units.</li>
 <li>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>i</mi></msub><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">R_i \in \{0, 1\}</annotation></semantics></math>
-is the response indicator (1 = observed outcome).</li>
-<li>Respondents:
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ℐ</mi><mn>1</mn></msub><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mi>i</mi><mo>:</mo><msub><mi>R</mi><mi>i</mi></msub><mo>=</mo><mn>1</mn><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\mathcal{I}_1 = \{ i : R_i = 1 \}</annotation></semantics></math>
-with size
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>n</mi><mn>1</mn></msub><annotation encoding="application/x-tex">n_1</annotation></semantics></math>.</li>
-<li>Nonrespondents:
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ℐ</mi><mn>0</mn></msub><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mi>i</mi><mo>:</mo><msub><mi>R</mi><mi>i</mi></msub><mo>=</mo><mn>0</mn><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\mathcal{I}_0 = \{ i : R_i = 0 \}</annotation></semantics></math>
-with size
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>n</mi><mn>0</mn></msub><annotation encoding="application/x-tex">n_0</annotation></semantics></math>.
-We have
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><msub><mi>n</mi><mn>0</mn></msub><mo>+</mo><msub><mi>n</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">n = n_0 + n_1</annotation></semantics></math>.</li>
+<span class="math inline">\(R_i \in \{0, 1\}\)</span> is the
+response indicator (1 = observed outcome).</li>
+<li>Respondents: <span class="math inline">\(\mathcal{I}_1 = \{ i : R_i
+= 1 \}\)</span> with size <span class="math inline">\(n_1\)</span>.</li>
+<li>Nonrespondents: <span class="math inline">\(\mathcal{I}_0 = \{ i :
+R_i = 0 \}\)</span> with size <span class="math inline">\(n_0\)</span>.
+We have <span class="math inline">\(n = n_0 + n_1\)</span>.</li>
 </ul>
 </div>
 <div class="section level3">
 <h3 id="data">Data<a class="anchor" aria-label="anchor" href="#data"></a>
 </h3>
 <ul>
-<li>Outcome:
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Y</mi><mi>i</mi></msub><annotation encoding="application/x-tex">Y_i</annotation></semantics></math>
-(observed when
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>i</mi></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">R_i = 1</annotation></semantics></math>,
-missing otherwise).</li>
-<li>Covariates:
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>X</mi><mi>i</mi></msub><annotation encoding="application/x-tex">X_i</annotation></semantics></math>
-are fully observed for all sampled units.</li>
+<li>Outcome: <span class="math inline">\(Y_i\)</span> (observed when
+<span class="math inline">\(R_i = 1\)</span>, missing otherwise).</li>
+<li>Covariates: <span class="math inline">\(X_i\)</span> are fully
+observed for all sampled units.</li>
 </ul>
-<p>The paper partitions covariates as
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><msubsup><mi>X</mi><mn>1</mn><mi>T</mi></msubsup><mo>,</mo><msubsup><mi>X</mi><mn>2</mn><mi>T</mi></msubsup><msup><mo stretchy="false" form="postfix">)</mo><mi>T</mi></msup></mrow><annotation encoding="application/x-tex">X = (X_1^T, X_2^T)^T</annotation></semantics></math>,
-where:</p>
+<p>The paper partitions covariates as <span class="math inline">\(X =
+(X_1^T, X_2^T)^T\)</span>, where:</p>
 <ul>
 <li>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>X</mi><mn>1</mn></msub><annotation encoding="application/x-tex">X_1</annotation></semantics></math>
-are the covariates that enter the missingness model.</li>
+<span class="math inline">\(X_1\)</span> are the covariates that
+enter the missingness model.</li>
 <li>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>X</mi><mn>2</mn></msub><annotation encoding="application/x-tex">X_2</annotation></semantics></math>
-(if present) may act as a shadow / instrumental variable that affects
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Y</mi><annotation encoding="application/x-tex">Y</annotation></semantics></math>
-but does not enter the missingness model directly.</li>
+<span class="math inline">\(X_2\)</span> (if present) may act as a
+shadow / instrumental variable that affects <span class="math inline">\(Y\)</span> but does not enter the missingness
+model directly.</li>
 </ul>
 <p>In the package, covariate blocks are determined by the formula
 interface:</p>
@@ -211,7 +204,7 @@ defaults to <code>| 1</code>.</li>
 <p>Mapping to code:</p>
 <ul>
 <li>Formula parsing, validation, and cached design matrices:
-<code>src_dev/engines/induced_logit/impl/input.R</code>
+<code>R/engines_induced_logit_impl_input.R</code>
 (<code>induced_logit_prepare_inputs()</code>).</li>
 </ul>
 </div>
@@ -219,62 +212,51 @@ defaults to <code>| 1</code>.</li>
 <h3 id="models-1">Models<a class="anchor" aria-label="anchor" href="#models-1"></a>
 </h3>
 <p>The paper’s logistic missingness model is</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">Pr</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mo>=</mo><mn>1</mn><mo>∣</mo><mi>X</mi><mo>=</mo><mi>x</mi><mo>,</mo><mi>Y</mi><mo>=</mo><mi>y</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">{</mo><msub><mi>α</mi><mn>0</mn></msub><mo>+</mo><msubsup><mi>x</mi><mn>1</mn><mi>T</mi></msubsup><mi>β</mi><mo>+</mo><mi>γ</mi><mi>y</mi><mo stretchy="false" form="postfix">}</mo></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">
+<p><span class="math display">\[
 \Pr(R = 1 \mid X = x, Y = y)
 = \frac{1}{1 + \exp\{\alpha_0 + x_1^T\beta + \gamma y\}}.
-</annotation></semantics></math></p>
+\]</span></p>
 <p>The respondent outcome regression is</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>;</mo><mi>ξ</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>E</mi><mo stretchy="false" form="prefix">(</mo><mi>Y</mi><mo>∣</mo><mi>X</mi><mo>=</mo><mi>x</mi><mo>,</mo><mi>R</mi><mo>=</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mo>,</mo></mrow><annotation encoding="application/x-tex">
+<p><span class="math display">\[
 \mu(x;\xi) = E(Y \mid X = x, R = 1),
-</annotation></semantics></math></p>
+\]</span></p>
 <p>and for the induced-logit derivation (their Section 3.1) the paper
 uses the location model</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Y</mi><mo>=</mo><mi>μ</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo>;</mo><mi>ξ</mi><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mi>ϵ</mi><mo>,</mo></mrow><annotation encoding="application/x-tex">
+<p><span class="math display">\[
 Y = \mu(X;\xi) + \epsilon,
-</annotation></semantics></math></p>
-<p>where the distribution of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
-is understood as the respondent error distribution (i.e., under
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">R=1</annotation></semantics></math>),
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>M</mi><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>E</mi><mo stretchy="false" form="prefix">{</mo><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mi>ϵ</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">M_1(t) = E\{\exp(t\epsilon)\}</annotation></semantics></math>
-is well-defined in a neighborhood of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>
-of interest. The induced-logit derivation requires that
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo stretchy="false" form="prefix">{</mo><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mi>Y</mi><mo stretchy="false" form="postfix">)</mo><mo>∣</mo><mi>X</mi><mo>=</mo><mi>x</mi><mo>,</mo><mi>R</mi><mo>=</mo><mn>1</mn><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">E\{\exp(t Y) \mid X=x, R=1\}</annotation></semantics></math>
-factorizes as
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">{</mo><mi>t</mi><mi>μ</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>;</mo><mi>ξ</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo><msub><mi>M</mi><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\exp\{t\mu(x;\xi)\} M_1(t)</annotation></semantics></math>,
-which holds when
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
-is independent of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>X</mi><annotation encoding="application/x-tex">X</annotation></semantics></math>
-among respondents under this location model.</p>
+\]</span></p>
+<p>where the distribution of <span class="math inline">\(\epsilon\)</span> is understood as the respondent
+error distribution (i.e., under <span class="math inline">\(R=1\)</span>), and <span class="math inline">\(M_1(t) = E\{\exp(t\epsilon)\}\)</span> is
+well-defined in a neighborhood of <span class="math inline">\(t\)</span>
+of interest. The induced-logit derivation requires that <span class="math inline">\(E\{\exp(t Y) \mid X=x, R=1\}\)</span> factorizes
+as <span class="math inline">\(\exp\{t\mu(x;\xi)\} M_1(t)\)</span>,
+which holds when <span class="math inline">\(\epsilon\)</span> is
+independent of <span class="math inline">\(X\)</span> among respondents
+under this location model.</p>
 </div>
 <div class="section level3">
 <h3 id="moment-terms">Moment terms<a class="anchor" aria-label="anchor" href="#moment-terms"></a>
 </h3>
 <p>Define the moment generating function (MGF) and its first derivative
 moment:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>M</mi><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>E</mi><mo stretchy="false" form="prefix">{</mo><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mi>ϵ</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>M</mi><mn>2</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>E</mi><mo stretchy="false" form="prefix">{</mo><mi>ϵ</mi><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mi>ϵ</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">
+<p><span class="math display">\[
 M_1(t) = E\{\exp(t\epsilon)\}, \qquad
 M_2(t) = E\{\epsilon \exp(t\epsilon)\}.
-</annotation></semantics></math></p>
-<p>The estimator uses the ratio
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>M</mi><mn>2</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>γ</mi><mo stretchy="false" form="postfix">)</mo><mi>/</mi><msub><mi>M</mi><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>γ</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">M_2(\gamma) / M_1(\gamma)</annotation></semantics></math>,
-which can be written as a tilted expectation of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
-under weights proportional to
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>γ</mi><mi>ϵ</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\exp(\gamma\epsilon)</annotation></semantics></math>.</p>
+\]</span></p>
+<p>The estimator uses the ratio <span class="math inline">\(M_2(\gamma)
+/ M_1(\gamma)\)</span>, which can be written as a tilted expectation of
+<span class="math inline">\(\epsilon\)</span> under weights proportional
+to <span class="math inline">\(\exp(\gamma\epsilon)\)</span>.</p>
 <p>In code we estimate these moments using respondent residuals</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>ϵ</mi><mo accent="true">̂</mo></mover><mi>i</mi></msub><mo>=</mo><msub><mi>Y</mi><mi>i</mi></msub><mo>−</mo><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mspace width="2.0em"></mspace><mi>i</mi><mo>∈</mo><msub><mi>ℐ</mi><mn>1</mn></msub><mo>,</mo></mrow><annotation encoding="application/x-tex">
+<p><span class="math display">\[
 \hat\epsilon_i = Y_i - \hat\mu(X_i), \qquad i \in \mathcal{I}_1,
-</annotation></semantics></math></p>
+\]</span></p>
 <p>with stabilized (log-sum-exp) computations to avoid
 overflow/underflow.</p>
 <p>Mapping to code:</p>
 <ul>
 <li>Moment calculations:
-<code>src_dev/engines/induced_logit/impl/numerics.R</code>
+<code>R/engines_induced_logit_impl_numerics.R</code>
 </li>
 </ul>
 </div>
@@ -282,10 +264,10 @@ overflow/underflow.</p>
 <h3 id="estimand-identity">Estimand identity<a class="anchor" aria-label="anchor" href="#estimand-identity"></a>
 </h3>
 <p>Under the paper models, the population mean can be expressed as</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mi>E</mi><mo stretchy="false" form="prefix">{</mo><mi>μ</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo>;</mo><mi>ξ</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>η</mi><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><mfrac><mrow><msub><mi>M</mi><mn>2</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>γ</mi><mo stretchy="false" form="postfix">)</mo></mrow><mrow><msub><mi>M</mi><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>γ</mi><mo stretchy="false" form="postfix">)</mo></mrow></mfrac><mo>,</mo><mspace width="2.0em"></mspace><mi>η</mi><mo>=</mo><mrow><mi mathvariant="normal">Pr</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mo>=</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">
+<p><span class="math display">\[
 \tau = E\{\mu(X;\xi)\} + (1 - \eta)\,\frac{M_2(\gamma)}{M_1(\gamma)},
 \qquad \eta = \Pr(R = 1).
-</annotation></semantics></math></p>
+\]</span></p>
 <p>This is the identity that leads to the plug-in estimator implemented
 in the package.</p>
 </div>
@@ -299,51 +281,50 @@ in the package.</p>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math></td>
+<td><span class="math inline">\(i\)</span></td>
 <td>Sample index</td>
 </tr>
 <tr class="even">
-<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Y</mi><mi>i</mi></msub><annotation encoding="application/x-tex">Y_i</annotation></semantics></math></td>
-<td>Outcome (missing if
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>i</mi></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">R_i=0</annotation></semantics></math>)</td>
+<td><span class="math inline">\(Y_i\)</span></td>
+<td>Outcome (missing if <span class="math inline">\(R_i=0\)</span>)</td>
 </tr>
 <tr class="odd">
-<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>i</mi></msub><annotation encoding="application/x-tex">R_i</annotation></semantics></math></td>
+<td><span class="math inline">\(R_i\)</span></td>
 <td>Response indicator</td>
 </tr>
 <tr class="even">
-<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>X</mi><mi>i</mi></msub><annotation encoding="application/x-tex">X_i</annotation></semantics></math></td>
+<td><span class="math inline">\(X_i\)</span></td>
 <td>Fully observed covariates</td>
 </tr>
 <tr class="odd">
-<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mn>1</mn></msub><annotation encoding="application/x-tex">x_1</annotation></semantics></math></td>
+<td><span class="math inline">\(x_1\)</span></td>
 <td>Missingness covariates (paper)</td>
 </tr>
 <tr class="even">
-<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>;</mo><mi>ξ</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\mu(x;\xi)</annotation></semantics></math></td>
+<td><span class="math inline">\(\mu(x;\xi)\)</span></td>
 <td>Respondent outcome regression</td>
 </tr>
 <tr class="odd">
-<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math></td>
-<td>Respondent error
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Y</mi><mo>−</mo><mi>μ</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo>;</mo><mi>ξ</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">Y - \mu(X;\xi)</annotation></semantics></math>
+<td><span class="math inline">\(\epsilon\)</span></td>
+<td>Respondent error <span class="math inline">\(Y -
+\mu(X;\xi)\)</span>
 </td>
 </tr>
 <tr class="even">
-<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>M</mi><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">M_1(t)</annotation></semantics></math></td>
-<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo stretchy="false" form="prefix">{</mo><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mi>ϵ</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">E\{\exp(t\epsilon)\}</annotation></semantics></math></td>
+<td><span class="math inline">\(M_1(t)\)</span></td>
+<td><span class="math inline">\(E\{\exp(t\epsilon)\}\)</span></td>
 </tr>
 <tr class="odd">
-<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>M</mi><mn>2</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">M_2(t)</annotation></semantics></math></td>
-<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo stretchy="false" form="prefix">{</mo><mi>ϵ</mi><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mi>ϵ</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">E\{\epsilon\exp(t\epsilon)\}</annotation></semantics></math></td>
+<td><span class="math inline">\(M_2(t)\)</span></td>
+<td><span class="math inline">\(E\{\epsilon\exp(t\epsilon)\}\)</span></td>
 </tr>
 <tr class="even">
-<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>η</mi><annotation encoding="application/x-tex">\eta</annotation></semantics></math></td>
-<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">Pr</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mo>=</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\Pr(R=1)</annotation></semantics></math></td>
+<td><span class="math inline">\(\eta\)</span></td>
+<td><span class="math inline">\(\Pr(R=1)\)</span></td>
 </tr>
 <tr class="odd">
-<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math></td>
-<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo stretchy="false" form="prefix">(</mo><mi>Y</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">E(Y)</annotation></semantics></math></td>
+<td><span class="math inline">\(\tau\)</span></td>
+<td><span class="math inline">\(E(Y)\)</span></td>
 </tr>
 </tbody>
 </table>
@@ -353,124 +334,97 @@ in the package.</p>
 <h2 id="induced-logistic-regression">Induced logistic regression<a class="anchor" aria-label="anchor" href="#induced-logistic-regression"></a>
 </h2>
 <p>The key insight in Li-Qin-Liu is that, under the paper models, the
-marginal response probability
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">Pr</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mo>=</mo><mn>1</mn><mo>∣</mo><mi>X</mi><mo>=</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\Pr(R=1 \mid X=x)</annotation></semantics></math>
-follows a logistic regression in terms of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mn>1</mn></msub><annotation encoding="application/x-tex">x_1</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>;</mo><mi>ξ</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\mu(x;\xi)</annotation></semantics></math>.</p>
+marginal response probability <span class="math inline">\(\Pr(R=1 \mid
+X=x)\)</span> follows a logistic regression in terms of <span class="math inline">\(x_1\)</span> and <span class="math inline">\(\mu(x;\xi)\)</span>.</p>
 <div class="section level3">
 <h3 id="odds-form-and-induced-model">Odds form and induced model<a class="anchor" aria-label="anchor" href="#odds-form-and-induced-model"></a>
 </h3>
 <p>From the paper missingness model,</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">Pr</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mo>=</mo><mn>1</mn><mo>∣</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">{</mo><msub><mi>α</mi><mn>0</mn></msub><mo>+</mo><msubsup><mi>x</mi><mn>1</mn><mi>T</mi></msubsup><mi>β</mi><mo>+</mo><mi>γ</mi><mi>y</mi><mo stretchy="false" form="postfix">}</mo></mrow></mfrac><mo>,</mo></mrow><annotation encoding="application/x-tex">
-\Pr(R = 1 \mid x, y) = \frac{1}{1 + \exp\{\alpha_0 + x_1^T\beta + \gamma y\}},
-</annotation></semantics></math></p>
+<p><span class="math display">\[
+\Pr(R = 1 \mid x, y) = \frac{1}{1 + \exp\{\alpha_0 + x_1^T\beta + \gamma
+y\}},
+\]</span></p>
 <p>the conditional odds satisfy</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mrow><mi mathvariant="normal">Pr</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mo>=</mo><mn>0</mn><mo>∣</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo stretchy="false" form="postfix">)</mo></mrow><mrow><mrow><mi mathvariant="normal">Pr</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mo>=</mo><mn>1</mn><mo>∣</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo stretchy="false" form="postfix">)</mo></mrow></mfrac><mo>=</mo><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">{</mo><msub><mi>α</mi><mn>0</mn></msub><mo>+</mo><msubsup><mi>x</mi><mn>1</mn><mi>T</mi></msubsup><mi>β</mi><mo>+</mo><mi>γ</mi><mi>y</mi><mo stretchy="false" form="postfix">}</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">
-\frac{\Pr(R=0 \mid x, y)}{\Pr(R=1 \mid x, y)} = \exp\{\alpha_0 + x_1^T\beta + \gamma y\}.
-</annotation></semantics></math></p>
-<p>Taking the conditional expectation given
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo>=</mo><mi>x</mi><mo>,</mo><mi>R</mi><mo>=</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(X=x, R=1)</annotation></semantics></math>
-yields</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mrow><mi mathvariant="normal">Pr</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mo>=</mo><mn>0</mn><mo>∣</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><mrow><mrow><mi mathvariant="normal">Pr</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mo>=</mo><mn>1</mn><mo>∣</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow></mfrac><mo>=</mo><mi>E</mi><mrow><mo stretchy="true" form="prefix">[</mo><mi mathvariant="normal">exp</mi><mo stretchy="false" form="prefix">{</mo><msub><mi>α</mi><mn>0</mn></msub><mo>+</mo><msubsup><mi>x</mi><mn>1</mn><mi>T</mi></msubsup><mi>β</mi><mo>+</mo><mi>γ</mi><mi>Y</mi><mo stretchy="false" form="postfix">}</mo><mo>∣</mo><mi>X</mi><mo>=</mo><mi>x</mi><mo>,</mo><mi>R</mi><mo>=</mo><mn>1</mn><mo stretchy="true" form="postfix">]</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">
+<p><span class="math display">\[
+\frac{\Pr(R=0 \mid x, y)}{\Pr(R=1 \mid x, y)} = \exp\{\alpha_0 +
+x_1^T\beta + \gamma y\}.
+\]</span></p>
+<p>Taking the conditional expectation given <span class="math inline">\((X=x, R=1)\)</span> yields</p>
+<p><span class="math display">\[
 \frac{\Pr(R=0 \mid x)}{\Pr(R=1 \mid x)}
-= E\left[ \exp\{\alpha_0 + x_1^T\beta + \gamma Y\} \mid X=x, R=1 \right].
-</annotation></semantics></math></p>
-<p>This identity follows from rewriting the marginal odds ratio as
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∫</mo><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">{</mo><msub><mi>α</mi><mn>0</mn></msub><mo>+</mo><msubsup><mi>x</mi><mn>1</mn><mi>T</mi></msubsup><mi>β</mi><mo>+</mo><mi>γ</mi><mi>y</mi><mo stretchy="false" form="postfix">}</mo><mrow><mi mathvariant="normal">Pr</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mo>=</mo><mn>1</mn><mo>∣</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo stretchy="false" form="postfix">)</mo><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>∣</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><mi>d</mi><mi>y</mi><mi>/</mi><mo>∫</mo><mrow><mi mathvariant="normal">Pr</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mo>=</mo><mn>1</mn><mo>∣</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo stretchy="false" form="postfix">)</mo><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>∣</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><mi>d</mi><mi>y</mi></mrow><annotation encoding="application/x-tex">\int \exp\{\alpha_0 + x_1^T\beta + \gamma y\} \Pr(R=1 \mid x,y) f(y\mid x)\,dy / \int \Pr(R=1 \mid x,y) f(y\mid x)\,dy</annotation></semantics></math>
-and recognizing the conditional density
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>∣</mo><mi>x</mi><mo>,</mo><mi>R</mi><mo>=</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">f(y\mid x, R=1)</annotation></semantics></math>
-in the ratio.</p>
-<p>Under the location model
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Y</mi><mo>=</mo><mi>μ</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>;</mo><mi>ξ</mi><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mi>ϵ</mi></mrow><annotation encoding="application/x-tex">Y = \mu(x;\xi) + \epsilon</annotation></semantics></math>,
-this becomes</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mrow><mi mathvariant="normal">Pr</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mo>=</mo><mn>0</mn><mo>∣</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><mrow><mrow><mi mathvariant="normal">Pr</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mo>=</mo><mn>1</mn><mo>∣</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow></mfrac><mo>=</mo><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">{</mo><msub><mi>α</mi><mn>0</mn></msub><mo>+</mo><msubsup><mi>x</mi><mn>1</mn><mi>T</mi></msubsup><mi>β</mi><mo>+</mo><mi>γ</mi><mi>μ</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>;</mo><mi>ξ</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo><mspace width="0.167em"></mspace><msub><mi>M</mi><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>γ</mi><mo stretchy="false" form="postfix">)</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">
+= E\left[ \exp\{\alpha_0 + x_1^T\beta + \gamma Y\} \mid X=x, R=1
+\right].
+\]</span></p>
+<p>This identity follows from rewriting the marginal odds ratio as <span class="math inline">\(\int \exp\{\alpha_0 + x_1^T\beta + \gamma y\}
+\Pr(R=1 \mid x,y) f(y\mid x)\,dy / \int \Pr(R=1 \mid x,y) f(y\mid
+x)\,dy\)</span> and recognizing the conditional density <span class="math inline">\(f(y\mid x, R=1)\)</span> in the ratio.</p>
+<p>Under the location model <span class="math inline">\(Y = \mu(x;\xi) +
+\epsilon\)</span>, this becomes</p>
+<p><span class="math display">\[
 \frac{\Pr(R=0 \mid x)}{\Pr(R=1 \mid x)}
 = \exp\{\alpha_0 + x_1^T\beta + \gamma\mu(x;\xi)\} \, M_1(\gamma).
-</annotation></semantics></math></p>
+\]</span></p>
 <p>Define</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><msub><mi>α</mi><mn>0</mn></msub><mo>+</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msub><mi>M</mi><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>γ</mi><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mspace width="2.0em"></mspace><mi>θ</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mi>α</mi><mo>,</mo><msup><mi>β</mi><mi>T</mi></msup><mo>,</mo><mi>γ</mi><msup><mo stretchy="false" form="postfix">)</mo><mi>T</mi></msup><mi>.</mi></mrow><annotation encoding="application/x-tex">
+<p><span class="math display">\[
 \alpha = \alpha_0 + \log M_1(\gamma), \qquad
 \theta = (\alpha, \beta^T, \gamma)^T.
-</annotation></semantics></math></p>
+\]</span></p>
 <p>Then the induced logistic regression model is</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>π</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>;</mo><mi>θ</mi><mo>,</mo><mi>ξ</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mrow><mi mathvariant="normal">Pr</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mo>=</mo><mn>1</mn><mo>∣</mo><mi>X</mi><mo>=</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">{</mo><mi>α</mi><mo>+</mo><msubsup><mi>x</mi><mn>1</mn><mi>T</mi></msubsup><mi>β</mi><mo>+</mo><mi>γ</mi><mi>μ</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>;</mo><mi>ξ</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">
+<p><span class="math display">\[
 \pi(x;\theta,\xi)
 = \Pr(R=1 \mid X=x)
 = \frac{1}{1 + \exp\{\alpha + x_1^T\beta + \gamma\mu(x;\xi)\}}.
-</annotation></semantics></math></p>
+\]</span></p>
 <p>This is Eq. (8) in the paper (under the location model) and is the
-basis for Step 2: estimate
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
-by maximizing the conditional likelihood of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><msub><mi>R</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{R_i\}</annotation></semantics></math>
-given
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{X_i\}</annotation></semantics></math>
-with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>;</mo><mi>ξ</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\mu(x;\xi)</annotation></semantics></math>
-replaced by
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat\mu(x)</annotation></semantics></math>.</p>
+basis for Step 2: estimate <span class="math inline">\(\theta\)</span>
+by maximizing the conditional likelihood of <span class="math inline">\(\{R_i\}\)</span> given <span class="math inline">\(\{X_i\}\)</span> with <span class="math inline">\(\mu(x;\xi)\)</span> replaced by <span class="math inline">\(\hat\mu(x)\)</span>.</p>
 </div>
 <div class="section level3">
 <h3 id="glm-parameter-mapping-used-in-nmar">GLM parameter mapping used in NMAR<a class="anchor" aria-label="anchor" href="#glm-parameter-mapping-used-in-nmar"></a>
 </h3>
-<p>The implementation fits a standard logit GLM for
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>π</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\pi(x)</annotation></semantics></math>:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">logit</mtext><mo stretchy="false" form="prefix">{</mo><mi>π</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo><mo>=</mo><msub><mi>b</mi><mn>0</mn></msub><mo>+</mo><msubsup><mi>b</mi><msub><mi>x</mi><mn>1</mn></msub><mi>T</mi></msubsup><msub><mi>x</mi><mn>1</mn></msub><mo>+</mo><msub><mi>b</mi><mi>μ</mi></msub><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">
+<p>The implementation fits a standard logit GLM for <span class="math inline">\(\pi(x)\)</span>:</p>
+<p><span class="math display">\[
 \text{logit}\{\pi(x)\}
 = b_0 + b_{x_1}^T x_1 + b_{\mu} \hat\mu(x).
-</annotation></semantics></math></p>
-<p>Because
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>π</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">{</mo><mi>t</mi><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mtext mathvariant="normal">plogis</mtext><mo stretchy="false" form="prefix">(</mo><mi>−</mi><mi>t</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\pi(x) = 1 / (1 + \exp\{t\}) = \text{plogis}(-t)</annotation></semantics></math>,
-the induced model above implies</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mn>0</mn></msub><mo>=</mo><mi>−</mi><mi>α</mi><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>b</mi><msub><mi>x</mi><mn>1</mn></msub></msub><mo>=</mo><mi>−</mi><mi>β</mi><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>b</mi><mi>μ</mi></msub><mo>=</mo><mi>−</mi><mi>γ</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\]</span></p>
+<p>Because <span class="math inline">\(\pi(x) = 1 / (1 + \exp\{t\}) =
+\text{plogis}(-t)\)</span>, the induced model above implies</p>
+<p><span class="math display">\[
 b_0 = -\alpha, \qquad b_{x_1} = -\beta, \qquad b_{\mu} = -\gamma.
-</annotation></semantics></math></p>
+\]</span></p>
 <p>In other words, paper parameters correspond to the negation of the
 fitted GLM coefficients. In the result diagnostics we report:</p>
 <ul>
 <li><code>gamma_hat_paper = -coef(mu_hat)</code></li>
 <li><code>alpha_hat_paper = -coef((Intercept))</code></li>
 </ul>
-<p>After fitting Step 2, the paper recovers
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>α</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\alpha_0</annotation></semantics></math>
-via</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>α</mi><mo accent="true">̂</mo></mover><mn>0</mn></msub><mo>=</mo><mover><mi>α</mi><mo accent="true">̂</mo></mover><mo>−</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msub><mover><mi>M</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mover><mi>γ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="postfix">)</mo><mo>,</mo></mrow><annotation encoding="application/x-tex">
+<p>After fitting Step 2, the paper recovers <span class="math inline">\(\alpha_0\)</span> via</p>
+<p><span class="math display">\[
 \hat\alpha_0 = \hat\alpha - \log \hat M_1(\hat\gamma),
-</annotation></semantics></math></p>
-<p>where
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>M</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>γ</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat M_1(\gamma)</annotation></semantics></math>
-is computed from respondent residuals
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>ϵ</mi><mo accent="true">̂</mo></mover><mi>i</mi></msub><annotation encoding="application/x-tex">\hat\epsilon_i</annotation></semantics></math>.
-This derived quantity is included in <code>NMAR</code> diagnostics as
+\]</span></p>
+<p>where <span class="math inline">\(\hat M_1(\gamma)\)</span> is
+computed from respondent residuals <span class="math inline">\(\hat\epsilon_i\)</span>. This derived quantity is
+included in <code>NMAR</code> diagnostics as
 <code>alpha0_hat_paper</code>.</p>
 <p>Mapping to code:</p>
 <ul>
 <li>Response regression and sign mapping:
-<code>src_dev/engines/induced_logit/impl/fit_response.R</code>
+<code>R/engines_induced_logit_impl_fit_response.R</code>
 (<code>il_extract_gamma_hat()</code> and callers).</li>
 <li>Derived diagnostics including <code>alpha0_hat_paper</code>:
-<code>src_dev/engines/induced_logit/impl/estimand.R</code>.</li>
+<code>R/engines_induced_logit_impl_estimand.R</code>.</li>
 </ul>
 </div>
 <div class="section level3">
 <h3 id="identifiability-diagnostic">Identifiability diagnostic<a class="anchor" aria-label="anchor" href="#identifiability-diagnostic"></a>
 </h3>
-<p>In the paper,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
-is identifiable when
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>;</mo><mi>ξ</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\mu(x;\xi)</annotation></semantics></math>
-is not a linear function of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mn>1</mn></msub><annotation encoding="application/x-tex">x_1</annotation></semantics></math>
-(or when a shadow variable
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mn>2</mn></msub><annotation encoding="application/x-tex">x_2</annotation></semantics></math>
-provides identification in linear cases). In practice, Step 2 becomes
-unstable when
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat\mu(x)</annotation></semantics></math>
-is (nearly) collinear with the columns of the
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mn>1</mn></msub><annotation encoding="application/x-tex">x_1</annotation></semantics></math>
-design matrix.</p>
+<p>In the paper, <span class="math inline">\(\theta\)</span> is
+identifiable when <span class="math inline">\(\mu(x;\xi)\)</span> is not
+a linear function of <span class="math inline">\(x_1\)</span> (or when a
+shadow variable <span class="math inline">\(x_2\)</span> provides
+identification in linear cases). In practice, Step 2 becomes unstable
+when <span class="math inline">\(\hat\mu(x)\)</span> is (nearly)
+collinear with the columns of the <span class="math inline">\(x_1\)</span> design matrix.</p>
 <p>The implementation enforces two guards on the Step 2 design
 matrix:</p>
 <ul>
@@ -481,7 +435,7 @@ near-collinearity.</li>
 <p>Mapping to code:</p>
 <ul>
 <li>Rank and conditioning checks:
-<code>src_dev/engines/induced_logit/impl/fit_utils.R</code>
+<code>R/engines_induced_logit_impl_fit_utils.R</code>
 (<code>il_enforce_response_model_identifiability()</code>).</li>
 </ul>
 </div>
@@ -492,50 +446,39 @@ near-collinearity.</li>
 <div class="section level3">
 <h3 id="step-1-outcome-regression-on-respondents">Step 1: outcome regression on respondents<a class="anchor" aria-label="anchor" href="#step-1-outcome-regression-on-respondents"></a>
 </h3>
-<p>Step 1 estimates the respondent outcome regression function
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>;</mo><mi>ξ</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>E</mi><mo stretchy="false" form="prefix">(</mo><mi>Y</mi><mo>∣</mo><mi>X</mi><mo>=</mo><mi>x</mi><mo>,</mo><mi>R</mi><mo>=</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\mu(x;\xi) = E(Y \mid X=x, R=1)</annotation></semantics></math>
-using respondents only.</p>
-<p>In the paper,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>ξ</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat\xi</annotation></semantics></math>
-is defined as the least squares estimator</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>ξ</mi><mo accent="true">̂</mo></mover><mo>=</mo><mrow><mi mathvariant="normal">arg</mi><mo>⁡</mo></mrow><munder><mi mathvariant="normal">min</mi><mi>ξ</mi></munder><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msub><mi>R</mi><mi>i</mi></msub><mo stretchy="false" form="prefix">{</mo><msub><mi>Y</mi><mi>i</mi></msub><mo>−</mo><mi>μ</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo>;</mo><mi>ξ</mi><mo stretchy="false" form="postfix">)</mo><msup><mo stretchy="false" form="postfix">}</mo><mn>2</mn></msup><mi>.</mi></mrow><annotation encoding="application/x-tex">
+<p>Step 1 estimates the respondent outcome regression function <span class="math inline">\(\mu(x;\xi) = E(Y \mid X=x, R=1)\)</span> using
+respondents only.</p>
+<p>In the paper, <span class="math inline">\(\hat\xi\)</span> is defined
+as the least squares estimator</p>
+<p><span class="math display">\[
 \hat\xi = \arg\min_{\xi} \sum_{i=1}^n R_i \{ Y_i - \mu(X_i;\xi) \}^2.
-</annotation></semantics></math></p>
+\]</span></p>
 <div class="section level4">
 <h4 id="implementation-in-nmar">Implementation in NMAR<a class="anchor" aria-label="anchor" href="#implementation-in-nmar"></a>
 </h4>
-<p>Induced-logit engine fits a linear-in-parameters regression for
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>;</mo><mi>ξ</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\mu(x;\xi)</annotation></semantics></math>
-built from a standard model matrix. Concretely:</p>
+<p>Induced-logit engine fits a linear-in-parameters regression for <span class="math inline">\(\mu(x;\xi)\)</span> built from a standard model
+matrix. Concretely:</p>
 <ul>
-<li>Let
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>X</mi><mi>μ</mi></msub><mo>∈</mo><msup><mi>ℝ</mi><mrow><mi>n</mi><mo>×</mo><mi>p</mi></mrow></msup></mrow><annotation encoding="application/x-tex">X_{\mu} \in \mathbb{R}^{n \times p}</annotation></semantics></math>
-be the design matrix generated by <code><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">model.matrix()</a></code> for the mu
-block of the formula, evaluated on the full sample.</li>
-<li>Let
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mo>∈</mo><msup><mi>ℝ</mi><mi>n</mi></msup></mrow><annotation encoding="application/x-tex">y \in \mathbb{R}^n</annotation></semantics></math>
-be the outcome vector, with <code>NA</code> for nonrespondents.</li>
-<li>Let
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mn>0</mn><mo>,</mo><mn>1</mn><msup><mo stretchy="false" form="postfix">}</mo><mi>n</mi></msup></mrow><annotation encoding="application/x-tex">r \in \{0,1\}^n</annotation></semantics></math>
-be the response indicator implied by <code>!is.na(y)</code>.</li>
+<li>Let <span class="math inline">\(X_{\mu} \in \mathbb{R}^{n \times
+p}\)</span> be the design matrix generated by
+<code><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">model.matrix()</a></code> for the mu block of the formula, evaluated
+on the full sample.</li>
+<li>Let <span class="math inline">\(y \in \mathbb{R}^n\)</span> be the
+outcome vector, with <code>NA</code> for nonrespondents.</li>
+<li>Let <span class="math inline">\(r \in \{0,1\}^n\)</span> be the
+response indicator implied by <code>!is.na(y)</code>.</li>
 </ul>
-<p>The implementation fits
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>ξ</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat\xi</annotation></semantics></math>
-on the respondent subset
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ℐ</mi><mn>1</mn></msub><annotation encoding="application/x-tex">\mathcal{I}_1</annotation></semantics></math>
-by ordinary least squares, and then forms fitted values on the full
-sample as</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mi>i</mi></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>μ</mi></msub><msubsup><mo stretchy="false" form="postfix">)</mo><mi>i</mi><mi>T</mi></msubsup><mspace width="0.167em"></mspace><mover><mi>ξ</mi><mo accent="true">̂</mo></mover><mo>,</mo><mspace width="2.0em"></mspace><mi>i</mi><mo>=</mo><mn>1</mn><mo>,</mo><mi>.</mi><mi>.</mi><mi>.</mi><mo>,</mo><mi>n</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">
+<p>The implementation fits <span class="math inline">\(\hat\xi\)</span>
+on the respondent subset <span class="math inline">\(\mathcal{I}_1\)</span> by ordinary least squares,
+and then forms fitted values on the full sample as</p>
+<p><span class="math display">\[
 \hat\mu_i = (X_{\mu})_i^T\,\hat\xi, \qquad i = 1, ..., n.
-</annotation></semantics></math></p>
-<p>Note that the paper also discusses fitting
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>;</mo><mi>ξ</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\mu(x;\xi)</annotation></semantics></math>
-with <code><a href="https://rdrr.io/r/stats/nls.html" class="external-link">nls()</a></code> for nonlinear
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>.
-That is not supported in the current implementation. All mu models must
-be expressible through <code><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">model.matrix()</a></code> (including
-interactions and other basis expansions that are linear in
-coefficients).</p>
+\]</span></p>
+<p>Note that the paper also discusses fitting <span class="math inline">\(\mu(x;\xi)\)</span> with <code><a href="https://rdrr.io/r/stats/nls.html" class="external-link">nls()</a></code> for
+nonlinear <span class="math inline">\(\mu\)</span>. That is not
+supported in the current implementation. All mu models must be
+expressible through <code><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">model.matrix()</a></code> (including interactions
+and other basis expansions that are linear in coefficients).</p>
 </div>
 <div class="section level4">
 <h4 id="input-constraints-enforced-before-fitting">Input constraints enforced before fitting<a class="anchor" aria-label="anchor" href="#input-constraints-enforced-before-fitting"></a>
@@ -549,18 +492,15 @@ for all sampled units.</li>
 <li>The outcome must be numeric; observed outcomes must be finite.</li>
 <li>For factor predictors used in the mu block, each level must occur
 among respondents. Otherwise the respondent-only least squares fit is
-not identifiable and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat\mu(x)</annotation></semantics></math>
-is not well-defined for some nonrespondents.</li>
+not identifiable and <span class="math inline">\(\hat\mu(x)\)</span> is
+not well-defined for some nonrespondents.</li>
 </ul>
 <p>These checks are performed once up front so that downstream
-computations (Step 2 and the moment terms) can assume
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>μ</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat\mu</annotation></semantics></math>
-is finite for all units.</p>
+computations (Step 2 and the moment terms) can assume <span class="math inline">\(\hat\mu\)</span> is finite for all units.</p>
 <p>Implementation crosswalk:</p>
 <ul>
 <li>Input preprocessing and cached design matrices:
-<code>src_dev/engines/induced_logit/impl/input.R</code>
+<code>R/engines_induced_logit_impl_input.R</code>
 (<code>induced_logit_prepare_inputs()</code>):
 <ul>
 <li>parses the partitioned formula and extracts the mu RHS block</li>
@@ -573,7 +513,7 @@ above</li>
 </ul>
 </li>
 <li>Outcome regression fits:
-<code>src_dev/engines/induced_logit/impl/fit_mu.R</code>
+<code>R/engines_induced_logit_impl_fit_mu.R</code>
 <ul>
 <li>
 <code>il_fit_mu_iid_core()</code> selects the unscaled vs scaled
@@ -589,11 +529,9 @@ a scaled mu design matrix (pure reparameterization), computes
 <code>mu_hat</code> on the full sample, and returns a scaling recipe
 used for predictions</li>
 <li>
-<code>predict.nmar_il_mu_fit()</code> is used to compute
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat\mu(x)</annotation></semantics></math>
-consistently in tests and for internal consistency checks. The core
-fitting pipeline computes <code>mu_hat</code> via matrix
-multiplication.</li>
+<code>predict.nmar_il_mu_fit()</code> is used to compute <span class="math inline">\(\hat\mu(x)\)</span> consistently in tests and for
+internal consistency checks. The core fitting pipeline computes
+<code>mu_hat</code> via matrix multiplication.</li>
 </ul>
 </li>
 </ul>
@@ -603,77 +541,62 @@ multiplication.</li>
 <h3 id="step-2-induced-logistic-regression-for-response">Step 2: induced logistic regression for response<a class="anchor" aria-label="anchor" href="#step-2-induced-logistic-regression-for-response"></a>
 </h3>
 <p>Step 2 estimates the response-model parameters that govern the
-induced logistic regression for
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">Pr</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mo>=</mo><mn>1</mn><mo>∣</mo><mi>X</mi><mo>=</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\Pr(R=1 \mid X=x)</annotation></semantics></math>.</p>
+induced logistic regression for <span class="math inline">\(\Pr(R=1 \mid
+X=x)\)</span>.</p>
 <div class="section level4">
 <h4 id="paper-formulation">Paper formulation<a class="anchor" aria-label="anchor" href="#paper-formulation"></a>
 </h4>
 <p>Using the induced logistic regression model</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>π</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>;</mo><mi>θ</mi><mo>,</mo><mi>ξ</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mrow><mi mathvariant="normal">Pr</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mo>=</mo><mn>1</mn><mo>∣</mo><mi>X</mi><mo>=</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">{</mo><mi>α</mi><mo>+</mo><msubsup><mi>x</mi><mn>1</mn><mi>T</mi></msubsup><mi>β</mi><mo>+</mo><mi>γ</mi><mi>μ</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>;</mo><mi>ξ</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo></mrow></mfrac><mo>,</mo></mrow><annotation encoding="application/x-tex">
+<p><span class="math display">\[
 \pi(x;\theta,\xi)
 = \Pr(R=1 \mid X=x)
 = \frac{1}{1 + \exp\{\alpha + x_1^T\beta + \gamma\mu(x;\xi)\}},
-</annotation></semantics></math></p>
-<p>the paper estimates
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mi>α</mi><mo>,</mo><msup><mi>β</mi><mi>T</mi></msup><mo>,</mo><mi>γ</mi><msup><mo stretchy="false" form="postfix">)</mo><mi>T</mi></msup></mrow><annotation encoding="application/x-tex">\theta = (\alpha, \beta^T, \gamma)^T</annotation></semantics></math>
-by maximizing the conditional log-likelihood of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><msub><mi>R</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{R_i\}</annotation></semantics></math>
-given
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{X_i\}</annotation></semantics></math>
-with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>
-replaced by
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>ξ</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat\xi</annotation></semantics></math>:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>θ</mi><mo accent="true">̂</mo></mover><mo>=</mo><mrow><mi mathvariant="normal">arg</mi><mo>⁡</mo></mrow><munder><mi mathvariant="normal">max</mi><mi>θ</mi></munder><mspace width="0.278em"></mspace><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>R</mi><mi>i</mi></msub><mi mathvariant="normal">log</mi><mo stretchy="false" form="prefix">{</mo><mi>π</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo>;</mo><mi>θ</mi><mo>,</mo><mover><mi>ξ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><msub><mi>R</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mi mathvariant="normal">log</mi><mo stretchy="false" form="prefix">{</mo><mn>1</mn><mo>−</mo><mi>π</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo>;</mo><mi>θ</mi><mo>,</mo><mover><mi>ξ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo><mo stretchy="true" form="postfix">]</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\]</span></p>
+<p>the paper estimates <span class="math inline">\(\theta = (\alpha,
+\beta^T, \gamma)^T\)</span> by maximizing the conditional log-likelihood
+of <span class="math inline">\(\{R_i\}\)</span> given <span class="math inline">\(\{X_i\}\)</span> with <span class="math inline">\(\xi\)</span> replaced by <span class="math inline">\(\hat\xi\)</span>:</p>
+<p><span class="math display">\[
 \hat\theta
 = \arg\max_{\theta} \;
 \sum_{i=1}^n \left[
 R_i \log\{\pi(X_i;\theta,\hat\xi)\}
- + (1 - R_i)\log\{1 - \pi(X_i;\theta,\hat\xi)\}
++ (1 - R_i)\log\{1 - \pi(X_i;\theta,\hat\xi)\}
 \right].
-</annotation></semantics></math></p>
+\]</span></p>
 <p>This is Eq. (10) in the paper.</p>
 </div>
 <div class="section level4">
 <h4 id="glm-form-used-in-nmar">GLM form used in NMAR<a class="anchor" aria-label="anchor" href="#glm-form-used-in-nmar"></a>
 </h4>
 <p>The induced model can be written as a standard logistic regression in
-terms of predictors
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mn>1</mn></msub><annotation encoding="application/x-tex">x_1</annotation></semantics></math>
-and the fitted respondent mean
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat\mu(x)</annotation></semantics></math>:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">logit</mtext><mo stretchy="false" form="prefix">{</mo><mi>π</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo><mo>=</mo><msub><mi>b</mi><mn>0</mn></msub><mo>+</mo><msubsup><mi>b</mi><msub><mi>x</mi><mn>1</mn></msub><mi>T</mi></msubsup><msub><mi>x</mi><mn>1</mn></msub><mo>+</mo><msub><mi>b</mi><mi>μ</mi></msub><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">
+terms of predictors <span class="math inline">\(x_1\)</span> and the
+fitted respondent mean <span class="math inline">\(\hat\mu(x)\)</span>:</p>
+<p><span class="math display">\[
 \text{logit}\{\pi(x)\}
 = b_0 + b_{x_1}^T x_1 + b_{\mu} \hat\mu(x).
-</annotation></semantics></math></p>
+\]</span></p>
 <p>Comparing to the paper parameterization yields the mapping</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mn>0</mn></msub><mo>=</mo><mi>−</mi><mi>α</mi><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>b</mi><msub><mi>x</mi><mn>1</mn></msub></msub><mo>=</mo><mi>−</mi><mi>β</mi><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>b</mi><mi>μ</mi></msub><mo>=</mo><mi>−</mi><mi>γ</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">
+<p><span class="math display">\[
 b_0 = -\alpha, \qquad b_{x_1} = -\beta, \qquad b_{\mu} = -\gamma.
-</annotation></semantics></math></p>
+\]</span></p>
 <p>The implementation therefore reports the paper-scale coefficient on
 the fitted mean as</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>γ</mi><mo accent="true">̂</mo></mover><mrow><mi>p</mi><mi>a</mi><mi>p</mi><mi>e</mi><mi>r</mi></mrow></msub><mo>=</mo><mi>−</mi><msub><mover><mi>b</mi><mo accent="true">̂</mo></mover><mi>μ</mi></msub><mi>.</mi></mrow><annotation encoding="application/x-tex">
+<p><span class="math display">\[
 \hat\gamma_{paper} = -\hat b_{\mu}.
-</annotation></semantics></math></p>
-<p>Likewise, the paper-scale
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
-is
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>α</mi><mo accent="true">̂</mo></mover><mrow><mi>p</mi><mi>a</mi><mi>p</mi><mi>e</mi><mi>r</mi></mrow></msub><mo>=</mo><mi>−</mi><msub><mover><mi>b</mi><mo accent="true">̂</mo></mover><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\hat\alpha_{paper} = -\hat b_0</annotation></semantics></math>,
-and the derived
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>α</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\alpha_0</annotation></semantics></math>
-is computed as
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>α</mi><mo accent="true">̂</mo></mover><mn>0</mn></msub><mo>=</mo><mover><mi>α</mi><mo accent="true">̂</mo></mover><mo>−</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msub><mover><mi>M</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mover><mi>γ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat\alpha_0 = \hat\alpha - \log \hat M_1(\hat\gamma)</annotation></semantics></math>
-(see the Estimand section).</p>
+\]</span></p>
+<p>Likewise, the paper-scale <span class="math inline">\(\alpha\)</span>
+is <span class="math inline">\(\hat\alpha_{paper} = -\hat b_0\)</span>,
+and the derived <span class="math inline">\(\alpha_0\)</span> is
+computed as <span class="math inline">\(\hat\alpha_0 = \hat\alpha - \log
+\hat M_1(\hat\gamma)\)</span> (see the Estimand section).</p>
 </div>
 <div class="section level4">
 <h4 id="guards-and-diagnostics">Guards and diagnostics<a class="anchor" aria-label="anchor" href="#guards-and-diagnostics"></a>
 </h4>
 <p>Step 2 can fail or become unstable when the induced-logit design
 matrix is not identifiable or is extremely ill-conditioned. Practically,
-this happens when
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat\mu(x)</annotation></semantics></math>
-is (nearly) collinear with the
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mn>1</mn></msub><annotation encoding="application/x-tex">x_1</annotation></semantics></math>
+this happens when <span class="math inline">\(\hat\mu(x)\)</span> is
+(nearly) collinear with the <span class="math inline">\(x_1\)</span>
 predictors, or when the binary response model exhibits separation.</p>
 <p>The implementation enforces:</p>
 <ul>
@@ -688,7 +611,7 @@ result (<code>on_failure = "return"</code>) or throws an error
 <p>Implementation crosswalk:</p>
 <ul>
 <li>IID induced-logit response fit:
-<code>src_dev/engines/induced_logit/impl/fit_response.R</code>
+<code>R/engines_induced_logit_impl_fit_response.R</code>
 <ul>
 <li>
 <code>il_build_response_design()</code> builds the Step 2 predictors
@@ -706,7 +629,7 @@ validates finiteness</li>
 </ul>
 </li>
 <li>Identifiability diagnostics (rank and conditioning checks):
-<code>src_dev/engines/induced_logit/impl/fit_utils.R</code>
+<code>R/engines_induced_logit_impl_fit_utils.R</code>
 <ul>
 <li>
 <code>il_response_model_diagnostics_matrix()</code> computes rank
@@ -729,102 +652,94 @@ numbers</li>
 <div class="section level2">
 <h2 id="estimand-computation">Estimand computation<a class="anchor" aria-label="anchor" href="#estimand-computation"></a>
 </h2>
-<p>This section defines the paper estimator of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
-and the stabilized moment computations used in code.</p>
+<p>This section defines the paper estimator of <span class="math inline">\(\tau\)</span> and the stabilized moment
+computations used in code.</p>
 <div class="section level3">
 <h3 id="plug-in-estimator">Plug-in estimator<a class="anchor" aria-label="anchor" href="#plug-in-estimator"></a>
 </h3>
 <p>Recall the identity (paper Eq. (12)):</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mi>E</mi><mo stretchy="false" form="prefix">{</mo><mi>μ</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo>;</mo><mi>ξ</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>η</mi><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><mfrac><mrow><msub><mi>M</mi><mn>2</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>γ</mi><mo stretchy="false" form="postfix">)</mo></mrow><mrow><msub><mi>M</mi><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>γ</mi><mo stretchy="false" form="postfix">)</mo></mrow></mfrac><mo>,</mo><mspace width="2.0em"></mspace><mi>η</mi><mo>=</mo><mrow><mi mathvariant="normal">Pr</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mo>=</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">
+<p><span class="math display">\[
 \tau = E\{\mu(X;\xi)\} + (1 - \eta)\,\frac{M_2(\gamma)}{M_1(\gamma)},
 \qquad \eta = \Pr(R=1).
-</annotation></semantics></math></p>
+\]</span></p>
 <p>The implementation uses the plug-in estimator (paper Eq. (13)):</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>τ</mi><mo accent="true">̂</mo></mover><mo>=</mo><mfrac><mn>1</mn><mi>n</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mover><mi>η</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><mfrac><mrow><msub><mover><mi>M</mi><mo accent="true">̂</mo></mover><mn>2</mn></msub><mo stretchy="false" form="prefix">(</mo><mover><mi>γ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="postfix">)</mo></mrow><mrow><msub><mover><mi>M</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mover><mi>γ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="postfix">)</mo></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">
+<p><span class="math display">\[
 \hat\tau
 = \frac{1}{n} \sum_{i=1}^n \hat\mu(x_i)
   + (1 - \hat\eta)\,\frac{\hat M_2(\hat\gamma)}{\hat M_1(\hat\gamma)}.
-</annotation></semantics></math></p>
+\]</span></p>
 <p>Here:</p>
 <ul>
 <li>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>η</mi><mo accent="true">̂</mo></mover><mo>=</mo><msup><mi>n</mi><mrow><mi>−</mi><mn>1</mn></mrow></msup><msubsup><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></msubsup><msub><mi>R</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\hat\eta = n^{-1} \sum_{i=1}^n R_i</annotation></semantics></math>
-is the sample response rate.</li>
+<span class="math inline">\(\hat\eta = n^{-1} \sum_{i=1}^n
+R_i\)</span> is the sample response rate.</li>
 <li>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat\mu(x_i)</annotation></semantics></math>
-is the Step 1 fitted value for unit
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>.</li>
+<span class="math inline">\(\hat\mu(x_i)\)</span> is the Step 1
+fitted value for unit <span class="math inline">\(i\)</span>.</li>
 <li>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>γ</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat\gamma</annotation></semantics></math>
-is the Step 2 induced-logit estimate on the paper scale.</li>
+<span class="math inline">\(\hat\gamma\)</span> is the Step 2
+induced-logit estimate on the paper scale.</li>
 </ul>
 <p>Let respondent residuals be</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>ϵ</mi><mo accent="true">̂</mo></mover><mi>i</mi></msub><mo>=</mo><msub><mi>Y</mi><mi>i</mi></msub><mo>−</mo><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mspace width="2.0em"></mspace><mi>i</mi><mo>∈</mo><msub><mi>ℐ</mi><mn>1</mn></msub><mi>.</mi></mrow><annotation encoding="application/x-tex">
+<p><span class="math display">\[
 \hat\epsilon_i = Y_i - \hat\mu(X_i), \qquad i \in \mathcal{I}_1.
-</annotation></semantics></math></p>
+\]</span></p>
 <p>The moment estimators used in the plug-in expression are:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>M</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mfrac><mn>1</mn><msub><mi>n</mi><mn>1</mn></msub></mfrac><munder><mo>∑</mo><mrow><mi>i</mi><mo>∈</mo><msub><mi>ℐ</mi><mn>1</mn></msub></mrow></munder><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">{</mo><mi>t</mi><msub><mover><mi>ϵ</mi><mo accent="true">̂</mo></mover><mi>i</mi></msub><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mspace width="2.0em"></mspace><msub><mover><mi>M</mi><mo accent="true">̂</mo></mover><mn>2</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mfrac><mn>1</mn><msub><mi>n</mi><mn>1</mn></msub></mfrac><munder><mo>∑</mo><mrow><mi>i</mi><mo>∈</mo><msub><mi>ℐ</mi><mn>1</mn></msub></mrow></munder><msub><mover><mi>ϵ</mi><mo accent="true">̂</mo></mover><mi>i</mi></msub><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">{</mo><mi>t</mi><msub><mover><mi>ϵ</mi><mo accent="true">̂</mo></mover><mi>i</mi></msub><mo stretchy="false" form="postfix">}</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">
-\hat M_1(t) = \frac{1}{n_1} \sum_{i \in \mathcal{I}_1} \exp\{t\hat\epsilon_i\},
+<p><span class="math display">\[
+\hat M_1(t) = \frac{1}{n_1} \sum_{i \in \mathcal{I}_1}
+\exp\{t\hat\epsilon_i\},
 \qquad
-\hat M_2(t) = \frac{1}{n_1} \sum_{i \in \mathcal{I}_1} \hat\epsilon_i\,\exp\{t\hat\epsilon_i\}.
-</annotation></semantics></math></p>
-<p>The ratio
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>M</mi><mo accent="true">̂</mo></mover><mn>2</mn></msub><mo stretchy="false" form="prefix">(</mo><mover><mi>γ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="postfix">)</mo><mi>/</mi><msub><mover><mi>M</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mover><mi>γ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat M_2(\hat\gamma)/\hat M_1(\hat\gamma)</annotation></semantics></math>
-can be interpreted as a tilted mean of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>ϵ</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat\epsilon</annotation></semantics></math>
-under weights proportional to
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">{</mo><mover><mi>γ</mi><mo accent="true">̂</mo></mover><mover><mi>ϵ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\exp\{\hat\gamma \hat\epsilon\}</annotation></semantics></math>.</p>
+\hat M_2(t) = \frac{1}{n_1} \sum_{i \in \mathcal{I}_1}
+\hat\epsilon_i\,\exp\{t\hat\epsilon_i\}.
+\]</span></p>
+<p>The ratio <span class="math inline">\(\hat M_2(\hat\gamma)/\hat
+M_1(\hat\gamma)\)</span> can be interpreted as a tilted mean of <span class="math inline">\(\hat\epsilon\)</span> under weights proportional
+to <span class="math inline">\(\exp\{\hat\gamma
+\hat\epsilon\}\)</span>.</p>
 </div>
 <div class="section level3">
 <h3 id="derived-paper-parameters">Derived paper parameters<a class="anchor" aria-label="anchor" href="#derived-paper-parameters"></a>
 </h3>
-<p>In Step 2 the induced-logit GLM is fit as
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">logit</mtext><mo stretchy="false" form="prefix">(</mo><mi>π</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msub><mi>b</mi><mn>0</mn></msub><mo>+</mo><mi>⋯</mi></mrow><annotation encoding="application/x-tex">\text{logit}(\pi(x)) = b_0 + \cdots</annotation></semantics></math>.
-The diagnostics in <code>NMAR</code> report:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>α</mi><mo accent="true">̂</mo></mover><mrow><mi>p</mi><mi>a</mi><mi>p</mi><mi>e</mi><mi>r</mi></mrow></msub><mo>=</mo><mi>−</mi><msub><mover><mi>b</mi><mo accent="true">̂</mo></mover><mn>0</mn></msub><mo>,</mo><mspace width="2.0em"></mspace><msub><mover><mi>γ</mi><mo accent="true">̂</mo></mover><mrow><mi>p</mi><mi>a</mi><mi>p</mi><mi>e</mi><mi>r</mi></mrow></msub><mo>=</mo><mi>−</mi><msub><mover><mi>b</mi><mo accent="true">̂</mo></mover><mi>μ</mi></msub><mi>.</mi></mrow><annotation encoding="application/x-tex">
-\hat\alpha_{paper} = -\hat b_0, \qquad \hat\gamma_{paper} = -\hat b_{\mu}.
-</annotation></semantics></math></p>
-<p>The paper defines
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><msub><mi>α</mi><mn>0</mn></msub><mo>+</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msub><mi>M</mi><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>γ</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\alpha = \alpha_0 + \log M_1(\gamma)</annotation></semantics></math>,
-so after computing
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msub><mover><mi>M</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mover><mi>γ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\log \hat M_1(\hat\gamma)</annotation></semantics></math>
-from respondent residuals we form</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>α</mi><mo accent="true">̂</mo></mover><mrow><mn>0</mn><mo>,</mo><mi>p</mi><mi>a</mi><mi>p</mi><mi>e</mi><mi>r</mi></mrow></msub><mo>=</mo><msub><mover><mi>α</mi><mo accent="true">̂</mo></mover><mrow><mi>p</mi><mi>a</mi><mi>p</mi><mi>e</mi><mi>r</mi></mrow></msub><mo>−</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msub><mover><mi>M</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mover><mi>γ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="postfix">)</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">
+<p>In Step 2 the induced-logit GLM is fit as <span class="math inline">\(\text{logit}(\pi(x)) = b_0 + \cdots\)</span>. The
+diagnostics in <code>NMAR</code> report:</p>
+<p><span class="math display">\[
+\hat\alpha_{paper} = -\hat b_0, \qquad \hat\gamma_{paper} = -\hat
+b_{\mu}.
+\]</span></p>
+<p>The paper defines <span class="math inline">\(\alpha = \alpha_0 +
+\log M_1(\gamma)\)</span>, so after computing <span class="math inline">\(\log \hat M_1(\hat\gamma)\)</span> from respondent
+residuals we form</p>
+<p><span class="math display">\[
 \hat\alpha_{0,paper} = \hat\alpha_{paper} - \log \hat M_1(\hat\gamma).
-</annotation></semantics></math></p>
+\]</span></p>
 <p>This derived quantity is included as <code>alpha0_hat_paper</code> in
 engine diagnostics.</p>
 </div>
 <div class="section level3">
 <h3 id="stabilized-computations">Stabilized computations<a class="anchor" aria-label="anchor" href="#stabilized-computations"></a>
 </h3>
-<p>Direct computation of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">{</mo><mi>t</mi><msub><mover><mi>ϵ</mi><mo accent="true">̂</mo></mover><mi>i</mi></msub><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\exp\{t\hat\epsilon_i\}</annotation></semantics></math>
-can overflow or underflow when
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">|</mo><mi>t</mi><msub><mover><mi>ϵ</mi><mo accent="true">̂</mo></mover><mi>i</mi></msub><mo stretchy="false" form="prefix">|</mo></mrow><annotation encoding="application/x-tex">|t\hat\epsilon_i|</annotation></semantics></math>
-is large. To make the ratio stable, we use a max-shift.</p>
-<p>Let
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>z</mi><mi>i</mi></msub><mo>=</mo><mi>t</mi><msub><mover><mi>ϵ</mi><mo accent="true">̂</mo></mover><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">z_i = t\hat\epsilon_i</annotation></semantics></math>
-for respondents. Define the shift
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>=</mo><msub><mrow><mi mathvariant="normal">max</mi><mo>⁡</mo></mrow><mrow><mi>i</mi><mo>∈</mo><msub><mi>ℐ</mi><mn>1</mn></msub></mrow></msub><msub><mi>z</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">a = \max_{i \in \mathcal{I}_1} z_i</annotation></semantics></math>
-and stabilized weights
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>w</mi><mo accent="true">̃</mo></mover><mi>i</mi></msub><mo>=</mo><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>z</mi><mi>i</mi></msub><mo>−</mo><mi>a</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\tilde w_i = \exp(z_i - a)</annotation></semantics></math>.
-Then</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><msub><mover><mi>M</mi><mo accent="true">̂</mo></mover><mn>2</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo></mrow><mrow><msub><mover><mi>M</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo></mrow></mfrac><mo>=</mo><mfrac><mrow><munder><mo>∑</mo><mrow><mi>i</mi><mo>∈</mo><msub><mi>ℐ</mi><mn>1</mn></msub></mrow></munder><msub><mover><mi>ϵ</mi><mo accent="true">̂</mo></mover><mi>i</mi></msub><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>z</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><mrow><munder><mo>∑</mo><mrow><mi>i</mi><mo>∈</mo><msub><mi>ℐ</mi><mn>1</mn></msub></mrow></munder><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>z</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow></mfrac><mo>=</mo><mfrac><mrow><munder><mo>∑</mo><mrow><mi>i</mi><mo>∈</mo><msub><mi>ℐ</mi><mn>1</mn></msub></mrow></munder><msub><mover><mi>ϵ</mi><mo accent="true">̂</mo></mover><mi>i</mi></msub><msub><mover><mi>w</mi><mo accent="true">̃</mo></mover><mi>i</mi></msub></mrow><mrow><munder><mo>∑</mo><mrow><mi>i</mi><mo>∈</mo><msub><mi>ℐ</mi><mn>1</mn></msub></mrow></munder><msub><mover><mi>w</mi><mo accent="true">̃</mo></mover><mi>i</mi></msub></mrow></mfrac><mo>,</mo></mrow><annotation encoding="application/x-tex">
+<p>Direct computation of <span class="math inline">\(\exp\{t\hat\epsilon_i\}\)</span> can overflow or
+underflow when <span class="math inline">\(|t\hat\epsilon_i|\)</span> is
+large. To make the ratio stable, we use a max-shift.</p>
+<p>Let <span class="math inline">\(z_i = t\hat\epsilon_i\)</span> for
+respondents. Define the shift <span class="math inline">\(a = \max_{i
+\in \mathcal{I}_1} z_i\)</span> and stabilized weights <span class="math inline">\(\tilde w_i = \exp(z_i - a)\)</span>. Then</p>
+<p><span class="math display">\[
 \frac{\hat M_2(t)}{\hat M_1(t)}
-= \frac{\sum_{i \in \mathcal{I}_1} \hat\epsilon_i \exp(z_i)}{\sum_{i \in \mathcal{I}_1} \exp(z_i)}
-= \frac{\sum_{i \in \mathcal{I}_1} \hat\epsilon_i \tilde w_i}{\sum_{i \in \mathcal{I}_1} \tilde w_i},
-</annotation></semantics></math></p>
+= \frac{\sum_{i \in \mathcal{I}_1} \hat\epsilon_i \exp(z_i)}{\sum_{i \in
+\mathcal{I}_1} \exp(z_i)}
+= \frac{\sum_{i \in \mathcal{I}_1} \hat\epsilon_i \tilde w_i}{\sum_{i
+\in \mathcal{I}_1} \tilde w_i},
+\]</span></p>
 <p>and the log moment is computed as</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msub><mover><mi>M</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mn>1</mn><msub><mi>n</mi><mn>1</mn></msub></mfrac><munder><mo>∑</mo><mrow><mi>i</mi><mo>∈</mo><msub><mi>ℐ</mi><mn>1</mn></msub></mrow></munder><mi mathvariant="normal">exp</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>z</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>a</mi><mo>+</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mn>1</mn><msub><mi>n</mi><mn>1</mn></msub></mfrac><munder><mo>∑</mo><mrow><mi>i</mi><mo>∈</mo><msub><mi>ℐ</mi><mn>1</mn></msub></mrow></munder><mi mathvariant="normal">exp</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>z</mi><mi>i</mi></msub><mo>−</mo><mi>a</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">
+<p><span class="math display">\[
 \log \hat M_1(t)
 = \log\left( \frac{1}{n_1} \sum_{i \in \mathcal{I}_1} \exp(z_i) \right)
-= a + \log\left( \frac{1}{n_1} \sum_{i \in \mathcal{I}_1} \exp(z_i - a) \right).
-</annotation></semantics></math></p>
-<p>This max-shift is numerically stable even when individual
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>z</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\exp(z_i)</annotation></semantics></math>
-terms are not representable on the floating point scale.</p>
+= a + \log\left( \frac{1}{n_1} \sum_{i \in \mathcal{I}_1} \exp(z_i - a)
+\right).
+\]</span></p>
+<p>This max-shift is numerically stable even when individual <span class="math inline">\(\exp(z_i)\)</span> terms are not representable on
+the floating point scale.</p>
 </div>
 <div class="section level3">
 <h3 id="survey-design-extension">Survey-design extension<a class="anchor" aria-label="anchor" href="#survey-design-extension"></a>
@@ -832,49 +747,44 @@ terms are not representable on the floating point scale.</p>
 <p>The Li-Qin-Liu paper is IID. The <code>NMAR</code> package
 additionally supports <code>survey::survey.design</code> objects via a
 weight-based pseudo-likelihood extension (not derived in Li-Qin-Liu). In
-that extension, the estimand computation uses analysis weights
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>w</mi><mi>i</mi></msub><annotation encoding="application/x-tex">w_i</annotation></semantics></math>:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>η</mi><mo accent="true">̂</mo></mover><mi>w</mi></msub><mo>=</mo><mfrac><mrow><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msub><mi>w</mi><mi>i</mi></msub><msub><mi>R</mi><mi>i</mi></msub></mrow><mrow><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msub><mi>w</mi><mi>i</mi></msub></mrow></mfrac><mo>,</mo><mspace width="2.0em"></mspace><msub><mover><mi>μ</mi><mo accent="true">‾</mo></mover><mi>w</mi></msub><mo>=</mo><mfrac><mrow><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msub><mi>w</mi><mi>i</mi></msub><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><mrow><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msub><mi>w</mi><mi>i</mi></msub></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">
+that extension, the estimand computation uses analysis weights <span class="math inline">\(w_i\)</span>:</p>
+<p><span class="math display">\[
 \hat\eta_w = \frac{\sum_{i=1}^n w_i R_i}{\sum_{i=1}^n w_i},
 \qquad
 \bar\mu_w = \frac{\sum_{i=1}^n w_i \hat\mu(X_i)}{\sum_{i=1}^n w_i}.
-</annotation></semantics></math></p>
+\]</span></p>
 <p>Moment terms are computed on respondents with respondent weights
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>w</mi><mi>i</mi></msub><annotation encoding="application/x-tex">w_i</annotation></semantics></math>:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>M</mi><mo accent="true">̂</mo></mover><mrow><mn>1</mn><mo>,</mo><mi>w</mi></mrow></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mfrac><mrow><munder><mo>∑</mo><mrow><mi>i</mi><mo>∈</mo><msub><mi>ℐ</mi><mn>1</mn></msub></mrow></munder><msub><mi>w</mi><mi>i</mi></msub><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">{</mo><mi>t</mi><msub><mover><mi>ϵ</mi><mo accent="true">̂</mo></mover><mi>i</mi></msub><mo stretchy="false" form="postfix">}</mo></mrow><mrow><munder><mo>∑</mo><mrow><mi>i</mi><mo>∈</mo><msub><mi>ℐ</mi><mn>1</mn></msub></mrow></munder><msub><mi>w</mi><mi>i</mi></msub></mrow></mfrac><mo>,</mo><mspace width="2.0em"></mspace><msub><mover><mi>M</mi><mo accent="true">̂</mo></mover><mrow><mn>2</mn><mo>,</mo><mi>w</mi></mrow></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mfrac><mrow><munder><mo>∑</mo><mrow><mi>i</mi><mo>∈</mo><msub><mi>ℐ</mi><mn>1</mn></msub></mrow></munder><msub><mi>w</mi><mi>i</mi></msub><msub><mover><mi>ϵ</mi><mo accent="true">̂</mo></mover><mi>i</mi></msub><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">{</mo><mi>t</mi><msub><mover><mi>ϵ</mi><mo accent="true">̂</mo></mover><mi>i</mi></msub><mo stretchy="false" form="postfix">}</mo></mrow><mrow><munder><mo>∑</mo><mrow><mi>i</mi><mo>∈</mo><msub><mi>ℐ</mi><mn>1</mn></msub></mrow></munder><msub><mi>w</mi><mi>i</mi></msub></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">
-\hat M_{1,w}(t) = \frac{\sum_{i \in \mathcal{I}_1} w_i \exp\{t\hat\epsilon_i\}}{\sum_{i \in \mathcal{I}_1} w_i},
+<span class="math inline">\(w_i\)</span>:</p>
+<p><span class="math display">\[
+\hat M_{1,w}(t) = \frac{\sum_{i \in \mathcal{I}_1} w_i
+\exp\{t\hat\epsilon_i\}}{\sum_{i \in \mathcal{I}_1} w_i},
 \qquad
-\hat M_{2,w}(t) = \frac{\sum_{i \in \mathcal{I}_1} w_i \hat\epsilon_i\exp\{t\hat\epsilon_i\}}{\sum_{i \in \mathcal{I}_1} w_i}.
-</annotation></semantics></math></p>
+\hat M_{2,w}(t) = \frac{\sum_{i \in \mathcal{I}_1} w_i
+\hat\epsilon_i\exp\{t\hat\epsilon_i\}}{\sum_{i \in \mathcal{I}_1} w_i}.
+\]</span></p>
 <p>The resulting estimator is</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>τ</mi><mo accent="true">̂</mo></mover><mi>w</mi></msub><mo>=</mo><msub><mover><mi>μ</mi><mo accent="true">‾</mo></mover><mi>w</mi></msub><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><msub><mover><mi>η</mi><mo accent="true">̂</mo></mover><mi>w</mi></msub><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><mfrac><mrow><msub><mover><mi>M</mi><mo accent="true">̂</mo></mover><mrow><mn>2</mn><mo>,</mo><mi>w</mi></mrow></msub><mo stretchy="false" form="prefix">(</mo><mover><mi>γ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="postfix">)</mo></mrow><mrow><msub><mover><mi>M</mi><mo accent="true">̂</mo></mover><mrow><mn>1</mn><mo>,</mo><mi>w</mi></mrow></msub><mo stretchy="false" form="prefix">(</mo><mover><mi>γ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="postfix">)</mo></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">
-\hat\tau_w = \bar\mu_w + (1 - \hat\eta_w)\,\frac{\hat M_{2,w}(\hat\gamma)}{\hat M_{1,w}(\hat\gamma)}.
-</annotation></semantics></math></p>
+<p><span class="math display">\[
+\hat\tau_w = \bar\mu_w + (1 - \hat\eta_w)\,\frac{\hat
+M_{2,w}(\hat\gamma)}{\hat M_{1,w}(\hat\gamma)}.
+\]</span></p>
 <p>To stabilize these weighted sums we apply the same max-shift idea,
-but shift on
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msub><mi>w</mi><mi>i</mi></msub><mo>+</mo><mi>t</mi><msub><mover><mi>ϵ</mi><mo accent="true">̂</mo></mover><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\log w_i + t\hat\epsilon_i</annotation></semantics></math>
-so that zero-weight observations do not affect the reference value.</p>
+but shift on <span class="math inline">\(\log w_i +
+t\hat\epsilon_i\)</span> so that zero-weight observations do not affect
+the reference value.</p>
 <p>Implementation crosswalk:</p>
 <ul>
 <li>Estimand computation:
-<code>src_dev/engines/induced_logit/impl/estimand.R</code>
+<code>R/engines_induced_logit_impl_estimand.R</code>
 <ul>
 <li>
-<code>il_compute_estimand()</code> computes
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>η</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat\eta</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>μ</mi><mo accent="true">‾</mo></mover><annotation encoding="application/x-tex">\bar\mu</annotation></semantics></math>
-(unweighted or weighted), moment terms, and derived diagnostics
-<code>alpha_hat_paper</code> and <code>alpha0_hat_paper</code>
+<code>il_compute_estimand()</code> computes <span class="math inline">\(\hat\eta\)</span> and <span class="math inline">\(\bar\mu\)</span> (unweighted or weighted), moment
+terms, and derived diagnostics <code>alpha_hat_paper</code> and
+<code>alpha0_hat_paper</code>
 </li>
 </ul>
 </li>
-<li>Stabilized log-sum-exp computations for
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msub><mover><mi>M</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">\log \hat M_1</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>M</mi><mo accent="true">̂</mo></mover><mn>2</mn></msub><mi>/</mi><msub><mover><mi>M</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">\hat M_2/\hat M_1</annotation></semantics></math>
-(weighted and unweighted):
-<code>src_dev/engines/induced_logit/impl/numerics.R</code>
+<li>Stabilized log-sum-exp computations for <span class="math inline">\(\log \hat M_1\)</span> and <span class="math inline">\(\hat M_2/\hat M_1\)</span> (weighted and
+unweighted): <code>R/engines_induced_logit_impl_numerics.R</code>
 <ul>
 <li>
 <code>il_m2_over_m1_ratio()</code> and <code>il_log_m1_hat()</code>
@@ -899,14 +809,10 @@ ill-conditioned fits.</p>
 <div class="section level3">
 <h3 id="stabilized-moment-calculations">Stabilized moment calculations<a class="anchor" aria-label="anchor" href="#stabilized-moment-calculations"></a>
 </h3>
-<p>Moment terms in the estimand involve sums of the form
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∑</mo><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">{</mo><mi>γ</mi><mover><mi>ϵ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\sum \exp\{\gamma\hat\epsilon\}</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∑</mo><mover><mi>ϵ</mi><mo accent="true">̂</mo></mover><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">{</mo><mi>γ</mi><mover><mi>ϵ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\sum \hat\epsilon\exp\{\gamma\hat\epsilon\}</annotation></semantics></math>.
-These are computed using a max-shift (log-sum-exp) stabilization, as
-shown in the previous section. This avoids overflow/underflow for large
-values of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">|</mo><mi>γ</mi><mover><mi>ϵ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">|</mo></mrow><annotation encoding="application/x-tex">|\gamma\hat\epsilon|</annotation></semantics></math>.</p>
+<p>Moment terms in the estimand involve sums of the form <span class="math inline">\(\sum \exp\{\gamma\hat\epsilon\}\)</span> and <span class="math inline">\(\sum
+\hat\epsilon\exp\{\gamma\hat\epsilon\}\)</span>. These are computed
+using a max-shift (log-sum-exp) stabilization, as shown in the previous
+section. This avoids overflow/underflow for large values of <span class="math inline">\(|\gamma\hat\epsilon|\)</span>.</p>
 </div>
 <div class="section level3">
 <h3 id="standardization-as-a-reparameterization">Standardization as a reparameterization<a class="anchor" aria-label="anchor" href="#standardization-as-a-reparameterization"></a>
@@ -918,11 +824,10 @@ GLM):</p>
 <li>For the mu regression design matrix, columns are centered and scaled
 before fitting, then the resulting fit object stores a scaling recipe so
 predictions are formed consistently.</li>
-<li>For the Step 2 design matrix, the
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mn>1</mn></msub><annotation encoding="application/x-tex">x_1</annotation></semantics></math>
-columns (excluding the intercept) are centered and scaled before
-fitting, and the fitted coefficients and covariance matrix are
-transformed back to the original scale for reporting.</li>
+<li>For the Step 2 design matrix, the <span class="math inline">\(x_1\)</span> columns (excluding the intercept) are
+centered and scaled before fitting, and the fitted coefficients and
+covariance matrix are transformed back to the original scale for
+reporting.</li>
 </ul>
 <p>This is implemented as a pure reparameterization: point estimates and
 fitted values are invariant up to numerical tolerance, but the
@@ -940,16 +845,14 @@ does not center them, so fitted values are preserved.</p>
 <p>Implementation crosswalk:</p>
 <ul>
 <li>Standardization helpers and coefficient unscaling:
-<code>src_dev/engines/induced_logit/impl/fit_utils.R</code> and
-<code>src_dev/shared/scaling.R</code>
+<code>R/engines_induced_logit_impl_fit_utils.R</code> and
+<code>R/shared_scaling.R</code>
 <ul>
 <li>
 <code>il_scale_mu_matrix()</code> implements the “do not center
 without intercept” rule</li>
 <li>
-<code>il_scale_matrix()</code> scales the
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mn>1</mn></msub><annotation encoding="application/x-tex">x_1</annotation></semantics></math>
-block</li>
+<code>il_scale_matrix()</code> scales the <span class="math inline">\(x_1\)</span> block</li>
 <li>
 <code>il_unscale_response_model()</code> maps Step 2 coefficients
 and vcov back to the original predictor scale</li>
@@ -959,7 +862,7 @@ recipe to coefficients and covariance matrices</li>
 </ul>
 </li>
 <li>Stabilized moments:
-<code>src_dev/engines/induced_logit/impl/numerics.R</code>
+<code>R/engines_induced_logit_impl_numerics.R</code>
 </li>
 </ul>
 </div>
@@ -982,11 +885,8 @@ equations.</p>
 <li>Step 2: fit the induced logistic regression using
 <code><a href="https://rdrr.io/pkg/survey/man/svyglm.html" class="external-link">survey::svyglm()</a></code> with a quasibinomial family.</li>
 <li>Estimand: compute the weighted analog of Eq. (13), using weighted
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>η</mi><mo accent="true">̂</mo></mover><mi>w</mi></msub><annotation encoding="application/x-tex">\hat\eta_w</annotation></semantics></math>,
-weighted
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>μ</mi><mo accent="true">‾</mo></mover><mi>w</mi></msub><annotation encoding="application/x-tex">\bar\mu_w</annotation></semantics></math>,
-and a respondent-weighted stabilized moment ratio (as defined in the
-Estimand section).</li>
+<span class="math inline">\(\hat\eta_w\)</span>, weighted <span class="math inline">\(\bar\mu_w\)</span>, and a respondent-weighted
+stabilized moment ratio (as defined in the Estimand section).</li>
 </ul>
 <p>This construction has several attractive invariances that are tested
 in the package (for example, it reduces to the IID implementation when
@@ -1020,7 +920,7 @@ warning describing the detected design features.</li>
 <p>Implementation crosswalk:</p>
 <ul>
 <li>Survey entry point and design validation:
-<code>src_dev/engines/induced_logit/impl/survey.R</code>
+<code>R/engines_induced_logit_impl_survey.R</code>
 <ul>
 <li>
 <code>il_validate_supported_survey_design()</code> enforces the
@@ -1028,8 +928,8 @@ design policy</li>
 </ul>
 </li>
 <li>Survey backends:
-<code>src_dev/engines/induced_logit/impl/backends_survey_mu.R</code> and
-<code>src_dev/engines/induced_logit/impl/backends_survey_resp.R</code>
+<code>R/engines_induced_logit_impl_backends_survey_mu.R</code> and
+<code>R/engines_induced_logit_impl_backends_survey_resp.R</code>
 <ul>
 <li>Step 1 uses <code><a href="https://rdrr.io/pkg/survey/man/svyglm.html" class="external-link">survey::svyglm()</a></code> on the respondent subset
 design</li>
@@ -1066,14 +966,11 @@ standard error.</li>
 nonparametric row bootstrap:</p>
 <ol style="list-style-type: decimal">
 <li>Resample rows with replacement to form a bootstrap dataset of size
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>.</li>
+<span class="math inline">\(n\)</span>.</li>
 <li>Refit the full induced-logit estimator on the bootstrap
 dataset.</li>
-<li>Collect the bootstrap replicates
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mover><mi>τ</mi><mo accent="true">̂</mo></mover><mrow><mo stretchy="false" form="prefix">(</mo><mi>b</mi><mo stretchy="false" form="postfix">)</mo></mrow></msup><annotation encoding="application/x-tex">\hat\tau^{(b)}</annotation></semantics></math>
-and compute
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mrow><mi mathvariant="normal">V</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">r</mi></mrow><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><mover><mi>τ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\widehat{\mathrm{Var}}(\hat\tau)</annotation></semantics></math>
-as the empirical variance of the successful replicates.</li>
+<li>Collect the bootstrap replicates <span class="math inline">\(\hat\tau^{(b)}\)</span> and compute <span class="math inline">\(\widehat{\mathrm{Var}}(\hat\tau)\)</span> as the
+empirical variance of the successful replicates.</li>
 </ol>
 <p>Because induced-logit requires both respondents and nonrespondents,
 the IID bootstrap uses a guard that rejects resamples that contain only
@@ -1089,14 +986,12 @@ using bootstrap replicate weights:</p>
 <li>Convert the input design to a bootstrap replicate-weight design via
 <code><a href="https://bschneidr.github.io/svrep/reference/as_bootstrap_design.html" class="external-link">svrep::as_bootstrap_design()</a></code>. This step requires the
 suggested package <code>svrep</code>.</li>
-<li>For each replicate
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>,
-inject its analysis weights into a shallow copy of the original survey
-design (so that <code>weights(design)</code> returns the replicate
+<li>For each replicate <span class="math inline">\(j\)</span>, inject
+its analysis weights into a shallow copy of the original survey design
+(so that <code>weights(design)</code> returns the replicate
 weights).</li>
 <li>Refit the induced-logit estimator on each replicate-weight design,
-producing replicate estimates
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mover><mi>τ</mi><mo accent="true">̂</mo></mover><mrow><mo stretchy="false" form="prefix">(</mo><mi>j</mi><mo stretchy="false" form="postfix">)</mo></mrow></msup><annotation encoding="application/x-tex">\hat\tau^{(j)}</annotation></semantics></math>.</li>
+producing replicate estimates <span class="math inline">\(\hat\tau^{(j)}\)</span>.</li>
 <li>Combine replicate estimates using <code><a href="https://rdrr.io/pkg/survey/man/svrVar.html" class="external-link">survey::svrVar()</a></code> with
 appropriate scaling factors.</li>
 </ol>
@@ -1118,7 +1013,7 @@ as input. Passing a <code>svyrep.design</code> is rejected.</li>
 <p>Implementation crosswalk:</p>
 <ul>
 <li>Engine variance wrapper:
-<code>src_dev/engines/induced_logit/impl/variance.R</code>
+<code>R/engines_induced_logit_impl_variance.R</code>
 <ul>
 <li>
 <code>il_compute_variance()</code> calls
@@ -1127,7 +1022,7 @@ induced-logit with <code>variance_method = "none"</code>
 </li>
 </ul>
 </li>
-<li>Shared bootstrap framework: <code>src_dev/shared/bootstrap.R</code>
+<li>Shared bootstrap framework: <code>R/shared_bootstrap.R</code>
 <ul>
 <li>
 <code><a href="../reference/bootstrap_variance.data.frame.html">bootstrap_variance.data.frame()</a></code> implements IID row
@@ -1207,9 +1102,8 @@ debugging.</li>
 <li>The left-hand side must be a single outcome variable name (no
 transforms).</li>
 <li>The first RHS block defines the mu regression.</li>
-<li>The second RHS block defines the
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mn>1</mn></msub><annotation encoding="application/x-tex">x_1</annotation></semantics></math>
-predictors used in the induced logit.</li>
+<li>The second RHS block defines the <span class="math inline">\(x_1\)</span> predictors used in the induced
+logit.</li>
 </ul>
 <p>The input data may be:</p>
 <ul>
@@ -1227,8 +1121,7 @@ observed.</p>
 <code>nmar_result_induced_logit</code>, which inherits from
 <code>nmar_result</code>. The induced-logit result stores:</p>
 <ul>
-<li>Primary estimate: <code>y_hat</code> (the estimate of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>).</li>
+<li>Primary estimate: <code>y_hat</code> (the estimate of <span class="math inline">\(\tau\)</span>).</li>
 <li>Standard error: <code>se</code> (when bootstrapped).</li>
 <li>Response-model coefficients: <code>coef(result)</code> returns the
 fitted Step 2 GLM coefficients on the reporting scale (not the paper
@@ -1241,14 +1134,13 @@ information.</li>
 </ul>
 <p>Implementation crosswalk:</p>
 <ul>
-<li>Engine: <code>src_dev/engines/induced_logit/engine.R</code>
+<li>Engine: <code>R/engines_induced_logit_engine.R</code>
 </li>
-<li>Run method:
-<code>src_dev/engines/induced_logit/run_engine.R</code>
+<li>Run method: <code>R/engines_induced_logit_run_engine.R</code>
 </li>
 <li>Result builders and S3 view methods:
-<code>src_dev/engines/induced_logit/impl/result_builders.R</code> and
-<code>src_dev/engines/induced_logit/s3.R</code>
+<code>R/engines_induced_logit_impl_result_builders.R</code> and
+<code>R/engines_induced_logit_s3.R</code>
 </li>
 </ul>
 </div>
@@ -1330,19 +1222,12 @@ method is not doubly robust.</p>
 <h3 id="step-2-issues-induced-logistic-regression">Step 2 issues (induced logistic regression)<a class="anchor" aria-label="anchor" href="#step-2-issues-induced-logistic-regression"></a>
 </h3>
 <ul>
-<li>Non-identifiability: if
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat\mu(x)</annotation></semantics></math>
-is exactly collinear with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mn>1</mn></msub><annotation encoding="application/x-tex">x_1</annotation></semantics></math>
-(or other predictors), the Step 2 design matrix is rank deficient and
-the fit fails.</li>
-<li>Weak identification: if
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat\mu(x)</annotation></semantics></math>
-is nearly collinear with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mn>1</mn></msub><annotation encoding="application/x-tex">x_1</annotation></semantics></math>,
-the fit can be numerically unstable. The engine fails fast at an extreme
-condition number threshold and may emit a warning at a lower
-threshold.</li>
+<li>Non-identifiability: if <span class="math inline">\(\hat\mu(x)\)</span> is exactly collinear with
+<span class="math inline">\(x_1\)</span> (or other predictors), the Step
+2 design matrix is rank deficient and the fit fails.</li>
+<li>Weak identification: if <span class="math inline">\(\hat\mu(x)\)</span> is nearly collinear with <span class="math inline">\(x_1\)</span>, the fit can be numerically unstable.
+The engine fails fast at an extreme condition number threshold and may
+emit a warning at a lower threshold.</li>
 <li>Separation / quasi-separation: as with any logistic regression,
 complete separation can lead to unstable coefficients. <code>NMAR</code>
 checks for NA coefficients and nonconvergence and returns a
@@ -1351,15 +1236,12 @@ non-converged result (or errors) depending on
 </ul>
 <p>When Step 2 fails, consider:</p>
 <ul>
-<li>simplifying the
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mn>1</mn></msub><annotation encoding="application/x-tex">x_1</annotation></semantics></math>
-block,</li>
+<li>simplifying the <span class="math inline">\(x_1\)</span> block,</li>
 <li>using <code>standardize = TRUE</code>,</li>
 <li>increasing iterations via
 <code>control = list(maxit = ...)</code>,</li>
 <li>or revisiting identification (e.g., include a shadow variable in the
-mu block that is not in
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mn>1</mn></msub><annotation encoding="application/x-tex">x_1</annotation></semantics></math>).</li>
+mu block that is not in <span class="math inline">\(x_1\)</span>).</li>
 </ul>
 </div>
 <div class="section level3">

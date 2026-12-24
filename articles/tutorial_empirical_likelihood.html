@@ -10,7 +10,13 @@
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
 <link rel="icon" sizes="any" href="../favicon.ico">
 <link rel="manifest" href="../site.webmanifest">
-<script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
+  window.MathJax = {
+    chtml: {
+      fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
+    }
+  };
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
@@ -29,7 +35,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -91,13 +97,11 @@
 </h2>
 <p>This vignette demonstrates the empirical likelihood estimator for Not
 Missing at Random data in the <code>NMAR</code> package. The primary
-estimand is the full-data mean of the outcome
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Y</mi><annotation encoding="application/x-tex">Y</annotation></semantics></math>
-under the QLS NMAR model. The method implements the estimator of Qin,
-Leung, and Shao (2002), using empirical likelihood weights that satisfy
-estimating equations for the response mechanism and auxiliary moment
-constraints. For full derivations, see the companion article “Empirical
-Likelihood Theory for NMAR”.</p>
+estimand is the full-data mean of the outcome <span class="math inline">\(Y\)</span> under the QLS NMAR model. The method
+implements the estimator of Qin, Leung, and Shao (2002), using empirical
+likelihood weights that satisfy estimating equations for the response
+mechanism and auxiliary moment constraints. For full derivations, see
+the companion article “Empirical Likelihood Theory for NMAR”.</p>
 <p>Key features:</p>
 <ul>
 <li>Supports <code>data.frame</code> (IID) and
@@ -119,9 +123,8 @@ robustness.</li>
 <code>Y_miss ~ auxiliaries | response_predictors</code>.
 <ul>
 <li>The response model always includes an intercept and the evaluated
-LHS outcome expression
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Y</mi><annotation encoding="application/x-tex">Y</annotation></semantics></math>
-for respondents.</li>
+LHS outcome expression <span class="math inline">\(Y\)</span> for
+respondents.</li>
 <li>Variables on the first RHS (left of <code>|</code>) enter only the
 auxiliary constraints (not the response model).</li>
 <li>Variables on the second RHS (right of <code>|</code>) enter only the
@@ -133,10 +136,7 @@ auxiliaries. Supply their known population means via
 <li>Alternatively, set <code>auxiliary_means = NULL</code> to estimate
 auxiliary means from the full input (unweighted for IID data.
 Design-weighted for surveys), corresponding to the QLS case that uses
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>X</mi><mo accent="true">‾</mo></mover><annotation encoding="application/x-tex">\bar X</annotation></semantics></math>
-when
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>X</mi><annotation encoding="application/x-tex">X</annotation></semantics></math>
-is observed for all sampled units.</li>
+<span class="math inline">\(\bar X\)</span> when <span class="math inline">\(X\)</span> is observed for all sampled units.</li>
 </ul>
 </li>
 <li>Predictors to the right of <code>|</code> enter only the response
@@ -248,8 +248,7 @@ on the unobserved outcome.</p>
 <span><span class="co">#&gt;   min_denominator fraction_small_denominators nobs nobs_resp is_survey</span></span>
 <span><span class="co">#&gt; 1       0.4613402                           0  500       150     FALSE</span></span></code></pre></div>
 <p>Outputs and diagnostics at a glance (probability-scale weights sum to
-1. Population-scale weights sum to the analysis total
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">pop</mtext></msub><annotation encoding="application/x-tex">N_\text{pop}</annotation></semantics></math>):</p>
+1. Population-scale weights sum to the analysis total <span class="math inline">\(N_\text{pop}\)</span>):</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/weights.html" class="external-link">weights</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>, <span class="fl">10</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  [1] 0.008384402 0.008937803 0.004381958 0.014450653 0.006959120 0.007160884</span></span>
@@ -530,7 +529,7 @@ Likelihood Theory for NMAR”.</li>
 <span><span class="co">#&gt; [8] base     </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; other attached packages:</span></span>
-<span><span class="co">#&gt; [1] survey_4.5      survival_3.8-12 Matrix_1.7-6    NMAR_0.2.0     </span></span>
+<span><span class="co">#&gt; [1] survey_4.5      survival_3.8-12 Matrix_1.7-6    NMAR_0.3.0     </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
 <span><span class="co">#&gt;  [1] jsonlite_2.1.0    compiler_4.6.2    Rcpp_1.1.2        nleqslv_3.4.0    </span></span>

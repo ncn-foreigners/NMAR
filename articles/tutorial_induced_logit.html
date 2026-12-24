@@ -10,7 +10,13 @@
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
 <link rel="icon" sizes="any" href="../favicon.ico">
 <link rel="manifest" href="../site.webmanifest">
-<script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
+  window.MathJax = {
+    chtml: {
+      fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
+    }
+  };
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
@@ -29,7 +35,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -92,47 +98,31 @@
 <p>This vignette demonstrates the induced logistic regression estimator
 for Not Missing at Random outcomes implemented in the <code>NMAR</code>
 package.</p>
-<p>The primary estimand is the full-data mean of the outcome
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Y</mi><annotation encoding="application/x-tex">Y</annotation></semantics></math>:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mi>E</mi><mo stretchy="false" form="prefix">(</mo><mi>Y</mi><mo stretchy="false" form="postfix">)</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">
+<p>The primary estimand is the full-data mean of the outcome <span class="math inline">\(Y\)</span>:</p>
+<p><span class="math display">\[
 \tau = E(Y).
-</annotation></semantics></math></p>
-<p>The method targets
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
-under a model in which the response probability can depend on the
-possibly missing outcome, for example through a logistic model of the
-form
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">Pr</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mo>=</mo><mn>1</mn><mo>∣</mo><mi>X</mi><mo>,</mo><mi>Y</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">{</mo><msub><mi>α</mi><mn>0</mn></msub><mo>+</mo><msubsup><mi>x</mi><mn>1</mn><mi>T</mi></msubsup><mi>β</mi><mo>+</mo><mi>γ</mi><mi>Y</mi><mo stretchy="false" form="postfix">}</mo><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\Pr(R=1\mid X,Y) = 1 / (1 + \exp\{\alpha_0 + x_1^T\beta + \gamma Y\})</annotation></semantics></math>.</p>
+\]</span></p>
+<p>The method targets <span class="math inline">\(\tau\)</span> under a
+model in which the response probability can depend on the possibly
+missing outcome, for example through a logistic model of the form <span class="math inline">\(\Pr(R=1\mid X,Y) = 1 / (1 + \exp\{\alpha_0 +
+x_1^T\beta + \gamma Y\})\)</span>.</p>
 <p>Induced-logit follows the 2-step construction of Li, Qin, and Liu
 (2023):</p>
 <ol style="list-style-type: decimal">
-<li>Fit an outcome regression on respondents to estimate
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>;</mo><mi>ξ</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>E</mi><mo stretchy="false" form="prefix">(</mo><mi>Y</mi><mo>∣</mo><mi>X</mi><mo>=</mo><mi>x</mi><mo>,</mo><mi>R</mi><mo>=</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\mu(x;\xi) = E(Y \mid X=x, R=1)</annotation></semantics></math>.</li>
-<li>Fit an induced logistic regression for the response indicator
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math>
-on
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mn>1</mn></msub><annotation encoding="application/x-tex">x_1</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat\mu(x)</annotation></semantics></math>.</li>
+<li>Fit an outcome regression on respondents to estimate <span class="math inline">\(\mu(x;\xi) = E(Y \mid X=x, R=1)\)</span>.</li>
+<li>Fit an induced logistic regression for the response indicator <span class="math inline">\(R\)</span> on <span class="math inline">\(x_1\)</span> and <span class="math inline">\(\hat\mu(x)\)</span>.</li>
 </ol>
-<p>The output is a plug-in estimate of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
-based on
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat\mu(x)</annotation></semantics></math>,
-the fitted response rate, and a stabilized exponential-tilt moment ratio
-computed from respondent residuals.</p>
+<p>The output is a plug-in estimate of <span class="math inline">\(\tau\)</span> based on <span class="math inline">\(\hat\mu(x)\)</span>, the fitted response rate, and
+a stabilized exponential-tilt moment ratio computed from respondent
+residuals.</p>
 <p>Assumptions and scope:</p>
 <ul>
 <li>Only the outcome may be missing. Covariates used in either model
 must be fully observed for all sampled units.</li>
 <li>The method is not doubly robust: misspecifying either the mu
-regression or the response model can bias
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>τ</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat\tau</annotation></semantics></math>.</li>
-<li>Identification can be weak when
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat\mu(x)</annotation></semantics></math>
-is (nearly) collinear with the
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mn>1</mn></msub><annotation encoding="application/x-tex">x_1</annotation></semantics></math>
-predictors.</li>
+regression or the response model can bias <span class="math inline">\(\hat\tau\)</span>.</li>
+<li>Identification can be weak when <span class="math inline">\(\hat\mu(x)\)</span> is (nearly) collinear with the
+<span class="math inline">\(x_1\)</span> predictors.</li>
 </ul>
 <p>The package also supports <code>survey::survey.design</code> objects
 via a weight-based pseudo-likelihood extension. This survey extension is
@@ -188,9 +178,8 @@ model (Step 2). If omitted, the missingness block defaults to
 </h2>
 <p>We simulate an NMAR mechanism where response depends on the (possibly
 missing) outcome. This violates MAR, and induced-logit targets the
-full-data mean
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo stretchy="false" form="prefix">(</mo><mi>Y</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">E(Y)</annotation></semantics></math>
-under its modeling assumptions.</p>
+full-data mean <span class="math inline">\(E(Y)\)</span> under its
+modeling assumptions.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">123</span><span class="op">)</span></span>
 <span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">400</span></span>
@@ -274,8 +263,7 @@ respondents.</li>
 <p>The induced-logit result exposes:</p>
 <ul>
 <li>
-<code>fit$y_hat</code>: the estimate of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mi>E</mi><mo stretchy="false" form="prefix">(</mo><mi>Y</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\tau = E(Y)</annotation></semantics></math>.</li>
+<code>fit$y_hat</code>: the estimate of <span class="math inline">\(\tau = E(Y)\)</span>.</li>
 <li>
 <code>coef(fit)</code>: the Step 2 GLM coefficients for
 <code>logit{Pr(R=1|x)}</code> on the GLM scale.</li>
@@ -356,45 +344,28 @@ defined as <code>-coef(mu_hat)</code>.</p>
 <p>The induced-logit engine uses the two RHS blocks:</p>
 <ul>
 <li>Left block (mu): <code>y_miss ~ mu_covariates | ...</code> fits
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat\mu(x)</annotation></semantics></math>
-on respondents only.</li>
+<span class="math inline">\(\hat\mu(x)\)</span> on respondents
+only.</li>
 <li>Right block (x1): <code>... | x1_covariates</code> fits the induced
-response model for
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math>
-using predictors
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mn>1</mn></msub><annotation encoding="application/x-tex">x_1</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat\mu(x)</annotation></semantics></math>.</li>
+response model for <span class="math inline">\(R\)</span> using
+predictors <span class="math inline">\(x_1\)</span> and <span class="math inline">\(\hat\mu(x)\)</span>.</li>
 </ul>
 <p>Practical guidance for choosing blocks:</p>
 <ul>
-<li>Put covariates that help predict
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Y</mi><annotation encoding="application/x-tex">Y</annotation></semantics></math>
-among respondents into the mu block.</li>
+<li>Put covariates that help predict <span class="math inline">\(Y\)</span> among respondents into the mu
+block.</li>
 <li>Put covariates you believe directly affect response into the x1
 block.</li>
-<li>Identification and stability: Step 2 regresses
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math>
-on both
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mn>1</mn></msub><annotation encoding="application/x-tex">x_1</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat\mu(x)</annotation></semantics></math>.
-If
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat\mu(x)</annotation></semantics></math>
-is (nearly) a linear combination of the
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mn>1</mn></msub><annotation encoding="application/x-tex">x_1</annotation></semantics></math>
-design matrix columns, the induced-logit fit can be weakly identified or
-fail. Inspect
-<code>fit$diagnostics$response_model_condition_number</code> and be
-cautious when it is very large.</li>
-<li>A common pattern is to include a “shadow variable” (predicts
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Y</mi><annotation encoding="application/x-tex">Y</annotation></semantics></math>
-but does not enter the response model) in the mu block but not in the x1
-block.</li>
+<li>Identification and stability: Step 2 regresses <span class="math inline">\(R\)</span> on both <span class="math inline">\(x_1\)</span> and <span class="math inline">\(\hat\mu(x)\)</span>. If <span class="math inline">\(\hat\mu(x)\)</span> is (nearly) a linear
+combination of the <span class="math inline">\(x_1\)</span> design
+matrix columns, the induced-logit fit can be weakly identified or fail.
+Inspect <code>fit$diagnostics$response_model_condition_number</code> and
+be cautious when it is very large.</li>
+<li>A common pattern is to include a “shadow variable” (predicts <span class="math inline">\(Y\)</span> but does not enter the response model)
+in the mu block but not in the x1 block.</li>
 </ul>
 <p>If you omit the <code>|</code> block, the response model uses only an
-intercept and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat\mu(x)</annotation></semantics></math>:</p>
+intercept and <span class="math inline">\(\hat\mu(x)\)</span>:</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_int_only</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span></span>
 <span>  formula <span class="op">=</span> <span class="va">y_miss</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span>,</span>
@@ -631,17 +602,13 @@ requires the suggested package <code>svrep</code>:</p>
 <h3 id="model-specification-tips">Model specification tips<a class="anchor" aria-label="anchor" href="#model-specification-tips"></a>
 </h3>
 <ul>
-<li>Separate roles: use the mu block for predicting
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Y</mi><annotation encoding="application/x-tex">Y</annotation></semantics></math>
-among respondents, and the x1 block for variables you believe directly
-affect response.</li>
+<li>Separate roles: use the mu block for predicting <span class="math inline">\(Y\)</span> among respondents, and the x1 block for
+variables you believe directly affect response.</li>
 <li>Avoid redundancy: do not put the exact same information in both
-blocks if it makes
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat\mu(x)</annotation></semantics></math>
+blocks if it makes <span class="math inline">\(\hat\mu(x)\)</span>
 nearly a linear combination of the x1 design matrix.</li>
-<li>Consider a shadow variable: include a predictor of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Y</mi><annotation encoding="application/x-tex">Y</annotation></semantics></math>
-in the mu block that is excluded from the x1 block.</li>
+<li>Consider a shadow variable: include a predictor of <span class="math inline">\(Y\)</span> in the mu block that is excluded from
+the x1 block.</li>
 </ul>
 </div>
 <div class="section level3">
@@ -652,10 +619,8 @@ in the mu block that is excluded from the x1 block.</li>
 <li>
 <code>eta_hat</code>: observed response rate.</li>
 <li>
-<code>gamma_hat_paper</code>: paper-scale coefficient on
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat\mu(x)</annotation></semantics></math>
-in Step 2. Extremely large magnitude can indicate separation or weak
-identification.</li>
+<code>gamma_hat_paper</code>: paper-scale coefficient on <span class="math inline">\(\hat\mu(x)\)</span> in Step 2. Extremely large
+magnitude can indicate separation or weak identification.</li>
 <li>
 <code>response_model_condition_number</code>: conditioning of the
 Step 2 design matrix. Very large values indicate weak
@@ -663,8 +628,7 @@ identification.</li>
 <li>
 <code>m2_over_m1</code> and <code>log_m1_hat</code>:
 exponential-tilt moment summaries, extreme values can indicate an
-unstable tilt implied by
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>γ</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat\gamma</annotation></semantics></math>.</li>
+unstable tilt implied by <span class="math inline">\(\hat\gamma\)</span>.</li>
 <li>
 <code>alpha0_hat_paper</code>: derived intercept on the paper scale
 (see the theory vignette).</li>
@@ -709,18 +673,10 @@ fits.</li>
 <h3 id="common-tuning-choices">Common tuning choices<a class="anchor" aria-label="anchor" href="#common-tuning-choices"></a>
 </h3>
 <ul>
-<li>Identification: Step 2 fits a logistic regression of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math>
-on
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mn>1</mn></msub><annotation encoding="application/x-tex">x_1</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat\mu(x)</annotation></semantics></math>.
-If
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat\mu(x)</annotation></semantics></math>
-is (nearly) collinear with the
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mn>1</mn></msub><annotation encoding="application/x-tex">x_1</annotation></semantics></math>
-design matrix, the induced-logit parameters can be weakly identified or
-not identifiable. Inspect
+<li>Identification: Step 2 fits a logistic regression of <span class="math inline">\(R\)</span> on <span class="math inline">\(x_1\)</span> and <span class="math inline">\(\hat\mu(x)\)</span>. If <span class="math inline">\(\hat\mu(x)\)</span> is (nearly) collinear with the
+<span class="math inline">\(x_1\)</span> design matrix, the
+induced-logit parameters can be weakly identified or not identifiable.
+Inspect
 <code>fit$diagnostics$response_model_condition_number</code>.</li>
 <li>Standardization: <code>standardize = TRUE</code> often improves
 numerical stability.</li>
@@ -761,12 +717,8 @@ deficiency or factor levels that appear only among nonrespondents).</li>
 rank deficient”: Step 2 has exact multicollinearity (for example,
 duplicate predictors).</li>
 <li>“Induced-logit response model is nearly non-identifiable (extreme
-conditioning)”: Step 2 is extremely ill-conditioned (often
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat\mu(x)</annotation></semantics></math>
-nearly collinear with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mn>1</mn></msub><annotation encoding="application/x-tex">x_1</annotation></semantics></math>).
-Consider simplifying blocks or using
-<code>standardize = TRUE</code>.</li>
+conditioning)”: Step 2 is extremely ill-conditioned (often <span class="math inline">\(\hat\mu(x)\)</span> nearly collinear with <span class="math inline">\(x_1\)</span>). Consider simplifying blocks or
+using <code>standardize = TRUE</code>.</li>
 <li>“Induced-logit response model did not converge”: the Step 2 GLM did
 not converge. Increase iterations via
 <code>control = list(maxit = ...)</code>, or simplify predictors.</li>
@@ -815,7 +767,7 @@ the package website: <a href="https://ncn-foreigners.ue.poznan.pl/NMAR/articles/
 <span><span class="co">#&gt; [8] base     </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; other attached packages:</span></span>
-<span><span class="co">#&gt; [1] survey_4.5      survival_3.8-12 Matrix_1.7-6    NMAR_0.2.0     </span></span>
+<span><span class="co">#&gt; [1] survey_4.5      survival_3.8-12 Matrix_1.7-6    NMAR_0.3.0     </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
 <span><span class="co">#&gt;  [1] jsonlite_2.1.0    compiler_4.6.2    Rcpp_1.1.2        nleqslv_3.4.0    </span></span>

@@ -196,6 +196,8 @@ if (requireNamespace("survey", quietly = TRUE)) {
   fit_svy <- nmar(y ~ x, data = des, engine = el_engine(variance_method = "none"))
   summary(fit_svy)
 }
+#> Warning: package 'Matrix' was built under R version 4.6.2
+#> Warning: package 'survival' was built under R version 4.6.1
 #> NMAR Model Summary
 #> =================
 #> y mean: -1.005961

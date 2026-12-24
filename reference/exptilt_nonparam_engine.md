@@ -2,7 +2,7 @@
 
 Constructs a configuration for the nonparametric exponential tilting
 estimator under nonignorable nonresponse. This engine implements the
-"Fully Nonparametric Approach" from \*\*Appendix 2\*\* of Riddles et al.
+"Fully Nonparametric Approach" from **Appendix 2** of Riddles et al.
 (2016). The estimator uses an Expectation-Maximization (EM) algorithm to
 directly estimate the nonresponse odds \\O(x_1, y)\\ for aggregated,
 categorical data.
@@ -40,14 +40,14 @@ configuration list; it is not a fit. Pass it to
 
 ## Details
 
-This engine is designed for cases where all variables (outcomes \$Y\$,
-response predictors \$X_1\$, and instrumental variables \$X_2\$) are
+This engine is designed for cases where all variables (outcomes \\Y\\,
+response predictors \\X_1\\, and instrumental variables \\X_2\\) are
 categorical, and the input `data` is pre-aggregated into strata.
 
 The method assumes an instrumental variable \\X_2\\ is available. The
-response probability is assumed to depend on \\X_1\\ and \$Y\$, but
-\*not\* on \\X_2\\. In the formula \\X_1\\ stands left of `|` and
-\\X_2\\ right of it.
+response probability is assumed to depend on \\X_1\\ and \\Y\\, but
+*not* on \\X_2\\. In the formula \\X_1\\ stands left of `|` and \\X_2\\
+right of it.
 
 The model is identified if, for every value of \\X_1\\, the instrument
 has at least as many categories as the outcome and the distribution of
@@ -59,11 +59,11 @@ The EM algorithm iteratively solves for the nonresponse odds: \$\$
 O^{(t+1)}(x_1^\*, y^\*) = \frac{M\_{y^\*x_1^\*}^{(t)}}{N\_{y^\*x_1^\*}}
 \$\$ where \\M\_{y^\*x_1^\*}^{(t)}\\ is the expected count of
 non-respondents (calculated in the E-step) and \\N\_{y^\*x_1^\*}\\ is
-the observed count of respondents for a given stratum \$(x_1, y)\$.
+the observed count of respondents for a given stratum \\(x_1, y)\\.
 
 The final output from the
 [`nmar`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md)
-call is an object containing `data_to_return`, an aggregated data frame
+call is an object containing `data_final`, an aggregated data frame
 where the original 'refusal' counts have been redistributed into the
 outcome columns (e.g., 'Voted_A', 'Voted_B') as expected non-respondent
 counts.
@@ -73,7 +73,7 @@ counts.
 Minsun Kim Riddles, Jae Kwang Kim, Jongho Im A
 Propensity-score-adjustment Method for Nonignorable Nonresponse *Journal
 of Survey Statistics and Methodology*, Volume 4, Issue 2, June 2016,
-Pages 215–245. (See \*\*Appendix 2\*\* for this specific method).
+Pages 215–245. (See **Appendix 2** for this specific method).
 
 ## Examples
 
