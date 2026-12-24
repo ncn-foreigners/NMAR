@@ -43,6 +43,7 @@ s3_engine_label <- function(name) {
     calibration = "Calibration Weighting",
     tilting = "Exponential Tilting (analytic variance)",
     selection = "Selection Model",
+    categorical_tilting = "Exponential Tilting (categorical outcome)",
     multiple_bias_calibration = "Multiple Bias Calibration",
     name
   )
@@ -81,7 +82,8 @@ s3_engine_display_keys <- function(x) {
   } else if ("nmar_engine_induced_logit" %in% cls) {
     out <- c(out, "on_failure", "survey_design_policy", "keep_fits")
   } else if ("nmar_engine_method" %in% cls) {
-    out <- c(out, "link", "score", "estimator", "reduce", "imputation")
+    out <- c(out, "link", "score", "estimator", "reduce", "imputation", "outcome_model",
+             "interactions")
   }
   out
 }

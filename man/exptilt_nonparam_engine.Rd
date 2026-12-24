@@ -43,7 +43,8 @@ The model is identified if, for every value of \eqn{X_1}, the instrument has at
 least as many categories as the outcome and the distribution of the outcome
 differs between them. Otherwise a warning is given, because the estimate
 depends on the starting value. Cells with nonrespondents but no respondents are
-an error. Standard errors are not available.
+an error. Standard errors are not available: \code{\link{categorical_engine}} with
+\code{interactions = TRUE} gives the same estimates with standard errors.
 
 The EM algorithm iteratively solves for the nonresponse odds:
 \deqn{

@@ -36,6 +36,7 @@ new_nmar_result <- function(...) {
     y_hat = dots$estimate,
     estimate_name = dots$estimate_name,
     se = dots$se,
+    estimate_vcov = dots$estimate_vcov,
     converged = dots$converged,
     model = dots$model,
     weights_info = dots$weights_info,

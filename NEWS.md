@@ -7,6 +7,8 @@ New engines. Their standard errors are analytic and include the estimation of th
 - `selection_engine()`: selection models by calibration (Pfeffermann and Sikov, 2011), by maximum likelihood, or of Heckman (1979). The mean is weighted; `imputation = TRUE` imputes the values of nonrespondents.
 - `mbc_engine()`: multiple bias calibration (Cho, Kim and Qiu, 2025) with several response models and a validation sample.
 
+- `categorical_engine()`: shares of an outcome with two or more categories (Riddles, Kim and Im, 2016). With `interactions = TRUE` and covariates that form cells it gives the estimates of `exptilt_nonparam_engine()`, but solves the equations directly and has standard errors. `y_hat` and `se` have one element per category.
+
 Means of the new engines are divided by the sum of the weights. If the population size is given in `totals`, `print()` shows both.
 
 ## `el_engine()`

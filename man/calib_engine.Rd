@@ -84,6 +84,7 @@ missing at random. Journal of Survey Statistics and Methodology, 5(2), 159--174.
 }
 \seealso{
 \code{\link{tilt_engine}}, \code{\link{selection_engine}},
-  \code{\link{mbc_engine}}, \code{\link{el_engine}}
+  \code{\link{mbc_engine}}, \code{\link{el_engine}},
+  \code{\link{categorical_engine}} for categorical outcomes
 }
 \keyword{engine}

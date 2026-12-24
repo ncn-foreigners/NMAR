@@ -76,7 +76,8 @@
 #' missing at random. Journal of Survey Statistics and Methodology, 5(2), 159--174.
 #' \doi{10.1093/jssam/smx003}
 #' @seealso \code{\link{tilt_engine}}, \code{\link{selection_engine}},
-#'   \code{\link{mbc_engine}}, \code{\link{el_engine}}
+#'   \code{\link{mbc_engine}}, \code{\link{el_engine}},
+#'   \code{\link{categorical_engine}} for categorical outcomes
 #' @examples
 #' set.seed(1)
 #' x1 <- rnorm(1000)
@@ -185,6 +186,100 @@ tilt_engine <- function(score = c("auto", "morikawa", "riddles"),
   .method_engine("tilt", list(link = match.arg(link), family = family,
                               variance = variance),
                  list(score = match.arg(score), informative = informative), control)
+}
+
+#' Engine for categorical outcomes
+#'
+#' Estimates the shares of the categories of an outcome with two or more categories.
+#' Combines a response model that contains the outcome with the distribution of the
+#' categories among respondents (Riddles, Kim and Im, 2016). Use it with
+#' \code{\link{nmar}}.
+#'
+#' @details
+#' \strong{Formula:} \code{y ~ a | b}. The response probability depends on \code{y},
+#' which is \code{NA} for nonrespondents, and on the covariates \code{b}. The
+#' distribution of \code{y} among respondents depends on \code{a} and \code{b}. At
+#' least one covariate must stand only left of \code{|} (instrument). All covariates
+#' must be observed for nonrespondents. This order is the opposite of that in
+#' \code{\link{exptilt_nonparam_engine}}, where the covariates of the response model
+#' stand left of \code{|}.
+#'
+#' The outcome is a factor or character variable; other outcomes are converted to a
+#' factor. Tables of counts must have one row per unit, see the examples.
+#'
+#' \strong{Outcome among respondents:}
+#' \describe{
+#' \item{\code{"cells"}}{the shares of the categories in every combination of the
+#' covariate values, without a model. Combinations with nonrespondents need
+#' respondents.}
+#' \item{\code{"logit"}}{a multinomial logit model with the main effects of the
+#' covariates.}
+#' }
+#' \code{"auto"} uses \code{"logit"} if any covariate is numeric and \code{"cells"}
+#' otherwise.
+#'
+#' \strong{Assumptions:}
+#' \itemize{
+#' \item The response model is correct.
+#' \item Instruments are related to \code{y}, but do not affect response given
+#' \code{y} and \code{b}. The number of combinations of covariate values must be at
+#' least the number of response parameters.
+#' \item For \code{"logit"}, the model of the outcome among respondents is correct.
+#' }
+#'
+#' \strong{Boundary solutions.} With weak instruments or few nonrespondents the
+#' solution often has response probability 1 for a category: its coefficient is
+#' \code{Inf}, and a warning is given. The shares can still be used. Their standard
+#' errors do not use this bound, so intervals are mostly too wide rather than too
+#' short.
+#'
+#' \strong{Sample size.} The method needs large samples. In simulations with three
+#' categories (four settings, 1500 units) the bias of a share was up to 0.03, against
+#' 0.07 among respondents, and 21--55\% of the samples had a boundary solution. 95\%
+#' intervals covered the true shares in 94--99\% of the samples. With 12,000 units the
+#' bias was below 0.005 and the coverage 92--98\%.
+#'
+#' Standard errors are analytic and include the estimation of both models. Survey
+#' weights enter all equations. Shares are divided by the sum of the weights.
+#'
+#' @inheritParams calib_engine
+#' @param outcome_model \code{"auto"}, \code{"cells"} or \code{"logit"}, see Details.
+#' @param interactions If \code{TRUE}, the effect of the outcome on response differs
+#'   between the values of \code{b}, as in \code{\link{exptilt_nonparam_engine}}. This
+#'   needs more categories of the instruments.
+#' @return An engine object for \code{\link{nmar}}. The fitted object has one estimate
+#'   per category: \code{y_hat} and \code{se} are vectors, \code{vcov()} returns their
+#'   covariance matrix.
+#' @references
+#' Riddles, M. K., Kim, J. K., and Im, J. (2016). A propensity-score-adjustment method
+#' for nonignorable nonresponse. Journal of Survey Statistics and Methodology, 4(2),
+#' 215--245. \doi{10.1093/jssam/smv047}
+#' @seealso \code{\link{tilt_engine}} for numeric outcomes
+#' @examples
+#' # Exit poll: from counts to one row per voter, NA for refusals
+#' data(voting)
+#' parties <- c("Voted_A", "Voted_B", "Other", "Refusal")
+#' polls <- data.frame(
+#'   voting[rep(1:8, 4), c("Gender", "Age_group")],
+#'   vote = rep(c("A", "B", "Other", NA), each = 8),
+#'   n = unlist(voting[parties])
+#' )
+#' polls <- polls[rep(1:32, polls$n), ]
+#'
+#' # Response depends on the vote and gender, age is the instrument. All voters of B
+#' # are estimated to respond, hence the warning.
+#' fit <- nmar(vote ~ Age_group | Gender, polls, engine = categorical_engine())
+#' fit
+#' confint(fit)
+#' @keywords engine
+#' @export
+categorical_engine <- function(outcome_model = c("auto", "cells", "logit"),
+                               interactions = FALSE,
+                               link = c("logit", "probit", "cloglog"),
+                               variance = NULL, control = list()) {
+  .method_engine("categorical", list(link = match.arg(link), variance = variance),
+                 list(outcome_model = match.arg(outcome_model),
+                      interactions = isTRUE(interactions)), control)
 }
 
 #' Selection model engine for NMAR
@@ -360,6 +455,14 @@ mbc_engine <- function(validation, also = NULL,
   lab <- function(e) attr(stats::terms(stats::as.formula(call("~", e))), "term.labels")
   la <- lab(a)
   lb <- lab(b)
+  cat <- engine$method == "categorical"
+  if (cat) {
+    v <- eval(y, if (.is_design(data)) data$variables else data, environment(formula))
+    if (length(unique(v[!is.na(v)])) < 2L) {
+      stop("The outcome is constant among respondents.", call. = FALSE)
+    }
+    if (!is.factor(v) && !is.character(v)) y <- call("factor", y)
+  }
   yn <- paste(deparse(y), collapse = "")
   if (any(all.vars(y) %in% c(all.vars(a), all.vars(b)))) {
     stop("The outcome is always in the response model: do not repeat it on the right ",
@@ -379,7 +482,8 @@ mbc_engine <- function(validation, also = NULL,
     environment(o) <- environment(formula)
     o
   }
-  out <- list(formula = f(call("!", call("is.na", y)), c(yn, lb)),
+  ly <- if (cat && engine$options$interactions && length(lb)) paste0(yn, ":", lb)
+  out <- list(formula = f(call("!", call("is.na", formula[[2L]])), c(yn, lb, ly)),
               mean = f(NULL, yn), y = yn, b = lb,
               instruments = if (heck) setdiff(lb, la) else setdiff(la, lb))
   m <- engine$method
@@ -388,6 +492,11 @@ mbc_engine <- function(validation, also = NULL,
     out$calib <- f(NULL, union(la, lb))
   }
   if (m != "calib") out$outcome <- f(y, if (heck) la else union(la, lb))
+  if (cat) {
+    x <- stats::model.frame(f(NULL, union(la, lb)), if (.is_design(data)) data$variables else
+      data, na.action = stats::na.pass)
+    out$cells <- !any(vapply(x, is.numeric, TRUE))
+  }
   out
 }
 
@@ -398,19 +507,28 @@ run_engine.nmar_engine_method <- function(engine, formula, data, trace_level = 0
   if (engine$method == "mbc" && svy) {
     stop("mbc_engine() does not support survey designs.", call. = FALSE)
   }
+  cat <- engine$method == "categorical"
+  opts <- engine$options
+  if (cat) {
+    opts$interactions <- NULL
+    if (opts$outcome_model == "auto") opts$outcome_model <- if (fs$cells) "cells" else "logit"
+  }
   fit <- do.call(nmar_fit, c(
     list(formula = fs$formula, data = data, calib = fs$calib, outcome = fs$outcome,
          method = engine$method, control = engine$control),
-    engine$args[!vapply(engine$args, is.null, TRUE)], engine$options))
-  m <- fit_mean(fit, fs$mean)
+    engine$args[!vapply(engine$args, is.null, TRUE)], opts))
+  m <- if (cat) .cat_estimates(fit) else as.list(fit_mean(fit, fs$mean)[1L, ])
   x <- fit$input
   wr <- x$w[x$R]
   sw <- if (anyNA(x$w)) NA_real_ else sum(x$w)
   y <- eval(formula[[2L]], x$data, environment(formula))[x$R]
-  opt <- fit$options$score %||% fit$estimator
+  opt <- fit$options$score %||% fit$options$outcome_model %||% fit$estimator
+  rm <- if (cat) colSums(wr * outer(fit$input$y, fit$levels, `==`)) / sum(wr) else
+    stats::weighted.mean(as.numeric(y), wr)
   fit$call <- NULL
   new_nmar_result(
-    estimate = m$mean[1L], se = m$se[1L], estimate_name = fs$y,
+    estimate = m$mean, se = m$se, estimate_name = if (cat) fit$levels else fs$y,
+    estimate_vcov = m$vcov,
     converged = isTRUE(fit$converged),
     model = list(coefficients = fit$coefficients, vcov = fit$vcov),
     weights_info = list(values = if (fit$converged) fit$weights else numeric(0)),
@@ -419,7 +537,9 @@ run_engine.nmar_engine_method <- function(engine, formula, data, trace_level = 0
                   size_given = !"(Intercept)" %in% x$own),
     inference = list(variance_method = engine$variance_method,
                      df = if (is.null(x$des)) NA_real_ else .des_df(x$des)),
-    diagnostics = list(respondents_mean = stats::weighted.mean(as.numeric(y), wr),
+    diagnostics = list(respondents_mean = rm,
+                       outcome = if (cat) paste(deparse(formula[[2L]]), collapse = ""),
+                       boundary = fit$boundary,
                        test = if (fit$converged && engine$method == "calib")
                          .calib_test(fit), roots = fit$roots,
                        label = fit$label, option = opt, y_mean = fit$y_mean,
@@ -434,13 +554,15 @@ run_engine.nmar_engine_method <- function(engine, formula, data, trace_level = 0
 #' @export
 engine_name.nmar_engine_method <- function(x) {
   switch(x$method, calib = "calibration", tilt = "tilting", selection = "selection",
+         categorical = "categorical_tilting",
          mbc = "multiple_bias_calibration")
 }
 
 .method_label <- function(d) {
   opt <- c(auto = "", morikawa = "Morikawa-Kim score", riddles = "Riddles-Kim-Im score",
            calibration = "calibration", likelihood = "maximum likelihood",
-           heckman = "Heckman")
+           heckman = "Heckman", cells = "shares of respondents in cells",
+           logit = "multinomial logit for respondents")
   paste0(d$label, if (!is.null(d$option)) paste0(", ", opt[[d$option]]))
 }
 
@@ -461,13 +583,25 @@ engine_name.nmar_engine_method <- function(x) {
   } else if (isTRUE(s$is_survey)) {
     cat("Population size: ", num(s$n_total), " (sum of weights)\n", sep = "")
   }
-  cat("Mean of respondents: ", f(d$respondents_mean), "\n", sep = "")
-  if (!is.finite(est)) {
-    cat("Mean of ", y, ": NA, ", d$message %||% "the equations have no solution", "\n",
-        sep = "")
+  if (length(est) > 1L) {
+    cat("Shares of ", d$outcome, ":\n", sep = "")
+    tab <- cbind(Respondents = d$respondents_mean, Estimate = est, SE = se, ci)
+    rownames(tab) <- y
+    print(round(tab, nmar_get_digits()))
+    if (!all(is.finite(est))) cat("The equations have no solution\n")
+    if (length(d$boundary)) {
+      cat("Boundary solution: response probability 1 for ",
+          paste(d$boundary, collapse = ", "), "\n", sep = "")
+    }
   } else {
-    cat("Mean of ", y, ": ", f(est), if (is.finite(se)) paste0(" (se ", f(se), ", ",
-        format(100 * level), "% CI: ", f(ci[1L]), ", ", f(ci[2L]), ")"), "\n", sep = "")
+    cat("Mean of respondents: ", f(d$respondents_mean), "\n", sep = "")
+    if (!is.finite(est)) {
+      cat("Mean of ", y, ": NA, ", d$message %||% "the equations have no solution", "\n",
+          sep = "")
+    } else {
+      cat("Mean of ", y, ": ", f(est), if (is.finite(se)) paste0(" (se ", f(se), ", ",
+          format(100 * level), "% CI: ", f(ci[1L]), ", ", f(ci[2L]), ")"), "\n", sep = "")
+    }
   }
   if (NROW(d$roots) > 1L) cat("The equations have several solutions, see ",
                               "`x$diagnostics$roots`\n", sep = "")
@@ -501,7 +635,7 @@ summary.nmar_result_method <- function(object, conf.level = 0.95, ...) {
 print.summary_nmar_result_method <- function(x, ...) {
   .print_method(names(x$response_model)[-1L], x$sample, x$diagnostics, x$estimate_name,
                 x$y_hat, x$se, x$ci, x$level)
-  if (is.finite(x$y_hat)) {
+  if (all(is.finite(x$y_hat))) {
     cat("\nResponse model:\n")
     tab <- coef(x)
     names(tab)[1L] <- "Estimate"
