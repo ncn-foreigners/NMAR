@@ -1,5 +1,41 @@
 # NMAR 0.2.0
+
+## New
+
 - Add induced logistic regression estimator via `induced_logit_engine()`, implementing the induced-logit approach of Li, Qin and Liu (2023) for NMAR outcomes (with a weight-based extension for `survey::survey.design` objects).
+
+## Results that change
+
+Parametric tilting (`exptilt_engine()`):
+
+- Response covariates (right of `|`) now also enter the outcome density. Without them the estimate was biased whenever the outcome depended on them. A covariate may stand in both blocks.
+- Survey weights enter the outcome density. They were ignored, which gave biased estimates when weights were related to the outcome.
+- The exponential density used the linear predictor in place of the mean.
+- The solver starts at zero and uses the score divided by the sum of weights, so results no longer depend on the seed, the scale of the weights or units. The default of `stopping_threshold` is `1e-6`; values above `1e-4` are reduced with a warning.
+- `standardize = TRUE` no longer rescales the outcome.
+- A fit that did not converge gives a warning and `NA`, or an error with `on_failure = "error"`. Before, it was reported as converged.
+- `weights()` returns the design weight divided by the response probability, for respondents, instead of the design weights.
+
+Other engines:
+
+- `exptilt_nonparam_engine()`: rows of the same cell share its nonrespondents. Before, each row received all of them.
+- `el_engine()`: bootstrap replicates respect `strata_augmentation` and add stratum shares once.
+- `el_engine()`: a stratum may stand in the formula and in the design; the result was `NA`.
+- `induced_logit_engine()`: standard errors of the response coefficients include the estimation of the outcome regression. They were 9-17% too small.
+
+## New warnings and messages
+
+- `el_engine()` warns when the response model is not identified, for example `y ~ x1 | x1`. The estimate then depends on the starting value.
+- `exptilt_nonparam_engine()` warns when the EM algorithm did not converge; `print()` shows the true status.
+- `exptilt_engine()` tells when it uses a subsample (`sample_size`).
+- `induced_logit_engine()` warns when the outcome is binary. Its help page states that the errors must be independent of the covariates.
+
+## Other fixes
+
+- Tilting accepts transformations, factor levels such as `50+` and functions defined inside other functions.
+- Tilting results contain `n_total` and `n_respondents`.
+- `el_engine(control = list(allowSingular = TRUE))` is accepted.
+- The tilting tutorial described the block right of `|` as the instrument. It holds the response covariates.
 
 # NMAR 0.1.2
 - Bootstrap replicate evaluation backend is now configurable via `options(nmar.bootstrap_apply = "auto"|"base"|"future")`. Default bootstrap behavior (`nmar.bootstrap_apply = "auto"`) uses `base::lapply()` unless the current future plan has more than one worker; if so, it uses `future.apply::future_lapply(future.seed = TRUE)` when available.
