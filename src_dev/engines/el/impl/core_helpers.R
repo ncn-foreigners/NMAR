@@ -333,11 +333,11 @@ el_compute_diagnostics <- function(estimates,
 #'   \code{NULL} for an identified model.
 #' @keywords internal
 #' @noRd
-el_check_identification <- function(jacobian, X_centered, K_beta, condition_warn = 1e8) {
+el_check_identification <- function(X_centered, K_beta, jacobian = NULL, condition_warn = 1e8) {
   n_constraints <- 1L
   if (!is.null(X_centered)) n_constraints <- n_constraints + length(nmar_independent_columns(X_centered))
 
-  condition <- tryCatch({
+  condition <- if (is.null(jacobian)) NA_real_ else tryCatch({
     J <- as.matrix(jacobian)
     size <- function(v) ifelse(is.finite(v) & v > 0, sqrt(v), 1)
     for (i in 1:10) {
@@ -357,6 +357,18 @@ el_check_identification <- function(jacobian, X_centered, K_beta, condition_warn
     problem <- sprintf("the equations are nearly singular (condition number %.2g)", condition)
   }
   list(condition_number = condition, problem = problem)
+}
+
+#' Warn when the response model is not identified
+#' @keywords internal
+el_warn_identification <- function(identification) {
+  if (is.null(identification$problem)) return(invisible(NULL))
+  warning(
+    "The response model is not identified: ", identification$problem, ". ",
+    "The estimate may depend on the starting value. Add auxiliary variables left of `|` ",
+    "that are not in the response model.",
+    call. = FALSE
+  )
 }
 
 #' Variance driver

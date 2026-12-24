@@ -153,6 +153,17 @@ el_estimator_core <- function(missingness_design,
   K_beta <- ncol(missingness_model_matrix_scaled)
   K_aux <- ncol(auxiliary_matrix_scaled)
 
+  Xc_centered_diag <- NULL
+  if (K_aux > 0) {
+    mu_match <- as.numeric(mu_x_scaled[colnames(auxiliary_matrix_scaled)])
+    Xc_centered_diag <- sweep(auxiliary_matrix_scaled, 2, mu_match, "-")
+  }
+
+# Counted before solving: the solver may fail because of it
+  identification <- el_check_identification(X_centered = Xc_centered_diag, K_beta = K_beta)
+  el_warn_identification(identification)
+  identified_if_failed <- if (is.null(identification$problem)) NULL else FALSE
+
   st <- el_build_start(
     missingness_model_matrix_scaled = missingness_model_matrix_scaled,
     auxiliary_matrix_scaled = auxiliary_matrix_scaled,
@@ -216,6 +227,7 @@ el_estimator_core <- function(missingness_design,
         diagnostics = list(
           convergence_code = solution$termcd,
           message = solution$message,
+          identified = identified_if_failed,
           auxiliary_inconsistency_max_z = auxiliary_inconsistency_max_z,
           auxiliary_inconsistency_cols = auxiliary_inconsistency_cols
         ),
@@ -238,11 +250,6 @@ el_estimator_core <- function(missingness_design,
     lambda_W_solved <- NULL
   }
   solver_time <- proc.time()[[3]] - t_solve_start
-  Xc_centered_diag <- NULL
-  if (K_aux > 0) {
-    mu_match <- as.numeric(mu_x_scaled[colnames(auxiliary_matrix_scaled)])
-    Xc_centered_diag <- sweep(auxiliary_matrix_scaled, 2, mu_match, "-")
-  }
 
   post <- el_post_solution(
     estimates = estimates,
@@ -268,7 +275,7 @@ el_estimator_core <- function(missingness_design,
     } else {
       return(list(
         converged = FALSE,
-        diagnostics = list(convergence_code = -1, message = post$message),
+        diagnostics = list(convergence_code = -1, message = post$message, identified = identified_if_failed),
         nmar_scaling_recipe = nmar_scaling_recipe
       ))
     }
@@ -297,18 +304,14 @@ el_estimator_core <- function(missingness_design,
     K_aux = K_aux,
     X_centered = Xc_centered_diag
   )
-  identification <- el_check_identification(
-    jacobian = tryCatch(analytical_jac_func(estimates), error = function(e) NULL),
-    X_centered = Xc_centered_diag,
-    K_beta = K_beta
-  )
-  if (!is.null(identification$problem)) {
-    warning(
-      "The response model is not identified: ", identification$problem, ". ",
-      "The estimate may depend on the starting value. Add auxiliary variables left of `|` ",
-      "that are not in the response model.",
-      call. = FALSE
+# Too few constraints were reported before solving
+  if (is.null(identification$problem)) {
+    identification <- el_check_identification(
+      X_centered = Xc_centered_diag,
+      K_beta = K_beta,
+      jacobian = tryCatch(analytical_jac_func(estimates), error = function(e) NULL)
     )
+    el_warn_identification(identification)
   }
 
   constraint_eqW_sum <- diag_pack$constraint_sum_W
