@@ -132,7 +132,26 @@ skewed_data <- function(seed) {
   data.frame(y = ifelse(r, y, NA), r, Z)
 }
 
-test_that("several solutions are reported and the closest to the totals is used", {
+test_that("of several solutions the one from response at random is used", {
+  # The other solution has a strong effect of y and is closer to the totals, because
+  # few units with huge weights make their variance large. In simulations it was the
+  # worse one in each of 111 samples.
+  set.seed(111)
+  n <- 500
+  x1 <- rnorm(n)
+  x2 <- rnorm(n)
+  y <- 1 + .5 * x1 + .8 * x2 + rexp(n) - 1
+  r <- runif(n) < plogis(.9 + .3 * x1 - .5 * y)
+  d <- data.frame(r, x1, x2, x3 = rnorm(n) + .4 * y, y = ifelse(r, y, NA))
+  for (m in c("gmm", "regression")) {
+    expect_warning(a <- nf(r ~ x1 + y, d, calib = ~ x1 + x2 + x3, reduce = m),
+                   "2 solutions.*response at random")
+    expect_equal(nrow(a$roots), 2)
+    expect_lt(abs(NMAR:::fit_mean(a, ~y)$mean - mean(y)), .15)   # was 0.6 off
+  }
+})
+
+test_that("several solutions are reported, each one solves the equations", {
   cal <- reformulate(paste0("z", 1:10))
   found <- 0
   for (s in 1:12) {
@@ -146,13 +165,11 @@ test_that("several solutions are reported and the closest to the totals is used"
     if (is.null(a$roots)) next
     found <- found + 1
     expect_match(w, "solutions; see `roots`")
-    dist <- apply(a$roots, 1, function(g) {
-      h <- NMAR:::.h_cal(g, a$d)
-      eq <- max(abs(a$d$M %*% h)) / 300
-      expect_lt(eq, 1e-6)                                  # each one is a solution
-      sum(h * solve(NMAR:::.ck_vmat(g, a$d), h))
-    })
-    expect_equal(unname(a$roots[which.min(dist), ]), unname(coef(a)))
+    for (i in seq_len(nrow(a$roots))) {
+      h <- NMAR:::.h_cal(a$roots[i, ], a$d)
+      expect_lt(max(abs(a$d$M %*% h)) / 300, 1e-6)
+    }
+    expect_equal(unname(a$roots[1, ]), unname(coef(a)))
   }
   expect_gt(found, 0)
 })
