@@ -24,10 +24,11 @@
        fit = .fit_mbc, mean = .mean_mbc)
 }
 
-# also: list of one-sided formulas, the other response models
+# response: list of one-sided formulas, the response models; names are used in results
+# links: one link, or one for each of them; NULL for that of nmar_fit()
 # validation: data frame of independent units from the same population, with the
 #             outcome and the covariates of `outcome` observed for all
-.fit_mbc <- function(x, control, also = NULL, validation = NULL, B = 200L) {
+.fit_mbc <- function(x, control, response, links = NULL, validation = NULL, B = 200L) {
   if (x$variance != "superpopulation" || any(x$w != 1)) {
     stop("method = \"mbc\" is for independent and identically distributed units: ",
          "survey weights and designs are not supported.", call. = FALSE)
@@ -45,21 +46,39 @@
     stop("method = \"mbc\" needs `validation`, a data frame from the same population ",
          "in which the outcome is observed for all units.", call. = FALSE)
   }
-  if (inherits(also, "formula")) also <- list(also)
-  models <- c(list(list(U = x$U, V = x$V, y = TRUE)),
-              lapply(also, .mbc_model, x = x))
+  if (inherits(response, "formula")) response <- list(response)
+  K <- length(response)
+  if (!K) stop("At least one response model is needed.", call. = FALSE)
+  links <- if (is.null(links)) list(x$link) else lapply(links, .make_link)
+  if (!length(links) %in% c(1L, K)) {
+    stop("`link` must have one element, or one for each of the ", K, " response models.",
+         call. = FALSE)
+  }
+  models <- lapply(seq_len(K), function(k) {
+    m <- .response_model(response[[k]], x)
+    m$link <- links[[min(k, length(links))]]
+    m
+  })
+  names(models) <- .model_names(response)
   mf <- stats::model.frame(x$outcome, validation, na.action = stats::na.fail)
   val <- list(X = stats::model.matrix(x$outcome, mf), y = stats::model.response(mf))
   if (nrow(val$X) <= ncol(val$X)) stop("`validation` is too small.", call. = FALSE)
-  s <- list(models = models, C = x$C, X = x$X, R = x$R, link = x$link, val = val,
+  s <- list(models = models, C = x$C, X = x$X, R = x$R, val = val,
             y = replace(rep(NA_real_, x$n), x$R, x$y), gh = .gh_normal(control$n_gh))
   f <- .mbc_solve(s, control)
-  out <- list(coefficients = stats::setNames(if (is.null(f)) rep(NA_real_, ncol(x$U)) else
-                f$gamma[[1L]], x$u_names), converged = !is.null(f), s = s, B = B,
-              also = also)
+  g <- lapply(models, function(m) {
+    nm <- c(colnames(m$V), if (m$y) x$y_name)
+    stats::setNames(rep(NA_real_, length(nm)), nm)
+  })
+  if (!is.null(f)) for (k in seq_len(K)) g[[k]][] <- f$gamma[[k]][seq_along(g[[k]])]
+  out <- list(coefficients = .model_coef(g, x$y_name), converged = !is.null(f), s = s,
+              B = B, response = data.frame(
+                response = vapply(models, .model_rhs, "", y_name = x$y_name),
+                link = vapply(models, function(m) m$link$name, ""),
+                row.names = names(models)))
   if (!is.null(f)) {
     out$weights <- f$p * x$n
-    out$models <- f$gamma
+    out$models <- g
     out$shift <- f$shift
     out$outcome <- f$nu
     out$rate <- f$W
@@ -67,20 +86,62 @@
   out
 }
 
-.mbc_model <- function(f, x, arg = "also") {
+# ---- Lists of models, also for method "multirobust" ----
+
+# Response model from a one-sided formula: V, the covariates of all units, and y, is the
+# outcome in it?
+.response_model <- function(f, x) {
+  if (!inherits(f, "formula") || length(f) != 2L) {
+    stop("A response model must be a one-sided formula, for example ~ ", x$y_name,
+         " + x.", call. = FALSE)
+  }
   tt <- stats::terms(f, data = x$data)
-  if (length(f) != 2L || !attr(tt, "intercept")) {
-    stop("`", arg, "` must contain one-sided formulas with an intercept.",
-         call. = FALSE)
+  if (!attr(tt, "intercept")) {
+    stop("A response model must have an intercept.", call. = FALSE)
   }
   lab <- attr(tt, "term.labels")
   y <- lab == x$y_name
+  yv <- all.vars(x$outcome[[2L]])
+  if (any(vapply(lab[!y], function(l) any(all.vars(str2lang(l)) %in% yv), TRUE))) {
+    stop("The outcome must be a term of the response model as in the main formula: ",
+         x$y_name, ".", call. = FALSE)
+  }
   tv <- stats::terms(stats::reformulate(c("1", lab[!y])))
   environment(tv) <- environment(f)
   V <- stats::model.matrix(tv, stats::model.frame(tv, x$data, na.action = stats::na.pass))
-  if (anyNA(V)) stop("The outcome must enter the models in `", arg, "` as in the ",
-                     "outcome model, and covariates must be observed.", call. = FALSE)
-  list(U = NULL, V = V, y = any(y))
+  if (anyNA(V)) stop("The covariates of the response models must be observed for all ",
+                     "units.", call. = FALSE)
+  list(V = V, y = any(y))
+}
+
+# Names of a list of models: their numbers where there are none.
+.model_names <- function(l) {
+  nm <- names(l) %||% character(length(l))
+  i <- is.na(nm) | !nzchar(nm)
+  nm[i] <- seq_along(l)[i]
+  if (anyDuplicated(nm)) stop("The names of the models must differ.", call. = FALSE)
+  nm
+}
+
+# Number of model k, or its name in quotation marks, for messages.
+.model_label <- function(nm, k) {
+  if (is.null(nm) || nm[k] == k) as.character(k) else dQuote(nm[k], FALSE)
+}
+
+.model_rhs <- function(m, y_name = NULL) {
+  v <- setdiff(c(if (isTRUE(m$y)) y_name, colnames(m$V)), "(Intercept)")
+  if (length(v)) paste(v, collapse = " + ") else "1"
+}
+
+# Coefficients of all response models in one vector, each as intercept, outcome,
+# covariates. With several models their names stand in front.
+.model_coef <- function(l, y_name) {
+  l <- lapply(l, function(b) b[order(match(names(b), c("(Intercept)", y_name), 3L))])
+  if (length(l) > 1L) for (k in seq_along(l)) if (length(l[[k]])) {
+    names(l[[k]]) <- paste0(names(l)[k], ": ", names(l[[k]]))
+  }
+  b <- unlist(unname(l))
+  if (is.null(b)) numeric(0) else b
 }
 
 # All steps for one sample; NULL if one of them has no solution.
@@ -89,11 +150,11 @@
   n <- length(R)
   n1 <- sum(R)
   y <- s$y[R]
-  L <- s$link
   C <- s$C[R, , drop = FALSE]
   tot <- colSums(s$C)
   gam <- lapply(s$models, function(m) {
     V <- m$V
+    L <- m$link
     if (!m$y) {
       f <- suppressWarnings(stats::glm.fit(V, as.numeric(R),
                                            family = stats::binomial(L$name)))
@@ -114,6 +175,7 @@
   Y <- drop(s$X %*% nu[seq_len(P)]) + outer(rep(nu[[P + 1L]], n), s$gh$z)
   # ---- shift of the intercepts: mean response rate n1 / n ----
   shift <- vapply(seq_along(gam), function(k) {
+    L <- s$models[[k]]$link
     e <- at(k, Y, seq_len(n))
     f <- function(a) sum(drop(L$p(e + a) %*% s$gh$w)) - n1
     a <- 0
@@ -127,7 +189,8 @@
              error = function(e) NA_real_)
   }, 0)
   if (anyNA(shift)) return(NULL)
-  pr <- vapply(seq_along(gam), function(k) L$p(at(k, y, R) + shift[k]), y)
+  pr <- vapply(seq_along(gam), function(k)
+    s$models[[k]]$link$p(at(k, y, R) + shift[k]), y)
   a <- C[, -1L, drop = FALSE]
   a <- t((t(a) - tot[-1L] / n) / apply(a, 2L, stats::sd))
   f <- .mbc_final(pr, a, n - n1)
@@ -138,7 +201,7 @@
 # Calibration weighting with weights 1. The regression version of method "calib".
 .mbc_calib <- function(V, y, C, tot, n, L, control) {
   U <- cbind(V, y)
-  if (ncol(C) < ncol(U)) stop("not identified: a model in `also` has more ",
+  if (ncol(C) < ncol(U)) stop("not identified: a response model has more ",
                               "parameters than calibration variables.", call. = FALSE)
   M <- if (ncol(C) == ncol(U)) diag(ncol(U)) else t(qr.coef(qr(C), U))
   CM <- C %*% t(M)

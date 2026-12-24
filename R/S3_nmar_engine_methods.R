@@ -84,9 +84,23 @@ s3_engine_display_keys <- function(x) {
     out <- c(out, "on_failure", "survey_design_policy", "keep_fits")
   } else if ("nmar_engine_method" %in% cls) {
     out <- c(out, "link", "score", "estimator", "reduce", "imputation", "outcome_model",
-             "interactions")
+             "interactions", "response", "pairs")
   }
   out
+}
+
+# Options of an engine of engines_methods.R as fields; lists of models by their names.
+.show_options <- function(x) {
+  o <- x$options
+  link <- if (is.null(o$links)) x$args$link else o$links
+  if (!is.null(o$pairs)) link <- vapply(o$pairs, function(p) p$link %||% link, "")
+  for (j in c("response", "pairs")) if (!is.null(o[[j]])) {
+    o[[j]] <- paste0(length(o[[j]]), if (!is.null(names(o[[j]])))
+      paste0(" (", paste(.model_names(o[[j]]), collapse = ", "), ")"))
+  }
+  x[names(o)] <- o
+  x$link <- paste(unique(link), collapse = ", ")
+  x
 }
 
 #' Print method for engines
@@ -102,8 +116,7 @@ s3_engine_display_keys <- function(x) {
 #' @export
 print.nmar_engine <- function(x, ...) {
   nm <- engine_name(x)
-  if (inherits(x, "nmar_engine_method")) x[names(x$options)] <- x$options
-  if (inherits(x, "nmar_engine_method")) x$link <- x$args$link
+  if (inherits(x, "nmar_engine_method")) x <- .show_options(x)
   cat("NMAR engine: ", s3_engine_label(nm), "\n", sep = "")
 
   keys <- intersect(s3_engine_display_keys(x), names(x))
@@ -154,8 +167,7 @@ print.nmar_engine <- function(x, ...) {
 #' @export
 format.nmar_engine <- function(x, ...) {
   nm <- s3_engine_label(engine_name(x))
-  if (inherits(x, "nmar_engine_method")) x[names(x$options)] <- x$options
-  if (inherits(x, "nmar_engine_method")) x$link <- x$args$link
+  if (inherits(x, "nmar_engine_method")) x <- .show_options(x)
   keys <- intersect(s3_engine_display_keys(x), names(x))
   parts <- character()
   for (k in keys) {

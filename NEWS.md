@@ -1,13 +1,12 @@
 # NMAR 0.4.0
 
-New engines. Their standard errors are analytic and include the estimation of the response model, except for `mbc_engine()` and `multirobust_engine()`, which use a bootstrap. These two do not support survey designs. The formula is `y ~ a | b` with the response covariates `b`.
+New engines. Their standard errors are analytic and include the estimation of the response model, except for `mbc_engine()` and `multirobust_engine()`, which use a bootstrap. These two do not support survey designs. The formula is `y ~ a | b` with the response covariates `b`. For these two it is `y ~ a`, and the models are given in lists.
 
 - `calib_engine()`: calibration weighting (Chang and Kott, 2008; Kott and Liao, 2017). Needs no model for the outcome.
 - `tilt_engine()`: exponential tilting with the score of Morikawa and Kim (2021) or of Riddles, Kim and Im (2016). For a normal outcome with a logit link the first is the default, because its estimates stay consistent if the outcome model is wrong. The help page compares both.
 - `selection_engine()`: selection models by calibration (Pfeffermann and Sikov, 2011), by maximum likelihood, or of Heckman (1979). The mean is weighted; `imputation = TRUE` imputes the values of nonrespondents.
-- `mbc_engine()`: multiple bias calibration (Cho, Kim and Qiu, 2025) with several response models and a validation sample.
-- `multirobust_engine()`: multiply robust calibration (Han, 2018) to several pairs of a response model and a model of the outcome among respondents. One pair in which both models are correct is enough.
-
+- `mbc_engine()`: multiple bias calibration (Cho, Kim and Qiu, 2025) with several response models and a validation sample: `mbc_engine(response = list(~ y + x1, ~ y + x2), validation = v)`.
+- `multirobust_engine()`: multiply robust calibration (Han, 2018) to several pairs of a response model and a model of the outcome among respondents. One pair in which both models are correct is enough. Pairs are made with `model_pair()`: `multirobust_engine(pairs = list(model_pair(response = ~ y + x2, outcome = ~ x1 + x2), model_pair(response = ~ y + x1, outcome = ~ x1)))`. A pair can have its own link and family.
 - `categorical_engine()`: shares of an outcome with two or more categories (Riddles, Kim and Im, 2016). With `interactions = TRUE` and covariates that form cells it gives the estimates of `exptilt_nonparam_engine()`, but solves the equations directly and has standard errors. `y_hat` and `se` have one element per category.
 
 Means of the new engines are divided by the sum of the weights. If the population size is given in `totals`, `print()` shows both.

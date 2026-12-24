@@ -50,12 +50,11 @@
        fit = .fit_multirobust, mean = .mean_multirobust)
 }
 
-# also_response, also_outcome: lists of one-sided formulas, the models of the other
-#   pairs. One response model is used for all; without any it is that of `formula`.
-# gamma: list of response coefficients of the pairs (covariates, then the outcome) that
-#   are not estimated; NULL for a pair estimates them.
-.fit_multirobust <- function(x, control, also_response = NULL, also_outcome = NULL,
-                             gamma = NULL, B = 200L) {
+# pairs: list of lists with `response` and `outcome`, one-sided formulas, and, if they
+#   are not those of nmar_fit(), `link` and `family`. `gamma` has response coefficients
+#   (covariates, then the outcome) that are not estimated. The names of the pairs are
+#   used in messages and results.
+.fit_multirobust <- function(x, control, pairs, B = 200L) {
   if (x$variance != "superpopulation" || any(x$w != 1)) {
     stop("method = \"multirobust\" is for independent and identically distributed ",
          "units: survey weights and designs are not supported.", call. = FALSE)
@@ -63,25 +62,35 @@
   if (length(setdiff(colnames(x$C), x$own))) {
     stop("method = \"multirobust\" uses the totals of the sample.", call. = FALSE)
   }
-  if (anyNA(x$C) || anyNA(x$X) || anyNA(x$V)) {
+  if (anyNA(x$C)) {
     stop("The covariates of all sampled units are needed.", call. = FALSE)
   }
   if (!is.numeric(x$y)) stop("The outcome must be numeric, 0/1 if it is binary.",
                              call. = FALSE)
   if (stats::sd(x$y) == 0) stop("The outcome is constant among respondents.",
                                 call. = FALSE)
-  s <- list(pairs = .mr_models(x, control, also_response, also_outcome, gamma),
-            R = x$R, link = x$link, y = replace(rep(NA_real_, x$n), x$R, x$y))
-  nm <- c(colnames(x$V), setdiff(x$u_names, colnames(x$V)))
-  out <- list(coefficients = stats::setNames(rep(NA_real_, length(nm)), x$u_names),
-              converged = FALSE, s = s, B = B)
+  if (!length(pairs)) stop("At least one pair of models is needed.", call. = FALSE)
+  s <- list(pairs = .mr_models(x, control, pairs), R = x$R,
+            y = replace(rep(NA_real_, x$n), x$R, x$y))
+  g <- lapply(s$pairs, function(m) if (m$y) {
+    stats::setNames(rep(NA_real_, ncol(m$V) + 1L), c(colnames(m$V), x$y_name))
+  })
+  out <- list(coefficients = .model_coef(g, x$y_name), converged = FALSE, s = s, B = B)
+  out$pairs <- data.frame(
+    response = vapply(s$pairs, .model_rhs, "", y_name = x$y_name),
+    link = vapply(s$pairs, function(m) m$link$name, ""),
+    outcome = vapply(s$pairs, function(m) .model_rhs(list(V = m$X)), ""),
+    family = vapply(s$pairs, function(m) m$fam$name, ""), mean = NA_real_,
+    row.names = names(s$pairs))
   p <- .mr_pairs(s, control)
   if (!is.character(p)) {
-    al <- .aliased(cbind(one = 1, vapply(p, `[[`, p[[1L]]$a1, "a1")))
+    a <- .mr_a1(p)
+    colnames(a) <- seq_along(p)
+    al <- .aliased(cbind(one = 1, a))
     if (length(al)) {
       stop("not identified: the outcome models must give different predictions, but ",
-           "for respondents that of pair ", max(as.integer(al)), " is a linear ",
-           "combination of the others or constant.", call. = FALSE)
+           "for respondents that of pair ", .model_label(names(p), max(as.integer(al))),
+           " is a linear combination of the others or constant.", call. = FALSE)
     }
     f <- .mr_weights(p)
   } else f <- p
@@ -90,70 +99,47 @@
     return(out)
   }
   out$converged <- TRUE
-  out$coefficients[] <- p[[1L]]$gamma[match(x$u_names, nm)]
+  for (k in seq_along(g)) if (!is.null(g[[k]])) g[[k]][] <- p[[k]]$gamma
+  out$coefficients <- .model_coef(g, x$y_name)
   out$weights <- f * x$n
   out$max_share <- max(f)
-  out$models <- lapply(seq_along(p), function(k) {
+  out$models <- lapply(stats::setNames(nm = names(p)), function(k) {
     m <- s$pairs[[k]]
-    list(response = if (m$y) stats::setNames(p[[k]]$gamma, c(colnames(m$V), x$y_name)),
+    list(response = g[[k]],
          outcome = stats::setNames(p[[k]]$phi, c(colnames(m$X), m$fam$dnames)))
   })
-  rhs <- function(...) {
-    v <- setdiff(c(...), "(Intercept)")
-    if (length(v)) paste(v, collapse = " + ") else "1"
-  }
-  out$roots <- do.call(rbind, lapply(seq_along(p), function(k) {
+  out$roots <- do.call(rbind, lapply(names(p), function(k) {
     r <- p[[k]]$roots
     if (!is.null(r)) data.frame(pair = k, solution = c(row(r)), estimate = c(r),
-                                term = names(out$models[[k]]$response)[c(col(r))])
+                                term = names(g[[k]])[c(col(r))])
   }))
-  out$pairs <- data.frame(
-    response = vapply(s$pairs, function(m) rhs(if (m$y) x$y_name, colnames(m$V)), ""),
-    outcome = vapply(s$pairs, function(m) rhs(colnames(m$X)), ""),
-    family = vapply(s$pairs, function(m) m$fam$name, ""),
-    mean = vapply(p, `[[`, 0, "mean"))
+  out$pairs$mean <- vapply(p, `[[`, 0, "mean")
   out
 }
 
+# Predictions of the outcome models for respondents, one column for each pair.
+.mr_a1 <- function(p) {
+  vapply(p, `[[`, p[[1L]]$a1, "a1", USE.NAMES = FALSE)
+}
+
 # List of the pairs: V and C (response model without the outcome, calibration
-# variables), y (is the outcome in it?), X, fam (outcome model), gamma (if given).
-.mr_models <- function(x, control, also_response, also_outcome, gamma) {
-  as_list <- function(f) if (inherits(f, "formula")) list(f) else f
-  re <- as_list(also_response)
-  ou <- as_list(also_outcome)
-  K <- length(ou) + 1L
-  if (length(re) && (K == 1L || !length(re) %in% c(1L, K - 1L))) {
-    stop("Every pair needs its own outcome model: `also_response` must have one ",
-         "formula, or as many as `also_outcome`.", call. = FALSE)
-  }
-  one <- inherits(x$family, c("family", "ps_family")) || !is.list(x$family)
-  fam <- if (one) list(x$family) else x$family
-  if (!length(fam) %in% c(1L, K)) {
-    stop("`family` must be one family or a list with one for each of the ", K,
-         " pairs.", call. = FALSE)
-  }
-  if (length(gamma) && length(gamma) != K) stop("`gamma` needs one element for each ",
-                                                "pair.", call. = FALSE)
-  if (!all(vapply(re, inherits, TRUE, "formula"))) {
-    stop("`also_response` must contain one-sided formulas.", call. = FALSE)
-  }
-  first <- list(V = x$V, y = TRUE)
-  re <- lapply(re, .mbc_model, x = x, arg = "also_response")
-  if (length(re) == 1L) re <- rep(re, K - 1L)
-  if (!length(re)) re <- rep(list(first), K - 1L)
-  X <- c(list(x$X), lapply(ou, .mr_outcome, x = x))
+# variables), y (is the outcome in it?), link, X, fam (outcome model), gamma (if given).
+.mr_models <- function(x, control, pairs) {
+  nm <- .model_names(pairs)
   R <- x$R
-  lapply(seq_len(K), function(k) {
-    m <- if (k == 1L) first else re[[k - 1L]]
-    m$X <- X[[k]]
-    m$fam <- .resp_family(fam[[min(k, length(fam))]], control$n_gh)
+  out <- lapply(seq_along(pairs), function(k) {
+    p <- pairs[[k]]
+    m <- .response_model(p$response, x)
+    m$link <- if (is.null(p$link)) x$link else .make_link(p$link)
+    m$X <- .mr_outcome(p$outcome, x)
+    m$fam <- .resp_family(if (is.null(p$family)) x$family else p$family, control$n_gh)
     m$fam$check(x$y)
-    m$gamma <- if (length(gamma)) gamma[[k]]
+    m$gamma <- p$gamma
     if (!m$y || !is.null(m$gamma)) return(m)
     al <- .aliased(cbind(m$V[R, , drop = FALSE], y = x$y))
     if (length(al)) {
-      stop("Linearly dependent terms in the response model of pair ", k, ": ",
-           paste(al, collapse = ", "), ".", call. = FALSE)
+      stop("Linearly dependent terms in the response model of pair ",
+           .model_label(nm, k), ": ", paste(al, collapse = ", "), ".", call. = FALSE)
     }
     C <- cbind(x$C, m$V[, setdiff(colnames(m$V), colnames(x$C)), drop = FALSE])
     dep <- .aliased(C[R, , drop = FALSE])
@@ -163,26 +149,29 @@
     .check_totals(m$C[R, , drop = FALSE], colSums(m$C), x$n)
     if (length(keep) <= ncol(m$V)) {
       stop("not identified: all calibration variables are in the response model of ",
-           "pair ", k, ". It needs a covariate (instrument) that is not in it.",
-           call. = FALSE)
+           "pair ", .model_label(nm, k), ". It needs a covariate (instrument) that is ",
+           "not in it.", call. = FALSE)
     }
     m
   })
+  stats::setNames(out, nm)
 }
 
-# Model matrix of a further outcome model.
+# Model matrix of an outcome model.
 .mr_outcome <- function(f, x) {
   if (!inherits(f, "formula") || length(f) != 2L) {
-    stop("`also_outcome` must contain one-sided formulas.", call. = FALSE)
+    stop("An outcome model must be a one-sided formula, for example ~ x.",
+         call. = FALSE)
   }
   if (length(intersect(all.vars(f), all.vars(x$outcome[[2L]])))) {
-    stop("`also_outcome` must contain covariates only, not the outcome.", call. = FALSE)
+    stop("An outcome model must contain covariates only, not the outcome.",
+         call. = FALSE)
   }
   tt <- stats::terms(f, data = x$data)
   X <- stats::model.matrix(tt, stats::model.frame(tt, x$data, na.action = stats::na.pass))
   if (anyNA(X)) stop("The covariates of all sampled units are needed.", call. = FALSE)
   if (length(al <- .aliased(X[x$R, , drop = FALSE]))) {
-    stop("Linearly dependent terms in `also_outcome` among respondents: ",
+    stop("Linearly dependent terms in an outcome model among respondents: ",
          paste(al, collapse = ", "), ".", call. = FALSE)
   }
   X
@@ -197,7 +186,8 @@
   y <- s$y[R]
   for (k in seq_along(out)) {
     m <- s$pairs[[k]]
-    no <- function(...) paste0("Pair ", k, " of the models: ", ...)
+    no <- function(...) paste0("Pair ", .model_label(names(s$pairs), k),
+                                 " of the models: ", ...)
     f <- tryCatch(m$fam$fit(m$X[R, , drop = FALSE], y), error = function(e) NULL)
     if (is.null(f) || !f$conv || anyNA(f$phi)) {
       return(no(if (isTRUE(f$separation)) "separation in" else "no convergence of",
@@ -210,7 +200,7 @@
     if (is.null(g)) return(no("the calibration equations of the response model have ",
                               "no solution."))
     d <- list(P = ncol(m$X), D = m$fam$D, Q = ncol(m$V), model = "respondents",
-              link = s$link, fam = m$fam)
+              link = m$link, fam = m$fam)
     e <- .kernel(c(f$phi, g), d, m$X, m$V)
     if (!all(is.finite(e$lodds[!R]))) {
       return(no("they are not compatible, because the distribution of ",
@@ -221,7 +211,7 @@
     out[[k]] <- list(phi = f$phi, gamma = g, roots = o$roots, a1 = a1[R],
                      mean = (sum(a1[R]) + sum(a0[!R])) / length(R))
   }
-  names(out) <- seq_along(out)
+  names(out) <- names(s$pairs)
   out
 }
 
@@ -235,7 +225,7 @@
   n <- length(R)
   if (min(apply(m$C[R, , drop = FALSE], 2L, function(z) max(abs(z)))) == 0) return(NULL)
   x <- list(U = cbind(m$V[R, , drop = FALSE], s$y[R]), C = m$C, tot = colSums(m$C),
-            R = R, w = rep(1, n), n = n, N = n, own = colnames(m$C), link = s$link,
+            R = R, w = rep(1, n), n = n, N = n, own = colnames(m$C), link = m$link,
             variance = "superpopulation", se = FALSE)
   f <- .fit_calib(x, control, reduce = "regression")
   if (f$converged) f
@@ -243,8 +233,8 @@
 
 # Weights of eq. (3.2), or the reason why there are none.
 .mr_weights <- function(p) {
-  A <- vapply(p, `[[`, p[[1L]]$a1, "a1")
-  m <- vapply(p, `[[`, 0, "mean")
+  A <- .mr_a1(p)
+  m <- vapply(p, `[[`, 0, "mean", USE.NAMES = FALSE)
   sc <- apply(A, 2L, stats::sd)
   if (all(sc > 0)) {
     f <- .mbc_el(t((t(A) - m) / sc))
@@ -256,8 +246,8 @@
                   "pairs together: ", paste(signif(m, 4), collapse = ", "), "."))
   }
   k <- k[1L]
-  paste0("The mean ", signif(m[k], 4), " of pair ", k, " is outside the range of the ",
-         "outcome model's predictions for respondents, ", signif(min(A[, k]), 4), " to ",
+  paste0("The mean ", signif(m[k], 4), " of pair ", .model_label(names(p), k),
+         " is outside the range of the outcome model's predictions for respondents, ", signif(min(A[, k]), 4), " to ",
          signif(max(A[, k]), 4), ": the covariates predict the outcome too weakly or ",
          "the models are wrong.")
 }
@@ -275,7 +265,7 @@
   n <- length(s$R)
   est <- sum(fit$weights * Z) / n
   if (fit$B < 2L) return(list(est = est, se = NA_real_))
-  start <- lapply(fit$models, `[[`, "response")
+  start <- lapply(unname(fit$models), `[[`, "response")
   rows <- c("V", "X", "C")
   b <- vapply(seq_len(fit$B), function(j) {
     i <- sample.int(n, replace = TRUE)

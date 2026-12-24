@@ -2,7 +2,9 @@
 #
 # nmar(y ~ a | b, data, engine): y is NA for nonrespondents, b holds the response
 # covariates besides y, a the others. Each engine stores `method`, the arguments of
-# nmar_fit() in `args` and the options of the method in `options`.
+# nmar_fit() in `args` and the options of the method in `options`. mbc_engine() and
+# multirobust_engine() take lists of models: there the formula is y ~ a, a the
+# calibration variables.
 
 .method_engine <- function(method, args = list(), options = list(), control = list()) {
   if (!is.list(control) || (length(control) && is.null(names(control)))) {
@@ -390,9 +392,11 @@ selection_engine <- function(estimator = c("calibration", "likelihood", "heckman
 #' mean is consistent if one of them is correct. Use it with \code{\link{nmar}}.
 #'
 #' @details
-#' \strong{Formula:} \code{y ~ a | b}. The first response model contains \code{y},
-#' which is \code{NA} for nonrespondents, and \code{b}; others are given in
-#' \code{also}. The outcome model contains \code{a} and \code{b}.
+#' \strong{Formula:} \code{y ~ a}, without \code{|}: \code{y} is \code{NA} for
+#' nonrespondents and the weights reproduce the sample means of the covariates
+#' \code{a}. All response models are in \code{response}. Those with \code{y} are
+#' estimated by calibration to \code{a}, so \code{a} must have at least one covariate
+#' that is not in them (instrument).
 #'
 #' \strong{Assumptions:}
 #' \itemize{
@@ -408,16 +412,22 @@ selection_engine <- function(estimator = c("calibration", "likelihood", "heckman
 #' reproduce them.
 #'
 #' @inheritParams calib_engine
+#' @param response List of response models, one-sided formulas such as
+#'   \code{list(~ y + x1, ~ y + x2)}. The outcome is written as in the main formula; a
+#'   model without it means response at random. Names of the list are used in results.
 #' @param validation Data frame with the outcome and all covariates observed.
-#' @param also One-sided formula or list of formulas: the other response models.
-#'   The outcome, if a model contains it, is written as in the main formula.
+#' @param outcome One-sided formula with the covariates of the outcome model; by default
+#'   those of the main formula.
+#' @param link \code{"logit"}, \code{"probit"} or \code{"cloglog"}, or a vector with one
+#'   link for each response model.
 #' @param bootstrap_reps Number of bootstrap samples; 0 for no standard error.
 #' @return An engine object for \code{\link{nmar}}.
 #' @references
 #' Cho, S., Kim, J. K., and Qiu, Y. (2025). Multiple bias calibration for valid
 #' statistical inference under nonignorable nonresponse. Biometrics, 81(2), ujaf044.
 #' \doi{10.1093/biomtc/ujaf044}
-#' @seealso \code{\link{calib_engine}}, \code{\link{tilt_engine}}
+#' @seealso \code{\link{multirobust_engine}}, \code{\link{calib_engine}},
+#'   \code{\link{tilt_engine}}
 #' @examples
 #' set.seed(1)
 #' sim <- function(n) {
@@ -427,20 +437,85 @@ selection_engine <- function(estimator = c("calibration", "likelihood", "heckman
 #' }
 #' d <- sim(1000)
 #' d$y[runif(1000) > plogis(1.5 - 0.5 * d$y)] <- NA
-#' eng <- mbc_engine(validation = sim(100), also = list(~ x1 + y, ~ x1 + x2),
-#'                   bootstrap_reps = 20)
-#' nmar(y ~ x1 | x2, d, engine = eng)
+#' eng <- mbc_engine(response = list(main = ~ y + x2, other = ~ y + x1, mar = ~ x1 + x2),
+#'                   validation = sim(100), bootstrap_reps = 20)
+#' nmar(y ~ x1 + x2, d, engine = eng)
 #' @keywords engine
 #' @export
-mbc_engine <- function(validation, also = NULL,
-                       link = c("logit", "probit", "cloglog"),
+mbc_engine <- function(response, validation, outcome = NULL, link = "logit",
                        bootstrap_reps = 200, control = list()) {
+  if (missing(response)) {
+    stop("`response` is needed: a list of response models, for example ",
+         "list(~ y + x1, ~ y + x2).", call. = FALSE)
+  }
+  if (inherits(response, "formula")) response <- list(response)
+  if (!is.list(response) || !length(response)) {
+    stop("`response` must be a list of one-sided formulas.", call. = FALSE)
+  }
+  for (f in response) .check_one_sided(f, "Each element of `response`")
+  .model_names(response)
   if (missing(validation) || !is.data.frame(validation)) {
     stop("`validation` must be a data frame without nonresponse.", call. = FALSE)
   }
-  B <- .check_reps(bootstrap_reps)
-  .method_engine("mbc", list(link = match.arg(link)),
-                 list(also = also, validation = validation, B = B), control)
+  if (!is.null(outcome)) .check_one_sided(outcome, "`outcome`")
+  link <- match.arg(link, .links, several.ok = TRUE)
+  if (!length(link) %in% c(1L, length(response))) {
+    stop("`link` must have one element, or one for each response model.", call. = FALSE)
+  }
+  .method_engine("mbc", list(), list(response = response, outcome = outcome, links = link,
+                                     validation = validation,
+                                     B = .check_reps(bootstrap_reps)), control)
+}
+
+.check_one_sided <- function(f, what) {
+  if (!inherits(f, "formula") || length(f) != 2L) {
+    stop(what, " must be a one-sided formula, for example ~ x.", call. = FALSE)
+  }
+}
+
+#' Pair of models for multiply robust calibration
+#'
+#' A response model and an outcome model that belong together, for the list
+#' \code{pairs} of \code{\link{multirobust_engine}}.
+#'
+#' @param response One-sided formula of the response model, such as \code{~ y + x1}. The
+#'   outcome is written as in the main formula. Without it, response is at random given
+#'   the covariates of the outcome model.
+#' @param outcome One-sided formula with the covariates of the model of \code{y} among
+#'   respondents.
+#' @param link,family Link of the response model and family of the outcome model, if
+#'   they are not those of the engine.
+#' @param x A pair of models.
+#' @param ... Unused.
+#' @return An object of class \code{nmar_model_pair}.
+#' @seealso \code{\link{multirobust_engine}}
+#' @examples
+#' model_pair(response = ~ y + x2, outcome = ~ x1 + x2)
+#' model_pair(~ y + x1, ~ x1, link = "probit", family = Gamma("log"))
+#' @keywords engine
+#' @export
+model_pair <- function(response, outcome, link = NULL, family = NULL) {
+  if (missing(response) || missing(outcome)) {
+    stop("A pair needs both models: model_pair(response = ~ y + x1, outcome = ~ x1 + x2).",
+         call. = FALSE)
+  }
+  .check_one_sided(response, "`response`")
+  .check_one_sided(outcome, "`outcome`")
+  if (!is.null(family)) .resp_family(family, 5L)                       # stops if unknown
+  structure(list(response = response, outcome = outcome,
+                 link = if (!is.null(link)) match.arg(link, .links),
+                 family = family),
+            class = "nmar_model_pair")
+}
+
+#' @rdname model_pair
+#' @export
+print.nmar_model_pair <- function(x, ...) {
+  f <- function(m) paste(deparse(m[[2L]]), collapse = " ")
+  cat("Response model: ", f(x$response), if (!is.null(x$link)) paste0(" (", x$link, ")"),
+      "\nOutcome model: ", f(x$outcome),
+      if (!is.null(x$family)) paste0(" (", .resp_family(x$family, 5L)$name, ")"), "\n", sep = "")
+  invisible(x)
 }
 
 #' Multiply robust calibration engine for NMAR
@@ -450,15 +525,15 @@ mbc_engine <- function(validation, also = NULL,
 #' \code{\link{nmar}}.
 #'
 #' @details
-#' \strong{Formula:} \code{y ~ a | b}. The first pair has a response model with
-#' \code{y}, which is \code{NA} for nonrespondents, and \code{b}, and an outcome model
-#' for respondents with \code{a} and \code{b}. Each formula in \code{also_outcome}
-#' adds a pair. All covariates must be observed for nonrespondents.
+#' \strong{Formula:} \code{y ~ a}, without \code{|}: \code{y} is \code{NA} for
+#' nonrespondents and \code{a} are the calibration variables with which the response
+#' models are estimated. All models are in \code{pairs}. Covariates must be observed for
+#' nonrespondents.
 #'
 #' \strong{Method:} a pair determines the distribution of \code{y} for nonrespondents
 #' and so a mean of \code{y}. Respondents get positive weights such that, for every
 #' pair, the weighted mean of the outcome model's predictions equals this mean. The
-#' estimate is the weighted mean of \code{y}.
+#' estimate is the weighted mean of \code{y}. The order of the pairs does not matter.
 #'
 #' \strong{Assumptions:}
 #' \itemize{
@@ -500,22 +575,18 @@ mbc_engine <- function(validation, also = NULL,
 #' \code{set.seed()} to reproduce them.
 #'
 #' @inheritParams calib_engine
-#' @param also_outcome One-sided formula or list of formulas: the outcome models of the
-#'   other pairs.
-#' @param also_response One-sided formula or list of formulas: the response models of the
-#'   other pairs, in the same order. One formula is used for all of them; by default it is
-#'   the response model of the main formula. The outcome is written as in the main formula.
-#'   Without it, response is at random given the covariates of the outcome model.
-#' @param family Family of the outcome models, e.g. \code{gaussian()},
-#'   \code{binomial()}, \code{poisson()} or \code{Gamma("log")}, or a list with one
-#'   family for each pair.
+#' @param pairs List of pairs of models made with \code{\link{model_pair}}. Names of the
+#'   list are used in results.
+#' @param link,family Link of the response models and family of the outcome models, e.g.
+#'   \code{gaussian()}, \code{binomial()}, \code{poisson()} or \code{Gamma("log")}. A
+#'   pair can have its own.
 #' @param bootstrap_reps Number of bootstrap samples; 0 for no standard error.
 #' @return An engine object for \code{\link{nmar}}.
 #' @references
 #' Han, P. (2018). Calibration and multiple robustness when data are missing not at
 #' random. Statistica Sinica, 28(4), 1725--1740. \doi{10.5705/ss.202015.0408}
-#' @seealso \code{\link{mbc_engine}}, \code{\link{calib_engine}},
-#'   \code{\link{tilt_engine}}
+#' @seealso \code{\link{model_pair}}, \code{\link{mbc_engine}},
+#'   \code{\link{calib_engine}}, \code{\link{tilt_engine}}
 #' @examples
 #' set.seed(1)
 #' x1 <- rnorm(1000)
@@ -523,22 +594,74 @@ mbc_engine <- function(validation, also = NULL,
 #' y <- 1 + x1 + x2 + rnorm(1000)
 #' y[runif(1000) > plogis(1.5 - 0.5 * y)] <- NA
 #' d <- data.frame(y, x1, x2)
-#' # second pair: response depends on y and x1, the outcome model has only x1
-#' eng <- multirobust_engine(also_response = ~ y + x1, also_outcome = ~ x1,
-#'                           bootstrap_reps = 20)
-#' nmar(y ~ x1 + x2 | x2, d, engine = eng)
+#' eng <- multirobust_engine(
+#'   pairs = list(
+#'     main = model_pair(response = ~ y + x2, outcome = ~ x1 + x2),
+#'     simple = model_pair(response = ~ y + x1, outcome = ~ x1)
+#'   ),
+#'   bootstrap_reps = 20
+#' )
+#' nmar(y ~ x1 + x2, d, engine = eng)
 #' @keywords engine
 #' @export
-multirobust_engine <- function(also_response = NULL, also_outcome = NULL,
-                               link = c("logit", "probit", "cloglog"),
+multirobust_engine <- function(pairs, link = c("logit", "probit", "cloglog"),
                                family = stats::gaussian(), bootstrap_reps = 200,
                                control = list()) {
+  is_pair <- function(p) inherits(p, "nmar_model_pair")
+  if (!missing(pairs) && is_pair(pairs)) pairs <- list(pairs)
+  if (missing(pairs) || !is.list(pairs) || !length(pairs) ||
+      !all(vapply(pairs, is_pair, TRUE)) || is_pair(link)) {
+    stop("`pairs` must be a list of pairs of models, for example\n",
+         "  list(model_pair(response = ~ y + x2, outcome = ~ x1 + x2),\n",
+         "       model_pair(response = ~ y + x1, outcome = ~ x1))", call. = FALSE)
+  }
+  .model_names(pairs)
   .method_engine("multirobust", list(link = match.arg(link), family = family),
-                 list(also_response = also_response, also_outcome = also_outcome,
-                      B = .check_reps(bootstrap_reps)), control)
+                 list(pairs = pairs, B = .check_reps(bootstrap_reps)), control)
 }
 
 # ---- From nmar() to nmar_fit() -------------------------------------------
+
+# Formulas of nmar_fit() for y ~ a, for the engines that take lists of models.
+.list_formulas <- function(formula, engine, data) {
+  name <- paste0(engine$method, "_engine()")
+  opts <- engine$options
+  y <- formula[[2L]]
+  if (any(c("|", ".", "offset") %in% all.names(formula[[3L]]))) {
+    stop("Write the formula as y ~ a, without `|`, `.` and offsets, for ", name,
+         ": the response models are given in `", if (engine$method == "mbc") "response"
+         else "pairs", "`.", call. = FALSE)
+  }
+  models <- c(unname(opts$response), if (!is.null(opts$outcome)) list(opts$outcome),
+              do.call(c, lapply(unname(opts$pairs), function(p) list(p$response, p$outcome))))
+  if (any(all.vars(y) %in% c(all.vars(formula[[3L]]), all.vars(opts$outcome)))) {
+    stop("The outcome is allowed in response models only, not among the covariates.",
+         call. = FALSE)
+  }
+  v <- unique(unlist(lapply(c(list(formula), models), function(f) {
+    miss <- setdiff(all.vars(f), c(names(data), ls(environment(f))))
+    if (length(miss)) stop("Variables not found in `data`: ",
+                           paste(miss, collapse = ", "), ".", call. = FALSE)
+    all.vars(f)
+  })))
+  v <- setdiff(intersect(v, names(data)), all.vars(y))
+  na <- vapply(v, function(j) anyNA(data[[j]]), TRUE)
+  if (any(na)) {
+    stop(name, " needs the covariates of all units, also of nonrespondents; missing ",
+         "values in ", paste(v[na], collapse = ", "), ".", call. = FALSE)
+  }
+  f <- function(lhs, rhs, env = environment(formula)) {
+    o <- stats::as.formula(if (is.null(lhs)) call("~", rhs) else call("~", lhs, rhs))
+    environment(o) <- env
+    o
+  }
+  out <- list(formula = f(call("!", call("is.na", y)), y), mean = f(NULL, y),
+              y = paste(deparse(y), collapse = ""), calib = f(NULL, formula[[3L]]))
+  out$outcome <- if (engine$method == "multirobust") f(y, 1) else    # models in `pairs`
+    if (is.null(opts$outcome)) f(y, formula[[3L]]) else
+      f(y, opts$outcome[[2L]], environment(opts$outcome))
+  out
+}
 
 # Formulas of nmar_fit() for y ~ a | b.
 .method_formulas <- function(formula, engine, data) {
@@ -590,8 +713,7 @@ multirobust_engine <- function(also_response = NULL, also_outcome = NULL,
               mean = f(NULL, yn), y = yn, b = lb,
               instruments = if (heck) setdiff(lb, la) else setdiff(la, lb))
   m <- engine$method
-  if (m %in% c("calib", .boot_methods) ||
-      identical(engine$options$estimator, "calibration")) {
+  if (m == "calib" || identical(engine$options$estimator, "calibration")) {
     out$calib <- f(NULL, union(la, lb))
   }
   if (m != "calib") out$outcome <- f(y, if (heck) la else union(la, lb))
@@ -605,21 +727,16 @@ multirobust_engine <- function(also_response = NULL, also_outcome = NULL,
 
 #' @exportS3Method run_engine nmar_engine_method
 run_engine.nmar_engine_method <- function(engine, formula, data, trace_level = 0) {
-  fs <- .method_formulas(formula, engine, data)
   svy <- .is_design(data)
-  if (engine$method %in% .boot_methods && svy) {
+  boot <- engine$method %in% .boot_methods
+  if (boot && svy) {
     stop(engine$method, "_engine() does not support survey designs.", call. = FALSE)
   }
-  if (engine$method %in% .boot_methods) {
-    na <- vapply(stats::model.frame(fs$calib, data, na.action = stats::na.pass), anyNA, TRUE)
-    if (any(na)) {
-      stop(engine$method, "_engine() needs the covariates of all units, also of ",
-           "nonrespondents; missing values in ", paste(names(na)[na], collapse = ", "),
-           ".", call. = FALSE)
-    }
-  }
+  fs <- if (boot) .list_formulas(formula, engine, data) else
+    .method_formulas(formula, engine, data)
   cat <- engine$method == "categorical"
   opts <- engine$options
+  opts$outcome <- NULL                                  # it is in `fs`
   if (cat) {
     opts$interactions <- NULL
     if (opts$outcome_model == "auto") opts$outcome_model <- if (fs$cells) "cells" else "logit"
@@ -654,11 +771,12 @@ run_engine.nmar_engine_method <- function(engine, formula, data, trace_level = 0
                        test = if (fit$converged && engine$method == "calib")
                          .calib_test(fit), roots = fit$roots,
                        label = fit$label, option = opt, y_mean = fit$y_mean,
-                       pairs = fit$pairs, max_share = fit$max_share,
+                       models = fit$response, pairs = fit$pairs,
+                       max_share = fit$max_share,
                        link = engine$args$link, instruments = fs$instruments),
     meta = list(engine_name = engine_name(engine), formula = formula),
     extra = list(fit = fit, fitted_values = if (fit$converged &&
-      !engine$method %in% .boot_methods) wr / fit$weights),
+      !boot) wr / fit$weights),
     class = "nmar_result_method")
 }
 
@@ -682,7 +800,9 @@ engine_name.nmar_engine_method <- function(x) {
   f <- nmar_fmt_num
   cat("NMAR Result\n------------\n")
   cat("Estimator: ", .method_label(d), "\n", sep = "")
-  cat("Response model: ", d$link, ", ", paste(x, collapse = " + "), "\n", sep = "")
+  if (is.null(d$models) && is.null(d$pairs)) {
+    cat("Response model: ", d$link, ", ", paste(x, collapse = " + "), "\n", sep = "")
+  }
   if (length(d$instruments)) {
     cat("Instruments: ", paste(d$instruments, collapse = ", "), "\n", sep = "")
   }
@@ -715,12 +835,18 @@ engine_name.nmar_engine_method <- function(x) {
           format(100 * level), "% CI: ", f(ci[1L]), ", ", f(ci[2L]), ")"), "\n", sep = "")
     }
   }
-  if (!is.null(p <- d$pairs) && is.finite(est)) {
-    cat("Pairs of models and the mean that each implies:\n",
-        paste0("  ", seq_len(nrow(p)), ". response ", p$response, "; outcome ",
-               p$outcome, " (", p$family, "): ", vapply(p$mean, f, ""), "\n"),
-        "Largest weight of a respondent: ", format(100 * d$max_share, digits = 2),
-        "% of the total\n", sep = "")
+  if (!is.null(p <- d$models)) {
+    cat("Response models:\n",
+        paste0("  ", rownames(p), ": ", p$response, " (", p$link, ")\n"), sep = "")
+  }
+  if (!is.null(p <- d$pairs)) {
+    ok <- is.finite(est)
+    cat("Pairs of models", if (ok) " and the mean that each implies", ":\n",
+        paste0("  ", rownames(p), ": response ", p$response, " (", p$link, "), outcome ",
+               p$outcome, " (", p$family, ")", if (ok) paste0(": ", vapply(p$mean, f, "")),
+               "\n"), sep = "")
+    if (ok) cat("Largest weight of a respondent: ", format(100 * d$max_share, digits = 2),
+                "% of the total\n", sep = "")
   }
   if (NROW(d$roots) > 1L) cat("The equations have several solutions, see ",
                               "`x$diagnostics$roots`\n", sep = "")
@@ -754,10 +880,12 @@ summary.nmar_result_method <- function(object, conf.level = 0.95, ...) {
 print.summary_nmar_result_method <- function(x, ...) {
   .print_method(names(x$response_model)[-1L], x$sample, x$diagnostics, x$estimate_name,
                 x$y_hat, x$se, x$ci, x$level)
-  if (all(is.finite(x$y_hat))) {
-    cat("\nResponse model:\n")
+  if (all(is.finite(x$y_hat)) && length(x$response_model)) {
+    n <- NROW(x$diagnostics$models) + NROW(x$diagnostics$pairs)
+    cat("\nResponse model", if (n > 1L) "s", ":\n", sep = "")
     tab <- coef(x)
     names(tab)[1L] <- "Estimate"
+    if (all(is.na(tab[[2L]]))) tab <- tab[1L]           # no standard errors
     print(round(tab, nmar_get_digits()))
     j <- x$diagnostics$test
     if (isTRUE(is.finite(j$J))) {
