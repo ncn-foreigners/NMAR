@@ -48,10 +48,17 @@ test_that("Chang-Kott equals the core of psnmar, coefficients and variances", {
   }
 })
 
+test_that("Chang-Kott is the default with more totals than parameters", {
+  d <- calib_data()
+  f <- function(...) nf(responded ~ x1 + y, d, calib = ~ x1 + x2 + x3, ...)
+  expect_equal(coef(f()), coef(f(reduce = "gmm")))
+  expect_gt(max(abs(coef(f()) - coef(f(reduce = "regression")))), 1e-6)
+})
+
 test_that("the regression version solves the equations of Kott and Liao (11)", {
   d <- calib_data()
   R <- d$responded == 1
-  a <- nf(responded ~ x1 + y, d, calib = ~ x1 + x2 + x3)
+  a <- nf(responded ~ x1 + y, d, calib = ~ x1 + x2 + x3, reduce = "regression")
   z <- predict(lm(y ~ x1 + x2 + x3, d), d)       # prediction among respondents
   h <- function(g) {
     w <- 1 + exp(-(g[1] + g[2] * d$x1 + g[3] * ifelse(R, d$y, 0)))

@@ -1,11 +1,14 @@
 # Calibration weighting ----------------------------------------------------
 #
 # gamma solves M {sum_R a_i c_i - T} = 0 with M a (parameters x totals) matrix:
+#   "gmm":        M = H'V^{-1}, H the derivative and V the variance of the
+#                 calibration equations (Chang and Kott, 2008);
 #   "regression": M = B', B the coefficients of the regression of u on c among
 #                 respondents, so that calibration is to predictions of u (Kott
-#                 and Liao, 2017, eq. 11);
-#   "gmm":        M = H'V^{-1}, H the derivative and V the variance of the
-#                 calibration equations (Chang and Kott, 2008).
+#                 and Liao, 2017, eq. 11).
+# "gmm" is the default: in simulations its mean squared error was the same or
+# smaller, and "regression" often had several solutions with skewed outcomes. Its
+# bias is a little larger.
 # With as many totals as parameters both solve the equations exactly. The
 # equations have mean zero at the true gamma, so estimating M does not change
 # the first-order variance.
@@ -15,7 +18,7 @@
        mean = .mean_calib)
 }
 
-.fit_calib <- function(x, control, reduce = c("regression", "gmm")) {
+.fit_calib <- function(x, control, reduce = c("gmm", "regression")) {
   reduce <- match.arg(reduce)
   o <- .calib_design(x)
   d <- o$d
