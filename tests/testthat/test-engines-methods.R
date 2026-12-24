@@ -107,51 +107,107 @@ test_that("wrong input gives clear errors", {
   expect_error(calib_engine(variance = "x"), "should be one of")
   expect_error(selection_engine("heckman", link = "logit"), "probit")
   expect_error(selection_engine("likelihood", totals = c(a = 1)), "calibration")
-  expect_error(mbc_engine(), "validation")
-  expect_error(mbc_engine(d, bootstrap_reps = -1), "non-negative")
+  expect_error(mbc_engine(~ y + x2, d, bootstrap_reps = -1), "non-negative")
   skip_if_not_installed("survey")
   des <- survey::svydesign(ids = ~1, weights = ~w, data = d)
-  expect_error(nmar(y ~ x1 | x2, des, mbc_engine(d[d$r, ])), "designs")
-  expect_error(nmar(y ~ x1 | x2, des, multirobust_engine()), "designs")
+  expect_error(nmar(y ~ x1 + x2, des, mbc_engine(~ y + x2, d[d$r, ])), "designs")
+  expect_error(nmar(y ~ x1 + x2, des, multirobust_engine(model_pair(~ y + x2, ~ x1))),
+               "designs")
 })
 
 test_that("mbc_engine() equals nmar_fit() and repeats with a seed", {
   d <- eng_data(400)
   v <- eng_data(80, 2)
   v$y <- 1 + v$x1 + v$x2 + rnorm(80)
-  e <- mbc_engine(v, also = ~ x1 + y, bootstrap_reps = 5)
+  l <- list(main = ~ y + x2, other = ~ x1 + y)
+  e <- mbc_engine(l, v, link = c("logit", "probit"), bootstrap_reps = 5)
   set.seed(1)
-  a <- nmar(y ~ x1 | x2, d, e)
+  a <- nmar(y ~ x1 + x2, d, e)
   set.seed(1)
-  b <- NMAR:::nmar_fit(r ~ y + x2, d, calib = ~ x1 + x2, outcome = y ~ x1 + x2,
-                       method = "mbc", also = ~ x1 + y, validation = v, B = 5L)
+  b <- NMAR:::nmar_fit(r ~ y, d, calib = ~ x1 + x2, outcome = y ~ x1 + x2,
+                       method = "mbc", response = l, links = c("logit", "probit"),
+                       validation = v, B = 5L)
   same(a, b)
   expect_output(print(a), "multiple bias calibration")
-  expect_true(is.na(se(nmar(y ~ x1 | x2, d, mbc_engine(v, bootstrap_reps = 0)))))
+  expect_output(print(a), "main: y + x2 (logit)\n  other: y + x1 (probit)", fixed = TRUE)
+  expect_false(any(grepl("Response model:|Instruments", capture.output(print(a)))))
+  expect_output(print(e), "logit, probit.*2 [(]main, other[)]")
+  f <- nmar(y ~ x1 + x2, d, mbc_engine(~ y + x2, v, outcome = ~ x1, bootstrap_reps = 0))
+  expect_true(is.na(se(f)))
+  expect_equal(names(coef(f)), c("(Intercept)", "y", "x2"))
+  expect_equal(f$extra$fit$outcome[1:2], coef(lm(y ~ x1, v)))
 })
 
 test_that("multirobust_engine() equals nmar_fit() and repeats with a seed", {
   d <- eng_data(400)
-  e <- multirobust_engine(~ y + x1, ~ x1, bootstrap_reps = 5)
+  p <- list(main = model_pair(~ y + x2, ~ x1 + x2), simple = model_pair(~ y + x1, ~ x1))
+  e <- multirobust_engine(p, bootstrap_reps = 5)
   set.seed(1)
-  a <- nmar(y ~ x1 | x2, d, e)
+  a <- nmar(y ~ x1 + x2, d, e)
   set.seed(1)
-  b <- NMAR:::nmar_fit(r ~ y + x2, d, calib = ~ x1 + x2, outcome = y ~ x1 + x2,
-                       method = "multirobust", also_response = ~ y + x1,
-                       also_outcome = ~ x1, B = 5L)
+  b <- NMAR:::nmar_fit(r ~ y, d, calib = ~ x1 + x2, outcome = y ~ 1,
+                       method = "multirobust", pairs = lapply(p, unclass), B = 5L)
   same(a, b)
   expect_output(print(a), "multiply robust calibration")
-  expect_output(print(a), "2. response y + x1; outcome x1 (gaussian): ", fixed = TRUE)
+  expect_output(print(a), "simple: response y + x1 (logit), outcome x1 (gaussian): ",
+                fixed = TRUE)
   expect_output(print(a), "Largest weight of a respondent: [0-9.]+%")
-  expect_output(print(e), "Multiply Robust Calibration.*bootstrap")
+  expect_output(print(summary(a)), "Response models:.*main: y .*simple: x1 ")
+  expect_output(print(e), "Multiply Robust Calibration.*bootstrap.*2 [(]main, simple[)]")
   expect_null(a$extra$fitted_values)                  # weights are not 1 / p
-  a <- nmar(log(exp(y)) ~ x1 | x2, d, multirobust_engine(~ log(exp(y)) + x1, ~ x1,
-                                                         bootstrap_reps = 0))
+  # the order does not matter, except for the bootstrap samples
+  o <- function(p, ...) nmar(y ~ x1 + x2, d, multirobust_engine(p, bootstrap_reps = 0, ...))
+  expect_equal(o(rev(p))$y_hat, a$y_hat, tolerance = 1e-8)
+  expect_true(is.na(se(o(p))))
+  # a pair with its own link and family; one pair without a list
+  q <- model_pair(~ y + x2, ~ x1 + x2, link = "probit", family = gaussian())
+  expect_equal(o(q)$y_hat, o(p[1], link = "probit")$y_hat)
+  expect_output(print(q), "y \\+ x2 [(]probit[)]\nOutcome model: x1 \\+ x2 [(]gaussian[)]")
+  a <- nmar(log(exp(y)) ~ x1 + x2, d, multirobust_engine(
+    list(model_pair(~ log(exp(y)) + x2, ~ x1 + x2), model_pair(~ log(exp(y)) + x1, ~ x1)),
+    bootstrap_reps = 0))
   expect_equal(a$y_hat, NMAR:::fit_mean(b, ~y)$mean)
-  expect_true(is.na(se(a)))
-  expect_error(multirobust_engine(bootstrap_reps = -1), "non-negative")
-  d$x1[which(is.na(d$y))[1]] <- NA
-  expect_error(nmar(y ~ x1 | x2, d, e), "covariates of all units.*values in x1")
+  # response at random in the only pair: the weights reproduce the mean of the predictions
+  a <- o(model_pair(~ x1, ~ x1 + x2))
+  l <- lm(y ~ x1 + x2, d)
+  expect_equal(a$diagnostics$pairs$mean, mean(predict(l, d)))
+  expect_equal(sum(weights(a) * fitted(l)), mean(predict(l, d)))
+  expect_length(coef(a), 0)
+  expect_output(print(summary(a)), "response x1 (logit)", fixed = TRUE)
+})
+
+test_that("mistakes in lists of models give clear errors", {
+  d <- eng_data(200)
+  v <- d[d$r, ]
+  p <- model_pair(~ y + x2, ~ x1 + x2)
+  run <- function(f, e) nmar(f, d, e)
+  expect_error(multirobust_engine(), "list of pairs")
+  expect_error(multirobust_engine(p, p), "list of pairs")
+  expect_error(multirobust_engine(list(~ y + x2, ~ x1)), "list of pairs")
+  expect_error(multirobust_engine(list(a = p, a = p)), "must differ")
+  expect_error(multirobust_engine(p, bootstrap_reps = -1), "non-negative")
+  expect_error(model_pair(~ y + x2), "both models")
+  expect_error(model_pair(y ~ x2, ~ x1), "`response` must be a one-sided")
+  expect_error(model_pair(~ y + x2, "x1"), "`outcome` must be a one-sided")
+  expect_error(model_pair(~ y, ~ x1, link = "identity"), "should be one of")
+  expect_error(model_pair(~ y, ~ x1, family = quasi()), "Supported families")
+  expect_error(mbc_engine(), "`response` is needed")
+  expect_error(mbc_engine(~ y + x2), "`validation`")
+  expect_error(mbc_engine(v, ~ y + x2), "one-sided")
+  expect_error(mbc_engine(list(~ y, ~ y + x1), v, link = c("logit", "logit", "probit")),
+               "one for each")
+  expect_error(mbc_engine(~ y, v, outcome = y ~ x1), "`outcome` must be a one-sided")
+  for (e in list(mbc_engine(~ y + x2, v), multirobust_engine(p))) {
+    expect_error(run(y ~ x1 | x2, e), "without `|`", fixed = TRUE)
+    expect_error(run(y ~ x1 + y, e), "response models only")
+    expect_error(run(y ~ x1 + zz, e), "not found in `data`: zz")
+  }
+  expect_error(run(y ~ x1, multirobust_engine(model_pair(~ y + zz, ~ x1))), "not found.*zz")
+  expect_error(run(y ~ x1, mbc_engine(~ y, v, outcome = ~ y)), "response models only")
+  d$x2[which(is.na(d$y))[1]] <- NA
+  for (e in list(mbc_engine(~ y + x2, v), multirobust_engine(p))) {
+    expect_error(run(y ~ x1, e), "covariates of all units.*values in x2")
+  }
 })
 
 test_that("integer outcomes and covariates give the results of numeric ones", {
@@ -165,10 +221,13 @@ test_that("integer outcomes and covariates give the results of numeric ones", {
   expect_type(d$y, "integer")
   eng <- list(calib_engine(), tilt_engine("riddles", family = poisson()),
               selection_engine(family = poisson()), el_engine(), categorical_engine("cells"),
-              multirobust_engine(also_outcome = ~ x1, family = poisson(), bootstrap_reps = 0),
-              mbc_engine(val, bootstrap_reps = 0))
+              multirobust_engine(list(model_pair(~ y + x2, ~ x1 + x2),
+                                      model_pair(~ y + x2, ~ x1)),
+                                 family = poisson(), bootstrap_reps = 0),
+              mbc_engine(~ y + x2, val, bootstrap_reps = 0))
   for (e in eng) {
-    f <- function(d) suppressWarnings(nmar(y ~ x1 + x2 | x2, d, e))
+    m <- if (e$variance_method == "bootstrap") y ~ x1 + x2 else y ~ x1 + x2 | x2
+    f <- function(d) suppressWarnings(nmar(m, d, e))
     D <- d
     if (engine_name(e) == "categorical_tilting") D$y <- as.integer(d$y > 2)
     a <- f(D)

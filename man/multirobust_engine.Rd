@@ -5,8 +5,7 @@
 \title{Multiply robust calibration engine for NMAR}
 \usage{
 multirobust_engine(
-  also_response = NULL,
-  also_outcome = NULL,
+  pairs,
   link = c("logit", "probit", "cloglog"),
   family = stats::gaussian(),
   bootstrap_reps = 200,
@@ -14,20 +13,12 @@ multirobust_engine(
 )
 }
 \arguments{
-\item{also_response}{One-sided formula or list of formulas: the response models of the
-other pairs, in the same order. One formula is used for all of them; by default it is
-the response model of the main formula. The outcome is written as in the main formula.
-Without it, response is at random given the covariates of the outcome model.}
+\item{pairs}{List of pairs of models made with \code{\link{model_pair}}. Names of the
+list are used in results.}
 
-\item{also_outcome}{One-sided formula or list of formulas: the outcome models of the
-other pairs.}
-
-\item{link}{Link of the response model: \code{"logit"}, \code{"probit"} or
-\code{"cloglog"}.}
-
-\item{family}{Family of the outcome models, e.g. \code{gaussian()},
-\code{binomial()}, \code{poisson()} or \code{Gamma("log")}, or a list with one
-family for each pair.}
+\item{link, family}{Link of the response models and family of the outcome models, e.g.
+\code{gaussian()}, \code{binomial()}, \code{poisson()} or \code{Gamma("log")}. A
+pair can have its own.}
 
 \item{bootstrap_reps}{Number of bootstrap samples; 0 for no standard error.}
 
@@ -43,15 +34,15 @@ mean is consistent if both models of one pair are correct. Use it with
 \code{\link{nmar}}.
 }
 \details{
-\strong{Formula:} \code{y ~ a | b}. The first pair has a response model with
-\code{y}, which is \code{NA} for nonrespondents, and \code{b}, and an outcome model
-for respondents with \code{a} and \code{b}. Each formula in \code{also_outcome}
-adds a pair. All covariates must be observed for nonrespondents.
+\strong{Formula:} \code{y ~ a}, without \code{|}: \code{y} is \code{NA} for
+nonrespondents and \code{a} are the calibration variables with which the response
+models are estimated. All models are in \code{pairs}. Covariates must be observed for
+nonrespondents.
 
 \strong{Method:} a pair determines the distribution of \code{y} for nonrespondents
 and so a mean of \code{y}. Respondents get positive weights such that, for every
 pair, the weighted mean of the outcome model's predictions equals this mean. The
-estimate is the weighted mean of \code{y}.
+estimate is the weighted mean of \code{y}. The order of the pairs does not matter.
 
 \strong{Assumptions:}
 \itemize{
@@ -99,17 +90,21 @@ x2 <- rnorm(1000)
 y <- 1 + x1 + x2 + rnorm(1000)
 y[runif(1000) > plogis(1.5 - 0.5 * y)] <- NA
 d <- data.frame(y, x1, x2)
-# second pair: response depends on y and x1, the outcome model has only x1
-eng <- multirobust_engine(also_response = ~ y + x1, also_outcome = ~ x1,
-                          bootstrap_reps = 20)
-nmar(y ~ x1 + x2 | x2, d, engine = eng)
+eng <- multirobust_engine(
+  pairs = list(
+    main = model_pair(response = ~ y + x2, outcome = ~ x1 + x2),
+    simple = model_pair(response = ~ y + x1, outcome = ~ x1)
+  ),
+  bootstrap_reps = 20
+)
+nmar(y ~ x1 + x2, d, engine = eng)
 }
 \references{
 Han, P. (2018). Calibration and multiple robustness when data are missing not at
 random. Statistica Sinica, 28(4), 1725--1740. \doi{10.5705/ss.202015.0408}
 }
 \seealso{
-\code{\link{mbc_engine}}, \code{\link{calib_engine}},
-  \code{\link{tilt_engine}}
+\code{\link{model_pair}}, \code{\link{mbc_engine}},
+  \code{\link{calib_engine}}, \code{\link{tilt_engine}}
 }
 \keyword{engine}

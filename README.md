@@ -95,6 +95,8 @@ nmar(y ~ x1 + x2 | x2, data = data, engine = calib_engine())
 variables right of `|`. The variables left of `|` are used for
 calibration or in the outcome model. The instrument `x1` stands only
 left of `|`; in Heckman’s model it stands only right of it.
+`mbc_engine()` and `multirobust_engine()` combine several models. They
+take them as a list, and the formula is `y ~ x1 + x2`.
 
 | Engine | Besides the response model it needs | Outcome | Standard errors |
 |----|----|----|----|
@@ -312,9 +314,12 @@ Multiple bias calibration with a validation sample
 
 ``` r
 nmar(
-  y ~ x1 + x2 | x2,
+  y ~ x1 + x2,
   data = data,
-  engine = mbc_engine(validation = validation, also = ~ x1 + x2)
+  engine = mbc_engine(
+    response = list(~ y + x2, ~ y + x1, ~ x1 + x2),
+    validation = validation
+  )
 )
 ```
 
@@ -333,9 +338,12 @@ Multiply robust calibration with two pairs of models
 
 ``` r
 nmar(
-  y ~ x1 + x2 | x2,
+  y ~ x1 + x2,
   data = data,
-  engine = multirobust_engine(also_response = ~ y + x1, also_outcome = ~ x1)
+  engine = multirobust_engine(pairs = list(
+    main = model_pair(response = ~ y + x2, outcome = ~ x1 + x2),
+    simple = model_pair(response = ~ y + x1, outcome = ~ x1)
+  ))
 )
 ```
 

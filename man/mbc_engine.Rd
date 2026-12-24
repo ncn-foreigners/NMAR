@@ -5,21 +5,26 @@
 \title{Multiple bias calibration engine for NMAR}
 \usage{
 mbc_engine(
+  response,
   validation,
-  also = NULL,
-  link = c("logit", "probit", "cloglog"),
+  outcome = NULL,
+  link = "logit",
   bootstrap_reps = 200,
   control = list()
 )
 }
 \arguments{
+\item{response}{List of response models, one-sided formulas such as
+\code{list(~ y + x1, ~ y + x2)}. The outcome is written as in the main formula; a
+model without it means response at random. Names of the list are used in results.}
+
 \item{validation}{Data frame with the outcome and all covariates observed.}
 
-\item{also}{One-sided formula or list of formulas: the other response models.
-The outcome, if a model contains it, is written as in the main formula.}
+\item{outcome}{One-sided formula with the covariates of the outcome model; by default
+those of the main formula.}
 
-\item{link}{Link of the response model: \code{"logit"}, \code{"probit"} or
-\code{"cloglog"}.}
+\item{link}{\code{"logit"}, \code{"probit"} or \code{"cloglog"}, or a vector with one
+link for each response model.}
 
 \item{bootstrap_reps}{Number of bootstrap samples; 0 for no standard error.}
 
@@ -34,9 +39,11 @@ Empirical likelihood with several response models (Cho, Kim and Qiu, 2025). The
 mean is consistent if one of them is correct. Use it with \code{\link{nmar}}.
 }
 \details{
-\strong{Formula:} \code{y ~ a | b}. The first response model contains \code{y},
-which is \code{NA} for nonrespondents, and \code{b}; others are given in
-\code{also}. The outcome model contains \code{a} and \code{b}.
+\strong{Formula:} \code{y ~ a}, without \code{|}: \code{y} is \code{NA} for
+nonrespondents and the weights reproduce the sample means of the covariates
+\code{a}. All response models are in \code{response}. Those with \code{y} are
+estimated by calibration to \code{a}, so \code{a} must have at least one covariate
+that is not in them (instrument).
 
 \strong{Assumptions:}
 \itemize{
@@ -60,9 +67,9 @@ sim <- function(n) {
 }
 d <- sim(1000)
 d$y[runif(1000) > plogis(1.5 - 0.5 * d$y)] <- NA
-eng <- mbc_engine(validation = sim(100), also = list(~ x1 + y, ~ x1 + x2),
-                  bootstrap_reps = 20)
-nmar(y ~ x1 | x2, d, engine = eng)
+eng <- mbc_engine(response = list(main = ~ y + x2, other = ~ y + x1, mar = ~ x1 + x2),
+                  validation = sim(100), bootstrap_reps = 20)
+nmar(y ~ x1 + x2, d, engine = eng)
 }
 \references{
 Cho, S., Kim, J. K., and Qiu, Y. (2025). Multiple bias calibration for valid
@@ -70,6 +77,7 @@ statistical inference under nonignorable nonresponse. Biometrics, 81(2), ujaf044
 \doi{10.1093/biomtc/ujaf044}
 }
 \seealso{
-\code{\link{calib_engine}}, \code{\link{tilt_engine}}
+\code{\link{multirobust_engine}}, \code{\link{calib_engine}},
+  \code{\link{tilt_engine}}
 }
 \keyword{engine}
