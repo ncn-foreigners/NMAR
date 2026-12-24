@@ -24,3 +24,21 @@ test_that("completed counts add up to all sampled units, however rows are split 
   expect_equal(as.numeric(as.matrix(z[1:2, vote_cols])), as.numeric(as.matrix(none[1:2, vote_cols])))
 })
 
+test_that("convergence is reported (N2)", {
+  expect_warning(a <- fit_np(votes()), "did not converge")
+  expect_false(a$converged)
+  expect_false(a$fit_stats$converged)
+  expect_output(print(a), "Converged: FALSE")
+
+  expect_no_warning(b <- fit_np(votes(), max_iter = 5000))
+  expect_true(b$converged)
+  expect_output(print(b), "Converged: TRUE")
+# At the solution the completed counts reproduce the nonrespondents of each cell
+  d <- votes()
+  added <- rowSums(b$data_final[vote_cols]) - rowSums(d[vote_cols])
+  expect_equal(as.numeric(added), as.numeric(d$Refusal), tolerance = 1e-8)
+
+# Reaching the tolerance in the last allowed iteration counts as converged
+  n <- b$fit_stats$iterations
+  expect_true(fit_np(votes(), max_iter = n)$converged)
+})

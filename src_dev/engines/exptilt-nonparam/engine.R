@@ -12,7 +12,8 @@
 #' @param max_iter integer; the maximum number of iterations for the EM algorithm.
 #' @param tol_value numeric; the convergence tolerance for the EM algorithm. The
 #'   loop stops when the sum of absolute changes in the odds matrix is
-#'   less than this value.
+#'   less than this value. EM can be slow: the \code{voting} data need about 3000
+#'   iterations. A warning is given when \code{max_iter} is reached first.
 #'
 #' @details
 #' This engine is designed for cases where all variables (outcomes $Y$,
@@ -59,8 +60,7 @@
 #'
 #' np_em_config <- exptilt_nonparam_engine(
 #'   refusal_col = "Refusal",
-#'   max_iter = 100,
-#'   tol_value = 0.001
+#'   max_iter = 5000
 #' )
 #'
 #' # Formula: Y1 + Y2 + ... ~ X1_vars | X2_vars

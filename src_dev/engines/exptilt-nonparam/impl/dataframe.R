@@ -170,6 +170,13 @@ exptilt_nonparam.data.frame <- function(
     diff <- sum(abs(odds_matrix - odds_old), na.rm = TRUE)
     if (diff < tol_value) break
   }
+  converged <- is.finite(diff) && diff < tol_value
+  if (!converged) {
+    warning(sprintf(
+      "The EM algorithm did not converge in %d iterations (change in the odds %.2g, tolerance %.2g). Increase `max_iter`.",
+      iter, diff, tol_value
+    ), call. = FALSE)
+  }
 
 
   odds_joined_matrix <- odds_matrix[p_hat_x1_keys, , drop = FALSE]
@@ -218,7 +225,7 @@ exptilt_nonparam.data.frame <- function(
     ),
     fit_stats = list(
       iterations = iter,
-      converged = (iter < max_iter)
+      converged = converged
     ),
     loss_value = diff,
     odds_ratio = odds_matrix,
