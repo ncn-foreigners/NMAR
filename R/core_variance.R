@@ -268,9 +268,10 @@
        dT = dT)
 }
 
+# P: the result of .sand_parts() or, for other estimating equations, a list with
+# the same elements.
 .sandwich <- function(xi, d, nr, des = NULL, imputation = "mean", M = 5L,
-                      fixed = TRUE) {
-  P <- .sand_parts(xi, d, nr, des, fixed)
+                      fixed = TRUE, P = .sand_parts(xi, d, nr, des, fixed)) {
   if (is.null(P)) return(NULL)
   w <- d$w
   g <- d$g(d$y)
