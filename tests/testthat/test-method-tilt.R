@@ -360,3 +360,25 @@ test_that("finite population: the term for nonrespondents of other variables", {
     expect_equal(m$se, sqrt(v) / sum(a$weights), tolerance = 0.02)
   }
 })
+
+test_that("skewed errors do not make the efficient score refuse a good solution", {
+  # The normal model gives the wrong level of P(R = 1 | z) here, and as it is that
+  # probability explains response worse than a constant rate.
+  set.seed(1)
+  n <- 6000
+  x1 <- rnorm(n)
+  x2 <- rnorm(n)
+  y <- 1 + 0.1 * x1 + 0.3 * x2 - (rexp(n) - 1)
+  r <- runif(n) < plogis(2 - 1.5 * y)
+  d <- data.frame(y = ifelse(r, y, NA), x1, x2, r)
+  a <- nf(r ~ x1 + y, d, outcome = y ~ x1 + x2, method = "tilt", score = "morikawa")
+  expect_equal(fm(a, ~y)$mean, mean(y), tolerance = 0.02)
+  xi <- unname(a$xi)
+  l <- -NMAR:::.kernel(xi, a$d, rbind(a$d$X, a$d$X0), rbind(a$d$V, a$d$V0))$lodds
+  R <- rep(1:0, c(sum(r), sum(!r)))
+  l0 <- n * (mean(r) * log(mean(r)) + mean(!r) * log(mean(!r)))
+  expect_lt(sum(plogis((2 * R - 1) * l, log.p = TRUE)), l0 - 50)
+  p <- glm(R ~ 1, binomial, offset = l)
+  expect_equal(NMAR:::.tilt_loglik(xi, a$d), as.numeric(logLik(p)), tolerance = 1e-8)
+  expect_gt(NMAR:::.tilt_loglik(xi, a$d), l0 + 50)
+})

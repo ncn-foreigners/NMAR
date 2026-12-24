@@ -157,12 +157,19 @@
 }
 
 # Log-likelihood of the response indicators given z, with P(R = 1 | z) from the two
-# models. NA if E(1 / p) is infinite under them for some z: then f_0 does not exist
-# and there is no solution, whatever the quadrature gives.
+# models and a free intercept on the logit scale. The intercept makes it independent
+# of the shape of the errors: if y = mu(z) + e among respondents with a logit link,
+#   logit P(R = 1 | z) = v'gamma_v + gamma_y mu(z) - log E exp(-gamma_y e),
+# and only the last term, a constant, needs the distribution of e. NA if E(1 / p) is
+# infinite under the models for some z: then f_0 does not exist and there is no
+# solution, whatever the quadrature gives.
 .tilt_loglik <- function(xi, d) {
-  m <- .tilt_resp(d)$m
-  l <- c(-.kernel(xi, d)$lodds, .kernel(xi, d, d$X0, d$V0)$lodds)
-  sum(m * stats::plogis(l, log.p = TRUE))
+  r <- .tilt_resp(d)
+  l <- -c(.kernel(xi, d)$lodds, .kernel(xi, d, d$X0, d$V0)$lodds)
+  if (!all(is.finite(l))) return(NA_real_)
+  a <- stats::uniroot(function(a) sum(r$m * (r$R - stats::plogis(a + l))),
+                      c(-40 - max(l), 40 - min(l)), tol = 1e-8)$root
+  sum(r$m * stats::plogis((2 * r$R - 1) * (a + l), log.p = TRUE))
 }
 
 # Distinct solutions from all starting values: a matrix with columns gamma,
@@ -257,7 +264,7 @@
        Ey = h - g * s2 * k0, dt = dt, dh = dh, dE = dE, dEv = g * s2 * k * k0)
 }
 
-# Contributions (1 - R / p) g*, without g* as `ck`, and their derivative.
+# (1 - R / p) k, times the weights: the factors of (v, h) in the contributions.
 .mk_ck <- function(k, xi, d) {
   list(R = -exp(k$R$logk - .eta_obs(xi, d)) * .mw(d),
        Rc = k$Rc$k * (if (is.null(d$m0)) 1 else d$m0))
