@@ -12,7 +12,7 @@ both data.frame and survey design objects
   Random outcomes implemented in the NMAR package, targeting the
   full-data mean under the Qin–Leung–Shao (2002) model. Includes
   data-frame and survey-design usage, auxiliary constraints, and
-  bootstrap variance.
+  analytic or bootstrap standard errors.
 
 - [Exponential
   Tilting](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/articles/tutorial_exptilt.md):
@@ -49,10 +49,9 @@ both data.frame and survey design objects
 - [Empirical Likelihood Theory for
   NMAR](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/articles/el_empirical_likelihood_theory.md):
 
-  Mathematical details and estimating-equation derivations for the
-  empirical likelihood estimator for NMAR nonresponse implemented in the
-  NMAR package, including the mapping from Qin–Leung–Shao (2002) paper
-  to the code.
+  The empirical likelihood estimator of Qin, Leung and Shao (2002) as
+  computed by el_engine(): likelihood, solution, survey weights and
+  standard errors.
 
 - [Exponential Tilting
   Theory](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/articles/exptilt_theory.md):

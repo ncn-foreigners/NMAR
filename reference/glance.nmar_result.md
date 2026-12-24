@@ -21,4 +21,5 @@ glance(x, ...)
 
 ## Value
 
-A one-row data frame with diagnostics and metadata.
+A one-row data frame with diagnostics and metadata. With a categorical
+outcome the estimate is `NA`: use `tidy()`.

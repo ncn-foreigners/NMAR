@@ -29,4 +29,4 @@ confint(object, parm, level = 0.95, ...)
 
 ## Value
 
-A 1x2 numeric matrix with confidence limits.
+A numeric matrix with confidence limits, one row per estimate.

@@ -17,7 +17,7 @@ The estimator solves \(S_2(\boldsymbol{\phi}, \hat{\boldsymbol{\gamma}}) = 0,\) 
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -158,8 +158,11 @@ covariate may stand in both. At least one covariate should stand only left of
 <code>|</code>: it is the instrument (nonresponse instrumental variable), related to
 <code>y</code> but not to response given <code>y</code> and the response covariates. Without
 it the model is identified only by the assumed form of the density.</p>
-<p>The method is a robust Propensity-Score Adjustment (PSA) approach for Not Missing at Random (NMAR).
-It uses Maximum Likelihood Estimation (MLE), basing the likelihood on the observed part of the sample (\(f(\boldsymbol{Y}_i | \delta_i = 1, \boldsymbol{X}_i)\)), making it robust against outcome model misspecification.
+<p>The method is a propensity score adjustment for nonresponse that is not missing at random (NMAR).
+It uses Maximum Likelihood Estimation (MLE), basing the likelihood on the observed part of the sample (\(f(\boldsymbol{Y}_i | \delta_i = 1, \boldsymbol{X}_i)\)). This model can be checked with the data of
+respondents, and it must be correct: a wrong one biases the response model and the mean.
+<code><a href="tilt_engine.html">tilt_engine</a></code> has analytic standard errors and, for a normal outcome with a logit
+link, the score of Morikawa and Kim (2021), which does not need a correct outcome model.
 The propensity score is estimated by assuming an instrumental variable (\(X_2\)) that is independent of the response status given other covariates and the study variable.
 Estimator calculates fractional imputation weights \(w_i\).
 The final estimator is a weighted average, where the weights are the inverse of the estimated response probabilities \(\hat{\pi}_i\), satisfying the estimating equation:
@@ -238,8 +241,8 @@ A Propensity-score-adjustment Method for Nonignorable Nonresponse
 <span class="r-out co"><span class="r-pr">#&gt;</span> [INFO]  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [INFO] -- DATA SUMMARY -- </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [INFO]   Total observations:      500 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [INFO]   Respondents:             374 (25.2%) </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [INFO]   Non-respondents:         126 (74.8%) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [INFO]   Respondents:             378 (24.4%) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [INFO]   Non-respondents:         122 (75.6%) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [INFO]  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [INFO] -- CONDITIONAL DENSITY ESTIMATION -- </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [INFO]   Selected distribution:   normal </span>
@@ -253,29 +256,29 @@ A Propensity-score-adjustment Method for Nonignorable Nonresponse
 <span class="r-out co"><span class="r-pr">#&gt;</span> [INFO] -- VARIANCE ESTIMATION (Bootstrap) -- </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [INFO]   Bootstrap replications:   5 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [INFO]   OK Bootstrap complete </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [INFO]   Standard error:           0.032852 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [INFO]   Standard error:           0.022032 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [INFO]  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [RESULT] ============================================================ </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [RESULT]   ESTIMATION COMPLETE </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [RESULT] ============================================================ </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [RESULT]   Mean estimate:            -0.987259 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [RESULT]   Standard error:           0.032852 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [RESULT]   95% CI:                   [-1.051649, -0.922869] </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [RESULT]   Mean estimate:            -1.057374 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [RESULT]   Standard error:           0.022032 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [RESULT]   95% CI:                   [-1.100557, -1.014191] </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [RESULT] ============================================================ </span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> NMAR Model Summary (Exponential tilting)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> =================================</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Y mean: -0.987259 (0.032852)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: (-1.051648, -0.922870)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Y mean: -1.057374 (0.022032)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: (-1.100557, -1.014192)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Converged: TRUE </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Variance method: bootstrap </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Total units: 500 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Respondents: 374 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Respondents: 378 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Call: nmar(Y ~ x1, data = &lt;data.frame: N=500&gt;, engine = exponential_tilting)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Response-model (theta) coefficients:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   (Intercept)          : 0.909072</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Y                    : -0.194629</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   (Intercept)          : 0.876866</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Y                    : -0.261898</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

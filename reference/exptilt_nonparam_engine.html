@@ -23,7 +23,7 @@ nonresponse odds \(O(x_1, y)\) for aggregated, categorical data."><meta property
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -117,7 +117,8 @@ on \(X_2\). In the formula \(X_1\) stands left of <code>|</code> and
 least as many categories as the outcome and the distribution of the outcome
 differs between them. Otherwise a warning is given, because the estimate
 depends on the starting value. Cells with nonrespondents but no respondents are
-an error. Standard errors are not available.</p>
+an error. Standard errors are not available: <code><a href="categorical_engine.html">categorical_engine</a></code> with
+<code>interactions = TRUE</code> gives the same estimates with standard errors.</p>
 <p>The EM algorithm iteratively solves for the nonresponse odds:
 $$
 O^{(t+1)}(x_1^*, y^*) = \frac{M_{y^*x_1^*}^{(t)}}{N_{y^*x_1^*}}

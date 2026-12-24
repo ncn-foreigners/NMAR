@@ -251,10 +251,8 @@ generics::tidy(fit)
 generics::glance(fit)
 #>       y_hat std.error conf.low conf.high converged trimmed_fraction
 #> 1 0.4224357        NA       NA        NA      TRUE               NA
-#>   variance_method jacobian_condition_number max_equation_residual
-#> 1            none                        NA                    NA
-#>   min_denominator fraction_small_denominators nobs nobs_resp is_survey
-#> 1              NA                          NA  400       135     FALSE
+#>   variance_method max_equation_residual nobs nobs_resp is_survey
+#> 1            none                    NA  400       135     FALSE
 ```
 
 ## Understanding the formula blocks
@@ -689,7 +687,7 @@ sessionInfo()
 #> [8] base     
 #> 
 #> other attached packages:
-#> [1] survey_4.5      survival_3.8-12 Matrix_1.7-6    NMAR_0.3.0     
+#> [1] survey_4.5      survival_3.8-12 Matrix_1.7-6    NMAR_0.4.0     
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] jsonlite_2.1.0    compiler_4.6.2    Rcpp_1.1.2        nleqslv_3.4.0    

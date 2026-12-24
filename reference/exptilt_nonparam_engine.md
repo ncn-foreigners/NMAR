@@ -53,7 +53,10 @@ The model is identified if, for every value of \\X_1\\, the instrument
 has at least as many categories as the outcome and the distribution of
 the outcome differs between them. Otherwise a warning is given, because
 the estimate depends on the starting value. Cells with nonrespondents
-but no respondents are an error. Standard errors are not available.
+but no respondents are an error. Standard errors are not available:
+[`categorical_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/categorical_engine.md)
+with `interactions = TRUE` gives the same estimates with standard
+errors.
 
 The EM algorithm iteratively solves for the nonresponse odds: \$\$
 O^{(t+1)}(x_1^\*, y^\*) = \frac{M\_{y^\*x_1^\*}^{(t)}}{N\_{y^\*x_1^\*}}

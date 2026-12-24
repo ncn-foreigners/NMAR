@@ -26,5 +26,5 @@ tidy(x, conf.level = 0.95, ...)
 
 ## Value
 
-A data frame with one row for the primary estimate and, when available,
-additional rows for the response-model coefficients.
+A data frame with one row per estimate and, when available, additional
+rows for the response-model coefficients.

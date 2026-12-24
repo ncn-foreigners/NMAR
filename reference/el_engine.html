@@ -5,9 +5,11 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Empirical likelihood engine for NMAR — el_engine"><meta name="description" content="Constructs an engine specification for the empirical likelihood estimator of
-a full-data mean under nonignorable nonresponse."><meta property="og:description" content="Constructs an engine specification for the empirical likelihood estimator of
-a full-data mean under nonignorable nonresponse."><meta property="og:image" content="https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/logo.png"></head><body>
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Empirical likelihood engine for NMAR — el_engine"><meta name="description" content="Estimates a population mean under nonignorable nonresponse by empirical likelihood
+(Qin, Leung and Shao, 2002). No model for the outcome is needed. Use it with
+nmar."><meta property="og:description" content="Estimates a population mean under nonignorable nonresponse by empirical likelihood
+(Qin, Leung and Shao, 2002). No model for the outcome is needed. Use it with
+nmar."><meta property="og:image" content="https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -15,7 +17,7 @@ a full-data mean under nonignorable nonresponse."><meta property="og:image" cont
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -58,8 +60,9 @@ a full-data mean under nonignorable nonresponse."><meta property="og:image" cont
     </div>
 
     <div class="ref-description section level2">
-    <p>Constructs an engine specification for the empirical likelihood estimator of
-a full-data mean under nonignorable nonresponse.</p>
+    <p>Estimates a population mean under nonignorable nonresponse by empirical likelihood
+(Qin, Leung and Shao, 2002). No model for the outcome is needed. Use it with
+<code><a href="nmar.html">nmar</a></code>.</p>
     </div>
 
     <div class="section level2">
@@ -68,7 +71,7 @@ a full-data mean under nonignorable nonresponse.</p>
 <span>  standardize <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  trim_cap <span class="op">=</span> <span class="cn">Inf</span>,</span>
 <span>  on_failure <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"return"</span>, <span class="st">"error"</span><span class="op">)</span>,</span>
-<span>  variance_method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"bootstrap"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
+<span>  variance_method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"linearization"</span>, <span class="st">"bootstrap"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
 <span>  bootstrap_reps <span class="op">=</span> <span class="fl">500</span>,</span>
 <span>  auxiliary_means <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
@@ -84,168 +87,108 @@ a full-data mean under nonignorable nonresponse.</p>
 
 
 <dl><dt id="arg-standardize">standardize<a class="anchor" aria-label="anchor" href="#arg-standardize"></a></dt>
-<dd><p>logical; standardize predictors. Default <code>TRUE</code>.</p></dd>
+<dd><p>Not used any more; results do not depend on the units.</p></dd>
 
 
 <dt id="arg-trim-cap">trim_cap<a class="anchor" aria-label="anchor" href="#arg-trim-cap"></a></dt>
-<dd><p>numeric; cap for EL weights (<code>Inf</code> = no trimming).</p></dd>
+<dd><p>Largest weight (<code>Inf</code>: no trimming), on the scale where the
+weights sum to the respondents' design weights, i.e. have mean 1 for data frames.</p></dd>
 
 
 <dt id="arg-on-failure">on_failure<a class="anchor" aria-label="anchor" href="#arg-on-failure"></a></dt>
-<dd><p>character; <code>"return"</code> or <code>"error"</code> on solver failure.</p></dd>
+<dd><p>If there is no solution: <code>"return"</code> a result with <code>NA</code> and
+a warning, or <code>"error"</code>.</p></dd>
 
 
 <dt id="arg-variance-method">variance_method<a class="anchor" aria-label="anchor" href="#arg-variance-method"></a></dt>
-<dd><p>character; one of <code>"bootstrap"</code> or <code>"none"</code>.</p></dd>
+<dd><p><code>"linearization"</code> (default), <code>"bootstrap"</code> or
+<code>"none"</code>.</p></dd>
 
 
 <dt id="arg-bootstrap-reps">bootstrap_reps<a class="anchor" aria-label="anchor" href="#arg-bootstrap-reps"></a></dt>
-<dd><p>integer; number of bootstrap replicates when
-<code>variance_method = "bootstrap"</code>.</p></dd>
+<dd><p>Number of bootstrap replicates.</p></dd>
 
 
 <dt id="arg-auxiliary-means">auxiliary_means<a class="anchor" aria-label="anchor" href="#arg-auxiliary-means"></a></dt>
-<dd><p>named numeric vector; population means for auxiliary
-design columns. Names must match the materialized model.matrix column names
-on the first RHS after formula expansion, e.g., factor indicator columns
-created by <code><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">model.matrix()</a></code> or transformed terms like <code>I(X^2)</code>.
-Auxiliary intercepts are always dropped automatically, so do not supply
-<code>(Intercept)</code>. If <code>NULL</code> (default)
-and the outcome contains at least one <code>NA</code>, auxiliary means are estimated
-from the full input (including nonrespondents): IID uses unweighted column
-means of the auxiliary design, while survey designs use the design-weighted means
-based on <code>weights(design)</code>. This corresponds to the QLS case where
-\(\mu_x\) is replaced by the full-sample mean \(\bar X\) when auxiliary
-variables are observed for all sampled units.</p></dd>
+<dd><p>Known population means of the auxiliary variables as a named
+vector with the names of the model matrix, e.g. <code>sexF</code> for level <code>F</code> of
+the factor <code>sex</code> or <code>I(x^2)</code>, without the intercept.</p></dd>
 
 
 <dt id="arg-control">control<a class="anchor" aria-label="anchor" href="#arg-control"></a></dt>
-<dd><p>Optional solver configuration forwarded to
-<code><a href="https://bertcarnell.github.io/nleqslv/reference/nleqslv.html" class="external-link">nleqslv::nleqslv()</a></code>. Provide a single list that may include solver
-tolerances (e.g., <code>xtol</code>, <code>ftol</code>, <code>maxit</code>) and, optionally,
-top-level entries <code>global</code> and <code>xscalm</code> for globalization and
-scaling. Example:
-<code>control = list(maxit = 500, xtol = 1e-10, ftol = 1e-10, global = "qline", xscalm = "auto")</code>.</p></dd>
+<dd><p>List with any of <code>maxit</code> (iterations) and <code>tol</code> (tolerance).
+Parameters of the solver used until version 0.3.0 are ignored with a warning.</p></dd>
 
 
 <dt id="arg-strata-augmentation">strata_augmentation<a class="anchor" aria-label="anchor" href="#arg-strata-augmentation"></a></dt>
-<dd><p>logical; when <code>TRUE</code> (default), survey designs
-with an identifiable strata structure are augmented with stratum indicators
-and corresponding population shares in the auxiliary block (proposed by Wu 2005).
-Has no effect for <code>data.frame</code> inputs or survey designs without strata.
-With respondents-only data it is skipped with a warning, because the shares
-cannot be estimated from respondents. To use known shares, put the stratum left
+<dd><p>Reproduce also the shares of the strata of a survey design
+(Wu, 2005)? Skipped with a warning for data of respondents only, because their
+shares are not those of the population. To use known shares, put the stratum left
 of <code>|</code> and give them in <code>auxiliary_means</code>.</p></dd>
 
 
 <dt id="arg-n-total">n_total<a class="anchor" aria-label="anchor" href="#arg-n-total"></a></dt>
-<dd><p>numeric; optional when supplying respondents-only data (no <code>NA</code> in the
-outcome). For <code>data.frame</code> inputs, set to the total number of sampled units
-before filtering to respondents. For <code>survey.design</code> inputs, set to the total
-design-weight total on the same analysis scale as <code>weights(design)</code>
-(default <code>sum(weights(design))</code>). If omitted and the outcome contains no NAs,
-the estimator errors, requesting <code>n_total</code>.</p></dd>
+<dd><p>Population size: for data frames the number of sampled units, for
+survey designs on the scale of the weights. The default is the number of rows or
+the sum of the weights.</p></dd>
 
 
 <dt id="arg-start">start<a class="anchor" aria-label="anchor" href="#arg-start"></a></dt>
-<dd><p>list; optional starting point for the solver. Fields:</p><ul><li><p><code>beta</code>: named numeric vector of missingness-model coefficients on the
-original scale, including <code>(Intercept)</code>.</p></li>
-<li><p><code>W</code> or <code>z</code>: starting value for population response rate (<code>0 &lt; W &lt; 1</code>)
-or its logit (<code>z</code>). If both are provided, <code>z</code> takes precedence.</p></li>
-<li><p><code>lambda</code>: named numeric vector of auxiliary multipliers on the original
-scale (names must match auxiliary design columns). Values are mapped to the scaled space internally.</p></li>
-</ul></dd>
+<dd><p>List with <code>beta</code>, a named vector of starting values of the response
+coefficients. Those not given start at 0.</p></dd>
 
 
 <dt id="arg-family">family<a class="anchor" aria-label="anchor" href="#arg-family"></a></dt>
-<dd><p>Missingness model family. Either <code>"logit"</code>
-(default) or <code>"probit"</code>, or a custom family object: a list with
-components <code>name</code>, <code>linkinv</code>, <code>mu.eta</code>, <code>score_eta</code>, and
-optionally <code>d2mu.deta2</code>. When <code>d2mu.deta2</code> is absent the solver
-uses Broyden/numeric Jacobians.</p></dd>
+<dd><p>Response model: <code>"logit"</code> (default), <code>"probit"</code> or a list with
+<code>name</code>, <code>linkinv</code>, <code>mu.eta</code>, <code>score_eta</code> and optionally
+<code>d2mu.deta2</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list of class <code>"nmar_engine_el"</code> containing configuration fields
-to be supplied to <code><a href="nmar.html">nmar()</a></code> together with a formula and data.</p>
+    <p>An engine object for <code><a href="nmar.html">nmar</a></code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The implementation follows Qin, Leung, and Shao (2002): the response
-mechanism is modeled as \(w(y, x; \beta) = P(R = 1 \mid Y = y, X = x)\) and
-the joint distribution of \((Y, X)\) is represented nonparametrically by respondent
-masses that satisfy empirical likelihood constraints. The mean is estimated
-as a respondent weighted mean with weights proportional to
-\(\tilde w_i = a_i / D_i(\beta, W, \lambda)\), where \(a_i\) are base
-weights (\(a_i \equiv 1\) for IID data and \(a_i = d_i\) for survey
-designs) and \(D_i\) is the EL denominator.</p>
-<p>For <code>data.frame</code> inputs the estimator solves the Qin-Leung-Shao
-estimating equations for \((\beta, W, \lambda_x)\) with \(W\) reparameterized
-as \(z = \operatorname{logit}(W)\), and profiles out the response multiplier
-\(\lambda_W\) using the closed-form QLS identity (their Eq. 10). For
-<code>survey.design</code> inputs the estimator uses a design-weighted analogue
-(Chen and Sitter 1999, Wu 2005) with an explicit \(\lambda_W\) and an
-additional linkage equation involving the nonrespondent design-weight total
-\(T_0\).</p>
-<p>Numerical stability:</p><ul><li><p>\(W\) is optimized on the logit scale so \(0 &lt; W &lt; 1\).</p></li>
-<li><p>The response-model linear predictor is capped and EL denominators
-\(D_i\) are floored at a small positive value. The analytic Jacobian is
-consistent with this guard via an active-set mask.</p></li>
-<li><p>Optional trimming (<code>trim_cap</code>) is applied only after solving, to
-the unnormalized masses \(\tilde w_i = a_i/D_i\). This changes the
-returned weights and therefore the point estimate.</p></li>
-</ul><p><strong>Formula syntax and data constraints</strong>: <code><a href="nmar.html">nmar()</a></code> accepts a
-partitioned right-hand side <code>y_miss ~ auxiliaries | response_only</code>. Variables
-left of <code>|</code> enter auxiliary moment constraints. Variables right of <code>|</code>
-enter only the response model. The outcome (LHS) is always included as a
-response-model predictor through the evaluated LHS expression. Explicit use of
-the outcome on the RHS is rejected. The response model always includes an
-intercept, while the auxiliary block never includes an intercept.</p>
-<p>To include a covariate in both the auxiliary constraints and the response
-model, repeat it on both sides, e.g. <code>y_miss ~ X + X2 | X</code>.</p>
-<p><strong>Auxiliary means</strong>: If <code>auxiliary_means = NULL</code> (default) and the
-outcome contains at least one <code>NA</code>, auxiliary means are estimated from the
-full input and used as \(\bar X\) in the QLS constraints. For respondents-only
-data (no <code>NA</code> in the outcome), <code>n_total</code> must be supplied, and if the
-auxiliary RHS is non-empty, <code>auxiliary_means</code> must also be supplied.
-When <code>standardize = TRUE</code>, supply <code>auxiliary_means</code> on the original
-data scale, the engine applies the same standardization internally.</p>
-<p><strong>Survey scale</strong>: For <code>survey.design</code> inputs, <code>n_total</code> must
-be on the same analysis scale as <code>weights(design)</code>. The
-default is <code>sum(weights(design))</code>.</p>
-<p><strong>Convergence and identification</strong>: the auxiliary variables must supply at
-least as many linearly independent constraints as the response model has
-coefficients besides the intercept (the outcome is one of them). So
-<code>y ~ x1 | x1</code> is not identified, while <code>y ~ x1 + x2 | x1</code> is. With
-fewer constraints the estimate depends on the starting value and a warning is
-given; <code>diagnostics$identified</code> is then <code>FALSE</code>.</p>
-<p>The stacked EL system can also have multiple solutions. Adding response-only predictors (variables to the right
-of <code>|</code>) can make the problem sensitive to starting values. Inspect
-diagnostics such as <code>jacobian_condition_number</code> and consider supplying
-<code>start = list(beta = ..., W = ...)</code> when needed.</p>
-<p><strong>Variance</strong>: The EL engine supports bootstrap standard errors via
-<code>variance_method = "bootstrap"</code> or can skip variance with
-<code>variance_method = "none"</code>.</p>
-<p>Bootstrap uses no additional packages for IID resampling, and will run
-sequentially by default. If the suggested <code>future.apply</code> package is
-installed, IID bootstrap can use <code><a href="https://future.apply.futureverse.org/reference/future_lapply.html" class="external-link">future.apply::future_lapply()</a></code> according to
-the user's <code><a href="https://future.futureverse.org/reference/plan.html" class="external-link">future::plan()</a></code> for parallel execution.
-Bootstrap backend is controlled by the package option <code>nmar.bootstrap_apply</code>:</p><dl><dt><code>"auto"</code></dt>
-<dd><p>(default) Use <code><a href="https://rdrr.io/r/base/lapply.html" class="external-link">base::lapply()</a></code> unless the current
-future plan has more than one worker, in which case use
-<code><a href="https://future.apply.futureverse.org/reference/future_lapply.html" class="external-link">future.apply::future_lapply()</a></code> if available.</p></dd>
-
-<dt><code>"base"</code></dt>
-<dd><p>Always use <code><a href="https://rdrr.io/r/base/lapply.html" class="external-link">base::lapply()</a></code>, even
-if <code>future.apply</code> is installed.</p></dd>
-
-<dt><code>"future"</code></dt>
-<dd><p>Always use <code><a href="https://future.apply.futureverse.org/reference/future_lapply.html" class="external-link">future.apply::future_lapply()</a></code>.</p></dd>
-
-
-</dl><p>For <code>survey.design</code> inputs, replicate-weight bootstrap requires the
-suggested packages <code>survey</code> and <code>svrep</code>.</p>
+    <p><strong>Formula:</strong> <code>y ~ a | b</code>. The response probability depends on <code>y</code>,
+which is <code>NA</code> for nonrespondents, and on the covariates <code>b</code>. The means of
+the auxiliary variables <code>a</code> are reproduced. Covariates that should do both
+stand in both blocks, e.g. <code>y ~ x1 + x2 | x1</code>. This is recommended for every
+response covariate that is known for nonrespondents or has a known mean. A covariate
+only right of <code>|</code> is needed for respondents only, but its coefficient is then
+often poorly identified, which gives large standard errors.</p>
+<p><strong>Assumptions:</strong></p><ul><li><p>The response model is correct, including the link.</p></li>
+<li><p>Auxiliary variables that are not in the response model (instruments) are
+related to <code>y</code>, but do not affect response given <code>y</code> and <code>b</code>.</p></li>
+</ul><p>There is no protection against a wrong response model.</p>
+<p><strong>Method:</strong> with design weights \(d_i\) (1 for data frames) and response
+probabilities \(p_i\), respondents get the weights \(d_i k_i / p_i\). The factors
+\(k_i &gt; 0\) reproduce the population size and the auxiliary means, and the response
+coefficients minimize an empirical likelihood distance of \(k_i\) from 1. With as
+many auxiliary variables as response coefficients besides the intercept all
+\(k_i = 1\), and the result equals <code><a href="calib_engine.html">calib_engine</a></code>. The mean is divided
+by the sum of the weights.</p>
+<p>For data frames this is the estimator of Qin, Leung and Shao (2002). For survey
+designs it is a design-weighted version in the spirit of Chen and Sitter (1999) and
+Wu (2005).</p>
+<p><strong>Auxiliary means</strong>: if <code>auxiliary_means = NULL</code> they are estimated from the
+sample, which needs <code>a</code> for nonrespondents. Data of respondents only (no
+<code>NA</code> in the outcome) need <code>n_total</code> and <code>auxiliary_means</code>.</p>
+<p><strong>Identification</strong>: there must be at least as many linearly independent
+auxiliary variables as response coefficients besides the intercept (<code>y</code> has one
+of them). So <code>y ~ x1 | x1</code> is not identified, while <code>y ~ x1 + x2 | x1</code> is.
+Without identification or without a solution the estimate is <code>NA</code> with a warning.</p>
+<p><strong>Several solutions:</strong> the equations can have more than one, mostly with a
+skewed outcome. The one found from response at random is used, with a warning.
+<code>diagnostics$roots</code> has all of them.</p>
+<p><strong>Standard errors:</strong> <code>"linearization"</code> is analytic and includes the
+estimation of the response model and of auxiliary means. With many auxiliary
+variables and few respondents it is too small: with 8 extra ones and 300 units by up
+to 17% in simulations. <code>"bootstrap"</code> resamples rows, or uses replicate weights
+of the suggested package <span class="pkg">svrep</span> for survey designs. It is needed if weights
+are trimmed. It runs sequentially unless a <code><a href="https://future.futureverse.org/reference/plan.html" class="external-link">future::plan()</a></code> with several workers
+is set and <span class="pkg">future.apply</span> is installed; the option <code>nmar.bootstrap_apply</code>
+(<code>"auto"</code>, <code>"base"</code> or <code>"future"</code>) controls this.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -260,91 +203,63 @@ in survey sampling. Survey Methodology, 31(2), 239-243.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="nmar.html">nmar</a></code>, <code><a href="weights.nmar_result.html">weights.nmar_result</a></code>, <code><a href="summary.nmar_result.html">summary.nmar_result</a></code></p></div>
+    <div class="dont-index"><p><code><a href="calib_engine.html">calib_engine</a></code>, <code><a href="tilt_engine.html">tilt_engine</a></code>,
+  <code><a href="selection_engine.html">selection_engine</a></code></p></div>
     </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">200</span></span></span>
-<span class="r-in"><span><span class="va">X</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">X2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">Y</span> <span class="op">&lt;-</span> <span class="fl">2</span> <span class="op">+</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="va">X</span> <span class="op">+</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="va">X2</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="op">-</span><span class="fl">0.7</span> <span class="op">+</span> <span class="fl">0.4</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">Y</span><span class="op">)</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">R</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="op">&lt;</span> <span class="va">p</span></span></span>
-<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">R</span><span class="op">)</span><span class="op">)</span> <span class="va">R</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">FALSE</span></span></span>
-<span class="r-in"><span><span class="va">df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>Y_miss <span class="op">=</span> <span class="va">Y</span>, X <span class="op">=</span> <span class="va">X</span>, X2 <span class="op">=</span> <span class="va">X2</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">df</span><span class="op">$</span><span class="va">Y_miss</span><span class="op">[</span><span class="op">!</span><span class="va">R</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA_real_</span></span></span>
-<span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Estimate auxiliary mean from full data</span></span></span>
-<span class="r-in"><span><span class="va">eng</span> <span class="op">&lt;-</span> <span class="fu">el_engine</span><span class="op">(</span>auxiliary_means <span class="op">=</span> <span class="cn">NULL</span>, variance_method <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span></span></span>
-<span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># X is in both blocks; X2 is only an auxiliary and identifies the model</span></span></span>
-<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="nmar.html">nmar</a></span><span class="op">(</span><span class="va">Y_miss</span> <span class="op">~</span> <span class="va">X</span> <span class="op">+</span> <span class="va">X2</span> <span class="op">|</span> <span class="va">X</span>, data <span class="op">=</span> <span class="va">df</span>, engine <span class="op">=</span> <span class="va">eng</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">x1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">1000</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">x2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">1000</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">x3</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">1000</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fl">1</span> <span class="op">+</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">+</span> <span class="va">x3</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">1000</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">y</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">1000</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="fl">1.5</span> <span class="op">-</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="va">y</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA</span></span></span>
+<span class="r-in"><span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="va">y</span>, <span class="va">x1</span>, <span class="va">x2</span>, <span class="va">x3</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="nmar.html">nmar</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">+</span> <span class="va">x3</span> <span class="op">|</span> <span class="va">x1</span>, <span class="va">d</span>, engine <span class="op">=</span> <span class="fu">el_engine</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> NMAR Model Summary</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> =================</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Y_miss mean: 2.376111</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Converged: TRUE </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Variance method: none </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Variance notes: Variance skipped (variance_method='none') </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Total units: 200 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Respondents: 76 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Call: nmar(Y_miss ~ X + X2 | X, data = &lt;data.frame: N=200&gt;, engine = empirical_likelihood)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Missingness-model coefficients:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>              Estimate</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept) -0.097038</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Y_miss      -0.175724</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> X            0.362032</span>
-<span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># \donttest{</span></span></span>
-<span class="r-in"><span><span class="co"># Response-only predictors can be placed to the right of |</span></span></span>
-<span class="r-in"><span><span class="va">Z</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">df2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>Y_miss <span class="op">=</span> <span class="va">Y</span>, X <span class="op">=</span> <span class="va">X</span>, X2 <span class="op">=</span> <span class="va">X2</span>, Z <span class="op">=</span> <span class="va">Z</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">df2</span><span class="op">$</span><span class="va">Y_miss</span><span class="op">[</span><span class="op">!</span><span class="va">R</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA_real_</span></span></span>
-<span class="r-in"><span><span class="va">eng2</span> <span class="op">&lt;-</span> <span class="fu">el_engine</span><span class="op">(</span>auxiliary_means <span class="op">=</span> <span class="cn">NULL</span>, variance_method <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">fit2</span> <span class="op">&lt;-</span> <span class="fu"><a href="nmar.html">nmar</a></span><span class="op">(</span><span class="va">Y_miss</span> <span class="op">~</span> <span class="va">X</span> <span class="op">+</span> <span class="va">X2</span> <span class="op">|</span> <span class="va">Z</span>, data <span class="op">=</span> <span class="va">df2</span>, engine <span class="op">=</span> <span class="va">eng2</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">fit2</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Call: nmar(Y_miss ~ X + X2 | Z, data = &lt;data.frame: N=200&gt;, engine = empirical_likelihood)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> NMAR Result</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ------------</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Y_miss mean: 1.892075</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Converged: TRUE </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Variance method: none </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Estimator: empirical_likelihood </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Sample size: 200 (respondents: 76)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Estimator: empirical likelihood</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Response model: logit, y + x1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Instruments: x2, x3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Respondents: 706 of 1000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Mean of respondents: 0.454932</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Mean of y: 1.061434 (se 0.075459, 95% CI: 0.913537, 1.209332)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Method: empirical_likelihood</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Max equation residual: 6.925e-09</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Constraint sum (W): -6.925e-09</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Constraint sums (aux):</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>             X            X2 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> -5.517169e-09  5.171333e-09 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Response model:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>              Estimate Std. Error   z value Pr(&gt;|z|)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept)  1.811612   0.174556 10.378396  0.00000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> y           -0.608298   0.078411 -7.757848  0.00000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x1           0.068407   0.107153  0.638405  0.52321</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Test of the extra totals: J = 0.069, df = 1, p = 0.793</span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Survey design usage</span></span></span>
+<span class="r-in"><span><span class="co"># Known population means</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="nmar.html">nmar</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">+</span> <span class="va">x3</span> <span class="op">|</span> <span class="va">x1</span>, <span class="va">d</span>,</span></span>
+<span class="r-in"><span>     engine <span class="op">=</span> <span class="fu">el_engine</span><span class="op">(</span>auxiliary_means <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>x1 <span class="op">=</span> <span class="fl">0</span>, x2 <span class="op">=</span> <span class="fl">0</span>, x3 <span class="op">=</span> <span class="fl">0</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> NMAR Result</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ------------</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Estimator: empirical likelihood</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Response model: logit, y + x1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Instruments: x2, x3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Respondents: 706 of 1000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Mean of respondents: 0.454932</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Mean of y: 1.074344 (se 0.051547, 95% CI: 0.973314, 1.175373)</span>
+<span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"survey"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
-<span class="r-in"><span>  <span class="va">des</span> <span class="op">&lt;-</span> <span class="fu">survey</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/survey/man/svydesign.html" class="external-link">svydesign</a></span><span class="op">(</span>ids <span class="op">=</span> <span class="op">~</span><span class="fl">1</span>, weights <span class="op">=</span> <span class="op">~</span><span class="fl">1</span>, data <span class="op">=</span> <span class="va">df</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="va">eng3</span> <span class="op">&lt;-</span> <span class="fu">el_engine</span><span class="op">(</span>auxiliary_means <span class="op">=</span> <span class="cn">NULL</span>, variance_method <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="va">fit3</span> <span class="op">&lt;-</span> <span class="fu"><a href="nmar.html">nmar</a></span><span class="op">(</span><span class="va">Y_miss</span> <span class="op">~</span> <span class="va">X</span>, data <span class="op">=</span> <span class="va">des</span>, engine <span class="op">=</span> <span class="va">eng3</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit3</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">des</span> <span class="op">&lt;-</span> <span class="fu">survey</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/survey/man/svydesign.html" class="external-link">svydesign</a></span><span class="op">(</span>ids <span class="op">=</span> <span class="op">~</span><span class="fl">1</span>, weights <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">50</span>, <span class="fl">1000</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">d</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="nmar.html">nmar</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">+</span> <span class="va">x3</span> <span class="op">|</span> <span class="va">x1</span>, <span class="va">des</span>, engine <span class="op">=</span> <span class="fu">el_engine</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> NMAR Model Summary</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> =================</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Y_miss mean: 1.833388</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Converged: TRUE </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Variance method: none </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Variance notes: Variance skipped (variance_method='none') </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Total units: 200 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Respondents: 76 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Call: nmar(Y_miss ~ X, data = &lt;survey.design: N=200&gt;, engine = empirical_likelihood)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Missingness-model coefficients:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>              Estimate</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept) -1.592435</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Y_miss       0.577973</span>
-<span class="r-in"><span><span class="co"># }</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> NMAR Result</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ------------</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Estimator: empirical likelihood</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Response model: logit, y + x1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Instruments: x2, x3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Respondents: 706 of 1000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Population size: 50000 (sum of weights)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Mean of respondents: 0.454932</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Mean of y: 1.061434 (se 0.075516, 95% CI: 0.913246, 1.209622)</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

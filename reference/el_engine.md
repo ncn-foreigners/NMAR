@@ -1,7 +1,9 @@
 # Empirical likelihood engine for NMAR
 
-Constructs an engine specification for the empirical likelihood
-estimator of a full-data mean under nonignorable nonresponse.
+Estimates a population mean under nonignorable nonresponse by empirical
+likelihood (Qin, Leung and Shao, 2002). No model for the outcome is
+needed. Use it with
+[`nmar`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md).
 
 ## Usage
 
@@ -10,7 +12,7 @@ el_engine(
   standardize = TRUE,
   trim_cap = Inf,
   on_failure = c("return", "error"),
-  variance_method = c("bootstrap", "none"),
+  variance_method = c("linearization", "bootstrap", "none"),
   bootstrap_reps = 500,
   auxiliary_means = NULL,
   control = list(),
@@ -25,204 +27,125 @@ el_engine(
 
 - standardize:
 
-  logical; standardize predictors. Default `TRUE`.
+  Not used any more; results do not depend on the units.
 
 - trim_cap:
 
-  numeric; cap for EL weights (`Inf` = no trimming).
+  Largest weight (`Inf`: no trimming), on the scale where the weights
+  sum to the respondents' design weights, i.e. have mean 1 for data
+  frames.
 
 - on_failure:
 
-  character; `"return"` or `"error"` on solver failure.
+  If there is no solution: `"return"` a result with `NA` and a warning,
+  or `"error"`.
 
 - variance_method:
 
-  character; one of `"bootstrap"` or `"none"`.
+  `"linearization"` (default), `"bootstrap"` or `"none"`.
 
 - bootstrap_reps:
 
-  integer; number of bootstrap replicates when
-  `variance_method = "bootstrap"`.
+  Number of bootstrap replicates.
 
 - auxiliary_means:
 
-  named numeric vector; population means for auxiliary design columns.
-  Names must match the materialized model.matrix column names on the
-  first RHS after formula expansion, e.g., factor indicator columns
-  created by
-  [`model.matrix()`](https://rdrr.io/r/stats/model.matrix.html) or
-  transformed terms like `I(X^2)`. Auxiliary intercepts are always
-  dropped automatically, so do not supply `(Intercept)`. If `NULL`
-  (default) and the outcome contains at least one `NA`, auxiliary means
-  are estimated from the full input (including nonrespondents): IID uses
-  unweighted column means of the auxiliary design, while survey designs
-  use the design-weighted means based on `weights(design)`. This
-  corresponds to the QLS case where \\\mu_x\\ is replaced by the
-  full-sample mean \\\bar X\\ when auxiliary variables are observed for
-  all sampled units.
+  Known population means of the auxiliary variables as a named vector
+  with the names of the model matrix, e.g. `sexF` for level `F` of the
+  factor `sex` or `I(x^2)`, without the intercept.
 
 - control:
 
-  Optional solver configuration forwarded to
-  [`nleqslv::nleqslv()`](https://bertcarnell.github.io/nleqslv/reference/nleqslv.html).
-  Provide a single list that may include solver tolerances (e.g.,
-  `xtol`, `ftol`, `maxit`) and, optionally, top-level entries `global`
-  and `xscalm` for globalization and scaling. Example:
-  `control = list(maxit = 500, xtol = 1e-10, ftol = 1e-10, global = "qline", xscalm = "auto")`.
+  List with any of `maxit` (iterations) and `tol` (tolerance).
+  Parameters of the solver used until version 0.3.0 are ignored with a
+  warning.
 
 - strata_augmentation:
 
-  logical; when `TRUE` (default), survey designs with an identifiable
-  strata structure are augmented with stratum indicators and
-  corresponding population shares in the auxiliary block (proposed by Wu
-  2005). Has no effect for `data.frame` inputs or survey designs without
-  strata. With respondents-only data it is skipped with a warning,
-  because the shares cannot be estimated from respondents. To use known
-  shares, put the stratum left of `|` and give them in
-  `auxiliary_means`.
+  Reproduce also the shares of the strata of a survey design (Wu, 2005)?
+  Skipped with a warning for data of respondents only, because their
+  shares are not those of the population. To use known shares, put the
+  stratum left of `|` and give them in `auxiliary_means`.
 
 - n_total:
 
-  numeric; optional when supplying respondents-only data (no `NA` in the
-  outcome). For `data.frame` inputs, set to the total number of sampled
-  units before filtering to respondents. For `survey.design` inputs, set
-  to the total design-weight total on the same analysis scale as
-  `weights(design)` (default `sum(weights(design))`). If omitted and the
-  outcome contains no NAs, the estimator errors, requesting `n_total`.
+  Population size: for data frames the number of sampled units, for
+  survey designs on the scale of the weights. The default is the number
+  of rows or the sum of the weights.
 
 - start:
 
-  list; optional starting point for the solver. Fields:
-
-  - `beta`: named numeric vector of missingness-model coefficients on
-    the original scale, including `(Intercept)`.
-
-  - `W` or `z`: starting value for population response rate
-    (`0 < W < 1`) or its logit (`z`). If both are provided, `z` takes
-    precedence.
-
-  - `lambda`: named numeric vector of auxiliary multipliers on the
-    original scale (names must match auxiliary design columns). Values
-    are mapped to the scaled space internally.
+  List with `beta`, a named vector of starting values of the response
+  coefficients. Those not given start at 0.
 
 - family:
 
-  Missingness model family. Either `"logit"` (default) or `"probit"`, or
-  a custom family object: a list with components `name`, `linkinv`,
-  `mu.eta`, `score_eta`, and optionally `d2mu.deta2`. When `d2mu.deta2`
-  is absent the solver uses Broyden/numeric Jacobians.
+  Response model: `"logit"` (default), `"probit"` or a list with `name`,
+  `linkinv`, `mu.eta`, `score_eta` and optionally `d2mu.deta2`.
 
 ## Value
 
-A list of class `"nmar_engine_el"` containing configuration fields to be
-supplied to
-[`nmar()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md)
-together with a formula and data.
+An engine object for
+[`nmar`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md).
 
 ## Details
 
-The implementation follows Qin, Leung, and Shao (2002): the response
-mechanism is modeled as \\w(y, x; \beta) = P(R = 1 \mid Y = y, X = x)\\
-and the joint distribution of \\(Y, X)\\ is represented
-nonparametrically by respondent masses that satisfy empirical likelihood
-constraints. The mean is estimated as a respondent weighted mean with
-weights proportional to \\\tilde w_i = a_i / D_i(\beta, W, \lambda)\\,
-where \\a_i\\ are base weights (\\a_i \equiv 1\\ for IID data and \\a_i
-= d_i\\ for survey designs) and \\D_i\\ is the EL denominator.
+**Formula:** `y ~ a | b`. The response probability depends on `y`, which
+is `NA` for nonrespondents, and on the covariates `b`. The means of the
+auxiliary variables `a` are reproduced. Covariates that should do both
+stand in both blocks, e.g. `y ~ x1 + x2 | x1`. This is recommended for
+every response covariate that is known for nonrespondents or has a known
+mean. A covariate only right of `|` is needed for respondents only, but
+its coefficient is then often poorly identified, which gives large
+standard errors.
 
-For `data.frame` inputs the estimator solves the Qin-Leung-Shao
-estimating equations for \\(\beta, W, \lambda_x)\\ with \\W\\
-reparameterized as \\z = \operatorname{logit}(W)\\, and profiles out the
-response multiplier \\\lambda_W\\ using the closed-form QLS identity
-(their Eq. 10). For `survey.design` inputs the estimator uses a
-design-weighted analogue (Chen and Sitter 1999, Wu 2005) with an
-explicit \\\lambda_W\\ and an additional linkage equation involving the
-nonrespondent design-weight total \\T_0\\.
+**Assumptions:**
 
-Numerical stability:
+- The response model is correct, including the link.
 
-- \\W\\ is optimized on the logit scale so \\0 \< W \< 1\\.
+- Auxiliary variables that are not in the response model (instruments)
+  are related to `y`, but do not affect response given `y` and `b`.
 
-- The response-model linear predictor is capped and EL denominators
-  \\D_i\\ are floored at a small positive value. The analytic Jacobian
-  is consistent with this guard via an active-set mask.
+There is no protection against a wrong response model.
 
-- Optional trimming (`trim_cap`) is applied only after solving, to the
-  unnormalized masses \\\tilde w_i = a_i/D_i\\. This changes the
-  returned weights and therefore the point estimate.
+**Method:** with design weights \\d_i\\ (1 for data frames) and response
+probabilities \\p_i\\, respondents get the weights \\d_i k_i / p_i\\.
+The factors \\k_i \> 0\\ reproduce the population size and the auxiliary
+means, and the response coefficients minimize an empirical likelihood
+distance of \\k_i\\ from 1. With as many auxiliary variables as response
+coefficients besides the intercept all \\k_i = 1\\, and the result
+equals
+[`calib_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/calib_engine.md).
+The mean is divided by the sum of the weights.
 
-**Formula syntax and data constraints**:
-[`nmar()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md)
-accepts a partitioned right-hand side
-`y_miss ~ auxiliaries | response_only`. Variables left of `|` enter
-auxiliary moment constraints. Variables right of `|` enter only the
-response model. The outcome (LHS) is always included as a response-model
-predictor through the evaluated LHS expression. Explicit use of the
-outcome on the RHS is rejected. The response model always includes an
-intercept, while the auxiliary block never includes an intercept.
+For data frames this is the estimator of Qin, Leung and Shao (2002). For
+survey designs it is a design-weighted version in the spirit of Chen and
+Sitter (1999) and Wu (2005).
 
-To include a covariate in both the auxiliary constraints and the
-response model, repeat it on both sides, e.g. `y_miss ~ X + X2 | X`.
+**Auxiliary means**: if `auxiliary_means = NULL` they are estimated from
+the sample, which needs `a` for nonrespondents. Data of respondents only
+(no `NA` in the outcome) need `n_total` and `auxiliary_means`.
 
-**Auxiliary means**: If `auxiliary_means = NULL` (default) and the
-outcome contains at least one `NA`, auxiliary means are estimated from
-the full input and used as \\\bar X\\ in the QLS constraints. For
-respondents-only data (no `NA` in the outcome), `n_total` must be
-supplied, and if the auxiliary RHS is non-empty, `auxiliary_means` must
-also be supplied. When `standardize = TRUE`, supply `auxiliary_means` on
-the original data scale, the engine applies the same standardization
-internally.
+**Identification**: there must be at least as many linearly independent
+auxiliary variables as response coefficients besides the intercept (`y`
+has one of them). So `y ~ x1 | x1` is not identified, while
+`y ~ x1 + x2 | x1` is. Without identification or without a solution the
+estimate is `NA` with a warning.
 
-**Survey scale**: For `survey.design` inputs, `n_total` must be on the
-same analysis scale as `weights(design)`. The default is
-`sum(weights(design))`.
+**Several solutions:** the equations can have more than one, mostly with
+a skewed outcome. The one found from response at random is used, with a
+warning. `diagnostics$roots` has all of them.
 
-**Convergence and identification**: the auxiliary variables must supply
-at least as many linearly independent constraints as the response model
-has coefficients besides the intercept (the outcome is one of them). So
-`y ~ x1 | x1` is not identified, while `y ~ x1 + x2 | x1` is. With fewer
-constraints the estimate depends on the starting value and a warning is
-given; `diagnostics$identified` is then `FALSE`.
-
-The stacked EL system can also have multiple solutions. Adding
-response-only predictors (variables to the right of `|`) can make the
-problem sensitive to starting values. Inspect diagnostics such as
-`jacobian_condition_number` and consider supplying
-`start = list(beta = ..., W = ...)` when needed.
-
-**Variance**: The EL engine supports bootstrap standard errors via
-`variance_method = "bootstrap"` or can skip variance with
-`variance_method = "none"`.
-
-Bootstrap uses no additional packages for IID resampling, and will run
-sequentially by default. If the suggested `future.apply` package is
-installed, IID bootstrap can use
-[`future.apply::future_lapply()`](https://future.apply.futureverse.org/reference/future_lapply.html)
-according to the user's
+**Standard errors:** `"linearization"` is analytic and includes the
+estimation of the response model and of auxiliary means. With many
+auxiliary variables and few respondents it is too small: with 8 extra
+ones and 300 units by up to 17% in simulations. `"bootstrap"` resamples
+rows, or uses replicate weights of the suggested package svrep for
+survey designs. It is needed if weights are trimmed. It runs
+sequentially unless a
 [`future::plan()`](https://future.futureverse.org/reference/plan.html)
-for parallel execution. Bootstrap backend is controlled by the package
-option `nmar.bootstrap_apply`:
-
-- `"auto"`:
-
-  (default) Use [`base::lapply()`](https://rdrr.io/r/base/lapply.html)
-  unless the current future plan has more than one worker, in which case
-  use
-  [`future.apply::future_lapply()`](https://future.apply.futureverse.org/reference/future_lapply.html)
-  if available.
-
-- `"base"`:
-
-  Always use [`base::lapply()`](https://rdrr.io/r/base/lapply.html),
-  even if `future.apply` is installed.
-
-- `"future"`:
-
-  Always use
-  [`future.apply::future_lapply()`](https://future.apply.futureverse.org/reference/future_lapply.html).
-
-For `survey.design` inputs, replicate-weight bootstrap requires the
-suggested packages `survey` and `svrep`.
+with several workers is set and future.apply is installed; the option
+`nmar.bootstrap_apply` (`"auto"`, `"base"` or `"future"`) controls this.
 
 ## References
 
@@ -241,91 +164,62 @@ likelihood method in survey sampling. Survey Methodology, 31(2),
 
 ## See also
 
-[`nmar`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md),
-[`weights.nmar_result`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/weights.nmar_result.md),
-[`summary.nmar_result`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/summary.nmar_result.md)
+[`calib_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/calib_engine.md),
+[`tilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md),
+[`selection_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md)
 
 ## Examples
 
 ``` r
 set.seed(1)
-n <- 200
-X <- rnorm(n)
-X2 <- rnorm(n)
-Y <- 2 + 0.5 * X + 0.5 * X2 + rnorm(n)
-p <- plogis(-0.7 + 0.4 * scale(Y)[, 1])
-R <- runif(n) < p
-if (all(R)) R[1] <- FALSE
-df <- data.frame(Y_miss = Y, X = X, X2 = X2)
-df$Y_miss[!R] <- NA_real_
-
-# Estimate auxiliary mean from full data
-eng <- el_engine(auxiliary_means = NULL, variance_method = "none")
-
-# X is in both blocks; X2 is only an auxiliary and identifies the model
-fit <- nmar(Y_miss ~ X + X2 | X, data = df, engine = eng)
+x1 <- rnorm(1000)
+x2 <- rnorm(1000)
+x3 <- rnorm(1000)
+y <- 1 + x1 + x2 + x3 + rnorm(1000)
+y[runif(1000) > plogis(1.5 - 0.5 * y)] <- NA
+d <- data.frame(y, x1, x2, x3)
+fit <- nmar(y ~ x1 + x2 + x3 | x1, d, engine = el_engine())
 summary(fit)
-#> NMAR Model Summary
-#> =================
-#> Y_miss mean: 2.376111
-#> Converged: TRUE 
-#> Variance method: none 
-#> Variance notes: Variance skipped (variance_method='none') 
-#> Total units: 200 
-#> Respondents: 76 
-#> Call: nmar(Y_miss ~ X + X2 | X, data = <data.frame: N=200>, engine = empirical_likelihood)
-#> 
-#> Missingness-model coefficients:
-#>              Estimate
-#> (Intercept) -0.097038
-#> Y_miss      -0.175724
-#> X            0.362032
-
-# \donttest{
-# Response-only predictors can be placed to the right of |
-Z <- rnorm(n)
-df2 <- data.frame(Y_miss = Y, X = X, X2 = X2, Z = Z)
-df2$Y_miss[!R] <- NA_real_
-eng2 <- el_engine(auxiliary_means = NULL, variance_method = "none")
-fit2 <- nmar(Y_miss ~ X + X2 | Z, data = df2, engine = eng2)
-print(fit2)
-#> Call: nmar(Y_miss ~ X + X2 | Z, data = <data.frame: N=200>, engine = empirical_likelihood)
-#> 
 #> NMAR Result
 #> ------------
-#> Y_miss mean: 1.892075
-#> Converged: TRUE 
-#> Variance method: none 
-#> Estimator: empirical_likelihood 
-#> Sample size: 200 (respondents: 76)
+#> Estimator: empirical likelihood
+#> Response model: logit, y + x1
+#> Instruments: x2, x3
+#> Respondents: 706 of 1000
+#> Mean of respondents: 0.454932
+#> Mean of y: 1.061434 (se 0.075459, 95% CI: 0.913537, 1.209332)
 #> 
-#> Method: empirical_likelihood
-#> Max equation residual: 6.925e-09
-#> Constraint sum (W): -6.925e-09
-#> Constraint sums (aux):
-#>             X            X2 
-#> -5.517169e-09  5.171333e-09 
+#> Response model:
+#>              Estimate Std. Error   z value Pr(>|z|)
+#> (Intercept)  1.811612   0.174556 10.378396  0.00000
+#> y           -0.608298   0.078411 -7.757848  0.00000
+#> x1           0.068407   0.107153  0.638405  0.52321
+#> 
+#> Test of the extra totals: J = 0.069, df = 1, p = 0.793
 
-# Survey design usage
+# Known population means
+nmar(y ~ x1 + x2 + x3 | x1, d,
+     engine = el_engine(auxiliary_means = c(x1 = 0, x2 = 0, x3 = 0)))
+#> NMAR Result
+#> ------------
+#> Estimator: empirical likelihood
+#> Response model: logit, y + x1
+#> Instruments: x2, x3
+#> Respondents: 706 of 1000
+#> Mean of respondents: 0.454932
+#> Mean of y: 1.074344 (se 0.051547, 95% CI: 0.973314, 1.175373)
+
 if (requireNamespace("survey", quietly = TRUE)) {
-  des <- survey::svydesign(ids = ~1, weights = ~1, data = df)
-  eng3 <- el_engine(auxiliary_means = NULL, variance_method = "none")
-  fit3 <- nmar(Y_miss ~ X, data = des, engine = eng3)
-  summary(fit3)
+  des <- survey::svydesign(ids = ~1, weights = rep(50, 1000), data = d)
+  nmar(y ~ x1 + x2 + x3 | x1, des, engine = el_engine())
 }
-#> NMAR Model Summary
-#> =================
-#> Y_miss mean: 1.833388
-#> Converged: TRUE 
-#> Variance method: none 
-#> Variance notes: Variance skipped (variance_method='none') 
-#> Total units: 200 
-#> Respondents: 76 
-#> Call: nmar(Y_miss ~ X, data = <survey.design: N=200>, engine = empirical_likelihood)
-#> 
-#> Missingness-model coefficients:
-#>              Estimate
-#> (Intercept) -1.592435
-#> Y_miss       0.577973
-# }
+#> NMAR Result
+#> ------------
+#> Estimator: empirical likelihood
+#> Response model: logit, y + x1
+#> Instruments: x2, x3
+#> Respondents: 706 of 1000
+#> Population size: 50000 (sum of weights)
+#> Mean of respondents: 0.454932
+#> Mean of y: 1.061434 (se 0.075516, 95% CI: 0.913246, 1.209622)
 ```

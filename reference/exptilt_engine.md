@@ -118,17 +118,22 @@ variable), related to `y` but not to response given `y` and the response
 covariates. Without it the model is identified only by the assumed form
 of the density.
 
-The method is a robust Propensity-Score Adjustment (PSA) approach for
-Not Missing at Random (NMAR). It uses Maximum Likelihood Estimation
-(MLE), basing the likelihood on the observed part of the sample
-(\\f(\boldsymbol{Y}\_i \| \delta_i = 1, \boldsymbol{X}\_i)\\), making it
-robust against outcome model misspecification. The propensity score is
-estimated by assuming an instrumental variable (\\X_2\\) that is
-independent of the response status given other covariates and the study
-variable. Estimator calculates fractional imputation weights \\w_i\\.
-The final estimator is a weighted average, where the weights are the
-inverse of the estimated response probabilities \\\hat{\pi}\_i\\,
-satisfying the estimating equation: \$\$ \sum\_{i \in \mathcal{R}}
+The method is a propensity score adjustment for nonresponse that is not
+missing at random (NMAR). It uses Maximum Likelihood Estimation (MLE),
+basing the likelihood on the observed part of the sample
+(\\f(\boldsymbol{Y}\_i \| \delta_i = 1, \boldsymbol{X}\_i)\\). This
+model can be checked with the data of respondents, and it must be
+correct: a wrong one biases the response model and the mean.
+[`tilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
+has analytic standard errors and, for a normal outcome with a logit
+link, the score of Morikawa and Kim (2021), which does not need a
+correct outcome model. The propensity score is estimated by assuming an
+instrumental variable (\\X_2\\) that is independent of the response
+status given other covariates and the study variable. Estimator
+calculates fractional imputation weights \\w_i\\. The final estimator is
+a weighted average, where the weights are the inverse of the estimated
+response probabilities \\\hat{\pi}\_i\\, satisfying the estimating
+equation: \$\$ \sum\_{i \in \mathcal{R}}
 \frac{\boldsymbol{g}(\boldsymbol{Y}\_i, \boldsymbol{X}\_i ;
 \boldsymbol{\theta})}{\hat{\pi}\_i} = 0, \$\$ where \\\mathcal{R}\\ is
 the set of observed respondents.
@@ -204,8 +209,8 @@ res <- nmar(formula = formula, data = x, engine = exptilt_config, trace_level = 
 #> [INFO]  
 #> [INFO] -- DATA SUMMARY -- 
 #> [INFO]   Total observations:      500 
-#> [INFO]   Respondents:             374 (25.2%) 
-#> [INFO]   Non-respondents:         126 (74.8%) 
+#> [INFO]   Respondents:             378 (24.4%) 
+#> [INFO]   Non-respondents:         122 (75.6%) 
 #> [INFO]  
 #> [INFO] -- CONDITIONAL DENSITY ESTIMATION -- 
 #> [INFO]   Selected distribution:   normal 
@@ -219,28 +224,28 @@ res <- nmar(formula = formula, data = x, engine = exptilt_config, trace_level = 
 #> [INFO] -- VARIANCE ESTIMATION (Bootstrap) -- 
 #> [INFO]   Bootstrap replications:   5 
 #> [INFO]   OK Bootstrap complete 
-#> [INFO]   Standard error:           0.032852 
+#> [INFO]   Standard error:           0.022032 
 #> [INFO]  
 #> [RESULT] ============================================================ 
 #> [RESULT]   ESTIMATION COMPLETE 
 #> [RESULT] ============================================================ 
-#> [RESULT]   Mean estimate:            -0.987259 
-#> [RESULT]   Standard error:           0.032852 
-#> [RESULT]   95% CI:                   [-1.051649, -0.922869] 
+#> [RESULT]   Mean estimate:            -1.057374 
+#> [RESULT]   Standard error:           0.022032 
+#> [RESULT]   95% CI:                   [-1.100557, -1.014191] 
 #> [RESULT] ============================================================ 
 summary(res)
 #> NMAR Model Summary (Exponential tilting)
 #> =================================
-#> Y mean: -0.987259 (0.032852)
-#> 95% CI: (-1.051648, -0.922870)
+#> Y mean: -1.057374 (0.022032)
+#> 95% CI: (-1.100557, -1.014192)
 #> Converged: TRUE 
 #> Variance method: bootstrap 
 #> Total units: 500 
-#> Respondents: 374 
+#> Respondents: 378 
 #> Call: nmar(Y ~ x1, data = <data.frame: N=500>, engine = exponential_tilting)
 #> 
 #> Response-model (theta) coefficients:
-#>   (Intercept)          : 0.909072
-#>   Y                    : -0.194629
+#>   (Intercept)          : 0.876866
+#>   Y                    : -0.261898
 # }
 ```

@@ -21,9 +21,9 @@
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Empirical Likelihood Theory for NMAR">
-<meta name="description" content="Mathematical details and estimating-equation derivations for the empirical likelihood estimator for NMAR nonresponse implemented in the NMAR package, including the mapping from Qin–Leung–Shao (2002) paper to the code.
+<meta name="description" content="The empirical likelihood estimator of Qin, Leung and Shao (2002) as computed by el_engine(): likelihood, solution, survey weights and standard errors.
 ">
-<meta property="og:description" content="Mathematical details and estimating-equation derivations for the empirical likelihood estimator for NMAR nonresponse implemented in the NMAR package, including the mapping from Qin–Leung–Shao (2002) paper to the code.
+<meta property="og:description" content="The empirical likelihood estimator of Qin, Leung and Shao (2002) as computed by el_engine(): likelihood, solution, survey weights and standard errors.
 ">
 <meta property="og:image" content="https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/logo.png">
 </head>
@@ -35,7 +35,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -92,125 +92,11 @@
 
     
     
-<p>This vignette summarizes the key mathematical objects and
-estimating-equation derivations behind the empirical likelihood
-estimator implemented in the <code>NMAR</code> package, and maps them to
-code. It covers both SRS and survey design use cases, allows arbitrary
-numbers of response-model and auxiliary covariates, and supports both
-logit and probit response families.</p>
+<p>This article describes what <code><a href="../reference/el_engine.html">el_engine()</a></code> computes. For
+usage see the article “Empirical Likelihood”.</p>
 <div class="section level2">
 <h2 id="notation">Notation<a class="anchor" aria-label="anchor" href="#notation"></a>
 </h2>
-<div class="section level3">
-<h3 id="units">Units<a class="anchor" aria-label="anchor" href="#units"></a>
-</h3>
-<ul>
-<li>
-<span class="math inline">\(i = 1, \ldots, n\)</span> index
-respondents (those with observed <span class="math inline">\(Y\)</span>)</li>
-<li>
-<span class="math inline">\(R_i \in \{0, 1\}\)</span> is the
-response indicator. We work on observed subset <span class="math inline">\(R_i = 1\)</span>
-</li>
-</ul>
-</div>
-<div class="section level3">
-<h3 id="data">Data<a class="anchor" aria-label="anchor" href="#data"></a>
-</h3>
-<ul>
-<li>
-<strong>Outcome</strong>: <span class="math inline">\(Y_i\)</span>
-(observed when <span class="math inline">\(R_i = 1\)</span>, missing
-otherwise)</li>
-<li>
-<strong>Response covariates</strong>: row vector <span class="math inline">\(Z_i \in \mathbb{R}^K\)</span>, the <span class="math inline">\(i\)</span>th row of the missingness-model design
-matrix built from the formula as an intercept, the LHS outcome
-expression (evaluated in the model frame), and any additional
-missingness predictors on the RHS after <code>|</code>
-</li>
-<li>
-<strong>Auxiliary covariates</strong>: row vector <span class="math inline">\(X_i \in \mathbb{R}^L\)</span> (possibly <span class="math inline">\(L = 0\)</span>), from auxiliary RHS, without
-intercept</li>
-<li>
-<strong>Population auxiliary means</strong>: <span class="math inline">\(\mu_x \in \mathbb{R}^L\)</span>, known. Names
-match columns of <span class="math inline">\(X\)</span>
-</li>
-</ul>
-<p>Mapping to code: - <code>response_model_matrix</code> (the
-<code>missingness_design</code> in <code><a href="../reference/el_prepare_inputs.html">el_prepare_inputs()</a></code>)
-corresponds to <span class="math inline">\(Z\)</span> and has columns:
-<code>(Intercept)</code>, the evaluated LHS outcome expression, and any
-RHS2 predictors (after the <code>|</code> in the formula) -
-<code>auxiliary_matrix</code> corresponds to <span class="math inline">\(X\)</span>. We center it in code as <span class="math inline">\(X - \mu_x\)</span></p>
-</div>
-<div class="section level3">
-<h3 id="response-model">Response Model<a class="anchor" aria-label="anchor" href="#response-model"></a>
-</h3>
-<ul>
-<li>
-<strong>Linear predictor</strong>: <span class="math inline">\(\eta_i = Z_i \, \beta\)</span>
-</li>
-<li>
-<strong>Response probability</strong>: <span class="math inline">\(w_i \equiv g(\eta_i) =
-\mathrm{linkinv}(\eta_i)\)</span>
-</li>
-<li>
-<strong>First derivative</strong>: <span class="math inline">\(\dfrac{dw}{d\eta}(\eta_i) = \mu_{\eta,i} =
-\mathrm{mu.eta}(\eta_i)\)</span>
-</li>
-<li>
-<strong>Second derivative</strong>: <span class="math inline">\(\dfrac{d^2 w}{d\eta^2}(\eta_i) =
-\mathrm{d2mu.deta2}(\eta_i)\)</span> Here <code>linkinv</code>,
-<code>mu.eta</code>, and <code>d2mu.deta2</code> refer to the chosen
-response family (logit or probit). We follow the paper’s <span class="math inline">\(w_i\)</span> notation for the response probability
-and reserve <span class="math inline">\(p_i^{\text{EL}}\)</span> for
-empirical-likelihood weights.</li>
-</ul>
-</div>
-<div class="section level3">
-<h3 id="weight-re-parameterization">Weight Re-parameterization<a class="anchor" aria-label="anchor" href="#weight-re-parameterization"></a>
-</h3>
-<ul>
-<li>
-<span class="math inline">\(W \in (0,1)\)</span> nuisance scalar. We
-parameterize via <span class="math inline">\(z =
-\text{logit}(W)\)</span> for stability and set <span class="math inline">\(W = \text{plogis}(z)\)</span>
-</li>
-<li>
-<span class="math inline">\(\lambda_W \in \mathbb{R}\)</span> and
-<span class="math inline">\(\lambda_x \in \mathbb{R}^L\)</span> are EL
-Lagrange multipliers for the <span class="math inline">\(W\)</span>-constraint and the auxiliary
-constraints</li>
-</ul>
-</div>
-<div class="section level3">
-<h3 id="el-weights">EL Weights<a class="anchor" aria-label="anchor" href="#el-weights"></a>
-</h3>
-<ul>
-<li>
-<strong>Denominator</strong>: <span class="math inline">\(D_i = 1 +
-\lambda_W (w_i - W) + (X_i - \mu_x)^T \lambda_x\)</span>
-</li>
-<li>
-<strong>Base sampling weights</strong>: <span class="math inline">\(a_i = 1\)</span> (IID) or <span class="math inline">\(a_i =\)</span> survey base weight for respondent
-<span class="math inline">\(i\)</span>
-</li>
-<li>
-<strong>EL weights for respondents</strong>: <span class="math inline">\(p_i^{\text{EL}} \propto a_i / D_i\)</span>
-(proportionality normalized by totals below)</li>
-</ul>
-</div>
-<div class="section level3">
-<h3 id="estimator">Estimator<a class="anchor" aria-label="anchor" href="#estimator"></a>
-</h3>
-<ul>
-<li><span class="math inline">\(\hat{Y} = \sum p_i^{\text{EL}} Y_i /
-\sum p_i^{\text{EL}}\)</span></li>
-</ul>
-</div>
-<div class="section level3">
-<h3 id="notation-at-a-glance">Notation at a Glance<a class="anchor" aria-label="anchor" href="#notation-at-a-glance"></a>
-</h3>
 <table class="table">
 <colgroup>
 <col width="50%">
@@ -222,1202 +108,275 @@ constraints</li>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td><span class="math inline">\(i\)</span></td>
-<td>Respondent index (rows with observed <span class="math inline">\(Y\)</span>)</td>
+<td><span class="math inline">\(y_i\)</span></td>
+<td>outcome, observed if <span class="math inline">\(R_i =
+1\)</span>
+</td>
 </tr>
 <tr class="even">
-<td><span class="math inline">\(Y_i\)</span></td>
-<td>Outcome for unit <span class="math inline">\(i\)</span> (observed if
-<span class="math inline">\(R_i=1\)</span>)</td>
+<td><span class="math inline">\(u_i\)</span></td>
+<td>variables of the response model: <span class="math inline">\(1\)</span>, <span class="math inline">\(y_i\)</span> and the variables right of
+<code>\|</code>
+</td>
 </tr>
 <tr class="odd">
-<td><span class="math inline">\(Z_i\)</span></td>
-<td>Row of response design matrix (includes intercept)</td>
-</tr>
-<tr class="even">
-<td><span class="math inline">\(X_i\)</span></td>
-<td>Row of auxiliary design (no intercept)</td>
-</tr>
-<tr class="odd">
-<td><span class="math inline">\(\mu_x\)</span></td>
-<td>Known population means of auxiliaries (vector)</td>
-</tr>
-<tr class="even">
-<td><span class="math inline">\(\beta\)</span></td>
-<td>Response-model coefficients</td>
-</tr>
-<tr class="odd">
-<td><span class="math inline">\(\eta_i=Z_i\beta\)</span></td>
-<td>Linear predictor for response model</td>
-</tr>
-<tr class="even">
-<td><span class="math inline">\(w_i\)</span></td>
 <td>
-<span class="math inline">\(\mathrm{linkinv}(\eta_i)\)</span>
-(logit: <span class="math inline">\(\mathrm{plogis}\)</span>; probit:
-<span class="math inline">\(\Phi\)</span>)</td>
-</tr>
-<tr class="odd">
-<td><span class="math inline">\(\mu_{\eta,i}\)</span></td>
-<td><span class="math inline">\(\dfrac{dw_i}{d\eta_i}\)</span></td>
+<span class="math inline">\(x_i\)</span>, <span class="math inline">\(\mu\)</span>
+</td>
+<td>auxiliary variables left of <code>\|</code> and their means</td>
 </tr>
 <tr class="even">
-<td><span class="math inline">\(\lambda_W\)</span></td>
-<td>Multiplier for the <span class="math inline">\(W\)</span>-constraint
-<span class="math inline">\(\sum (w_i-W)/D_i=0\)</span>
+<td><span class="math inline">\(c_i = (1, x_i - \mu)\)</span></td>
+<td>calibration variables</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(d_i\)</span></td>
+<td>design weights, 1 for data frames</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(N\)</span></td>
+<td>population size (<code>n_total</code>), by default <span class="math inline">\(\sum d_i\)</span>
 </td>
 </tr>
 <tr class="odd">
-<td><span class="math inline">\(\lambda_x\)</span></td>
-<td>Multipliers for auxiliary constraints <span class="math inline">\(\sum (X_i-\mu_x)/D_i=0\)</span>
+<td><span class="math inline">\(T = (N, 0, \ldots, 0)\)</span></td>
+<td>totals of <span class="math inline">\(c_i\)</span>
 </td>
 </tr>
 <tr class="even">
-<td><span class="math inline">\(D_i\)</span></td>
-<td><span class="math inline">\(1+\lambda_W(w_i-W)+(X_i-\mu_x)^T\lambda_x\)</span></td>
-</tr>
-<tr class="odd">
-<td><span class="math inline">\(a_i\)</span></td>
-<td>Base weight (IID: 1; survey: design weight)</td>
-</tr>
-<tr class="even">
-<td><span class="math inline">\(p_i^{\mathrm{EL}}\)</span></td>
-<td>Empirical-likelihood weight <span class="math inline">\(\propto
-a_i/D_i\)</span>
+<td>
+<span class="math inline">\(n_R\)</span>, <span class="math inline">\(n_0\)</span>
+</td>
+<td>number of respondents and of nonrespondents, <span class="math inline">\(n = n_R + n_0\)</span>
 </td>
 </tr>
 <tr class="odd">
-<td><span class="math inline">\(\hat Y\)</span></td>
-<td><span class="math inline">\(\sum p_i^{\mathrm{EL}} Y_i/\sum
-p_i^{\mathrm{EL}}\)</span></td>
-</tr>
-<tr class="even">
-<td><span class="math inline">\(F(\theta)\)</span></td>
-<td>Stacked estimating system (beta, W, constraints)</td>
-</tr>
-<tr class="odd">
-<td><span class="math inline">\(A\)</span></td>
-<td>Jacobian <span class="math inline">\(\partial F/\partial
-\theta\)</span>
-</td>
+<td><span class="math inline">\(p_i = F(u_i'\beta)\)</span></td>
+<td>response probability, <span class="math inline">\(F\)</span>
+logistic or normal</td>
 </tr>
 </tbody>
 </table>
-<p>Note: QLS use <span class="math inline">\(\theta\)</span> for the
-response-model parameter. In this vignette that parameter is <span class="math inline">\(\beta\)</span>. We use <span class="math inline">\(\theta\)</span> for the full stacked unknown
-vector solved by the EL engine.</p>
+<p>If <code>auxiliary_means</code> are not given, <span class="math inline">\(\mu\)</span> is the (weighted) mean of the
+sample.</p>
 </div>
+<div class="section level2">
+<h2 id="the-likelihood">The likelihood<a class="anchor" aria-label="anchor" href="#the-likelihood"></a>
+</h2>
+<p>Take <span class="math inline">\(d_i = 1\)</span>, so <span class="math inline">\(N = n\)</span>. Qin, Leung and Shao (2002) give
+the respondents the probabilities <span class="math inline">\(f_i\)</span> and maximize</p>
+<p><span class="math display">\[
+\prod_{R_i = 1} p_i f_i \; (1 - W)^{n_0}
+\quad \text{subject to} \quad
+\sum_{R_i = 1} f_i = 1, \quad
+\sum_{R_i = 1} f_i (x_i - \mu) = 0, \quad
+\sum_{R_i = 1} f_i p_i = W .
+\]</span></p>
+<p>Write <span class="math inline">\(N f_i = k_i / p_i\)</span>. Then
+<span class="math inline">\(W = \sum_{R_i = 1} k_i / N\)</span>, the
+<span class="math inline">\(p_i\)</span> cancel in the likelihood, and
+its logarithm is, up to a constant,</p>
+<p><span class="math display">\[
+\sum_{R_i = 1} \log k_i + n_0 \log\Bigl(1 - \sum_{R_i = 1} k_i / N\Bigr)
+\quad \text{subject to} \quad
+\sum_{R_i = 1} \frac{k_i}{p_i} c_i = T .
+\]</span></p>
+<p>So the weights are <span class="math inline">\(k_i / p_i\)</span>:
+the inverse response probabilities, corrected by factors <span class="math inline">\(k_i &gt; 0\)</span> so that they reproduce all
+totals. The response model enters only through this constraint, and the
+likelihood is largest if all <span class="math inline">\(k_i =
+1\)</span>.</p>
+<p>This is also the ordinary empirical likelihood of the <span class="math inline">\(n\)</span> sampled units for the moments <span class="math inline">\(R_i c_i / p_i - T / n\)</span>, in which all
+nonrespondents have the same factor.</p>
+</div>
+<div class="section level2">
+<h2 id="solution">Solution<a class="anchor" aria-label="anchor" href="#solution"></a>
+</h2>
+<p>With <span class="math inline">\(a_i = d_i / p_i\)</span> and
+multipliers <span class="math inline">\(\lambda\)</span> the factors
+are</p>
+<p><span class="math display">\[
+k_i = \frac{1}{1 + a_i \lambda'c_i - \lambda'T / n},
+\]</span></p>
+<p>and <span class="math inline">\(\beta\)</span> minimizes the
+profile</p>
+<p><span class="math display">\[
+P(\beta) = \max_\lambda \Bigl\{ \sum_{R_i = 1} \log(1 + a_i
+\lambda'c_i - \lambda'T / n) +
+  n_0 \log(1 - \lambda'T / n) \Bigr\} .
+\]</span></p>
+<p>For <span class="math inline">\(d_i = 1\)</span> the weight <span class="math inline">\(a_i k_i\)</span> equals <span class="math inline">\(1 / \{(1 - \lambda_1) p_i +
+\lambda'c_i\}\)</span>, the form (5) of Qin, Leung and Shao with
+<span class="math inline">\(\lambda_W = (N / n_R)(1 -
+\lambda_1)\)</span>.</p>
+<p>The maximum over <span class="math inline">\(\lambda\)</span> is a
+concave problem with a damped Newton method. <span class="math inline">\(\beta\)</span> is found by Newton’s method with
+exact derivatives of <span class="math inline">\(P\)</span>. The first
+start is <span class="math inline">\(\beta = 0\)</span> except for the
+intercept, that is, response at random. The variables are scaled
+internally, so the units do not matter.</p>
+<p>The estimate is the weighted mean</p>
+<p><span class="math display">\[
+\hat\mu_y = \frac{\sum_{R_i = 1} a_i k_i y_i}{\sum_{R_i = 1} a_i k_i} .
+\]</span></p>
 <div class="section level3">
-<h3 id="engines">Engines<a class="anchor" aria-label="anchor" href="#engines"></a>
+<h3 id="number-of-auxiliary-variables">Number of auxiliary variables<a class="anchor" aria-label="anchor" href="#number-of-auxiliary-variables"></a>
 </h3>
 <ul>
-<li>Family: “logit” (default) or “probit”. For respondents (<span class="math inline">\(R_i = 1\)</span>), the score with respect to <span class="math inline">\(\eta\)</span> is <span class="math inline">\(s_i =
-\partial\log w_i/\partial\eta_i = \mu_{\eta,i}/w_i\)</span> (equals
-<span class="math inline">\(1 - w_i\)</span> for logit and <span class="math inline">\(\phi(\eta_i)/\Phi(\eta_i)\)</span> for probit). In
-code we compute these using stable log-domain formulas for probit and
-clip probabilities away from 0 and 1 when they appear in ratios.</li>
-<li>Scaling: optional standardization of design matrices and <span class="math inline">\(\mu_x\)</span> via
-<code>nmar_scaling_recipe</code>
-</li>
+<li>
+<strong>Fewer totals than coefficients:</strong> <span class="math inline">\(\beta\)</span> is not identified. Infinitely many
+response models reproduce the totals. The engine returns <code>NA</code>
+with a warning.</li>
+<li>
+<strong>As many:</strong> all <span class="math inline">\(k_i =
+1\)</span>, and <span class="math inline">\(\beta\)</span> solves <span class="math inline">\(\sum_{R_i = 1} a_i c_i = T\)</span>. This is
+calibration weighting, <code><a href="../reference/calib_engine.html">calib_engine()</a></code>.</li>
+<li>
+<strong>More:</strong> the extra totals make <span class="math inline">\(\beta\)</span> more precise. They also give a test
+of the response model (<code>fit$diagnostics$test</code>): <span class="math inline">\(2 P(\hat\beta)\)</span> is approximately <span class="math inline">\(\chi^2\)</span> for a random sample with known
+means. For other cases the engine uses a test based on the variance of
+the totals.</li>
 </ul>
+<p>Counted here are linearly independent columns of <span class="math inline">\(c_i\)</span>, the constant included.</p>
+</div>
+<div class="section level3">
+<h3 id="several-solutions">Several solutions<a class="anchor" aria-label="anchor" href="#several-solutions"></a>
+</h3>
+<p><span class="math inline">\(P\)</span> can have several local minima,
+and with as many totals as coefficients the equations can have several
+solutions. This happens mostly with a skewed outcome: a strong effect of
+<span class="math inline">\(y\)</span> can then put a large part of the
+weight on a few units. The engine uses the solution found from response
+at random and gives a warning. In simulations it was nearer to the truth
+than the solution with the highest likelihood. All solutions found are
+in <code>fit$diagnostics$roots</code>.</p>
 </div>
 </div>
 <div class="section level2">
-<h2 id="data-and-interface-constraints">Data and Interface Constraints<a class="anchor" aria-label="anchor" href="#data-and-interface-constraints"></a>
+<h2 id="survey-designs">Survey designs<a class="anchor" aria-label="anchor" href="#survey-designs"></a>
 </h2>
-<p>Before applying the EL equations, the implementation enforces several
-constraints on the formula and data (<code><a href="../reference/el_prepare_inputs.html">el_prepare_inputs()</a></code> in
-<code>R/engines_el_impl_input.R</code> and the entry points in
-<code>R/engines_el_impl_dataframe.R</code> and
-<code>R/engines_el_impl_survey.R</code>):</p>
+<p>Qin, Leung and Shao assume a simple random sample. With design
+weights <span class="math inline">\(a_i = d_i / p_i\)</span>, and the
+moments <span class="math inline">\(R_i a_i c_i - T / n\)</span> are
+used with <span class="math inline">\(n = N n_R / \sum_{R_i = 1}
+d_i\)</span>. If all weights are equal, the estimates are those of a
+simple random sample. The extension follows the idea of the pseudo
+empirical likelihood of Chen and Sitter (1999) and Wu (2005), but is not
+the estimator of either paper. The choice of the likelihood affects the
+precision only, and only if there are more totals than coefficients. The
+estimator is consistent for each choice, because the weights <span class="math inline">\(a_i\)</span> reproduce the totals in
+expectation.</p>
+<p><strong>Strata.</strong> With <code>strata_augmentation = TRUE</code>
+the indicators of the strata are added to <span class="math inline">\(x_i\)</span>, and their means are the shares of
+the strata in the sum of the design weights (Wu, 2005).</p>
+<p><strong>Scale of the weights.</strong> By default <span class="math inline">\(N = \sum d_i\)</span>. If the weights are
+rescaled, give <code>n_total</code> on the same scale.</p>
+</div>
+<div class="section level2">
+<h2 id="standard-errors">Standard errors<a class="anchor" aria-label="anchor" href="#standard-errors"></a>
+</h2>
+<p><code>variance_method = "linearization"</code> treats <span class="math inline">\(\hat\beta\)</span> as the solution of</p>
+<p><span class="math display">\[
+M' V^{-1} \Bigl( \sum_{R_i = 1} a_i c_i - T \Bigr) = 0, \qquad
+V = \sum_{R_i = 1} a_i^2 c_i c_i' - \frac{1}{n} b b', \qquad b =
+\sum_{R_i = 1} a_i c_i,
+\]</span></p>
+<p>where <span class="math inline">\(M\)</span> is the derivative of the
+totals with respect to <span class="math inline">\(\beta\)</span>. To
+first order this is the empirical likelihood estimator. The factors
+<span class="math inline">\(k_i\)</span> replace <span class="math inline">\(e_i = y_i - \hat\mu_y\)</span> by its residual
+from the regression on <span class="math inline">\(c_i\)</span> with the
+covariances of the same moments. The variance of the resulting sum over
+units includes</p>
+<ul>
+<li>the estimation of <span class="math inline">\(\beta\)</span>,</li>
+<li>the estimation of <span class="math inline">\(\mu\)</span>, if it is
+the mean of the sample,</li>
+<li>the sampling design (strata, clusters, finite population corrections
+or replicate weights), if there is one.</li>
+</ul>
+<p>For data frames the variance refers to the population from which the
+sample is drawn. With many auxiliary variables and few respondents the
+standard error is too small.</p>
+<p><code>variance_method = "bootstrap"</code> repeats the estimation for
+resampled rows, or for replicate weights from
+<code><a href="https://bschneidr.github.io/svrep/reference/as_bootstrap_design.html" class="external-link">svrep::as_bootstrap_design()</a></code> with survey designs. It is
+needed if weights are trimmed. Replicates start at response at random
+and are not searched for further solutions.</p>
+<p>Confidence intervals use the normal distribution, and for survey
+designs the <span class="math inline">\(t\)</span> distribution with
+<code><a href="https://rdrr.io/pkg/survey/man/svychisq.html" class="external-link">survey::degf()</a></code> degrees of freedom.</p>
+</div>
+<div class="section level2">
+<h2 id="trimming">Trimming<a class="anchor" aria-label="anchor" href="#trimming"></a>
+</h2>
+<p><code>trim_cap</code> limits the weights on the scale where they sum
+to <span class="math inline">\(\sum_{R_i = 1} d_i\)</span>. The excess
+is spread over the other respondents, so the sum stays the same, but the
+auxiliary means are no longer reproduced exactly.</p>
+</div>
+<div class="section level2">
+<h2 id="diagnostics">Diagnostics<a class="anchor" aria-label="anchor" href="#diagnostics"></a>
+</h2>
+<p><code>fit$diagnostics</code> has among others</p>
 <ul>
 <li>
-<strong>Single outcome source</strong>: The LHS expression must
-reference exactly one outcome source variable in <code>data</code> (for
-example <code>Y_miss</code>). Any transformation is applied to this
-variable in the model frame, and the transformed values must be finite
-for all respondent rows (no new NA/NaN introduced among <span class="math inline">\(R_i=1\)</span>).</li>
+<code>max_equation_residual</code>: largest relative error of the
+reproduced totals,</li>
 <li>
-<strong>Outcome only via LHS in the response model</strong>: The raw
-outcome variable and the LHS expression are not allowed on RHS1
-(auxiliaries) or RHS2 (missingness predictors), either explicitly or via
-<code>.</code> expansion. The response model uses the evaluated LHS
-outcome column as a dedicated predictor in
-<code>missingness_design</code>, together with an intercept and any
-additional RHS2 predictors.</li>
+<code>constraint_sum_aux</code>: weighted mean of <span class="math inline">\(x_i - \mu\)</span>, should be 0,</li>
 <li>
-<strong>Auxiliaries among respondents</strong>: Auxiliary variables
-(RHS1) must be fully observed and non-constant among respondents. If
-<code>auxiliary_means</code> are not supplied, auxiliaries must be fully
-observed in the full data so that population means can be estimated from
-the sample.</li>
+<code>weight_max_share</code>, <code>weight_top5_share</code>,
+<code>weight_ess</code>: concentration of the weights,</li>
 <li>
-<strong>Missingness predictors among respondents</strong>:
-Missingness predictors (RHS2) must be fully observed among respondents.
-Zero-variance predictors are allowed but generate a warning. Their
-columns still enter the response model design matrix.</li>
+<code>auxiliary_inconsistency_max_z</code>: distance of <span class="math inline">\(\mu\)</span> from the respondents’ mean in
+standard deviations. Above 8 the engine warns
+(<code>options(nmar.el_aux_z_threshold = )</code>),</li>
 <li>
-<strong>Respondents-only data</strong>: When the outcome has no
-missing values (respondents-only data), the EL engines require
-<code>n_total</code> to be supplied so that <span class="math inline">\(N_{\text{pop}}\)</span> can be set on the analysis
-scale. If auxiliaries are requested in this setting,
-<code>auxiliary_means</code> must also be supplied, otherwise the
-engines error with a descriptive message.</li>
+<code>roots</code>: all solutions, if there are several,</li>
+<li>
+<code>test</code>: test of the extra totals.</li>
 </ul>
 </div>
 <div class="section level2">
-<h2 id="from-paper-to-implementation-core-ideas">From Paper to Implementation: Core Ideas<a class="anchor" aria-label="anchor" href="#from-paper-to-implementation-core-ideas"></a>
+<h2 id="code">Code<a class="anchor" aria-label="anchor" href="#code"></a>
 </h2>
-<p>The paper (Qin-Leung-Shao, JASA 2002) sets EL under nonignorable
-response using:</p>
-<ul>
-<li>
-<strong>Empirical likelihood weights</strong> for respondents that
-satisfy:
-<ul>
-<li>Zero-sum residual: <span class="math inline">\(\sum p_i^{\text{EL}}
-(w_i - W) = 0\)</span>
-</li>
-<li>Auxiliary moments: <span class="math inline">\(\sum p_i^{\text{EL}}
-(X_i - \mu_x) = 0\)</span>
-</li>
-</ul>
-</li>
-<li>A <strong>response model probability</strong> <span class="math inline">\(w_i = g(\eta_i)\)</span>, <span class="math inline">\(\eta_i = Z_i \, \beta\)</span>
-</li>
-</ul>
-<p>In our code, we adopt the same EL structure and estimating equations.
-We extend it to arbitrary <span class="math inline">\(Z\)</span> and
-<span class="math inline">\(X\)</span>, and to survey designs. For
-uncertainty, we provide bootstrap variance (IID resampling and survey
-replicate-weight bootstrap). Because <span class="math inline">\(\hat
-Y\)</span> is a ratio-of-weights estimator, any common normalization of
-<span class="math inline">\(p_i^{\text{EL}} \propto a_i/D_i\)</span>
-cancels in <span class="math inline">\(\hat Y\)</span>. Only relative
-weights matter (the KKT multipliers <span class="math inline">\(\lambda\)</span> enforce the constraints.
-Normalization affects only a common scale that vanishes in the
-ratio).</p>
-<div class="section level3">
-<h3 id="closed-form-lambda_w">Closed-form <span class="math inline">\(\lambda_W\)</span><a class="anchor" aria-label="anchor" href="#closed-form-lambda_w"></a>
-</h3>
-<p>QLS derive <span class="math inline">\(\lambda_W = (N/n -
-1)/(1-W)\)</span> when <span class="math inline">\(a_i \equiv 1\)</span>
-and <span class="math inline">\(n\)</span> counts respondents. In our
-<strong>IID (data-frame) path</strong> we reuse this relation with base
-weights fixed at <span class="math inline">\(a_i \equiv 1\)</span>:</p>
-<ul>
-<li>Let <span class="math inline">\(n_{\text{resp\_weighted}} =
-\sum_{i:R_i=1} a_i\)</span> be the respondent-weighted total.</li>
-<li>Let <span class="math inline">\(N_{\text{pop}}\)</span> be the
-analysis-scale population total (by default <code>nrow(data)</code>, or
-a user-supplied <code>n_total</code>).</li>
-</ul>
-<p>In the <code>data.frame</code> path <code><a href="../reference/el_prepare_inputs.html">el_prepare_inputs()</a></code>
-is called with <code>weights = NULL</code>, so
-<code>respondent_weights</code> are identically 1 and <span class="math inline">\(n_{\text{resp\_weighted}} = n\)</span>. We then
-set</p>
-<p><span class="math display">\[
-\lambda_W = \frac{N_{\text{pop}}/n_{\text{resp\_weighted}} - 1}{1 - W},
-\]</span></p>
-<p>which reduces exactly to the original QLS formula when <span class="math inline">\(N_{\text{pop}}\)</span> is the total number of
-sampled units. This closed form is used <strong>only</strong> in the IID
-path to profile out <span class="math inline">\(\lambda_W\)</span>. For
-complex survey designs we instead treat <span class="math inline">\(\lambda_W\)</span> as a free parameter and solve
-for it jointly with <span class="math inline">\((\beta, W,
-\lambda_x)\)</span> via the design-weighted system described in the
-survey extension section.</p>
-</div>
-<div class="section level3">
-<h3 id="guarding-and-numerical-stability">Guarding and Numerical Stability<a class="anchor" aria-label="anchor" href="#guarding-and-numerical-stability"></a>
-</h3>
-<p>We solve the stacked system with a consistent guarding policy across
-equations, Jacobian, and post-solution:</p>
-<ul>
-<li>Cap <span class="math inline">\(\eta\)</span>: <span class="math inline">\(\eta \leftarrow
-\max\{\min(\eta,\,\eta_{\max}),\,-\eta_{\max}\}\)</span>
-</li>
-<li>Compute <span class="math inline">\(w =
-\mathrm{linkinv}(\eta)\)</span>. Clip <span class="math inline">\(w\)</span> to <span class="math inline">\([10^{-12}, 1-10^{-12}]\)</span> when used in
-ratios</li>
-<li>Guard denominators: <span class="math inline">\(D_i \leftarrow
-\max\{D_i,\,\delta\}\)</span> with a small <span class="math inline">\(\delta&gt;0\)</span>
-</li>
-<li>In the Jacobian, multiply terms involving <span class="math inline">\(\partial(1/D_i)/\partial\cdot\)</span> by <span class="math inline">\(\mathbb{1}\{D_i^{\text{raw}} &gt;
-\delta\}\)</span> so the analytic Jacobian matches the piecewise-smooth
-equations being solved</li>
-</ul>
-<p>For the probit link, <span class="math inline">\(s_i(\eta) =
-\partial\log w/\partial\eta = \phi(\eta)/\Phi(\eta)\)</span> (Mills
-ratio) is computed in the log domain for stability. Its derivative is
-<span class="math inline">\(\frac{d s_i}{d\eta} = -\eta\,s_i -
-s_i^2\)</span>.</p>
-</div>
-<div class="section level3">
-<h3 id="equation-crosswalk">Equation Crosswalk<a class="anchor" aria-label="anchor" href="#equation-crosswalk"></a>
-</h3>
-<ul>
-<li>QLS (5): Discrete mass form for <span class="math inline">\(p_i\)</span> with two multipliers -&gt; Our <span class="math inline">\(D_i = 1 + \lambda_W (w_i - W) + (X_i - \mu_x)^T
-\lambda_x\)</span> and <span class="math inline">\(p_i^{\text{EL}}
-\propto a_i/D_i\)</span>.</li>
-<li>QLS (7): <span class="math inline">\(\sum \dfrac{x_i - \mu_x}{1 +
-\cdots} = 0\)</span> (or with <span class="math inline">\(\mu_x\)</span>
-replaced by <span class="math inline">\(\bar X\)</span> when auxiliary
-variables are observed for all sampled units) -&gt; Our auxiliary
-constraints <span class="math inline">\(\sum a_i (X_i - \mu_x)/D_i =
-0\)</span>, where <span class="math inline">\(\mu_x\)</span> is taken
-from <code>auxiliary_means</code> if supplied, otherwise estimated from
-the full input (unweighted for IID, design-weighted for surveys).</li>
-<li>QLS (8): <span class="math inline">\(\sum \dfrac{w_i - W}{1 +
-\cdots} = 0\)</span> -&gt; Our <span class="math inline">\(W\)</span>-equation <span class="math inline">\(\sum a_i (w_i - W)/D_i = 0\)</span>.</li>
-<li>QLS (10): <span class="math inline">\(\hat{\lambda}_2 = (N/n - 1)/(1
-- W)\)</span> -&gt; In the IID path we set <span class="math inline">\(\lambda_W =
-((N_{\text{pop}}/n_{\text{resp\_weighted}}) - 1)/(1 - W)\)</span>. In
-the survey path <span class="math inline">\(\lambda_W\)</span> is solved
-from the additional linkage equation <span class="math inline">\(g_W^{(1)}\)</span>.</li>
-<li>Estimator <span class="math inline">\(\hat Y\)</span> in QLS -&gt;
-Our ratio <span class="math inline">\(\hat Y = \sum p_i^{\mathrm{EL}}
-Y_i/\sum p_i^{\mathrm{EL}}\)</span> using <span class="math inline">\(p_i^{\mathrm{EL}} \propto a_i/D_i\)</span>.</li>
-</ul>
-</div>
-<div class="section level3">
-<h3 id="likelihood-and-profiling-sketch">Likelihood and Profiling sketch<a class="anchor" aria-label="anchor" href="#likelihood-and-profiling-sketch"></a>
-</h3>
-<p>QLS start from the factorized semiparametric likelihood (their Eq.
-(2)): <span class="math display">\[
-\mathcal{L}(\beta, W, F)
-=
-\left\{\prod_{i=1}^{n} \frac{w(Y_i, X_i; \beta)\, dF(Y_i,
-X_i)}{W}\right\}
-W^{n}(1-W)^{N-n},
-\]</span> where <span class="math inline">\(W=\iint
-w(y,x;\beta)\,dF(y,x)\)</span> is the unconditional response rate. The
-<span class="math inline">\(W^{-n}\)</span> factor in the conditional
-likelihood cancels the <span class="math inline">\(W^n\)</span> in the
-binomial term, so the overall likelihood is equivalently proportional to
-<span class="math display">\[
-\left\{\prod_{i=1}^{n} w(Y_i, X_i; \beta)\, dF(Y_i,
-X_i)\right\}(1-W)^{N-n}.
-\]</span></p>
-<p>Maximization is subject to (i) <span class="math inline">\(\int dF =
-1\)</span>, (ii) <span class="math inline">\(\int X \, dF =
-\mu_x\)</span> (or <span class="math inline">\(\bar X\)</span> when
-applicable), and (iii) <span class="math inline">\(\int w(Y,X;\beta)\,
-dF = W\)</span>. Discretizing <span class="math inline">\(F\)</span> at
-observed respondents by assigning unknown masses <span class="math inline">\(p_i\)</span> and introducing multipliers <span class="math inline">\(\lambda\)</span>, the KKT conditions yield the
-familiar EL weight form with denominator</p>
-<p><span class="math display">\[
-D_i \;=\; 1 + \lambda_W (w_i - W) + (X_i - \mu_x)^\top \lambda_x,
-\]</span></p>
-<p>and, with base weights <span class="math inline">\(a_i\)</span>, the
-working masses are proportional to <span class="math inline">\(a_i /
-D_i\)</span>.</p>
-<p>Remark on conditioning: QLS’s Eq. (2) writes the first product as
-<span class="math inline">\(\prod_i [\,
-w(y_i,x_i;\beta)\,dF(y_i,x_i)/W\,]\)</span> so that it explicitly
-represents the likelihood of <span class="math inline">\((Y_i,X_i)\)</span> conditional on <span class="math inline">\(R_i=1\)</span>. Multiplying by the binomial term
-<span class="math inline">\(W^n(1-W)^{N-n}\)</span> yields the same
-overall likelihood as above because the <span class="math inline">\(W^{-n}\)</span> in the first factor cancels the
-<span class="math inline">\(W^n\)</span> in the second. Both
-factorizations lead to the same estimating equations and the same
-profiled log-likelihood form used subsequently in QLS after introducing
-the multipliers.</p>
-</div>
-<div class="section level3">
-<h3 id="kkt-and-denominator">KKT and Denominator<a class="anchor" aria-label="anchor" href="#kkt-and-denominator"></a>
-</h3>
-<p>There are two closely related objects in the EL construction:</p>
-<ul>
-<li>The unknown <em>conditional</em> masses <span class="math inline">\(p_i\)</span> on respondent support points (these
-are the <span class="math inline">\(p_i\)</span> in QLS).</li>
-<li>The <em>probability mass weights</em> actually used to form
-expectations under the discretized law. For surveys this mass is
-proportional to <span class="math inline">\(a_i p_i\)</span> (because
-<span class="math inline">\(a_i\)</span> represents how many population
-units respondent <span class="math inline">\(i\)</span> stands
-for).</li>
-</ul>
-<p>In a survey-weighted setting (with base weights <span class="math inline">\(a_i\)</span> acting as multiplicities), we can
-write the discretized empirical distribution as <span class="math display">\[
-F_{\text{EL}}(A) = \sum_i a_i p_i\,\mathbf{1}\{(y_i,x_i)\in A\},
-\]</span> with constraints <span class="math display">\[
-\sum_i a_i p_i = 1,\qquad
-\sum_i a_i p_i(X_i-\mu_x)=0,\qquad
-\sum_i a_i p_i(w_i-W)=0.
-\]</span></p>
-<p>Introducing Lagrange multipliers <span class="math inline">\((\lambda_0,\lambda_x,\lambda_W)\)</span> for these
-constraints and profiling the <span class="math inline">\(p_i\)</span>’s
-gives the KKT stationarity conditions</p>
-<p><span class="math display">\[
-\frac{\partial}{\partial p_i} \Big[ \sum_j a_j\, \log p_j - \lambda_0
-(\sum_j a_j p_j - 1) - \lambda_x^T \sum_j a_j p_j (X_j - \mu_x) -
-\lambda_W \sum_j a_j p_j (w_j - W) \Big] = 0,
-\]</span></p>
-<p>which solve to</p>
-<p><span class="math display">\[
-p_i \;\propto\; \frac{1}{\,1 + \lambda_x^T (X_i-\mu_x) + \lambda_W (w_i
-- W)\,} \;\equiv\; \frac{1}{D_i}.
-\]</span></p>
-<p>Normalizing to enforce <span class="math inline">\(\sum_i a_i p_i =
-1\)</span> yields <span class="math display">\[
-p_i = \frac{D_i^{-1}}{\sum_j a_j D_j^{-1}}.
-\]</span> The <em>probability mass weight</em> placed on respondent
-<span class="math inline">\(i\)</span> under <span class="math inline">\(F_{\text{EL}}\)</span> is then <span class="math display">\[
-a_i p_i
-=
-\frac{\displaystyle a_i D_i^{-1}}{\displaystyle \sum_j a_j D_j^{-1}}
-\;\propto\; \frac{a_i}{D_i}.
-\]</span> In the implementation we store unnormalized EL masses <span class="math inline">\(m_i = a_i/D_i\)</span> and use probability-scale
-weights <span class="math inline">\(p_i^{\text{EL}} = m_i/\sum_j
-m_j\)</span> for expectations.</p>
-<p><span class="math display">\[
-m_i \;\propto\; \frac{a_i}{D_i} \quad \text{with} \quad D_i = 1 +
-\lambda_W (w_i - W) + (X_i - \mu_x)^T\lambda_x.
-\]</span></p>
-<p>The EL weights <span class="math inline">\(p_i^{\text{EL}}\)</span>
-are then used to build the mean estimator</p>
-<p><span class="math display">\[
-\hat Y \;=\; \frac{\sum_i p_i^{\text{EL}} Y_i}{\sum_i p_i^{\text{EL}}}.
-\]</span></p>
-<p>The remaining unknowns <span class="math inline">\((\beta, W,
-\lambda_x)\)</span> (and <span class="math inline">\(\lambda_W\)</span>
-in the survey system) are determined by the estimating equations
-below.</p>
-</div>
-<div class="section level3">
-<h3 id="relationship-between-w-and-lambda_w">Relationship Between <span class="math inline">\(W\)</span> and
-<span class="math inline">\(\lambda_W\)</span><a class="anchor" aria-label="anchor" href="#relationship-between-w-and-lambda_w"></a>
-</h3>
-<p>In the IID (data-frame) path, the EL multiplier for the response-rate
-constraint is expressed as</p>
-<p><span class="math display">\[
-\lambda_W = \frac{C}{1 - W}, \quad \text{with } C =
-\frac{N_{\text{pop}}}{n_{\text{resp\_weighted}}} - 1 \text{ and } W =
-\text{plogis}(z).
-\]</span></p>
-<p>Intuition: In the EL KKT system, the constraint <span class="math inline">\(\sum p_i^{\text{EL}} (w_i - W) = 0\)</span> sits
-alongside normalization and auxiliary constraints. Incorporating base
-weights <span class="math inline">\(a_i\)</span> and the ratio between
-population and respondent totals induces a scaling of the multiplier
-linked to the mass constraint. Writing <span class="math inline">\(\lambda_W\)</span> in this scaled form keeps the
-parameter on a numerically stable scale and lets the derivative
-structure (with respect to <span class="math inline">\(z\)</span> via
-<span class="math inline">\(W\)</span>) be handled cleanly. This is
-consistent with the EL structure when the baseline mass is <span class="math inline">\(n_{\text{resp\_weighted}}\)</span> and the “full
-population” target is <span class="math inline">\(N_{\text{pop}}\)</span>, and it is exactly what
-the IID code path uses to match the normalization implied by base
-weights.</p>
-<p>Derivation sketch (KKT, IID case): The discretized semiparametric
-likelihood (QLS, 2002) maximizes, over the unknown masses <span class="math inline">\(\{p_i\}\)</span> at observed points and over <span class="math inline">\((\beta, W)\)</span>,</p>
-<p><span class="math display">\[
-\ell(\beta, W, \lambda_x, \lambda_W)
-\;=\; \sum_{i=1}^{n} \log w_i(\beta)
-\; +\; (N_{\text{pop}} - n_{\text{resp\_weighted}}) \log(1 - W)
-\; -\; \sum_{i=1}^{n} \log\!\Big(1 + (X_i - \mu_x)^\top \lambda_x +
-\lambda_W (w_i - W)\Big),
-\]</span></p>
-<p>subject to the normalization and moment constraints that generate the
-EL denominator. In the IID QLS case (<span class="math inline">\(a_i
-\equiv 1\)</span>), profiling the <span class="math inline">\(p_i\)</span>’s under <span class="math inline">\(\sum_i p_i = 1\)</span> gives <span class="math inline">\(p_i = 1/(n D_i)\)</span> and therefore <span class="math inline">\(\sum_i D_i^{-1} = n\)</span>. Combining this
-identity with the first-order condition for <span class="math inline">\(W\)</span> yields the closed form</p>
-<p><span class="math display">\[
-\lambda_W
-\;=\; \frac{\tfrac{N_{\text{pop}}}{n_{\text{resp\_weighted}}} - 1}{1 -
-W}
-\;=\; \frac{C}{1 - W},
-\]</span></p>
-<p>which coincides with QLS (10) when <span class="math inline">\(a_i
-\equiv 1\)</span>. This closed-form relationship is used in the IID EL
-implementation to profile out <span class="math inline">\(\lambda_W\)</span>. In the <strong>survey-design
-path</strong>, by contrast, <span class="math inline">\(\lambda_W\)</span> is treated as an explicit
-unknown and the linkage between <span class="math inline">\(W\)</span>
-and <span class="math inline">\(\lambda_W\)</span> is enforced through
-the additional equation</p>
-<p><span class="math display">\[
-g_W^{(1)}(\beta, W, \lambda_W, \lambda_x)
-\;=\; \frac{T_0}{1 - W} - \lambda_W \sum_{i \in R} \frac{d_i}{D_i} = 0,
-\]</span></p>
-<p>where <span class="math inline">\(T_0 = N_{\mathrm{pop}} - \sum_{i
-\in R} d_i\)</span> and <span class="math inline">\(d_i\)</span> are the
-design weights. At the QLS simple-random-sampling limit (equal weights,
-no auxiliaries) this system reduces to the same closed-form
-relation.</p>
-</div>
-</div>
-<div class="section level2">
-<h2 id="estimating-equations">Estimating Equations<a class="anchor" aria-label="anchor" href="#estimating-equations"></a>
-</h2>
-<p><strong>Unknown parameters</strong>: <span class="math inline">\(\beta \in \mathbb{R}^K\)</span>, <span class="math inline">\(z \in \mathbb{R}\)</span> (for <span class="math inline">\(W = \text{plogis}(z)\)</span>), <span class="math inline">\(\lambda_x \in \mathbb{R}^L\)</span>; define <span class="math inline">\(\theta = (\beta, z, \lambda_x)\)</span>.</p>
-<p>Define <span class="math inline">\(w_i =
-\mathrm{linkinv}(\eta_i)\)</span> and <span class="math inline">\(\mu_{\eta,i} = \frac{dw}{d\eta}(\eta_i)\)</span>
-(denoted <code>mu.eta(eta_i)</code> in code).</p>
-<p>In the <strong>IID (data-frame) path</strong> all base weights are
-<span class="math inline">\(a_i \equiv 1\)</span>, so we can use the
-closed-form Qin-Leung-Shao (QLS) relation between <span class="math inline">\(W\)</span> and the EL multiplier for the response
-constraint. Writing <span class="math display">\[
-C = \frac{N_{\text{pop}}}{n_{\text{resp\_weighted}}} - 1,\qquad
-n_{\text{resp\_weighted}} = \sum_i a_i,
-\]</span> QLS show that <span class="math display">\[
-\lambda_W = \frac{C}{1 - W} =
-\frac{N_{\text{pop}}/n_{\text{resp\_weighted}} - 1}{1 - W}.
-\]</span> Our IID implementation follows this and <em>profiles out</em>
-<span class="math inline">\(\lambda_W\)</span>: the unknowns for the
-Newton solver are <span class="math inline">\((\beta, z,
-\lambda_x)\)</span>.</p>
-<p>In the <strong>survey path</strong>, base weights are general design
-weights <span class="math inline">\(a_i = d_i\)</span> and the
-corresponding QLS-style relation no longer has a simple closed form. In
-that case we treat <span class="math inline">\(\lambda_W\)</span> as an
-additional free parameter and include a separate equation linking <span class="math inline">\(\lambda_W\)</span> and <span class="math inline">\(W\)</span> (see the “Survey extension” section
-below).</p>
-<p><strong>Denominator</strong>: <span class="math inline">\(D_i = 1 +
-\lambda_W (w_i - W) + (X_i - \mu_x)^T \lambda_x\)</span>, with <span class="math inline">\(D_i \geq \epsilon\)</span> enforced
-numerically.</p>
-<p>Define the score term <span class="math inline">\(s_i =
-\mu_{\eta,i}/w_i\)</span> (the unit-level contribution to the
-log-likelihood score with respect to <span class="math inline">\(\eta\)</span>). For logit, <span class="math inline">\(s_i = 1 - w_i\)</span>. For probit, <span class="math inline">\(s_i\)</span> behaves like <span class="math inline">\(\phi(\eta_i)/\Phi(\eta_i)\)</span> when <span class="math inline">\(w_i\)</span> is bounded away from 0 via clipping
-(as implemented).</p>
-<p>Intuition (why this score appears): for each respondent we observe
-<span class="math inline">\(R_i=1\)</span>, so the Bernoulli
-log-likelihood contribution of the response model is <span class="math inline">\(\log w_i(\eta_i)\)</span>. Differentiating w.r.t.
-the linear predictor gives <span class="math display">\[
-\frac{\partial}{\partial\eta_i} \log w_i(\eta_i) \,=\, \frac{1}{w_i}\,
-\frac{dw_i}{d\eta_i} \,=\, \frac{\mu_{\eta,i}}{w_i} \;\equiv\; s_i.
-\]</span></p>
-<p>Thus <span class="math inline">\(s_i\)</span> measures the local
-sensitivity of the observed-response likelihood to <span class="math inline">\(\eta_i\)</span>. In the logit family, <span class="math inline">\(\mu_{\eta,i}=w_i(1-w_i)\)</span> so <span class="math inline">\(s_i=1-w_i\)</span>-the familiar residual-like
-term. In the probit family, <span class="math inline">\(s_i=\phi(\eta_i)/\Phi(\eta_i)\)</span>, the
-(inverse) Mills ratio. The EL <span class="math inline">\(\beta\)</span>-equations balance this likelihood
-score against the EL penalty term <span class="math inline">\(\lambda_W\,\mu_{\eta,i}/D_i\)</span>, enforcing
-the calibration constraints while fitting the response model.</p>
-<div class="section level3">
-<h3 id="the-system-of-estimating-equations">The System of Estimating Equations<a class="anchor" aria-label="anchor" href="#the-system-of-estimating-equations"></a>
-</h3>
-<p><strong><span class="math inline">\(\beta\)</span>-equations</strong>
-(<span class="math inline">\(K\)</span> equations): <span class="math display">\[\sum a_i Z_i [s_i - \lambda_W \mu_{\eta,i} / D_i]
-= 0\]</span></p>
-<p><strong>W-equation</strong> (1 equation): <span class="math display">\[\sum a_i (w_i - W) / D_i = 0\]</span></p>
-<p><strong>Auxiliary constraints</strong> (<span class="math inline">\(L\)</span> equations): <span class="math display">\[\sum a_i (X_i - \mu_x) / D_i = 0\]</span></p>
-<p>These are exactly how <code>el_build_equation_system</code>
-constructs the function in code
-(<code>R/engines_el_impl_equations.R</code>).</p>
-<p>Intuition: the <span class="math inline">\(\beta\)</span>-equations
-equate the score of the respondent log-likelihood with the EL penalty
-term <span class="math inline">\(\lambda_W \mu_{\eta,i}/D_i\)</span>.
-The <span class="math inline">\(W\)</span>-equation centers the modeled
-response probabilities around the unconditional mean <span class="math inline">\(W\)</span> under the EL weights. The auxiliary
-equations calibrate the centered auxiliaries to zero mean under the EL
-weights.</p>
-</div>
-<div class="section level3">
-<h3 id="code-cross-reference">Code cross-reference<a class="anchor" aria-label="anchor" href="#code-cross-reference"></a>
-</h3>
-<p>This table maps the theory blocks to the exact builders and
-argument/variable names in: <code>R/engines_el_impl_equations.R</code>
-and <code>R/engines_el_impl_jacobian.R</code>.</p>
-<div class="section level4">
-<h4 id="estimating-equation-builders-equations-r">Estimating-equation builders (<code>equations.R</code>)<a class="anchor" aria-label="anchor" href="#estimating-equation-builders-equations-r"></a>
-</h4>
 <table class="table">
 <colgroup>
-<col width="25%">
-<col width="25%">
-<col width="25%">
-<col width="25%">
+<col width="50%">
+<col width="50%">
 </colgroup>
 <thead><tr class="header">
-<th>Theory block</th>
-<th>IID (data.frame) implementation</th>
-<th>Survey (survey.design) implementation</th>
-<th>Code identifiers used inside the closure</th>
+<th>File</th>
+<th>Content</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td>Unknown vector <span class="math inline">\(\theta\)</span>
-</td>
-<td>
-<code>el_build_equation_system(...)(params)</code> with
-<code>params = c(beta, z, lambda_x)</code>
-</td>
-<td>
-<code>el_build_equation_system_survey(...)(params)</code> with
-<code>params = c(beta, z, lambda_W, lambda_x)</code>
-</td>
-<td>
-<code>beta_vec</code>, <code>z</code>,
-<code>W &lt;- plogis(z)</code>, <code>lambda_x</code>, (survey)
-<code>lambda_W</code>
-</td>
-</tr>
-<tr class="even">
-<td>Denominator <span class="math inline">\(D_i\)</span>
-</td>
-<td><code>el_denominator(lambda_W, W_bounded, Xc_lambda, w_i, denom_floor)</code></td>
-<td><code>el_denominator(lambda_W, W_bounded, Xc_lambda, w_i, denom_floor)</code></td>
-<td>
-<code>dpack$denom</code> (guarded),
-<code>inv_denominator &lt;- dpack$inv</code>,
-<code>active &lt;- dpack$active</code>
-</td>
-</tr>
-<tr class="odd">
-<td>
-<span class="math inline">\(w_i\)</span> and derivatives</td>
-<td><code>el_core_eta_state(family, eta_raw, ETA_CAP)</code></td>
-<td><code>el_core_eta_state(family, eta_raw, ETA_CAP)</code></td>
-<td>
-<code>eta_raw</code>, <code>w_i</code>, <code>mu_eta_i</code>,
-<code>s_eta_i</code>
-</td>
+<td><code>R/engines_el_engine.R</code></td>
+<td><code><a href="../reference/el_engine.html">el_engine()</a></code></td>
 </tr>
 <tr class="even">
 <td>
-<span class="math inline">\(\beta\)</span> equations <span class="math inline">\(g_\beta\)</span>
+<code>R/engines_el_impl_input.R</code>,
+<code>R/engines_el_impl_auxiliaries.R</code>
 </td>
-<td><code>eq_betas &lt;- shared_weighted_Xty(missingness_model_matrix, respondent_weights, beta_eq_term)</code></td>
-<td>same</td>
-<td>
-<code>missingness_model_matrix</code>,
-<code>respondent_weights</code>,
-<code>beta_eq_term &lt;- s_eta_i - lambda_W * mu_eta_i * inv_denominator</code>
-</td>
+<td>formula, model matrices, auxiliary means, strata</td>
 </tr>
 <tr class="odd">
-<td>
-<span class="math inline">\(W\)</span> constraint <span class="math inline">\(g_W^{(2)}\)</span>
-</td>
-<td><code>eq_W &lt;- crossprod(respondent_weights * inv_denominator, (w_i - W_bounded))</code></td>
-<td><code>eq_W_constraint &lt;- crossprod(respondent_weights * inv_denominator, (w_i - W_bounded))</code></td>
-<td>
-<code>w_i</code>, <code>W_bounded</code>,
-<code>inv_denominator</code>
-</td>
+<td><code>R/engines_el_impl_core.R</code></td>
+<td>calibration variables, checks, trimming, bootstrap</td>
 </tr>
 <tr class="even">
-<td>Auxiliary constraints <span class="math inline">\(g_x\)</span>
-</td>
-<td><code>eq_constraints &lt;- shared_weighted_Xty(X_centered, respondent_weights, inv_denominator)</code></td>
-<td>same</td>
-<td><code>X_centered &lt;- sweep(auxiliary_matrix, 2, mu_x_scaled, "-")</code></td>
+<td><code>R/method_el.R</code></td>
+<td>several starts, standard errors, ratio test</td>
 </tr>
 <tr class="odd">
+<td><code>R/core_el.R</code></td>
 <td>
-<span class="math inline">\(\lambda_W\)</span> profiling /
-linkage</td>
-<td>IID: <code>lambda_W &lt;- el_lambda_W(C_const, W_bounded)</code>
-with <code>C_const &lt;- (N_pop/n_resp_weighted) - 1</code>
-</td>
-<td>Survey:
-<code>eq_W_link &lt;- (T0/(1-W_bounded)) - lambda_W * sum_d_over_D</code>
-</td>
-<td>IID: <code>C_const</code>, <code>n_resp_weighted</code>; Survey:
-<code>T0 &lt;- N_pop - n_resp_weighted</code>,
-<code>sum_d_over_D &lt;- crossprod(respondent_weights, inv_denominator)</code>
-</td>
+<span class="math inline">\(\lambda\)</span>, <span class="math inline">\(P(\beta)\)</span> and its derivatives</td>
 </tr>
 </tbody>
 </table>
-</div>
-<div class="section level4">
-<h4 id="analytic-jacobian-builders-jacobian-r">Analytic Jacobian builders (<code>jacobian.R</code>)<a class="anchor" aria-label="anchor" href="#analytic-jacobian-builders-jacobian-r"></a>
-</h4>
-<table class="table">
-<colgroup>
-<col width="25%">
-<col width="25%">
-<col width="25%">
-<col width="25%">
-</colgroup>
-<thead><tr class="header">
-<th>Object</th>
-<th>IID (data.frame) builder</th>
-<th>Survey (survey.design) builder</th>
-<th>Notes on block ordering / names</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td><span class="math inline">\(A(\theta) = \partial
-F/\partial\theta\)</span></td>
-<td><code>el_build_jacobian(...)(params)</code></td>
-<td><code>el_build_jacobian_survey(...)(params)</code></td>
-<td>Both return a square matrix <code>full_mat</code> with parameter
-ordering matching the corresponding <code>equations.R</code>
-closure.</td>
-</tr>
-<tr class="even">
-<td>Parameter ordering</td>
-<td><code>params = c(beta, z, lambda_x)</code></td>
-<td><code>params = c(beta, z, lambda_W, lambda_x)</code></td>
-<td>Indices in code: IID uses <code>idx_beta</code>, <code>idx_W</code>;
-survey uses <code>idx_beta</code>, <code>idx_z</code>,
-<code>idx_lambdaW</code>, <code>idx_lambda_x</code>.</td>
-</tr>
-<tr class="odd">
-<td>Equation ordering (rows)</td>
-<td><code>c(beta eqs, W eq, aux eqs)</code></td>
-<td><code>c(beta eqs, W constraint, aux eqs, W link)</code></td>
-<td>Survey row indices are annotated in
-<code><a href="../reference/el_build_jacobian_survey.html">el_build_jacobian_survey()</a></code> as <code>idx_eq_beta</code>,
-<code>idx_eq_W</code>, <code>idx_eq_aux</code>,
-<code>idx_eq_link</code>.</td>
-</tr>
-<tr class="even">
-<td>Guard consistency</td>
-<td><code>el_denominator(...); active &lt;- dpack$active</code></td>
-<td>same</td>
-<td>Terms involving derivatives of <code>1/D_i</code> are multiplied by
-<code>active</code> to match the denominator floor in the
-equations.</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
-</div>
-<div class="section level2">
-<h2 id="survey-extension-design-weighted-qls-system">Survey extension: design-weighted QLS system<a class="anchor" aria-label="anchor" href="#survey-extension-design-weighted-qls-system"></a>
-</h2>
-<p>The original QLS paper derives these equations under simple random
-sampling, where each respondent has equal weight. In practice we often
-work with complex survey designs and design weights <span class="math inline">\(d_i \approx 1/\pi_i\)</span>, where <span class="math inline">\(\pi_i\)</span> is the inclusion probability for
-unit <span class="math inline">\(i\)</span>. In our implementation we
-extend the QLS system using a <strong>design-weighted empirical
-likelihood</strong>:</p>
-<ul>
-<li>For respondents <span class="math inline">\(i \in R\)</span> we use
-base weights <span class="math inline">\(a_i = d_i\)</span>.</li>
-<li>We approximate the unknown distribution of <span class="math inline">\((Y,X)\)</span> by a discrete measure <span class="math display">\[
-F_{\text{EL}}(A) = \sum_{i\in R} d_i p_i\,\mathbf{1}\{(y_i,x_i)\in A\},
-\]</span> where <span class="math inline">\(p_i \ge 0\)</span> and <span class="math inline">\(\sum_i d_i p_i = 1\)</span>.</li>
-<li>Expectations under <span class="math inline">\(F\)</span> are
-represented by design-weighted sums <span class="math inline">\(\sum_i
-d_i p_i(\cdot)\)</span>.</li>
-</ul>
-<p>We impose the following constraints, which are the design-weighted
-analogues of QLS (3):</p>
-<ul>
-<li>Normalization: <span class="math display">\[
-\sum_{i\in R} d_i p_i = 1.
-\]</span>
-</li>
-<li>Response-rate constraint: <span class="math display">\[
-\sum_{i\in R} d_i p_i \bigl(w_i(\theta) - W\bigr) = 0.
-\]</span>
-</li>
-<li>Auxiliary constraints (vector case): <span class="math display">\[
-\sum_{i\in R} d_i p_i (X_i - \mu_x) = 0.
-\]</span>
-</li>
-</ul>
-<p>Maximizing the design-weighted pseudo-likelihood under these
-constraints yields EL weights of the same tilted form as in QLS: <span class="math display">\[
-p_i(\theta, W, \lambda_x, \lambda_W) \;\propto\; \frac{1}{D_i},\qquad
-D_i = 1 + \lambda_W\bigl(w_i(\theta) - W\bigr) + (X_i - \mu_x)^\top
-\lambda_x,
-\]</span> with the proportionality constant chosen such that <span class="math inline">\(\sum_i d_i p_i = 1\)</span>. In our implementation
-the <strong>unnormalized EL masses</strong> are <span class="math display">\[
-m_i = \frac{d_i}{D_i},
-\]</span> and the probability-scale weights are <span class="math inline">\(p_i^{\mathrm{EL}} = m_i / \sum_j m_j\)</span>.</p>
-<p>The corresponding design-weighted QLS estimating system in <span class="math inline">\((\beta, W, \lambda_W, \lambda_x)\)</span> can be
-written as:</p>
-<ul>
-<li>Auxiliary block: <span class="math display">\[
-g_x(\beta, W, \lambda_W, \lambda_x)
-= \sum_{i\in R} d_i \frac{X_i - \mu_x}{D_i} = 0.
-\]</span>
-</li>
-<li>Response-rate constraint: <span class="math display">\[
-g_W^{(2)}(\beta, W, \lambda_W, \lambda_x)
-= \sum_{i\in R} d_i \frac{w_i(\beta) - W}{D_i} = 0.
-\]</span>
-</li>
-<li>Score equations for <span class="math inline">\(\beta\)</span>:
-<span class="math display">\[
-g_\beta(\beta, W, \lambda_W, \lambda_x)
-= \sum_{i\in R} d_i \left[
-    \frac{\partial \log w_i(\beta)}{\partial \beta}
-    - \lambda_W \frac{1}{D_i}
-      \frac{\partial w_i(\beta)}{\partial \beta}
-  \right] = 0.
-\]</span>
-</li>
-<li>Linkage between <span class="math inline">\(\lambda_W\)</span> and
-the nonrespondent total: <span class="math display">\[
-g_W^{(1)}(\beta, W, \lambda_W, \lambda_x)
-= \frac{T_0}{1 - W} - \lambda_W \sum_{i\in R} \frac{d_i}{D_i} = 0,
-\]</span> where <span class="math inline">\(T_0 = N_{\mathrm{pop}} -
-\sum_{i\in R} d_i\)</span> on the analysis scale.</li>
-</ul>
-<p>In code this system is implemented by
-<code><a href="../reference/el_build_equation_system_survey.html">el_build_equation_system_survey()</a></code> in
-<code>R/engines_el_impl_equations.R</code>. The parameter vector is
-<span class="math display">\[
-\theta_{\text{survey}} = (\beta, z, \lambda_W, \lambda_x),\qquad z =
-\operatorname{logit}(W),
-\]</span> and the solver treats <span class="math inline">\(\lambda_W\)</span> as an explicit unknown. When
-all design weights are equal and <span class="math inline">\(N_{\text{pop}}\)</span> and the respondent count
-match the simple random sampling setup, this system reduces exactly to
-the original QLS equations (6)-(10).</p>
-<p>For survey designs we build an analytic Jacobian for this
-design-weighted system whenever the response family supplies a second
-derivative <code>d2mu.deta2</code> (logit and probit). The Jacobian
-structure mirrors the IID case but with the expanded parameter vector
-<span class="math inline">\((\beta, z, \lambda_W, \lambda_x)\)</span>
-and the additional blocks for <span class="math inline">\(g_W^{(1)}\)</span> and <span class="math inline">\(g_W^{(2)}\)</span>. When analytic derivatives are
-not available, <code>nleqslv</code> falls back to numeric/Broyden
-Jacobians.</p>
-<div class="section level3">
-<h3 id="strata-augmentation">Strata augmentation<a class="anchor" aria-label="anchor" href="#strata-augmentation"></a>
-</h3>
-<p>For some stratified designs, especially when the NMAR mechanism
-varies strongly across strata, it is important that the EL weights
-preserve the <strong>stratum composition</strong> implied by the survey
-design. Following ideas from Wu (2005), we augment the auxiliary vector
-with stratum indicators when a <code>survey.design</code> object is
-provided:</p>
-<ul>
-<li>Recover a strata factor from the design (prefer
-<code>design$strata</code>. Fall back to the original
-<code>strata=</code> call when needed).</li>
-<li>Build dummy variables for strata (dropping one reference
-level).</li>
-<li>Compute stratum totals <span class="math inline">\(N_h\)</span> on
-the analysis scale from the design weights and convert to stratum shares
-<span class="math inline">\(W_h = N_h / N_{\mathrm{pop}}\)</span>.</li>
-<li>Append these stratum dummies to the auxiliary matrix <span class="math inline">\(X\)</span> and their targets <span class="math inline">\(W_h\)</span> to the auxiliary means.</li>
-</ul>
-<p>The EL constraints then include additional terms of the form <span class="math display">\[
-\sum_{i\in R} d_i p_i \bigl(\mathbf{1}\{H_i = h\} - W_h\bigr) = 0
-\]</span> for each nonreference stratum <span class="math inline">\(h\)</span>. This forces the EL weights to
-reproduce the design-implied stratum shares while still adjusting within
-strata for NMAR. In the implementation this augmentation is performed in
-the survey entry point (<code>R/engines_el_impl_survey.R</code>) before
-auxiliary means are resolved, and the resulting augmented auxiliaries
-flow through to <code><a href="../reference/el_build_equation_system.html">el_build_equation_system()</a></code> or
-<code><a href="../reference/el_build_equation_system_survey.html">el_build_equation_system_survey()</a></code> depending on the data
-type. The behavior is controlled by the logical
-<code>strata_augmentation</code> argument of <code><a href="../reference/el_engine.html">el_engine()</a></code>
-(default <code>TRUE</code>). It has an effect only when
-<code>data</code> is a <code>survey.design</code> with defined
-strata.</p>
-<p>Implementation detail: when the user does not supply
-<code>auxiliary_means</code>, the targets for the augmented stratum
-indicators are obtained automatically as the design-weighted means of
-those dummy columns in the full sample (via
-<code><a href="../reference/el_resolve_auxiliaries.html">el_resolve_auxiliaries()</a></code>), which equals the design-implied
-stratum shares on the analysis scale. When the user does supply
-<code>auxiliary_means</code>, the augmentation appends the implied <span class="math inline">\(W_h\)</span> targets to that vector.</p>
-<p>Our survey EL implementation should be viewed as a design-weighted
-analogue of QLS, informed by the pseudo empirical likelihood literature
-(Chen and Sitter 1999; Wu 2005), rather than a verbatim implementation
-of any single paper.</p>
-</div>
-</div>
-<div class="section level2">
-<h2 id="analytic-jacobian">Analytic Jacobian<a class="anchor" aria-label="anchor" href="#analytic-jacobian"></a>
-</h2>
-<p>For the IID (data-frame) path we differentiate <span class="math inline">\(F(\theta) = 0\)</span> with respect to <span class="math inline">\(\theta = (\beta, z, \lambda_x)\)</span>. Let:</p>
-<ul>
-<li>
-<span class="math inline">\(\eta_i = Z_i \beta\)</span>, <span class="math inline">\(w_i = \text{linkinv}(\eta_i)\)</span>, <span class="math inline">\(\mu_{\eta,i} = \dfrac{dw}{d\eta}(\eta_i)\)</span>,
-<span class="math inline">\(\mu''_i = \dfrac{d^2
-w}{d\eta^2}(\eta_i)\)</span>
-</li>
-<li>
-<span class="math inline">\(W = \text{plogis}(z)\)</span>, <span class="math inline">\(\frac{dW}{dz} = W(1 - W)\)</span>
-</li>
-<li>
-<span class="math inline">\(\lambda_W = \frac{C}{1 - W}\)</span>, so
-<span class="math inline">\(\frac{d\lambda_W}{dW} = \frac{C}{(1 -
-W)^2}\)</span> and <span class="math inline">\(\frac{d\lambda_W}{dz} =
-\frac{d\lambda_W}{dW} \cdot \frac{dW}{dz}\)</span>
-</li>
-<li><span class="math inline">\(X_{\text{centered},i} = X_i -
-\mu_x\)</span></li>
-</ul>
-<div class="section level3">
-<h3 id="intermediate-derivatives">Intermediate Derivatives<a class="anchor" aria-label="anchor" href="#intermediate-derivatives"></a>
-</h3>
-<ul>
-<li>
-<span class="math inline">\(s_i = \mu_{\eta,i}/w_i \Rightarrow
-\;\frac{ds_i}{d\eta_i} = (\mu'_{\eta,i}w_i -
-\mu_{\eta,i}^2)/w_i^2\)</span> with <span class="math inline">\(\mu'_{\eta,i} = \dfrac{d\mu_{\eta,i}}{d\eta_i}
-= \dfrac{d^2 w}{d\eta_i^2} \equiv \mu''_i\)</span> (this is
-<code>d2mu.deta2(eta_i)</code> in code)</li>
-<li>
-<span class="math inline">\(D_i = 1 + \lambda_W (w_i - W) +
-X_{\text{centered},i}^T \lambda_x\)</span>
-<ul>
-<li><span class="math inline">\(\frac{\partial D_i}{\partial \eta_i} =
-\lambda_W \mu_{\eta,i}\)</span></li>
-<li><span class="math inline">\(\frac{\partial D_i}{\partial z} =
-\frac{\partial \lambda_W}{\partial z} \cdot (w_i - W) - \lambda_W \cdot
-\frac{dW}{dz}\)</span></li>
-<li><span class="math inline">\(\frac{\partial D_i}{\partial \lambda_x}
-= X_{\text{centered},i}\)</span></li>
-</ul>
-</li>
-</ul>
-<p>Define <span class="math inline">\(\text{inv}_i = 1 / D_i\)</span>
-and the scalar term driving <span class="math inline">\(\beta\)</span>-equations:</p>
-<p><span class="math display">\[T_i = s_i - \lambda_W \mu_{\eta,i}
-\text{inv}_i,\quad s_i = \frac{\mu_{\eta,i}}{w_i}.\]</span></p>
-<p>For the logit and probit families we use simpler closed-form
-derivatives of <span class="math inline">\(s_i\)</span> in code: for
-logit, <span class="math inline">\(ds_i/d\eta_i = -\mu_{\eta,i}\)</span>
-(because <span class="math inline">\(s_i = 1 - w_i\)</span>). For
-probit, <span class="math inline">\(ds_i/d\eta_i = -(\eta_i r_i +
-r_i^2)\)</span> with <span class="math inline">\(r_i =
-\phi(\eta_i)/\Phi(\eta_i)\)</span> the Mills ratio. The expression above
-is kept as the generic fallback for other families.</p>
-</div>
-<div class="section level3">
-<h3 id="compute-its-derivatives">Compute Its Derivatives<a class="anchor" aria-label="anchor" href="#compute-its-derivatives"></a>
-</h3>
-<p>Using <span class="math inline">\(\,\mu'_{\eta,i} =
-d\mu_{\eta,i}/d\eta_i = \mathrm{d2mu\,deta2}(\eta_i)\)</span> and <span class="math inline">\(\,dw_i/d\eta_i = \mu_{\eta,i}\)</span>,</p>
-<p><span class="math display">\[\frac{\partial s_i}{\partial \eta_i} =
-\frac{\mu'_{\eta,i} w_i - \mu_{\eta,i}^2}{w_i^2}.\]</span></p>
-<p>Also <span class="math inline">\(\,\frac{\partial
-\text{inv}_i}{\partial \eta_i} = -\text{inv}_i^2 \cdot \frac{\partial
-D_i}{\partial \eta_i} = -\text{inv}_i^2 (\lambda_W
-\mu_{\eta,i})\)</span>. Therefore</p>
-<p><span class="math display">\[\frac{\partial T_i}{\partial \eta_i} =
-\frac{\mu'_{\eta,i} w_i - \mu_{\eta,i}^2}{w_i^2} - \lambda_W
-\mu'_{\eta,i} \text{inv}_i + \lambda_W^2 (\mu_{\eta,i})^2
-\text{inv}_i^2.\]</span></p>
-<p><span class="math display">\[\frac{\partial T_i}{\partial z} =
--\frac{\partial \lambda_W}{\partial z} \cdot \mu_{\eta,i} \text{inv}_i +
-\lambda_W \mu_{\eta,i} \text{inv}_i^2 \cdot \frac{\partial D_i}{\partial
-z}\]</span></p>
-<p><span class="math display">\[\frac{\partial T_i}{\partial \lambda_x}
-= \lambda_W \mu_{\eta,i} \text{inv}_i^2 \cdot
-X_{\text{centered},i}\]</span></p>
-</div>
-<div class="section level3">
-<h3 id="assemble-jacobian-blocks">Assemble Jacobian Blocks<a class="anchor" aria-label="anchor" href="#assemble-jacobian-blocks"></a>
-</h3>
-<p><strong><span class="math inline">\(J_{\beta\beta}\)</span> (<span class="math inline">\(K \times K\)</span>)</strong>: <span class="math display">\[J_{11} = \sum a_i Z_i^T \left[ \frac{\partial
-T_i}{\partial \eta_i} \right] Z_i\]</span></p>
-<p><strong><span class="math inline">\(J_{\beta z}\)</span> (<span class="math inline">\(K \times 1\)</span>)</strong>: <span class="math display">\[J_{12} = \sum a_i Z_i^T \left[ \frac{\partial
-T_i}{\partial z} \right]\]</span></p>
-<p><strong><span class="math inline">\(J_{\beta \lambda}\)</span> (<span class="math inline">\(K \times L\)</span>)</strong>: <span class="math display">\[J_{13} = \sum a_i Z_i^T \left[ \frac{\partial
-T_i}{\partial \lambda_x} \right]\]</span></p>
-<p><strong><span class="math inline">\(J_{z\beta}\)</span> (<span class="math inline">\(1 \times K\)</span>)</strong>: derivative of
-W-equation w.r.t. <span class="math inline">\(\beta\)</span></p>
-<p>Equation: <span class="math inline">\(G_W = \sum a_i (w_i - W)
-\text{inv}_i\)</span></p>
-<p><span class="math display">\[\frac{\partial G_W}{\partial \eta_i} =
-a_i \left[ \mu_{\eta,i} \text{inv}_i - (w_i - W) \text{inv}_i^2
-\left(\frac{\partial D_i}{\partial \eta_i}\right) \right] = a_i \left[
-\mu_{\eta,i} \text{inv}_i - (w_i - W) \text{inv}_i^2 (\lambda_W
-\mu_{\eta,i}) \right]\]</span></p>
-<p>Then: <span class="math inline">\(J_{21} = \sum \frac{\partial
-G_W}{\partial \eta_i} \cdot Z_i\)</span></p>
-<p><strong><span class="math inline">\(J_{zz}\)</span> (<span class="math inline">\(1 \times 1\)</span>)</strong>: <span class="math display">\[\frac{\partial G_W}{\partial z} = \sum a_i \left[
--\frac{dW}{dz} \cdot \text{inv}_i - (w_i - W) \text{inv}_i^2 \cdot
-\frac{\partial D_i}{\partial z} \right]\]</span></p>
-<p><strong><span class="math inline">\(J_{z\lambda}\)</span> (<span class="math inline">\(1 \times L\)</span>)</strong>: <span class="math display">\[\frac{\partial G_W}{\partial \lambda_x} = \sum
-a_i \left[ -(w_i - W) \text{inv}_i^2 X_{\text{centered},i}
-\right]\]</span></p>
-<p><strong><span class="math inline">\(J_{\lambda\beta}\)</span> (<span class="math inline">\(L \times K\)</span>)</strong>: constraints <span class="math inline">\(H(\lambda): \sum a_i \text{inv}_i
-X_{\text{centered},i} = 0\)</span></p>
-<p><span class="math display">\[\frac{\partial H}{\partial \eta_i} =
--a_i \text{inv}_i^2 \frac{\partial D_i}{\partial \eta_i}
-X_{\text{centered},i} = -a_i \text{inv}_i^2 (\lambda_W \mu_{\eta,i})
-X_{\text{centered},i}\]</span></p>
-<p>Thus, component-wise <span class="math inline">\(J_{31} = \sum_i
-a_i\,(-\lambda_W \mu_{\eta,i}\,\text{inv}_i^2)\, X_{\text{centered},i}^T
-Z_i\)</span>. In compact matrix form:</p>
-<p><span class="math display">\[J_{31} = X_{\text{centered}}^T
-\operatorname{diag}\!\big(-a_i\,\lambda_W\,\mu_{\eta,i}\,\text{inv}_i^2\big)
-Z.\]</span></p>
-<p><strong><span class="math inline">\(J_{\lambda z}\)</span> (<span class="math inline">\(L \times 1\)</span>)</strong>: <span class="math display">\[\frac{\partial H}{\partial z} = -\sum a_i
-\text{inv}_i^2 \left(\frac{\partial D_i}{\partial z}\right)
-X_{\text{centered},i}\]</span></p>
-<p><strong><span class="math inline">\(J_{\lambda\lambda}\)</span>
-(<span class="math inline">\(L \times L\)</span>)</strong>: <span class="math display">\[\frac{\partial H}{\partial \lambda_x} =
--X_{\text{centered}}^T \operatorname{diag}(a_i\,\text{inv}_i^2)
-X_{\text{centered}}.\]</span></p>
-<p>These expressions match the unguarded analytic derivatives. In the
-code (<code>R/engines_el_impl_jacobian.R</code>), any terms involving
-derivatives of <span class="math inline">\(1/D_i\)</span> are
-additionally multiplied by the active mask <span class="math inline">\(\mathbb{1}\{D_i^{\text{raw}} &gt;
-\delta\}\)</span> to respect the denominator floor used for numerical
-stability.</p>
-</div>
-<div class="section level3">
-<h3 id="why-analytic-a-helps">Why Analytic A Helps<a class="anchor" aria-label="anchor" href="#why-analytic-a-helps"></a>
-</h3>
-<ul>
-<li>Newton-Raphson linearizes <span class="math inline">\(F(\theta)\)</span> near the current iterate: <span class="math inline">\(F(\theta + \Delta) \approx F(\theta) +
-A(\theta)\,\Delta\)</span>. The update <span class="math inline">\(\Delta\)</span> solves <span class="math inline">\(A\,\Delta = -F\)</span>, hence a high-quality
-<span class="math inline">\(A\)</span> is critical for fast, stable
-convergence.</li>
-</ul>
-</div>
-<div class="section level3">
-<h3 id="solving-strategy-and-initialization">Solving Strategy and Initialization<a class="anchor" aria-label="anchor" href="#solving-strategy-and-initialization"></a>
-</h3>
-<ul>
-<li>In the IID path the unknowns are <span class="math inline">\(\theta
-= (\beta, z, \lambda_x)\)</span> with <span class="math inline">\(W =
-\mathrm{plogis}(z)\)</span>. In the survey path the unknowns are <span class="math inline">\((\beta, z, \lambda_W, \lambda_x)\)</span>, with
-<span class="math inline">\(\lambda_W\)</span> treated as a free
-parameter. In both cases we solve the full stacked system <span class="math inline">\(F(\theta) = 0\)</span> via Newton with the
-analytic Jacobian <span class="math inline">\(A = \partial
-F/\partial\theta\)</span> using <code>nleqslv</code>.</li>
-<li>Globalization and scaling: we rely on <code>nleqslv</code>’s
-globalization (default <code>global = "qline"</code>,
-<code>xscalm = "auto"</code>) and enforce denominator positivity (<span class="math inline">\(\min_i D_i \ge \varepsilon\)</span>) within
-equation evaluations. Optional standardization of design matrices
-improves conditioning.</li>
-<li>Initialization: by default <span class="math inline">\(\beta\)</span> starts at zeros in the scaled space
-(unless the user supplies <code>start$beta</code>), and <span class="math inline">\(z\)</span> is seeded at <span class="math inline">\(\mathrm{logit}(\text{observed response
-rate})\)</span>. An internal last-chance Broyden retry may be used if
-Newton fails to converge.</li>
-</ul>
-</div>
-<div class="section level3">
-<h3 id="practical-identifiability-and-diagnostics">Practical Identifiability and Diagnostics<a class="anchor" aria-label="anchor" href="#practical-identifiability-and-diagnostics"></a>
-</h3>
-<p>The EL system balances the parametric response-model score against
-calibration constraints. Identifiability can weaken in the following
-situations:</p>
-<ul>
-<li>Weak or nearly collinear auxiliaries: if <span class="math inline">\(X_i-\mu_x\)</span> have little variation or are
-nearly collinear with the response score direction, the constraint block
-in <span class="math inline">\(A=\partial F/\partial\theta\)</span>
-becomes ill-conditioned.</li>
-<li>Inconsistent auxiliary means: if supplied <span class="math inline">\(\mu_x\)</span> are far from what the respondent
-sample can support (under the response model), denominators <span class="math inline">\(D_i\)</span> cluster near 0 and <span class="math inline">\(\kappa(A)\)</span> inflates.</li>
-<li>Heavy nonresponse or near-boundary <span class="math inline">\(W\)</span>: when <span class="math inline">\(W\)</span> approaches 0 or 1, <span class="math inline">\(\lambda_W=C/(1-W)\)</span> can spike and amplify
-sensitivity.</li>
-</ul>
-<p>Diagnostics exposed by the implementation help assess these
-issues:</p>
-<ul>
-<li>
-<code>jacobian_condition_number</code> (<span class="math inline">\(\kappa(A)\)</span>),
-<code>max_equation_residual</code>, denominator summaries (min, lower
-quantiles, median), weight concentration (max share, top-5 share, ESS),
-and the trimming fraction.</li>
-</ul>
-<p>Mitigations include standardizing predictors, trimming extreme
-weights (<code>trim_cap</code>), adding informative response-model
-predictors, and preferring bootstrap variance when diagnostics indicate
-fragility.</p>
-</div>
-</div>
-<div class="section level2">
-<h2 id="survey-design-details">Survey Design Details<a class="anchor" aria-label="anchor" href="#survey-design-details"></a>
-</h2>
-<p>We extend QLS’s methodology to complex surveys in two complementary
-ways:</p>
-<ul>
-<li><p><strong>Estimating equations with base weights:</strong> All sums
-include the base weight <span class="math inline">\(a_i\)</span>. Set
-<span class="math inline">\(a_i\)</span> to the survey design weight for
-respondents. Totals <span class="math inline">\(N_{\text{pop}}\)</span>
-and <span class="math inline">\(n_{\text{resp\_weighted}}=\sum
-a_i\)</span> are computed from the design weights and used throughout
-the design-weighted system.</p></li>
-<li><p><strong>Nonrespondent total <span class="math inline">\(T_0\)</span> in the linkage equation:</strong> In
-the survey-specific system we form <span class="math inline">\(T_0 =
-N_{\text{pop}} - n_{\text{resp\_weighted}}\)</span> and enforce the
-linkage between <span class="math inline">\(W\)</span> and <span class="math inline">\(\lambda_W\)</span> through the equation <span class="math inline">\(T_0/(1-W) - \lambda_W \sum d_i/D_i = 0\)</span>
-rather than using the closed-form <span class="math inline">\(\lambda_W
-= ((N_{\text{pop}}/n_{\text{resp\_weighted}}) -
-1)/(1-W)\)</span>.</p></li>
-<li><p><strong>Bootstrap variance via replicate weights:</strong> For
-standard errors, we use bootstrap replicate-weight designs created with
-<code><a href="https://bschneidr.github.io/svrep/reference/as_bootstrap_design.html" class="external-link">svrep::as_bootstrap_design</a></code>. For each replicate, the
-estimator is re-fit on a reconstructed design using that replicate’s
-weights, and <code><a href="https://rdrr.io/pkg/survey/man/svrVar.html" class="external-link">survey::svrVar</a></code> is used to compute the variance
-of replicate estimates with appropriate scaling.</p></li>
-</ul>
-<div class="section level3">
-<h3 id="weight-scale-note">Weight scale note<a class="anchor" aria-label="anchor" href="#weight-scale-note"></a>
-</h3>
-<p>The survey system is defined on an analysis scale through <span class="math inline">\(N_{\text{pop}}\)</span> and the design weights
-<span class="math inline">\(d_i\)</span>. By default we set <span class="math inline">\(N_{\text{pop}}=\sum_i d_i\)</span> using
-<code>weights(design)</code>. If the design weights have been rescaled
-(for example, to sum to the sample size for numerical reasons), you
-should supply <code>n_total</code> on the intended population-total
-scale so that <span class="math inline">\(T_0 =
-N_{\text{pop}}-\sum_{i\in R} d_i\)</span> is computed consistently with
-your analysis.</p>
-<p>This matches the paper’s guidance to adapt the likelihood/estimating
-framework to stratification or unequal-probability sampling while
-relying on standard survey resampling for uncertainty. Analytic variance
-has not been implemented yet.</p>
-<p>Degrees-of-freedom: For confidence intervals, we use survey
-degrees-of-freedom (t-quantiles) when a <code>survey.design</code> is
-supplied, otherwise, we use normal quantiles.</p>
-</div>
-</div>
-<div class="section level2">
-<h2 id="scaling-and-unscaling">Scaling and Unscaling<a class="anchor" aria-label="anchor" href="#scaling-and-unscaling"></a>
-</h2>
-<div class="section level3">
-<h3 id="scaling">Scaling<a class="anchor" aria-label="anchor" href="#scaling"></a>
-</h3>
-<ul>
-<li>
-<strong>Compute a <code>nmar_scaling_recipe</code></strong>: for
-each column <span class="math inline">\(j\)</span> in <span class="math inline">\(Z\)</span> and <span class="math inline">\(X\)</span> (excluding intercept), using (if
-present) the same base weights <span class="math inline">\(a_i\)</span>
-that enter the estimating equations:
-<ul>
-<li>
-<span class="math inline">\(\text{mean}_j\)</span>, <span class="math inline">\(\text{sd}_j\)</span>. If <span class="math inline">\(\text{sd}_j \approx 0\)</span>, set <span class="math inline">\(\text{sd}_j = 1\)</span> to avoid blow-ups.</li>
-</ul>
-</li>
-<li>
-<strong>Transform</strong>:
-<ul>
-<li><span class="math inline">\(Z_{\text{scaled}}[,j] =
-(Z_{\text{un}}[,j] - \text{mean}_j) / \text{sd}_j\)</span></li>
-<li><span class="math inline">\(X_{\text{scaled}}[,j] =
-(X_{\text{un}}[,j] - \text{mean}_j) / \text{sd}_j\)</span></li>
-<li><span class="math inline">\(\mu_{x,\text{scaled}}[j] =
-(\mu_{x,\text{un}}[j] - \text{mean}_j) / \text{sd}_j\)</span></li>
-</ul>
-</li>
-</ul>
-</div>
-<div class="section level3">
-<h3 id="unscaling-beta-and-vcov">Unscaling <span class="math inline">\(\beta\)</span> and vcov<a class="anchor" aria-label="anchor" href="#unscaling-beta-and-vcov"></a>
-</h3>
-<ul>
-<li>
-<strong>Construct linear map</strong> <span class="math inline">\(D\)</span> of size <span class="math inline">\(K
-\times K\)</span>:
-<ul>
-<li>For columns <span class="math inline">\(j \neq\)</span> intercept:
-<span class="math inline">\(D[j,j] = 1/\text{sd}_j\)</span>
-</li>
-<li>For intercept: adjust to absorb centering: <span class="math inline">\(D[\text{intercept},j] =
--\text{mean}_j/\text{sd}_j\)</span>
-</li>
-</ul>
-</li>
-<li>
-<strong>Transform</strong>: <span class="math inline">\(\beta_{\text{unscaled}} = D
-\beta_{\text{scaled}}\)</span>. If a covariance matrix is available,
-<span class="math inline">\(\text{vcov}_{\text{unscaled}} = D \,
-\text{vcov}_{\text{scaled}} \, D^T\)</span>
-</li>
-</ul>
-<p>Code: centralized in <code>R/shared_scaling.R</code>. Engines call
-<code><a href="../reference/validate_and_apply_nmar_scaling.html">validate_and_apply_nmar_scaling()</a></code> and
-<code><a href="../reference/unscale_coefficients.html">unscale_coefficients()</a></code>. For the EL engine, only <span class="math inline">\(\beta\)</span> is currently unscaled because no
-analytic coefficient covariance is computed.</p>
-</div>
-</div>
-<div class="section level2">
-<h2 id="bootstrap-variance">Bootstrap Variance<a class="anchor" aria-label="anchor" href="#bootstrap-variance"></a>
-</h2>
-<ul>
-<li>
-<strong>IID</strong>:
-<ul>
-<li>Resample rows with replacement (<span class="math inline">\(n\)</span> to <span class="math inline">\(n\)</span>), re-run estimator, compute <span class="math inline">\(\text{var}\)</span> of bootstrap <span class="math inline">\(\hat{Y}\)</span>s. Warn if many failures, return
-<span class="math inline">\(\sqrt{\text{var}}\)</span>.</li>
-</ul>
-</li>
-<li>
-<strong>Survey</strong>:
-<ul>
-<li>Convert to bootstrap replicate-weight design via
-<code><a href="https://bschneidr.github.io/svrep/reference/as_bootstrap_design.html" class="external-link">svrep::as_bootstrap_design</a></code>.</li>
-<li>For each replicate, re-construct a temporary design and run
-estimator. Use <code><a href="https://rdrr.io/pkg/survey/man/svrVar.html" class="external-link">survey::svrVar</a></code> to compute variance of
-replicate estimates (with scale/rscales).</li>
-</ul>
-</li>
-</ul>
-<p>Code mapping:</p>
-<ul>
-<li>Engine:
-<code>el_engine(..., family, standardize, trim_cap, variance_method, ...)</code>
-in <code>R/engines_el_engine.R</code>
-</li>
-<li>Dispatch: <code>run_engine.nmar_engine_el(...)</code> in
-<code>R/engines_el_run_engine.R</code> adapts the formula and forwards
-arguments to internal <code><a href="../reference/el.html">el()</a></code> methods.
-<ul>
-<li>
-<code><a href="../reference/el.data.frame.html">el.data.frame()</a></code> / <code><a href="../reference/el.survey.design.html">el.survey.design()</a></code> in
-<code>R/engines_el_impl_dataframe.R</code> and
-<code>R/engines_el_impl_survey.R</code> prepare inputs, call
-<code><a href="../reference/el_estimator_core.html">el_estimator_core()</a></code>, and wrap results.</li>
-</ul>
-</li>
-<li>EL Core: <code>el_estimator_core(...)</code> in
-<code>R/engines_el_impl_core.R</code> runs:
-<ul>
-<li>Construct <span class="math inline">\(F(\theta)\)</span> via
-<code><a href="../reference/el_build_equation_system.html">el_build_equation_system()</a></code>
-(<code>R/engines_el_impl_equations.R</code>).</li>
-<li>Solve <span class="math inline">\(F(\theta)=0\)</span> via
-<code>nleqslv</code> (Newton with analytic Jacobian when available,
-Broyden fallback).</li>
-<li>Build EL weights, mean, and diagnostics.</li>
-</ul>
-</li>
-<li>Jacobian: <code>el_build_jacobian(...)</code> in
-<code>R/engines_el_impl_jacobian.R</code> returns analytic A whenever
-family supplies <code>d2mu.deta2</code> (logit, probit).</li>
-<li>Variance: Bootstrap variance is implemented in
-<code>R/shared_bootstrap.R</code>.</li>
-<li>S3 result: <code>R/engines_el_s3.R</code> defines EL-specific print
-and summary methods (<code>print.nmar_result_el</code>,
-<code>summary.nmar_result_el</code>). Generic methods such as
-<code>tidy()</code>, <code>glance()</code>, <code><a href="https://rdrr.io/r/stats/weights.html" class="external-link">weights()</a></code>, and
-<code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> are defined for the parent <code>nmar_result</code>
-class in <code>R/S3_nmar_result_methods.R</code>.</li>
-</ul>
-<div class="section level3">
-<h3 id="practical-notes">Practical Notes<a class="anchor" aria-label="anchor" href="#practical-notes"></a>
-</h3>
-<ul>
-<li>Denominator guard: <span class="math inline">\(D_i \ge
-\varepsilon\)</span> (default <span class="math inline">\(10^{-8}\)</span>) across all steps. Diagnostics
-report extreme fractions.</li>
-<li>Eta cap option: you can adjust the <span class="math inline">\(\eta\)</span> cap via
-<code>options(nmar.eta_cap = 60)</code> (default is 50) to suit your
-data scale and link</li>
-</ul>
-</div>
-<div class="section level3">
-<h3 id="algorithm">Algorithm<a class="anchor" aria-label="anchor" href="#algorithm"></a>
-</h3>
-<p>We solve the full stacked system <span class="math inline">\(F(\theta)=0\)</span> with Newton using the
-analytic Jacobian <span class="math inline">\(A = \partial F/\partial
-\theta\)</span> and globalization via <code>nleqslv</code>. Denominator
-positivity (<span class="math inline">\(\min_i D_i \ge
-\varepsilon\)</span>), predictor standardization, and capped <span class="math inline">\(\eta\)</span> ensure numerical stability. For the
-IID path the estimating equations are Qin, Leung and Shao (2002) up to
-the small numeric guards on <span class="math inline">\(\eta\)</span>,
-<span class="math inline">\(w_i\)</span>, and <span class="math inline">\(D_i\)</span>. For survey designs we use a
-consistent design-weighted analogue.</p>
-<pre class="text"><code>Input: Z (response design), X (auxiliary design), mu_x (population means),
-       a (base weights), family (logit/probit), trim_cap, tolerances.
-Initialize: beta = 0 in scaled space (or user-supplied start),
-            z = logit(observed response rate), lambda_x = 0
-            (and lambda_W = 0 for survey designs).
-Repeat until convergence of F(theta) = 0:
-  1) Compute eta = Z beta, w = linkinv(eta), W = plogis(z).
-     - IID (data.frame): set lambda_W = ((N_pop/n_resp_weighted) - 1)/(1 - W).
-     - survey.design: use the current lambda_W component of theta.
-  2) Evaluate full stacked equations using guarded denominators
-     D_i = 1 + lambda_W (w_i - W) + (X_i - mu_x)^T lambda_x.
-  3) Compute analytic Jacobian A = dF/dtheta (if available, else numeric/Broyden).
-  4) Newton step: solve A * step = -F with globalization, enforce min D_i &gt;= eps.
-  5) Update theta &lt;- theta + step.
-Return: p_i \propto a_i / D_i and \hat{Y} = Sum p_i Y_i / Sum p_i.</code></pre>
-</div>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
@@ -1425,15 +384,14 @@ Return: p_i \propto a_i / D_i and \hat{Y} = Sum p_i Y_i / Sum p_i.</code></pre>
 <ul>
 <li>Qin, J., Leung, D., and Shao, J. (2002). Estimation with survey data
 under nonignorable nonresponse or informative sampling. Journal of the
-American Statistical Association, 97(457), 193-200.</li>
+American Statistical Association, 97(457), 193-200. <a href="doi:10.1198/016214502753479338" class="uri">doi:10.1198/016214502753479338</a>
+</li>
 <li>Chen, J., and Sitter, R. R. (1999). A pseudo empirical likelihood
 approach to the effective use of auxiliary information in complex
 surveys. Statistica Sinica, 9, 385-406.</li>
 <li>Wu, C. (2005). Algorithms and R codes for the pseudo empirical
 likelihood method in survey sampling. Survey Methodology, 31(2),
 239-243.</li>
-<li>For practical usage guidance, see the companion “Empirical
-Likelihood” article.</li>
 </ul>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

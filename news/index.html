@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -54,6 +54,32 @@
       <small>Source: <a href="https://github.com/ncn-foreigners/NMAR/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.4.0" id="nmar-040">NMAR 0.4.0<a class="anchor" aria-label="anchor" href="#nmar-040"></a></h2>
+<p>New engines. Their standard errors are analytic and include the estimation of the response model, except for <code><a href="../reference/mbc_engine.html">mbc_engine()</a></code> and <code><a href="../reference/multirobust_engine.html">multirobust_engine()</a></code>, which use a bootstrap. These two do not support survey designs. The formula is <code>y ~ a | b</code> with the response covariates <code>b</code>.</p>
+<ul><li><p><code><a href="../reference/calib_engine.html">calib_engine()</a></code>: calibration weighting (Chang and Kott, 2008; Kott and Liao, 2017). Needs no model for the outcome.</p></li>
+<li><p><code><a href="../reference/tilt_engine.html">tilt_engine()</a></code>: exponential tilting with the score of Morikawa and Kim (2021) or of Riddles, Kim and Im (2016). For a normal outcome with a logit link the first is the default, because its estimates stay consistent if the outcome model is wrong. The help page compares both.</p></li>
+<li><p><code><a href="../reference/selection_engine.html">selection_engine()</a></code>: selection models by calibration (Pfeffermann and Sikov, 2011), by maximum likelihood, or of Heckman (1979). The mean is weighted; <code>imputation = TRUE</code> imputes the values of nonrespondents.</p></li>
+<li><p><code><a href="../reference/mbc_engine.html">mbc_engine()</a></code>: multiple bias calibration (Cho, Kim and Qiu, 2025) with several response models and a validation sample.</p></li>
+<li><p><code><a href="../reference/multirobust_engine.html">multirobust_engine()</a></code>: multiply robust calibration (Han, 2018) to several pairs of a response model and a model of the outcome among respondents. One pair in which both models are correct is enough.</p></li>
+<li><p><code><a href="../reference/categorical_engine.html">categorical_engine()</a></code>: shares of an outcome with two or more categories (Riddles, Kim and Im, 2016). With <code>interactions = TRUE</code> and covariates that form cells it gives the estimates of <code><a href="../reference/exptilt_nonparam_engine.html">exptilt_nonparam_engine()</a></code>, but solves the equations directly and has standard errors. <code>y_hat</code> and <code>se</code> have one element per category.</p></li>
+</ul><p>Means of the new engines are divided by the sum of the weights. If the population size is given in <code>totals</code>, <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> shows both.</p>
+<div class="section level3">
+<h3 id="el_engine-0-4-0"><code>el_engine()</code><a class="anchor" aria-label="anchor" href="#el_engine-0-4-0"></a></h3>
+<p>The estimator is computed by new code. For data frames, and for designs with equal weights or with as many auxiliary variables as needed, the estimates are the same as in 0.3.0.</p>
+<ul><li>Standard errors are analytic by default (<code>variance_method = "linearization"</code>) and include the estimation of the response model and of auxiliary means. Until now the default was <code>"bootstrap"</code>, which stays available and is needed for trimmed weights. <code>vcov</code> of the response coefficients is available, so <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> shows their standard errors.</li>
+<li>
+<strong>Results that change:</strong> designs with unequal weights and more auxiliary variables than needed. In 60 simulated stratified samples of 600 units the estimate changed by 0.0006 on average and by 0.002 at most; its standard deviation was 0.07.</li>
+<li>
+<strong>Results that change:</strong> if the response model is not identified, for example <code>y ~ x1 | x1</code>, the estimate is <code>NA</code> with a warning. Before, it was a number that depended on the starting value.</li>
+<li>If the equations have several solutions, a warning is given and <code>diagnostics$roots</code> has all of them.</li>
+<li>With more auxiliary variables than needed <code>diagnostics$test</code> tests the response model.</li>
+<li>
+<code>control</code> has <code>maxit</code> and <code>tol</code>. The parameters of <code>nleqslv</code> are ignored with a warning. <code>standardize</code> has no effect any more: results do not depend on the units. <code>start</code> uses <code>beta</code> only.</li>
+<li>
+<code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> have the same layout as for the other new engines. <code>diagnostics</code> and <code>glance()</code> no longer contain quantities of the old solver, such as <code>jacobian_condition_number</code>.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.3.0" id="nmar-030">NMAR 0.3.0<a class="anchor" aria-label="anchor" href="#nmar-030"></a></h2>
 <ul><li>The repository has the standard layout of an R package: sources are in <code>R/</code>, and <code>man/</code>, <code>NAMESPACE</code> and <code>README.md</code> are committed. The package can be installed from GitHub without a build script. Results are the same as in 0.2.0.</li>

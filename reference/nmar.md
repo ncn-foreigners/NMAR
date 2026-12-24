@@ -90,22 +90,16 @@ y_obs <- ifelse(resp == 1, y_true, NA_real_)
 df_el <- data.frame(Y_miss = y_obs, X = x1, X2 = x2, Z = z1)
 eng_el <- el_engine(variance_method = "none")
 fit_el <- nmar(Y_miss ~ X + X2 | Z, data = df_el, engine = eng_el)
+#> Warning: No empirical likelihood estimate: the equations have no solution, or more iterations are needed: control = list(maxit = 500)
 summary(fit_el)
-#> NMAR Model Summary
-#> =================
-#> Y_miss mean: 0.500120
-#> Converged: TRUE 
-#> Variance method: none 
-#> Variance notes: Variance skipped (variance_method='none') 
-#> Total units: 200 
-#> Respondents: 174 
-#> Call: nmar(Y_miss ~ X + X2 | Z, data = <data.frame: N=200>, engine = empirical_likelihood)
-#> 
-#> Missingness-model coefficients:
-#>              Estimate
-#> (Intercept)  1.953601
-#> Y_miss      -0.094875
-#> Z           -0.039515
+#> NMAR Result
+#> ------------
+#> Estimator: empirical likelihood
+#> Response model: logit, 
+#> Instruments: X, X2
+#> Respondents: 174 of 200
+#> Mean of respondents: 0.494910
+#> Mean of Y_miss: NA, the equations have no solution, or more iterations are needed: control = list(maxit = 500)
 
 # \donttest{
 # Exponential tilting engine
@@ -140,21 +134,16 @@ if (requireNamespace("survey", quietly = TRUE)) {
   fit_svy <- nmar(Y_miss ~ X + X2 | Z, data = des, engine = eng_svy)
   summary(fit_svy)
 }
-#> NMAR Model Summary
-#> =================
-#> Y_miss mean: 0.501769
-#> Converged: TRUE 
-#> Variance method: none 
-#> Variance notes: Variance skipped (variance_method='none') 
-#> Total units: 249.0937 
-#> Respondents: 174 
-#> Call: nmar(Y_miss ~ X + X2 | Z, data = <survey.design: N=249.094>, engine = empirical_likelihood)
-#> 
-#> Missingness-model coefficients:
-#>              Estimate
-#> (Intercept)  2.026022
-#> Y_miss      -0.292000
-#> Z            0.230702
+#> Warning: No empirical likelihood estimate: the equations have no solution, or more iterations are needed: control = list(maxit = 500)
+#> NMAR Result
+#> ------------
+#> Estimator: empirical likelihood
+#> Response model: logit, 
+#> Instruments: X, X2
+#> Respondents: 174 of 200
+#> Population size: 249.0937219 (sum of weights)
+#> Mean of respondents: 0.494978
+#> Mean of Y_miss: NA, the equations have no solution, or more iterations are needed: control = list(maxit = 500)
 
 # Bootstrap variance usage
 # future.apply is optional, if installed, bootstrap may run in parallel under
@@ -165,7 +154,8 @@ eng_boot <- el_engine(
   bootstrap_reps = 20
 )
 fit_boot <- nmar(Y_miss ~ X + X2 | Z, data = df_el, engine = eng_boot)
+#> Warning: No empirical likelihood estimate: the equations have no solution, or more iterations are needed: control = list(maxit = 500)
 se(fit_boot)
-#> [1] 0.04488882
+#> [1] NA
 # }
 ```

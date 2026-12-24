@@ -35,7 +35,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -354,7 +354,7 @@ scale.</li>
 <h4 id="implequations-r-impljacobian-r">6) <code>impl/equations.R</code> / <code>impl/jacobian.R</code><a class="anchor" aria-label="anchor" href="#implequations-r-impljacobian-r"></a>
 </h4>
 <p>If your estimator uses a system of estimating equations and an
-analytic Jacobian (like EL), define and document them here.</p>
+analytic Jacobian, define and document them here.</p>
 </div>
 <div class="section level4">
 <h4 id="implvariance-r">7) <code>impl/variance.R</code><a class="anchor" aria-label="anchor" href="#implvariance-r"></a>
@@ -519,7 +519,7 @@ conventions<a class="anchor" aria-label="anchor" href="#developer-notes-nmar_res
 </h4>
 <p>All NMAR engines should construct result objects via
 <code><a href="../reference/new_nmar_result.html">new_nmar_result()</a></code> (or a thin engine wrapper such as
-<code><a href="../reference/new_nmar_result_el.html">new_nmar_result_el()</a></code>). The shared parent class has the
+<code>new_nmar_result_el()</code>). The shared parent class has the
 following schema:</p>
 <ul>
 <li>Scalars:

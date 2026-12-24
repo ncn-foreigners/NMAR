@@ -2,6 +2,10 @@
 
 ## Engines
 
+- [`calib_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/calib_engine.md)
+  : Calibration engine for NMAR
+- [`categorical_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/categorical_engine.md)
+  : Engine for categorical outcomes
 - [`el_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md)
   : Empirical likelihood engine for NMAR
 - [`exptilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_engine.md)
@@ -10,6 +14,14 @@
   : Nonparametric exponential tilting engine for NMAR
 - [`induced_logit_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/induced_logit_engine.md)
   : Induced logistic regression engine for NMAR
+- [`mbc_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/mbc_engine.md)
+  : Multiple bias calibration engine for NMAR
+- [`multirobust_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/multirobust_engine.md)
+  : Multiply robust calibration engine for NMAR
+- [`selection_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md)
+  : Selection model engine for NMAR
+- [`tilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
+  : Exponential tilting engine with analytic standard errors
 
 ## NMAR
 
@@ -26,8 +38,6 @@
   : Glance summary for NMAR results
 - [`print(`*`<nmar_result>`*`)`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/print.nmar_result.md)
   : Print method for nmar_result
-- [`print(`*`<nmar_result_el>`*`)`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/print.nmar_result_el.md)
-  : Print method for EL results
 - [`print(`*`<nmar_result_exptilt>`*`)`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/print.nmar_result_exptilt.md)
   : Print method for Exponential Tilting results (engine-specific)
 - [`print(`*`<nmar_result_induced_logit>`*`)`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/print.nmar_result_induced_logit.md)
@@ -36,8 +46,6 @@
   : Print method for summary.nmar_result
 - [`summary(`*`<nmar_result>`*`)`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/summary.nmar_result.md)
   : Summary method for nmar_result
-- [`summary(`*`<nmar_result_el>`*`)`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/summary.nmar_result_el.md)
-  : Summary method for EL results
 - [`summary(`*`<nmar_result_exptilt>`*`)`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/summary.nmar_result_exptilt.md)
   : Summary method for Exponential Tilting results (engine-specific)
 - [`summary(`*`<nmar_result_induced_logit>`*`)`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/summary.nmar_result_induced_logit.md)

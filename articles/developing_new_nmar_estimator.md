@@ -243,7 +243,7 @@ Follow EL’s `el.survey.design` pattern:
 #### 6) `impl/equations.R` / `impl/jacobian.R`
 
 If your estimator uses a system of estimating equations and an analytic
-Jacobian (like EL), define and document them here.
+Jacobian, define and document them here.
 
 #### 7) `impl/variance.R`
 
@@ -386,9 +386,8 @@ Use these shared modules (`R/shared_*.R`):
 
 All NMAR engines should construct result objects via
 [`new_nmar_result()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/new_nmar_result.md)
-(or a thin engine wrapper such as
-[`new_nmar_result_el()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/new_nmar_result_el.md)).
-The shared parent class has the following schema:
+(or a thin engine wrapper such as `new_nmar_result_el()`). The shared
+parent class has the following schema:
 
 - Scalars:
   - `y_hat`: numeric scalar primary estimand (e.g., adjusted mean).

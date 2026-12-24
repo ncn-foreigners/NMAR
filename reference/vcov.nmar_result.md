@@ -21,4 +21,5 @@ vcov(object, ...)
 
 ## Value
 
-A 1x1 numeric matrix (the variance of the primary estimate).
+A 1x1 numeric matrix (the variance of the primary estimate). For
+categorical outcomes, the covariance matrix of the shares.

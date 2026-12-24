@@ -1,5 +1,84 @@
 # Changelog
 
+## NMAR 0.4.0
+
+New engines. Their standard errors are analytic and include the
+estimation of the response model, except for
+[`mbc_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/mbc_engine.md)
+and
+[`multirobust_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/multirobust_engine.md),
+which use a bootstrap. These two do not support survey designs. The
+formula is `y ~ a | b` with the response covariates `b`.
+
+- [`calib_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/calib_engine.md):
+  calibration weighting (Chang and Kott, 2008; Kott and Liao, 2017).
+  Needs no model for the outcome.
+
+- [`tilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md):
+  exponential tilting with the score of Morikawa and Kim (2021) or of
+  Riddles, Kim and Im (2016). For a normal outcome with a logit link the
+  first is the default, because its estimates stay consistent if the
+  outcome model is wrong. The help page compares both.
+
+- [`selection_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md):
+  selection models by calibration (Pfeffermann and Sikov, 2011), by
+  maximum likelihood, or of Heckman (1979). The mean is weighted;
+  `imputation = TRUE` imputes the values of nonrespondents.
+
+- [`mbc_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/mbc_engine.md):
+  multiple bias calibration (Cho, Kim and Qiu, 2025) with several
+  response models and a validation sample.
+
+- [`multirobust_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/multirobust_engine.md):
+  multiply robust calibration (Han, 2018) to several pairs of a response
+  model and a model of the outcome among respondents. One pair in which
+  both models are correct is enough.
+
+- [`categorical_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/categorical_engine.md):
+  shares of an outcome with two or more categories (Riddles, Kim and Im,
+  2016). With `interactions = TRUE` and covariates that form cells it
+  gives the estimates of
+  [`exptilt_nonparam_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_nonparam_engine.md),
+  but solves the equations directly and has standard errors. `y_hat` and
+  `se` have one element per category.
+
+Means of the new engines are divided by the sum of the weights. If the
+population size is given in `totals`,
+[`print()`](https://rdrr.io/r/base/print.html) shows both.
+
+### `el_engine()`
+
+The estimator is computed by new code. For data frames, and for designs
+with equal weights or with as many auxiliary variables as needed, the
+estimates are the same as in 0.3.0.
+
+- Standard errors are analytic by default
+  (`variance_method = "linearization"`) and include the estimation of
+  the response model and of auxiliary means. Until now the default was
+  `"bootstrap"`, which stays available and is needed for trimmed
+  weights. `vcov` of the response coefficients is available, so
+  [`summary()`](https://rdrr.io/r/base/summary.html) shows their
+  standard errors.
+- **Results that change:** designs with unequal weights and more
+  auxiliary variables than needed. In 60 simulated stratified samples of
+  600 units the estimate changed by 0.0006 on average and by 0.002 at
+  most; its standard deviation was 0.07.
+- **Results that change:** if the response model is not identified, for
+  example `y ~ x1 | x1`, the estimate is `NA` with a warning. Before, it
+  was a number that depended on the starting value.
+- If the equations have several solutions, a warning is given and
+  `diagnostics$roots` has all of them.
+- With more auxiliary variables than needed `diagnostics$test` tests the
+  response model.
+- `control` has `maxit` and `tol`. The parameters of `nleqslv` are
+  ignored with a warning. `standardize` has no effect any more: results
+  do not depend on the units. `start` uses `beta` only.
+- [`print()`](https://rdrr.io/r/base/print.html) and
+  [`summary()`](https://rdrr.io/r/base/summary.html) have the same
+  layout as for the other new engines. `diagnostics` and `glance()` no
+  longer contain quantities of the old solver, such as
+  `jacobian_condition_number`.
+
 ## NMAR 0.3.0
 
 - The repository has the standard layout of an R package: sources are in

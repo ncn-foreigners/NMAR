@@ -16,9 +16,9 @@ Key features:
 - Supports `data.frame` (IID) and `survey.design` objects via the same
   [`nmar()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md)
   API.
-- Variance via bootstrap (IID resampling or survey replicate weights).
-- Optional standardization of predictors. Weight trimming for
-  robustness.
+- Analytic standard errors, or a bootstrap (IID resampling or survey
+  replicate weights).
+- Weight trimming.
 - Rich S3 surface: [`summary()`](https://rdrr.io/r/base/summary.html),
   [`confint()`](https://rdrr.io/r/stats/confint.html), `tidy()`,
   `glance()`, [`weights()`](https://rdrr.io/r/stats/weights.html),
@@ -30,10 +30,8 @@ Key features:
   `Y_miss ~ auxiliaries | response_predictors`.
   - The response model always includes an intercept and the evaluated
     LHS outcome expression \\Y\\ for respondents.
-  - Variables on the first RHS (left of `|`) enter only the auxiliary
-    constraints (not the response model).
-  - Variables on the second RHS (right of `|`) enter only the response
-    model (not the auxiliary constraints).
+  - Variables left of `|` enter the auxiliary constraints, variables
+    right of `|` the response model.
   - Variables on the outcome RHS (e.g., `X1 + X2`) are auxiliaries.
     Supply their known population means via
     `auxiliary_means = c(X1 = ..., X2 = ...)`.
@@ -41,20 +39,18 @@ Key features:
       means from the full input (unweighted for IID data.
       Design-weighted for surveys), corresponding to the QLS case that
       uses \\\bar X\\ when \\X\\ is observed for all sampled units.
-  - Predictors to the right of `|` enter only the response model (no
-    auxiliary constraint) and do not need population means.
-  - If you want a covariate to enter both the auxiliary constraints and
-    the response model (as in the original QLS setup), include it on
-    both sides, for example: `Y_miss ~ X1 + X2 | X1`.
+  - A covariate that affects response should stand on both sides if it
+    is known for nonrespondents or has a known mean, for example:
+    `Y_miss ~ X1 + X2 | X1`.
   - The model is identified only with enough auxiliaries: at least as
     many as there are response predictors, counting the outcome.
     `Y_miss ~ X1 | X1` has one auxiliary for two predictors (`Y_miss`
-    and `X1`), so the estimate would depend on the starting value. The
-    engine gives a warning.
+    and `X1`), so there is no unique estimate. The engine returns `NA`
+    with a warning.
 - Choose the engine: `el_engine(...)`, e.g.,
-  `el_engine(auxiliary_means = c(X1 = 0), variance_method = "bootstrap", standardize = TRUE)`.
+  `el_engine(auxiliary_means = c(X1 = 0))`.
 - Fit:
-  `nmar(formula = Y_miss ~ X1 + X2 | Z1 + Z2, data = df_or_design, engine = el_engine(...))`.
+  `nmar(formula = Y_miss ~ X1 + X2 | X1, data = df_or_design, engine = el_engine(...))`.
 - Inspect: [`summary()`](https://rdrr.io/r/base/summary.html),
   [`confint()`](https://rdrr.io/r/stats/confint.html),
   [`weights()`](https://rdrr.io/r/stats/weights.html),
@@ -86,7 +82,7 @@ dat$Y_miss[!R] <- NA_real_
 
 ``` r
 
-engine <- el_engine(auxiliary_means = c(X = 0), variance_method = "none", standardize = TRUE)
+engine <- el_engine(auxiliary_means = c(X = 0))
 # Fit EL estimator
 fit <- nmar(
   formula = Y_miss ~ X,
@@ -95,27 +91,26 @@ fit <- nmar(
 )
 
 summary(fit)
-#> NMAR Model Summary
-#> =================
-#> Y_miss mean: 1.878660
-#> Converged: TRUE 
-#> Variance method: none 
-#> Variance notes: Variance skipped (variance_method='none') 
-#> Total units: 500 
-#> Respondents: 150 
-#> Call: nmar(Y_miss ~ X, data = <data.frame: N=500>, engine = empirical_likelihood)
+#> NMAR Result
+#> ------------
+#> Estimator: empirical likelihood
+#> Response model: logit, Y_miss
+#> Instruments: X
+#> Respondents: 150 of 500
+#> Mean of respondents: 2.214986
+#> Mean of Y_miss: 1.878660 (se 0.226356, 95% CI: 1.435010, 2.322310)
 #> 
-#> Missingness-model coefficients:
-#>              Estimate
-#> (Intercept) -1.570694
-#> Y_miss       0.366754
+#> Response model:
+#>              Estimate Std. Error   z value Pr(>|z|)
+#> (Intercept) -1.570694   0.506282 -3.102409 0.001920
+#> Y_miss       0.366754   0.279543  1.311980 0.189527
 ```
 
 Probit family:
 
 ``` r
 
-engine <- el_engine(auxiliary_means = c(X = 0), family = "probit", variance_method = "none", standardize = TRUE)
+engine <- el_engine(auxiliary_means = c(X = 0), family = "probit")
 
 fit_probit <- nmar(
   formula = Y_miss ~ X,
@@ -123,20 +118,19 @@ fit_probit <- nmar(
   data = dat
 )
 summary(fit_probit)
-#> NMAR Model Summary
-#> =================
-#> Y_miss mean: 1.880128
-#> Converged: TRUE 
-#> Variance method: none 
-#> Variance notes: Variance skipped (variance_method='none') 
-#> Total units: 500 
-#> Respondents: 150 
-#> Call: nmar(Y_miss ~ X, data = <data.frame: N=500>, engine = empirical_likelihood)
+#> NMAR Result
+#> ------------
+#> Estimator: empirical likelihood
+#> Response model: probit, Y_miss
+#> Instruments: X
+#> Respondents: 150 of 500
+#> Mean of respondents: 2.214986
+#> Mean of Y_miss: 1.880128 (se 0.222675, 95% CI: 1.443693, 2.316563)
 #> 
-#> Missingness-model coefficients:
-#>              Estimate
-#> (Intercept) -0.949678
-#> Y_miss       0.217504
+#> Response model:
+#>              Estimate Std. Error   z value Pr(>|z|)
+#> (Intercept) -0.949678   0.283112 -3.354426 0.000795
+#> Y_miss       0.217504   0.159497  1.363686 0.172666
 ```
 
 Tidy/glance summaries (via the `generics` package):
@@ -145,20 +139,18 @@ Tidy/glance summaries (via the `generics` package):
 
 generics::tidy(fit)
 #>          term   estimate std.error conf.low conf.high component statistic
-#> 1      Y_miss  1.8786601        NA       NA        NA  estimand        NA
-#> 2 (Intercept) -1.5706942        NA       NA        NA  response        NA
-#> 3      Y_miss  0.3667545        NA       NA        NA  response        NA
-#>   p.value
-#> 1      NA
-#> 2      NA
-#> 3      NA
+#> 1      Y_miss  1.8786601 0.2263563  1.43501   2.32231  estimand        NA
+#> 2 (Intercept) -1.5706942 0.5062822       NA        NA  response -3.102409
+#> 3      Y_miss  0.3667545 0.2795428       NA        NA  response  1.311980
+#>       p.value
+#> 1          NA
+#> 2 0.001919528
+#> 3 0.189527040
 generics::glance(fit)
 #>     y_hat std.error conf.low conf.high converged trimmed_fraction
-#> 1 1.87866        NA       NA        NA      TRUE                0
-#>   variance_method jacobian_condition_number max_equation_residual
-#> 1            none                  36.83019          5.280221e-13
-#>   min_denominator fraction_small_denominators nobs nobs_resp is_survey
-#> 1       0.4613402                           0  500       150     FALSE
+#> 1 1.87866 0.2263563  1.43501   2.32231      TRUE                0
+#>   variance_method max_equation_residual nobs nobs_resp is_survey
+#> 1   linearization           1.94326e-11  500       150     FALSE
 ```
 
 Outputs and diagnostics at a glance (probability-scale weights sum to 1.
@@ -177,30 +169,32 @@ head(fitted(fit), 10)
 #>  [8] 0.3145361 0.2706197 0.2550132
 fit$diagnostics[c(
   "max_equation_residual",
-  "jacobian_condition_number",
+  "constraint_sum_aux",
   "trimmed_fraction",
-  "min_denominator",
-  "fraction_small_denominators"
+  "weight_max_share",
+  "weight_ess"
 )]
 #> $max_equation_residual
-#> [1] 5.280221e-13
+#> [1] 1.94326e-11
 #> 
-#> $jacobian_condition_number
-#> [1] 36.83019
+#> $constraint_sum_aux
+#>            X 
+#> 5.059386e-12 
 #> 
 #> $trimmed_fraction
 #> [1] 0
 #> 
-#> $min_denominator
-#> [1] 0.4613402
+#> $weight_max_share
+#> [1] 0.01445065
 #> 
-#> $fraction_small_denominators
-#> [1] 0
+#> $weight_ess
+#> [1] 137.3354
 ```
 
-Bootstrap variance runs sequentially by default. If the optional
-future.apply package is installed, it can use the user’s future plan for
-parallel execution. You can control this via
+The standard errors above are analytic. `variance_method = "bootstrap"`
+uses a bootstrap, which takes longer. It runs sequentially by default.
+If the optional future.apply package is installed, it can use the user’s
+future plan for parallel execution. You can control this via
 `options(nmar.bootstrap_apply = "auto"|"base"|"future")`.
 
 ``` r
@@ -209,8 +203,7 @@ set.seed(123)
 engine <- el_engine(
   auxiliary_means = c(X = 0),
   variance_method = "bootstrap",
-  bootstrap_reps = 10,
-  standardize = TRUE
+  bootstrap_reps = 10
 )
 fit_boot <- nmar(
   formula = Y_miss ~ X,
@@ -240,30 +233,29 @@ Y <- 1.5 + 0.4 * X + eps
 p <- plogis(-0.5 + 0.4 * scale(Y)[, 1])
 R <- runif(N) < p
 df_resp <- subset(data.frame(Y_miss = Y, X = X), R == 1)
-eng_resp <- el_engine(auxiliary_means = c(X = 0), variance_method = "none", n_total = N)
+eng_resp <- el_engine(auxiliary_means = c(X = 0), n_total = N)
 fit_resp <- nmar(Y_miss ~ X, data = df_resp, engine = eng_resp)
 summary(fit_resp)
-#> NMAR Model Summary
-#> =================
-#> Y_miss mean: 1.509469
-#> Converged: TRUE 
-#> Variance method: none 
-#> Variance notes: Variance skipped (variance_method='none') 
-#> Total units: 300 
-#> Respondents: 102 
-#> Call: nmar(Y_miss ~ X, data = <data.frame: N=300>, engine = empirical_likelihood)
+#> NMAR Result
+#> ------------
+#> Estimator: empirical likelihood
+#> Response model: logit, Y_miss
+#> Instruments: X
+#> Respondents: 102 of 300
+#> Mean of respondents: 1.603744
+#> Mean of Y_miss: 1.509469 (se 0.212923, 95% CI: 1.092148, 1.926790)
 #> 
-#> Missingness-model coefficients:
-#>              Estimate
-#> (Intercept) -0.886331
-#> Y_miss       0.145580
+#> Response model:
+#>              Estimate Std. Error   z value Pr(>|z|)
+#> (Intercept) -0.886331   0.554162 -1.599407 0.109730
+#> Y_miss       0.145580   0.367191  0.396469 0.691759
 ```
 
-## Response-only predictors
+## Response covariates
 
-You can include predictors that enter only the response model (and are
-not constrained as auxiliaries) by placing them to the right of `|` in
-the formula.
+Response can also depend on covariates. If a covariate is known for
+nonrespondents, or its population mean is known, put it in both blocks.
+The data then determine its coefficient well.
 
 ``` r
 
@@ -277,30 +269,38 @@ p <- plogis(-0.6 + 0.5 * scale(Y)[, 1] + 0.4 * Z)
 R <- runif(N) < p
 df2 <- data.frame(Y_miss = Y, X1 = X1, X2 = X2, Z = Z)
 df2$Y_miss[!R] <- NA_real_
-engine <- el_engine(auxiliary_means = c(X1 = 0, X2 = 0), variance_method = "none", standardize = TRUE)
 
-# X1 and X2 are auxiliaries (known population means 0), Z is a response-only predictor
-fit_resp_only <- nmar(
-  formula = Y_miss ~ X1 + X2 | Z,
-  data = df2,
-  engine = engine
-)
-summary(fit_resp_only)
-#> NMAR Model Summary
-#> =================
-#> Y_miss mean: 1.218885
-#> Converged: TRUE 
-#> Variance method: none 
-#> Variance notes: Variance skipped (variance_method='none') 
-#> Total units: 400 
-#> Respondents: 151 
-#> Call: nmar(Y_miss ~ X1 + X2 | Z, data = <data.frame: N=400>, engine = empirical_likelihood)
+# X1 and X2 are instruments, Z is a response covariate
+fit_cov <- nmar(Y_miss ~ X1 + X2 + Z | Z, data = df2, engine = el_engine())
+summary(fit_cov)
+#> NMAR Result
+#> ------------
+#> Estimator: empirical likelihood
+#> Response model: logit, Y_miss + Z
+#> Instruments: X1, X2
+#> Respondents: 151 of 400
+#> Mean of respondents: 1.373952
+#> Mean of Y_miss: 0.989570 (se 0.107447, 95% CI: 0.778977, 1.200162)
 #> 
-#> Missingness-model coefficients:
-#>              Estimate
-#> (Intercept) -0.687871
-#> Y_miss       0.114509
-#> Z            0.446710
+#> Response model:
+#>              Estimate Std. Error   z value Pr(>|z|)
+#> (Intercept) -0.871232   0.161188 -5.405083 0.000000
+#> Y_miss       0.322821   0.123051  2.623482 0.008704
+#> Z            0.531478   0.135610  3.919180 0.000089
+#> 
+#> Test of the extra totals: J = 1.541, df = 1, p = 0.214
+```
+
+A covariate that is known only for respondents can stand only right of
+`|`. Its coefficient is then identified through the other auxiliaries
+alone, often poorly:
+
+``` r
+
+fit_resp_only <- nmar(Y_miss ~ X1 + X2 | Z, data = df2, engine = el_engine())
+c(both_blocks = se(fit_cov), response_only = se(fit_resp_only))
+#>   both_blocks response_only 
+#>     0.1074472     0.3039034
 ```
 
 Auxiliary means and formulas:
@@ -309,9 +309,6 @@ Auxiliary means and formulas:
   generated by the outcome RHS (for numeric variables this typically
   equals the variable names. For factors it corresponds to the indicator
   columns).
-- When `standardize = TRUE`, the engine automatically transforms
-  `auxiliary_means` to the standardized scale internally and reports
-  coefficients on the original scale.
 - Response-only predictors (to the right of `|`) do not need auxiliary
   means.
 
@@ -340,7 +337,7 @@ apiclus1$api00_miss[miss] <- NA_real_
 dclus1 <- svydesign(id = ~dnum, weights = ~pw, data = apiclus1, fpc = ~fpc)
 # The engine can infer design-weighted auxiliary means from the full design, 
 # or you can supply known population means via auxiliary_means.
-engine <- el_engine(auxiliary_means = NULL, variance_method = "none", standardize = TRUE)
+engine <- el_engine(auxiliary_means = NULL)
 
 fit_svy <- nmar(
   formula = api00_miss ~ ell + meals | ell,
@@ -348,67 +345,43 @@ fit_svy <- nmar(
   engine = engine
 )
 summary(fit_svy)
-#> NMAR Model Summary
-#> =================
-#> api00_miss mean: 632.168654
-#> Converged: TRUE 
-#> Variance method: none 
-#> Variance notes: Variance skipped (variance_method='none') 
-#> Total units: 6194 
-#> Respondents: 65 
-#> Call: nmar(api00_miss ~ ell + meals | ell, data = <survey.design: N=6194>, engine = empirical_likelihood)
+#> NMAR Result
+#> ------------
+#> Estimator: empirical likelihood
+#> Response model: logit, api00_miss + ell
+#> Instruments: meals
+#> Respondents: 65 of 183
+#> Population size: 6194.000324 (sum of weights)
+#> Mean of respondents: 657.169231
+#> Mean of api00_miss: 632.168654 (se 21.957553, 95% CI: 585.074386, 679.262922)
 #> 
-#> Missingness-model coefficients:
-#>              Estimate
-#> (Intercept) -6.673386
-#> api00_miss   0.007602
-#> ell          0.043242
+#> Response model:
+#>              Estimate Std. Error   t value Pr(>|t|)
+#> (Intercept) -6.673386   1.388123 -4.807489 0.000279
+#> api00_miss   0.007602   0.001884  4.034244 0.001231
+#> ell          0.043242   0.009417  4.591823 0.000419
 ```
 
 ## Practical guidance
 
-- Trimming: Use a finite `trim_cap` to improve robustness when large
-  weights occur.
-- Solver control: set
-  `control = list(xtol = 1e-10, ftol = 1e-10, maxit = 200)` for tighter
-  tolerances if needed. Globalization details are managed internally by
-  `nleqslv`.
-- Standardization: `standardize = TRUE` typically improves numerical
-  stability and comparability across predictors and auxiliary means.
-- Diagnostics: Inspect `fit$diagnostics` (Jacobian condition number, max
-  equation residuals, trimming fraction) to assess numerical health and
-  identification strength.
-- Response-only predictors: Variables to the right of `|` do not need to
-  appear on the RHS of the outcome formula. They enter only the response
-  model. Auxiliary means must be supplied only for variables on the
-  outcome RHS.
-- Inconsistent auxiliaries: If provided auxiliary means are grossly
-  inconsistent with the respondent support, the engine will issue a
-  warning via auxiliary inconsistency diagnostics and the solver may
-  fail or yield highly concentrated weights. Consider revisiting the
-  constraints, relaxing them, or using `trim_cap`.
-
-Troubleshooting:
-
-- Extreme weights: You can set a finite `trim_cap`.
-- Ill-conditioned Jacobian (large
-  `fit$diagnostics$jacobian_condition_number`): You may tighten solver
-  tolerances via `control = list(xtol=..., ftol=..., maxit=...)`.
-- Convergence issues: check `fit$diagnostics$max_equation_residual`,
-  rescale predictors (`standardize = TRUE`), or reduce the number of
-  constraints.
-
-## Solver control and notes
-
-- Control example: increase iterations and tighten tolerances via
-  `control` (passed to `nleqslv`):
-
-``` r
-
-ctrl <- list(maxit = 200, xtol = 1e-10, ftol = 1e-10)
-eng_ctrl <- el_engine(auxiliary_means = c(X = 0), variance_method = "none", control = ctrl)
-invisible(nmar(Y_miss ~ X, data = dat, engine = eng_ctrl))
-```
+- Identification: without enough auxiliaries, or if no response model
+  reproduces the totals, the estimate is `NA` with a warning that says
+  why.
+- Units: the variables are scaled internally, so results do not depend
+  on the units. The argument `standardize` has no effect any more.
+- Several solutions: a warning says that there is more than one. Compare
+  them in `fit$diagnostics$roots`. Skewed outcomes are often affected; a
+  transformation such as `log(Y_miss)` changes the response model and
+  the estimated mean, so use it only if it makes sense for the problem.
+- Extreme weights: see `weight_max_share` and `weight_ess` in
+  `fit$diagnostics`. A finite `trim_cap` limits the weights. It needs
+  `variance_method = "bootstrap"` for a standard error.
+- Auxiliary means far from the values of respondents give a warning.
+  Check their units and source.
+- Solver: `control = list(maxit = 200, tol = 1e-12)` allows more
+  iterations or a smaller tolerance. The parameters of the solver used
+  until version 0.3.0 (`xtol`, `ftol`, `global`, …) are ignored with a
+  warning.
 
 ## References and further reading
 
@@ -450,7 +423,7 @@ sessionInfo()
 #> [8] base     
 #> 
 #> other attached packages:
-#> [1] survey_4.5      survival_3.8-12 Matrix_1.7-6    NMAR_0.3.0     
+#> [1] survey_4.5      survival_3.8-12 Matrix_1.7-6    NMAR_0.4.0     
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] jsonlite_2.1.0    compiler_4.6.2    Rcpp_1.1.2        nleqslv_3.4.0    
