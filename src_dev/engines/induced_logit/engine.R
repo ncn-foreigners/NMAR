@@ -22,6 +22,11 @@
 #'
 #' \strong{Assumptions:}
 #' \itemize{
+#' \item Among respondents, \eqn{Y = \mu(x) + \varepsilon} with \eqn{\varepsilon}
+#' independent of \eqn{x}. With an error variance that depends on \eqn{x} the
+#' estimate can be far off, and nothing in the output shows it: check the residuals
+#' of the outcome regression. A binary outcome cannot satisfy the assumption and
+#' gives a warning.
 #' \item This method is not doubly robust. Misspecifying either the outcome
 #' regression \eqn{\mu(x;\xi)} or the response model can bias \eqn{\hat\tau}.
 #' \item Step 1 is implemented as a linear regression on
