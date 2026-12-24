@@ -4,7 +4,7 @@
 #' respondent delta indicator, attaches weights and survey metadata,
 #' and returns the pieces needed by the EL core.
 #'
-#' Enforeces the following format required by the rest of el code:
+#' Enforces the following format required by the rest of el code:
 #' \itemize{
 #' \item LHS references exactly one outcome source variable in \code{data}; any
 #' transforms are applied via the formula environment and must be defined
