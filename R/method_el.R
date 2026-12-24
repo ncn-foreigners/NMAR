@@ -19,6 +19,9 @@
 # el_engine(): there the likelihood is that of a random sample from the
 # population, here P has the curvature of the variance of the equations when
 # only response is random (known totals or, with w = 1, totals of the sample).
+# For an iid sample with known population means el_engine() is therefore slightly
+# more precise. Standard errors are first-order: with many extra totals and few
+# respondents they are too small (8 extra totals, n = 300: by up to 17%).
 
 .method_el <- function() {
   list(label = "empirical likelihood", needs = "calib", fit = .fit_el,
