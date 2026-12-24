@@ -52,8 +52,7 @@ The model is specified via a two-part formula: `Outcome_Counts` ~ `Response_Cova
 ```{r}
 np_em_config <- exptilt_nonparam_engine(
   refusal_col = "Refusal",
-  max_iter = 100, # Maximum EM iterations
-  tol_value = 0.1 # Convergence tolerance
+  max_iter = 5000 # Maximum EM iterations; EM is slow on these data
 )
 
 em_formula <- Voted_A + Voted_B + Other ~ Gender | Age_group

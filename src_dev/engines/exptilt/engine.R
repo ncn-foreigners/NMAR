@@ -4,8 +4,11 @@
 #' nonignorable nonresponse.
 #' The estimator solves \eqn{S_2(\boldsymbol{\phi}, \hat{\boldsymbol{\gamma}}) = 0,} using nleqslv to apply EM algorithm.
 #'
-#' @param standardize logical; standardize predictors. Default \code{TRUE}.
-#' @param on_failure character; \code{"return"} or \code{"error"} on solver failure
+#' @param standardize logical; standardize the covariates (never the outcome) for
+#'   numerical stability. Estimates do not change. Default \code{FALSE}.
+#' @param on_failure character; what to do when the solver finds no solution:
+#'   \code{"return"} gives a warning and \code{NA} for the estimate and the
+#'   coefficients, \code{"error"} stops
 #' @param variance_method character; one of  \code{"bootstrap"}, or \code{"none"}.
 #' @param bootstrap_reps integer; number of bootstrap replicates when
 #'   \code{variance_method = "bootstrap"}.
@@ -13,24 +16,35 @@
 #' @param control Named list of control parameters passed to \code{nleqslv::nleqslv}.
 #'   Common parameters include:
 #'   \itemize{
-#'     \item \code{maxit}: Maximum number of iterations (default: 100)
+#'     \item \code{maxit}: Maximum number of iterations (default: 150)
 #'     \item \code{method}: Solver method - \code{"Newton"} or \code{"Broyden"} (default: \code{"Newton"})
 #'     \item \code{global}: Global strategy - \code{"dbldog"}, \code{"pwldog"}, \code{"qline"}, \code{"gline"}, \code{"hook"}, or \code{"none"} (default: \code{"dbldog"})
 #'     \item \code{xtol}: Tolerance for relative error in solution (default: 1e-8)
-#'     \item \code{ftol}: Tolerance for function value (default: 1e-8)
+#'     \item \code{ftol}: Tolerance for function value (default: \code{stopping_threshold})
 #'     \item \code{btol}: Tolerance for backtracking (default: 0.01)
-#'     \item \code{allowSingular}: Allow singular Jacobians (default: \code{TRUE})
+#'     \item \code{allowSingular}: Allow singular Jacobians (default: \code{FALSE})
 #'   }
 #'   See \code{?nleqslv::nleqslv} for full details.
-#' @param stopping_threshold Numeric; early stopping threshold. If the maximum absolute value
-#'   of the score function falls below this threshold, the algorithm stops early (default: 1).
+#' @param stopping_threshold Numeric; tolerance for the largest component of the
+#'   score, divided by the sum of weights and by the root mean square of its
+#'   covariate (default \code{1e-6}). Values above \code{1e-4} are reduced to it
+#'   with a warning.
 #' @param family character; response model family, either \code{"logit"} or \code{"probit"},
 #'   or a family object created by \code{logit_family()} / \code{probit_family()}.
 #' @param y_dens Outcome density model (\code{"auto"}, \code{"normal"}, \code{"lognormal"}, \code{"exponential"}, or \code{"binomial"}).
 #' @param sample_size Integer; maximum sample size for stratified random sampling (default: 2000).
 #'   When the dataset exceeds this size, a stratified random sample is drawn to optimize memory usage.
 #'   The sampling preserves the ratio of respondents to non-respondents in the original data.
+#'   A message tells when this happens. The standard error is then that of the subsample.
 #' @details
+#' \strong{Formula interface:} \code{y ~ outcome_covariates | response_covariates}.
+#' The response model contains \code{y} and the covariates right of \code{|}. The
+#' outcome density among respondents contains the covariates of both blocks, and a
+#' covariate may stand in both. At least one covariate should stand only left of
+#' \code{|}: it is the instrument (nonresponse instrumental variable), related to
+#' \code{y} but not to response given \code{y} and the response covariates. Without
+#' it the model is identified only by the assumed form of the density.
+#'
 #' The method is a robust Propensity-Score Adjustment (PSA) approach for Not Missing at Random (NMAR).
 #' It uses Maximum Likelihood Estimation (MLE), basing the likelihood on the observed part of the sample (\eqn{f(\boldsymbol{Y}_i | \delta_i = 1, \boldsymbol{X}_i)}), making it robust against outcome model misspecification.
 #' The propensity score is estimated by assuming an instrumental variable (\eqn{X_2}) that is independent of the response status given other covariates and the study variable.
@@ -97,8 +111,6 @@
 #'
 #' exptilt_config <- exptilt_engine(
 #'   y_dens = 'normal',
-#'   control = list(maxit = 10),
-#'   stopping_threshold = 0.1,
 #'   standardize = FALSE,
 #'   family = 'logit',
 #'   bootstrap_reps = 5
@@ -118,7 +130,7 @@ exptilt_engine <- function(
     control = list(),
     family = c("logit", "probit"),
     y_dens = c("normal", "lognormal", "exponential", "binomial"),
-    stopping_threshold = 1,
+    stopping_threshold = 1e-6,
     sample_size = 2000
     ) {
   on_failure <- match.arg(on_failure)

@@ -13,8 +13,7 @@ test_that("exptilt works with binomial outcome", {
   eng <- exptilt_engine(
     y_dens = 'binomial',
     family = 'probit',
-    control = list(maxit = 6),
-    stopping_threshold = 0.01
+    control = list(maxit = 100)
   )
 
   res <- nmar(formula = Y ~ x1, data = dat, engine = eng)

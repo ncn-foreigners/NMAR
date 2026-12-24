@@ -5,16 +5,13 @@ new_nmar_result_exptilt <- function(estimate, se, coefficients
                                     converged = TRUE, weights = NULL,
                                     variance_message = NA_character_) {
   outcome_name <- model$col_y %||% NA_character_
-  n_total <- if (!is.null(model$x)) nrow(model$x) else NA_integer_
-  n_resp <- if (!is.null(model$x) && !is.null(model$col_y) && model$col_y %in% colnames(model$x)) {
-    sum(!is.na(model$x[, model$col_y]))
-  } else {
-    NA_integer_
-  }
+  n_total <- model$original_weight_sum %||% NA_real_
+  n_resp <- sum(model$respondent_mask)
 
   diagnostics <- list(
     loss_value = model$loss_value,
     iterations = model$iterations,
+    last_iterate = model$last_iterate,
     variance_method = model$variance_method,
     bootstrap_reps = model$bootstrap_reps,
     control = model$control,
@@ -53,23 +50,7 @@ new_nmar_result_exptilt <- function(estimate, se, coefficients
 # vcov_mat <- vcov %||% NULL
 
 # Compute fitted values (respondent-level predicted response probabilities)
-  fitted_vals <- NULL
-  try({
-    if (!is.null(model$data) && !is.null(model$col_y) && !is.null(model$cols_delta) && !is.null(model$theta)) {
-      resp_mask <- !is.na(model$data[, model$col_y])
-      if (any(resp_mask)) {
-        x_mat <- as.matrix(model$data[resp_mask, model$cols_delta, drop = FALSE])
-        y_vec <- as.numeric(model$data[resp_mask, model$col_y])
-        if (ncol(x_mat) > 0) {
-          X_full <- cbind(1, x_mat, y_vec)
-        } else {
-          X_full <- cbind(1, y_vec)
-        }
-        theta_num <- as.numeric(model$theta)
-        fitted_vals <- as.numeric(model$family$linkinv(X_full %*% theta_num))
-      }
-    }
-  }, silent = TRUE)
+  fitted_vals <- if (isTRUE(converged)) et_response_probabilities(model) else NULL
 
   result <- new_nmar_result(
     estimate = estimate,

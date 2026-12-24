@@ -3,7 +3,9 @@
 #' @param missingness_design Respondent-side missingness model design matrix (intercept + predictors).
 #' @param aux_matrix Auxiliary design matrix on respondents (may have zero columns).
 #' @param aux_means Named numeric vector of auxiliary population means (aligned to columns of \code{aux_matrix}).
-#' @param auxiliary_means Named numeric vector of known population means supplied by the user.
+#' @param auxiliary_means Named numeric vector of known population means, with stratum shares when these were added.
+#' @param user_auxiliary_means Means as supplied by the user. Bootstrap replicates start from these and add the stratum shares themselves.
+#' @param strata_augmentation Logical. Passed on to bootstrap replicates.
 #' @param respondent_weights Numeric vector of respondent weights aligned with \code{missingness_design} rows.
 #' @param analysis_data Data object used for logging and variance.
 #' @param outcome_expr Character string identifying the outcome expression displayed in outputs.
@@ -30,7 +32,10 @@ el_estimator_core <- function(missingness_design,
                               on_failure, family = logit_family(),
                               variance_method, bootstrap_reps,
                               start = NULL, trace_level = 0,
-                              auxiliary_means = NULL) {
+                              auxiliary_means = NULL,
+                              user_auxiliary_means = auxiliary_means,
+                              strata_augmentation = TRUE) {
+  force(user_auxiliary_means)
   force(family)
   if (!is.matrix(missingness_design)) {
     stop("Internal error: missingness_design must be a matrix.", call. = FALSE)
@@ -292,6 +297,20 @@ el_estimator_core <- function(missingness_design,
     K_aux = K_aux,
     X_centered = Xc_centered_diag
   )
+  identification <- el_check_identification(
+    jacobian = tryCatch(analytical_jac_func(estimates), error = function(e) NULL),
+    X_centered = Xc_centered_diag,
+    K_beta = K_beta
+  )
+  if (!is.null(identification$problem)) {
+    warning(
+      "The response model is not identified: ", identification$problem, ". ",
+      "The estimate may depend on the starting value. Add auxiliary variables left of `|` ",
+      "that are not in the response model.",
+      call. = FALSE
+    )
+  }
+
   constraint_eqW_sum <- diag_pack$constraint_sum_W
   constraint_aux_sum <- diag_pack$constraint_sum_aux
   constraint_link_sum <- diag_pack$constraint_sum_link
@@ -345,10 +364,11 @@ el_estimator_core <- function(missingness_design,
     standardize = standardize,
     trim_cap = trim_cap,
     on_failure = on_failure,
-    auxiliary_means = auxiliary_means,
+    auxiliary_means = user_auxiliary_means,
     control = control,
     start = start,
-    family = family
+    family = family,
+    strata_augmentation = strata_augmentation
   )
   vcov_message <- var_out$message
   se_y_hat <- var_out$se
@@ -375,6 +395,7 @@ el_estimator_core <- function(missingness_design,
       reparam_W = "logit",
       max_equation_residual = diag_pack$max_equation_residual,
       jacobian_condition_number = diag_pack$jacobian_condition_number,
+      identified = is.null(identification$problem),
       auxiliary_inconsistency_max_z = auxiliary_inconsistency_max_z,
       auxiliary_inconsistency_cols = auxiliary_inconsistency_cols,
       min_denominator = diag_pack$denom_stats$min,

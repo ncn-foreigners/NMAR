@@ -23,6 +23,11 @@ il_fit_from_backend <- function(spec, backend, standardize, control = list()) {
     weights_full = backend$weights_full
   )
 
+  resp_vcov <- il_stacked_response_vcov(
+    spec = spec, mu_hat = mu_hat, beta_glm = beta_glm,
+    weights = backend$weights_full, design = backend$design
+  )
+
   scaling_out <- NULL
   if (isTRUE(standardize)) {
     scaling_out <- list(mu = mu_res$mu_recipe %||% NULL, x1 = resp_res$x1_recipe %||% NULL)
@@ -37,7 +42,7 @@ il_fit_from_backend <- function(spec, backend, standardize, control = list()) {
       mu_fit = mu_res$mu_fit,
       induced_glm = resp_res$induced_glm,
       induced_glm_coef = beta_glm,
-      induced_glm_vcov = resp_res$vcov,
+      induced_glm_vcov = resp_vcov,
       fitted_values = resp_res$fitted
     ),
     warnings = list(

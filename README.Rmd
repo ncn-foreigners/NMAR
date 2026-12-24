@@ -116,9 +116,9 @@ fit_et <- nmar(
 )
 summary(fit_et)
 
-# Induced logistic regression (IL)
+# Induced logistic regression (IL): x is not a response covariate
 fit_il <- nmar(
-  y ~ x | x,
+  y ~ x,
   data = riddles_case1,
   engine = induced_logit_engine(variance_method = "none", standardize = TRUE)
 )
