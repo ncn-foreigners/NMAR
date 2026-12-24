@@ -233,7 +233,7 @@ tilt_engine <- function(score = c("auto", "morikawa", "riddles"),
 #' @param imputation Mean with imputed values for nonrespondents? See Details.
 #' @param link Link of the response model; always \code{"probit"} for
 #'   \code{estimator = "heckman"}.
-#' @param family Family of the outcome model.
+#' @param family Family of the outcome model, as in \code{\link{tilt_engine}}.
 #' @param totals Population totals for \code{estimator = "calibration"}, see
 #'   \code{\link{calib_engine}}.
 #' @param informative Use the survey weights to fit the outcome model? By default
