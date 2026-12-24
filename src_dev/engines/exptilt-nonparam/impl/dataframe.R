@@ -132,6 +132,17 @@ exptilt_nonparam.data.frame <- function(
 
   verboser("  OK Fixed matrices computed.", level = 2)
 
+  weak <- et_np_not_identified(n_y_x_matrix, x_to_x1_map[unique_x_keys, "x1_key"])
+  if (length(weak)) {
+    warning(
+      "The response model is not identified: fewer independent cells of the instrument (right of `|`) ",
+      "than outcome categories", if (length(x1_cols)) paste0(" for ", paste(weak, collapse = ", ")),
+      ". The estimate depends on the starting value. Use an instrument with more categories or ",
+      "merge outcome categories.",
+      call. = FALSE
+    )
+  }
+
 # EM
   verboser("", level = 1)
   verboser("-- EM ALGORITHM --", level = 1)
@@ -221,7 +232,8 @@ exptilt_nonparam.data.frame <- function(
     ),
     fit_stats = list(
       iterations = iter,
-      converged = converged
+      converged = converged,
+      identified = length(weak) == 0L
     ),
     loss_value = diff,
     odds_ratio = odds_matrix,
@@ -247,4 +259,20 @@ et_np_blocks <- function(formula, data) {
   }
   Y <- stats::model.frame(f, data = data, lhs = 1, rhs = 0, na.action = stats::na.pass)
   list(Y = as.data.frame(data.matrix(Y)), X = block(1L), Z = block(2L))
+}
+
+#' Response cells whose odds are not identified
+#'
+#' In a cell of x1 the nonrespondents satisfy m(x) = sum_y n(y, x) O(x1, y), one
+#' equation for each category of the instrument. The odds are determined if the
+#' counts n(y, x) have as many independent rows as there are outcome categories.
+#' @keywords internal
+#' @noRd
+et_np_not_identified <- function(n_y_x, x1_key) {
+  ok <- vapply(split(seq_len(nrow(n_y_x)), x1_key), function(i) {
+    N <- n_y_x[i, , drop = FALSE]
+    N <- N[rowSums(N) > 0, colSums(N) > 0, drop = FALSE]
+    ncol(N) == 0L || (nrow(N) >= ncol(N) && qr(N / rowSums(N))$rank == ncol(N))
+  }, logical(1))
+  names(ok)[!ok]
 }

@@ -30,6 +30,18 @@ test_that("response covariates may have more than two levels", {
   expect_equal(np(Voted_A + Rest ~ num | Gender, v)$data_final$Voted_A, f$data_final$Voted_A)
 })
 
+test_that("a model that is not identified gives a warning", {
+# Two genders cannot identify the odds of three parties
+  expect_warning(f <- np(Voted_A + Voted_B + Other ~ Age_group | Gender, voting), "not identified")
+  expect_false(f$fit_stats$identified)
+# Without an instrument
+  expect_warning(g <- np(Voted_A + Voted_B + Other ~ Gender, voting), "not identified")
+  expect_equal(sum(g$data_final[c("Voted_A", "Voted_B", "Other")]), sum(voting$Total))
+  expect_false("(Intercept)" %in% names(g$data_final))
+  h <- expect_no_warning(np(Voted_A + Voted_B + Other ~ Gender | Age_group, voting))
+  expect_true(h$fit_stats$identified)
+})
+
 test_that("nonrespondents of a cell without respondents are not lost silently", {
   v <- voting
   v[1, c("Voted_A", "Voted_B", "Other")] <- 0
