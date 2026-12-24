@@ -335,7 +335,8 @@ el_compute_variance <- function(y_hat,
                                 auxiliary_means,
                                 control,
                                 start,
-                                family) {
+                                family,
+                                strata_augmentation = TRUE) {
   if (identical(variance_method, "none")) {
     return(list(se = NA_real_, message = "Variance skipped (variance_method='none')"))
   }
@@ -348,7 +349,8 @@ el_compute_variance <- function(y_hat,
       control = control,
       n_total = N_pop %||% NULL,
       start = start,
-      family = family
+      family = family,
+      strata_augmentation = strata_augmentation
     )
 
     est_closure <- function(data, formula, engine_args, ...) {

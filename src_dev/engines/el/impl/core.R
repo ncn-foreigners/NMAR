@@ -3,7 +3,9 @@
 #' @param missingness_design Respondent-side missingness model design matrix (intercept + predictors).
 #' @param aux_matrix Auxiliary design matrix on respondents (may have zero columns).
 #' @param aux_means Named numeric vector of auxiliary population means (aligned to columns of \code{aux_matrix}).
-#' @param auxiliary_means Named numeric vector of known population means supplied by the user.
+#' @param auxiliary_means Named numeric vector of known population means, with stratum shares when these were added.
+#' @param user_auxiliary_means Means as supplied by the user. Bootstrap replicates start from these and add the stratum shares themselves.
+#' @param strata_augmentation Logical. Passed on to bootstrap replicates.
 #' @param respondent_weights Numeric vector of respondent weights aligned with \code{missingness_design} rows.
 #' @param analysis_data Data object used for logging and variance.
 #' @param outcome_expr Character string identifying the outcome expression displayed in outputs.
@@ -30,7 +32,10 @@ el_estimator_core <- function(missingness_design,
                               on_failure, family = logit_family(),
                               variance_method, bootstrap_reps,
                               start = NULL, trace_level = 0,
-                              auxiliary_means = NULL) {
+                              auxiliary_means = NULL,
+                              user_auxiliary_means = auxiliary_means,
+                              strata_augmentation = TRUE) {
+  force(user_auxiliary_means)
   force(family)
   if (!is.matrix(missingness_design)) {
     stop("Internal error: missingness_design must be a matrix.", call. = FALSE)
@@ -345,10 +350,11 @@ el_estimator_core <- function(missingness_design,
     standardize = standardize,
     trim_cap = trim_cap,
     on_failure = on_failure,
-    auxiliary_means = auxiliary_means,
+    auxiliary_means = user_auxiliary_means,
     control = control,
     start = start,
-    family = family
+    family = family,
+    strata_augmentation = strata_augmentation
   )
   vcov_message <- var_out$message
   se_y_hat <- var_out$se

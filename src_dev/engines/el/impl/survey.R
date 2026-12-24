@@ -129,7 +129,9 @@ el.survey.design <- function(data, formula,
     bootstrap_reps = bootstrap_reps,
     start = start,
     trace_level = trace_level,
-    auxiliary_means = auxiliary_means_eff
+    auxiliary_means = auxiliary_means_eff,
+    user_auxiliary_means = auxiliary_means,
+    strata_augmentation = strata_augmentation
   )
 
   if (is.list(core_results$diagnostics)) {
