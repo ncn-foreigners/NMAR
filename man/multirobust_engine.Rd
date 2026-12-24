@@ -84,6 +84,9 @@ one correct, two wrong pairs  \tab  0.00 \tab 0.15 \tab 97\% \tab  0.01 \tab 0.1
 two pairs, both wrong         \tab -0.24 \tab 0.11 \tab 41\% \tab -0.24 \tab 0.05 \tab  0\% \cr
 \code{calib_engine()}, correct \tab -0.01 \tab 0.09 \tab 95\% \tab 0.00 \tab 0.05 \tab 96\%
 }
+In a second simulation a wrong pair next to the correct one made the standard
+deviation 2--3 times larger, and with n = 500 there was no solution in 2--4\% of the
+samples.
 
 The weights are made for the mean of \code{y}. Do not use them for other variables.
 Standard errors come from a bootstrap of all steps, as in the paper. Use

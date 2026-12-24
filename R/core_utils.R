@@ -27,10 +27,29 @@
   .jacobi_rule(rep(0, K), k / sqrt(4 * k^2 - 1), mass = 2)
 }
 
-# Generalised Gauss-Laguerre rule for E f(G), G ~ Gamma(shape, 1); sum(w) = 1.
-.glag_rule <- function(K, shape) {
-  k <- seq_len(K - 1L)
-  .jacobi_rule(2 * (seq_len(K) - 1) + shape, sqrt(k * (k + shape - 1)))
+# Rule for E f(G), G ~ Gamma(shape, 1); sum(w) = 1. Gauss-Laguerre rules are exact
+# for polynomials, but not for log(G), which the score of the shape contains (error
+# 0.02 for shape 1). This is the trapezoidal rule in u with log G = u - exp(-u). The
+# integrand then vanishes doubly exponentially at both ends, and the error falls
+# exponentially with the number of nodes. `rate`: range of rates of tilted densities,
+# prop. to the density times exp(-(rate - 1) G), that the nodes must also cover. The
+# number of nodes, at least K, follows from the width of the density.
+.gamma_rule <- function(K, shape, rate = c(1, 1), cut = 40) {
+  lx <- function(u) u - exp(-u)
+  lw <- function(u, rate) shape * lx(u) - rate * exp(lx(u)) + log1p(exp(-u))
+  end <- function(rate, side) {                  # density e^-cut times its maximum
+    lim <- c(-log1p((cut + 60) / shape) - 4 - log1p(rate), log((shape + 100) / rate) + 4)
+    m <- stats::optimize(lw, lim, rate = rate, maximum = TRUE, tol = 1e-8)
+    f <- function(u) lw(u, rate) - m$objective + cut
+    stats::uniroot(f, sort(c(m$maximum, lim[side])), tol = 1e-8)$root
+  }
+  lo <- end(max(rate, 1), 1L)
+  hi <- end(min(rate, 1), 2L)
+  K <- min(max(K, ceiling((hi - lo) * sqrt(shape + 4) / 0.55)), 1000)
+  u <- seq(lo, hi, length.out = K)
+  w <- lw(u, 1)
+  w <- exp(w - max(w))
+  list(x = pmax(exp(lx(u)), 1e-300), w = w / sum(w))
 }
 
 # ---- Response links, evaluated without clamping --------------------------
@@ -251,8 +270,8 @@
 
 #' Control parameters for \code{ps_nmar}
 #'
-#' @param n_gh Number of quadrature nodes (Gauss-Hermite for Gaussian,
-#'   generalised Gauss-Laguerre for Gamma outcomes).
+#' @param n_gh Number of quadrature nodes (Gauss-Hermite for Gaussian outcomes; the
+#'   smallest number for Gamma outcomes, where more are used if needed).
 #' @param n_gl Number of Gauss-Legendre nodes for the respondents' cdf
 #'   (goodness-of-fit tests).
 #' @param maxit Maximum number of iterations of each solver.

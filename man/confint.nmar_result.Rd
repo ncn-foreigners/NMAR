@@ -16,7 +16,7 @@
 \item{...}{Ignored.}
 }
 \value{
-A 1x2 numeric matrix with confidence limits.
+A numeric matrix with confidence limits, one row per estimate.
 }
 \description{
 Wald confidence interval for NMAR results

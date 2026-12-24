@@ -247,10 +247,8 @@
   m <- vapply(p, `[[`, 0, "mean")
   sc <- apply(A, 2L, stats::sd)
   if (all(sc > 0)) {
-    f <- .el_inner(rep(1, nrow(A)), t((t(A) - m) / sc), numeric(ncol(A)), n0 = 0)
-    w <- f$k / nrow(A)
-    # without a solution the multipliers diverge and the weights vanish
-    if (f$conv && abs(sum(w) - 1) < 1e-6) return(w)
+    f <- .mbc_el(t((t(A) - m) / sc))
+    if (!is.null(f)) return(f$p)
   }
   k <- which(m <= apply(A, 2L, min) | m >= apply(A, 2L, max))
   if (!length(k)) {

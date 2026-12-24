@@ -109,9 +109,11 @@ instrument `x1` stands only left of `|`; in Heckman's model it stands only right
 | `mbc_engine()` | several response models, normal model of $Y$, validation sample | continuous | bootstrap |
 | `multirobust_engine()` | several pairs of a response model and a model of $Y$ among respondents | normal, binary, count, gamma | bootstrap |
 | `induced_logit_engine()` | linear model of $Y$ among respondents, errors independent of $\boldsymbol{X}$ | continuous | bootstrap |
+| `categorical_engine()` | shares of $Y$ among respondents in cells, or their multinomial logit model | categorical | analytic |
 | `exptilt_nonparam_engine()` | table of counts | categorical | none |
 
-`tilt_engine()` is a new implementation of `exptilt_engine()` with analytic standard errors.
+`tilt_engine()` is a new implementation of `exptilt_engine()` with analytic standard errors,
+and `categorical_engine()` of `exptilt_nonparam_engine()`.
 With as many instruments as needed, as in the examples below, `el_engine()` and
 `calib_engine()` give the same estimates. With more instruments they weigh them differently.
 
@@ -445,6 +447,21 @@ results <- sapply(engines, function(e) {
   c(y1 = a$y_hat, se_y1 = se(a), y2 = b$y_hat, se_y2 = se(b))
 })
 round(t(results), 3)
+```
+
+An outcome with several categories: the exit poll `voting` with one row per voter. Response
+depends on the vote and gender, age is the instrument. The model estimates that all voters of
+B responded, which gives a warning.
+
+```{r}
+parties <- c("Voted_A", "Voted_B", "Other", "Refusal")
+polls <- data.frame(
+  voting[rep(1:8, 4), c("Gender", "Age_group")],
+  vote = rep(c("A", "B", "Other", NA), each = 8),
+  n = unlist(voting[parties])
+)
+polls <- polls[rep(1:32, polls$n), ]
+nmar(vote ~ Age_group | Gender, data = polls, engine = categorical_engine())
 ```
 
 Results support `summary()`, `coef()`, `confint()`, `se()`, `weights()`, `fitted()`, `tidy()` and

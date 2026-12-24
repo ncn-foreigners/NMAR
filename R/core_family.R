@@ -73,7 +73,8 @@
       },
       Gamma = {
         nu <- exp(disp)
-        g <- .glag_rule(n_gh, nu)
+        # f_0 of a logit model has rate nu / mu + gy; near 0 it does not exist
+        g <- .gamma_rule(n_gh, nu, range(pmax(1 + gy * mu / nu, 0.02)))
         Y <- outer(mu / nu, g$x)
         om <- matrix(g$w, n, length(g$w), byrow = TRUE)
       },

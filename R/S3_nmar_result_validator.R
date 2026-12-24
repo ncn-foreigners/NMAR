@@ -37,13 +37,21 @@ validate_nmar_result <- function(x, class_name) {
   stopifnot(is.list(x), inherits(x, class_name), inherits(x, "nmar_result"))
 
   if (is.null(x$y_hat)) stop("`y_hat` must be supplied by the result object.")
-  validator_assert_scalar_numeric(x$y_hat, name = "y_hat", allow_na = TRUE, finite = FALSE)
+  several <- is.numeric(x$y_hat) && length(x$y_hat) > 1L    # categorical outcomes
+  if (several) {
+    if (!is.numeric(x$se) || length(x$se) != length(x$y_hat) ||
+        length(x$estimate_name) != length(x$y_hat)) {
+      stop("`se` and `estimate_name` must have one element per estimate.")
+    }
+  } else {
+    validator_assert_scalar_numeric(x$y_hat, name = "y_hat", allow_na = TRUE, finite = FALSE)
+  }
 
   if (is.null(x$se)) x$se <- NA_real_
-  validator_assert_scalar_numeric(x$se, name = "se", allow_na = TRUE, finite = FALSE)
+  if (!several) validator_assert_scalar_numeric(x$se, name = "se", allow_na = TRUE, finite = FALSE)
 
   if (is.null(x$estimate_name)) x$estimate_name <- NA_character_
-  validator_assert_scalar_character(x$estimate_name, name = "estimate_name", allow_na = TRUE, non_empty = FALSE)
+  if (!several) validator_assert_scalar_character(x$estimate_name, name = "estimate_name", allow_na = TRUE, non_empty = FALSE)
 
   if (is.null(x$converged)) x$converged <- NA
   validator_assert_scalar_logical(x$converged, name = "converged")

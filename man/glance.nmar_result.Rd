@@ -12,7 +12,8 @@
 \item{...}{Ignored.}
 }
 \value{
-A one-row data frame with diagnostics and metadata.
+A one-row data frame with diagnostics and metadata. With a categorical outcome
+  the estimate is \code{NA}: use \code{tidy()}.
 }
 \description{
 One-row diagnostics for NMAR fits.

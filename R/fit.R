@@ -72,14 +72,15 @@ fit_mean <- function(fit, z) {
 
 # Returns a list with
 #   data, R (response), w, n, N, des (design or NULL), variance, link, family
-#   U, u_names     response model matrix of respondents
+#   U, u_names, u_terms   response model matrix of respondents and its terms
 #   C, tot, own, TV   calibration variables of all rows (NA where not observed),
 #                  their totals, names of totals of the sample, covariance matrix
 #                  of external totals (as in core_totals.R); NULL without `calib`
 #   X, y, y_name   outcome model: matrix of all rows, outcome of respondents
 #   V              columns of the response model without the outcome, all rows.
 #                  With `outcome`, the modelled outcome must be one term of the
-#                  response model and must not occur in others.
+#                  response model. It must not occur in others, except in
+#                  interactions if it is a factor.
 .fit_input <- function(formula, data, calib, outcome, totals, weights, link,
                        family, variance) {
   for (f in list(formula, calib, outcome)) {
@@ -140,7 +141,8 @@ fit_mean <- function(fit, z) {
          paste(al, collapse = ", "), ".", call. = FALSE)
   }
   x <- list(data = data, R = R, w = w, n = n, des = svy$des, variance = variance,
-            link = .make_link(link), family = family, U = U, u_names = colnames(U))
+            link = .make_link(link), family = family, U = U, u_names = colnames(U),
+            u_terms = tu)
   if (is.null(totals)) totals <- "sample"
   x <- if (is.null(calib)) .input_size(x, totals) else .input_calib(x, calib, totals)
   if (sum(w[R]) >= x$N) {
@@ -225,7 +227,11 @@ fit_mean <- function(fit, z) {
   lab <- attr(tu, "term.labels")
   has_y <- vapply(lab, function(l) any(all.vars(str2lang(l)) %in%
                                          all.vars(outcome[[2L]])), TRUE)
-  if (!identical(lab[has_y], name)) {
+  v <- vapply(attr(tu, "variables"), function(l) paste(deparse(l), collapse = ""), "")[-1L]
+  v <- v[vapply(v, function(l) any(all.vars(str2lang(l)) %in% all.vars(outcome[[2L]])), TRUE)]
+  ok <- if (is.numeric(y)) identical(lab[has_y], name) else    # interactions with factors
+    name %in% lab && identical(unname(v), name)
+  if (!ok) {
     stop("The response model must contain the outcome as modelled, ", name,
          ", in exactly one term.", call. = FALSE)
   }

@@ -23,7 +23,7 @@ selection_engine(
 \item{link}{Link of the response model; always \code{"probit"} for
 \code{estimator = "heckman"}.}
 
-\item{family}{Family of the outcome model.}
+\item{family}{Family of the outcome model, as in \code{\link{tilt_engine}}.}
 
 \item{totals}{Population totals for \code{estimator = "calibration"}, see
 \code{\link{calib_engine}}.}

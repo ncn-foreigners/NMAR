@@ -125,3 +125,18 @@ test_that("the authors' results for single samples are reproduced", {
   expect_lt(abs(one(1235) - 1.98388), 2e-4)
   expect_lt(abs(one(1236) - 1.98219), 1e-3)
 })
+
+test_that("weights are found if one respondent takes most of them", {
+  for (j in list(c(1009964, 3), c(4000546, 2), c(3008125, 2))) {
+    set.seed(j[1L])
+    A <- matrix(rnorm(12 * j[2L]), 12)
+    w <- rexp(12)^4
+    w[1L] <- sum(w) * 20                           # these weights solve the constraints
+    G <- t(t(A) - colSums(w * A) / sum(w))
+    f <- .mbc_el(G)
+    expect_false(is.null(f))
+    expect_lt(max(abs(colSums(f$p * G))), 1e-9)
+    expect_equal(sum(f$p), 1)
+    expect_gte(sum(log(f$p)), sum(log(w / sum(w))))
+  }
+})

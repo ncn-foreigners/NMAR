@@ -5,7 +5,7 @@ test_that("quadrature rules are accurate", {
   gl <- ns(".gl_rule")(20)
   expect_equal(sum(gl$w * gl$x^10), 2 / 11, tolerance = 1e-12)
   for (nu in c(0.7, 4, 60)) {
-    g <- ns(".glag_rule")(30, nu)
+    g <- ns(".gamma_rule")(30, nu)
     expect_equal(sum(g$w * g$x^2), nu * (nu + 1), tolerance = 1e-10)
   }
 })

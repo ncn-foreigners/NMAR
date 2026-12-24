@@ -159,35 +159,13 @@
   NULL
 }
 
-# max sum log p_i subject to sum p_i = 1, sum p_i G_i = 0 (Newton on the dual).
-.mbc_el <- function(G, lambda = numeric(ncol(G))) {
+# max sum log p_i subject to sum p_i = 1, sum p_i G_i = 0; NULL without a solution. Then
+# lambda diverges and the weights vanish.
+.mbc_el <- function(G, lambda = NULL) {
   n <- nrow(G)
-  f <- function(l) {
-    z <- 1 + drop(G %*% l)
-    if (any(z <= 1 / n)) Inf else -sum(log(z))
-  }
-  v <- f(lambda)
-  if (!is.finite(v)) v <- f(lambda <- numeric(ncol(G)))
-  for (it in 1:100) {
-    z <- 1 + drop(G %*% lambda)
-    g <- colSums(G / z)
-    if (max(abs(g)) < 1e-9 * n * max(abs(G))) {
-      # without a solution lambda diverges, g tends to 0 and the weights vanish
-      if (abs(sum(1 / z) / n - 1) > 1e-6) return(NULL)
-      return(list(lambda = lambda, p = 1 / (n * z), value = v))
-    }
-    st <- .solve_eq(crossprod(G / z), g)
-    if (is.null(st)) return(NULL)
-    st <- drop(st)
-    k <- 1
-    while (!((vn <- f(lambda + k * st)) <= v - 1e-4 * k * sum(st * g) + 1e-12 * abs(v))) {
-      k <- k / 2
-      if (k < 1e-10) return(NULL)
-    }
-    lambda <- lambda + k * st
-    v <- vn
-  }
-  NULL
+  f <- .el_inner(rep(1, n), G, numeric(ncol(G)), lambda, n0 = 0)
+  if (!f$conv || abs(sum(f$k) / n - 1) > 1e-6) return(NULL)
+  list(lambda = f$lambda, p = f$k / n)
 }
 
 # Weights of eq. (13). The problem is concave in (p, W), so the solution is unique.
