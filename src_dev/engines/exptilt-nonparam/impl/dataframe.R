@@ -23,19 +23,10 @@ exptilt_nonparam.data.frame <- function(
   }
 
 
-  res <- et_extract_formula(formula, data, allow_z_categorical = TRUE)
-
-
-  Y <- as.data.frame(res$Y)
-  X <- as.data.frame(res$X)
-
-  if (!is.null(res$Z)) {
-    Z <- as.data.frame(res$Z)
-  } else {
-# if no instrument provided, create dummy intercept
-    Z <- data.frame(`(Intercept)` = rep(1, nrow(data)))
-    colnames(Z) <- "(Intercept)"
-  }
+  blocks <- et_np_blocks(formula, data)
+  Y <- blocks$Y
+  X <- blocks$X
+  Z <- blocks$Z
 
   et_np_validate_df(X, Y, Z, refuse_col = refusal_col)
 
@@ -43,10 +34,8 @@ exptilt_nonparam.data.frame <- function(
   x1_cols <- colnames(X)
   x2_cols <- colnames(Z)
 
+  data_orig <- cbind(as.data.frame(data)[outcome_cols], X, Z, as.data.frame(data)[refusal_col])
 
-  data_orig <- data[, c(outcome_cols, x1_cols, x2_cols, refusal_col)]
-
-# build working dataset (numeric X/Y, potentially categorical Z)
   refusal_vec <- data[[refusal_col]]
   data_working <- cbind(Y, X, Z)
   data_working[[refusal_col]] <- refusal_vec
@@ -232,4 +221,23 @@ exptilt_nonparam.data.frame <- function(
     m_y_x1 = m_y_x1_matrix,
     m_y_x = m_y_x_matrix
   ))
+}
+
+#' Outcome counts, response covariates and instrument of a formula
+#'
+#' All covariates define cells, so they are kept as they are and not turned into
+#' dummy variables.
+#' @keywords internal
+#' @noRd
+et_np_blocks <- function(formula, data) {
+  f <- Formula::Formula(formula)
+  data <- as.data.frame(data)
+  block <- function(k) {
+    if (k > length(f)[2]) return(data[, 0, drop = FALSE])
+    mf <- stats::model.frame(stats::formula(f, lhs = 0, rhs = k), data = data, na.action = stats::na.pass)
+    attr(mf, "terms") <- NULL
+    mf
+  }
+  Y <- stats::model.frame(f, data = data, lhs = 1, rhs = 0, na.action = stats::na.pass)
+  list(Y = as.data.frame(data.matrix(Y)), X = block(1L), Z = block(2L))
 }
