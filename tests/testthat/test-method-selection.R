@@ -224,6 +224,29 @@ test_that("gradient and Hessian equal numerical derivatives", {
   }
 })
 
+test_that("the likelihood works for distribution objects", {
+  skip_if_not_installed("distributions3")
+  set.seed(6)
+  n <- 400
+  x1 <- rnorm(n)
+  x2 <- rnorm(n)
+  y <- rnbinom(n, mu = exp(.6 + .2 * x1 + .4 * x2), size = 2)
+  r <- as.numeric(runif(n) < plogis(1.2 + .3 * x1 - .4 * y))
+  d <- data.frame(y = ifelse(r == 1, y, NA), x1, x2, r)
+  nb <- ps("ps_family")(function(mu, size)
+    distributions3::NegativeBinomial(mu = mu, size = size), link = "log")
+  D <- lik_design(r ~ x1 + y, d, y ~ x1 + x2, "logit", nb)
+  z <- c(.5, .2, .3, .7, 1, .2, -.3)
+  v <- ps(".sel_lik")(z, D)
+  expect_equal(v$g, drop(ps(".num_jac")(function(x) ps(".sel_lik")(x, D)$ll, z,
+                                        rel = 1e-5)), tolerance = 1e-5)
+  a <- nf(r ~ x1 + y, d, outcome = y ~ x1 + x2, family = nb,
+          estimator = "likelihood", control = ps("ps_control")(multistart = FALSE))
+  se <- sqrt(diag(a$vcov))
+  expect_true(all(abs(coef(a) - c(1.2, .3, -.4)) < 3 * se) && all(se < .5))
+  expect_lt(abs(fm(a, ~y)$mean - mean(y)), 3 * fm(a, ~y)$se)
+})
+
 test_that("the estimate is the highest maximum of a likelihood written directly", {
   d <- sel_data(800, F = pnorm, a = .8, gy = -.5)
   R <- d$r == 1
