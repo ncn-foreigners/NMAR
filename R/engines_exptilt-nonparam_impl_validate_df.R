@@ -54,19 +54,11 @@ et_np_validate_df <- function(X, Y, Z, refuse_col) {
 
 # --- no non-finite values in numeric inputs ---
 
-  if (!is_X_empty && any(!is.finite(as.matrix(X)))) {
-    stop("Validation Error (3b): X contains non-finite values.")
-  }
-
   if (!is_Y_empty && any(!is.finite(as.matrix(Y)))) {
     stop("Validation Error (3b): Y contains non-finite values.")
   }
 
-# --- all columns (expect Z) must be numeric ---
-
-  if (!is_X_empty && !all(sapply(X, is.numeric))) {
-    stop("Validation Error (4): Not all columns in X are numeric.")
-  }
+# --- outcome counts must be numeric; X and Z define cells ---
 
   if (!is_Y_empty && !all(sapply(Y, is.numeric))) {
     stop("Validation Error (4): Not all columns in Y are numeric.")

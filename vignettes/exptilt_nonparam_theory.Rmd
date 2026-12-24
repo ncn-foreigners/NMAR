@@ -119,4 +119,8 @@ The final population proportion for an outcome $j$, $\hat{\theta}_j$, is the tot
     $$\hat{\theta}_j = \frac{\sum_{x^*} (N_{jx^*} + M_{jx^*}^{(\text{final})})}{\sum_y \sum_{x^*} (N_{yx^*} + M_{yx^*}^{(\text{final})})}$$
 * **Implementation:** This is precisely what the "Adjusted Proportions" calculation in your notebook's Chunk 5 performs on the `data_to_return` object.
 
-This differs from the paper's Step 3 formula, which is an IPW (Inverse Probability Weighting) estimator. However, both methods are asymptotically equivalent, and the "add-and-sum" method (your `data_to_return`) is a more direct and intuitive application of the EM algorithm's goal.
+The paper's Step 3 uses inverse probability weights, $\sum_{x^*} N_{jx^*} \{1 + \hat O(x_1^*, j)\}$. At convergence the M-step gives $\hat O(x_1^*, j) N_{jx_1^*} = M_{jx_1^*}$, so both formulas give the same $\hat{\theta}_j$.
+
+### Identification
+
+At a solution with positive odds, $M_{x^*} = \sum_y N_{yx^*} O(x_1^*, y)$ for every cell. For a given $x_1^*$ this is one equation for each category of $x_2$, with one unknown for each outcome. The odds are determined only if the instrument has at least as many categories as the outcome and the respondents' distributions of $Y$ in these categories are linearly independent. The engine checks this and gives a warning.
