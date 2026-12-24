@@ -17,9 +17,10 @@
 #
 # estimator = "likelihood": maximum of the full likelihood
 #     sum_R log{f(y | x) p(y, v)} + sum_Rc log{1 - pi(z)},
-#   pi(z) = E{p(Y, v) | x} under f. Needs the covariates of all nonrespondents, but
-#   no totals. Assumptions: both models, including the distribution of the outcome;
-#   gamma_y is sensitive to it, more so with weak instruments.
+#   pi(z) = E{p(Y, v) | x} under f. Needs the covariates of all nonrespondents;
+#   `totals` are not used, means are relative to the sum of the weights. The highest
+#   of the maxima found from several starts is used. Assumptions: both models,
+#   including the distribution of the outcome.
 #
 # estimator = "heckman" (normal outcome, probit link): the selection model of
 #   Heckman (1979), y = x'beta + sigma e, R = 1 if v'g + u > 0, (e, u) standard
@@ -28,9 +29,9 @@
 #
 # Two response models. In Heckman's model, with a = 1 / sqrt(1 - rho^2),
 #     P(R = 1 | y, z) = pnorm{a v'g + (a rho / sigma) (y - x'beta)},
-# so that response depends on y through its residual, not on y itself. In terms of
-# gamma_v = a g and gamma_y = a rho / sigma, i.e. rho = gamma_y sigma / c and
-# 1 / a = 1 / c with c = sqrt(1 + gamma_y^2 sigma^2):
+# so that response depends on y through its residual, not on y itself. With
+# gamma_v = a g and gamma_y = a rho / sigma, i.e. a = sqrt(1 + gamma_y^2 sigma^2)
+# and rho = gamma_y sigma / a, the models are
 #     "heckman":                  pnorm{v'gamma_v + gamma_y (y - x'beta)},
 #     "likelihood" with probit:   pnorm(v'gamma_v + gamma_y y).
 # If x'beta is in the span of v (all outcome covariates are in the response
@@ -54,7 +55,10 @@
 
 # informative: weight the scores (pseudo-likelihood), needed if sampling depends on
 #              y given the covariates. Default: only for the likelihood estimators
-# imputation:  mean of the modelled outcome with the imputation term
+# imputation:  mean of the modelled outcome with the imputation term. It relies on the
+#              distribution of the outcome: with exponential instead of normal errors
+#              (sd 1, logit, n = 2000) its bias was -0.08 for both estimators, that of
+#              the weighted mean 0 for "calibration" and -0.02 for "likelihood"
 .fit_selection <- function(x, control,
                            estimator = c("calibration", "likelihood", "heckman"),
                            informative = estimator != "calibration",
@@ -115,7 +119,7 @@
              V = x$V[!R, , drop = FALSE], w = x$w[!R])
   nr$cov_obs <- nr$n > 0L && !anyNA(nr$X) && !anyNA(nr$V)
   nr$w_obs <- nr$n > 0L && !anyNA(nr$w)
-  list(d = d, nr = nr, fam = fam)
+  list(d = d, nr = nr)
 }
 
 # Positions of the response coefficients (gamma_v, gamma_y) in the order of the
@@ -449,9 +453,7 @@
   fam
 }
 
-# Internal design: as .sel_design(), with nonrespondents in X0, V0 and m0. Only
-# means are estimated, so N is the sum of the weights.
-.sel_lik_design <- function(x, control, informative, heckman) {
+.sel_lik_check <- function(x) {
   if (!is.null(x$C)) {
     stop("`calib` is not used by the likelihood estimators.", call. = FALSE)
   }
@@ -469,6 +471,22 @@
   if (anyNA(x$w)) {
     stop("The likelihood needs the weights of all units.", call. = FALSE)
   }
+}
+
+# Columns with mean square 1 that are orthogonal over all units, M = Q solve(T): the
+# search and the check for a flat likelihood then do not depend on the origin and
+# scale of the covariates. Coefficients of M are T times those of Q.
+.sel_ortho <- function(M) {
+  q <- qr(M, tol = 1e-12)
+  k <- sqrt(nrow(M))
+  Q <- qr.Q(q) * k
+  colnames(Q) <- colnames(M)
+  list(Q = Q, T = backsolve(qr.R(q), diag(k, ncol(M))))
+}
+
+# Internal design: as .sel_design(), with nonrespondents in X0, V0 and m0. Only
+# means are estimated, so N is the sum of the weights.
+.sel_lik_design <- function(x, control, informative, heckman) {
   x$N <- sum(x$w)
   x$own <- "(Intercept)"
   x$TV <- NULL
@@ -493,7 +511,7 @@
     d$V0 <- o$nr$V <- cbind(d$V0, d$X0)
     d$Q <- d$Q + d$P
   }
-  list(d = d, nr = o$nr, fam = o$fam)
+  list(d = d, nr = o$nr)
 }
 
 # Variables that identify gamma_y other than through the distribution of the
@@ -501,28 +519,37 @@
 # "heckman", see above) and covariates of the response model outside the outcome
 # model, which is assumed to be additive in them.
 .sel_instruments <- function(x, heckman) {
-  out <- function(A, B) colnames(A)[colSums(qr.resid(qr(B), A)^2) >
-                                      1e-8 * colSums(A^2)]
+  out <- function(A, B) {
+    s <- colSums(scale(A, scale = FALSE)^2)      # 0 for the intercept
+    colnames(A)[colSums(qr.resid(qr(B), A)^2) > 1e-8 * s + 1e-20 * colSums(A^2)]
+  }
   X <- x$X[x$R, , drop = FALSE]
   V <- x$V[x$R, , drop = FALSE]
   unique(c(if (!heckman) out(X, V), out(V, X)))
 }
 
 .sel_likelihood <- function(x, control, informative, heckman) {
+  .sel_lik_check(x)
+  # Without an instrument only the assumed distribution of the outcome identifies
+  # gamma_y. The likelihood then usually has a maximum, but a useless one: with both
+  # models correct (normal outcome, n = 2000) gamma_y had the wrong sign in 40% of
+  # 400 samples, 95% intervals covered in 50%, and samples with one maximum were no
+  # better than those with several. Hence an error, as in ps_nmar().
+  ins <- .sel_instruments(x, heckman)
+  if (!length(ins)) {
+    stop("not identified: ", if (heckman)
+      "\"heckman\" needs a covariate of the response model outside `outcome`" else
+        "both models have the same covariates", ". Without an instrument the ",
+      "effect of the outcome on response rests on the assumed distribution of the ",
+      "outcome alone.", call. = FALSE)
+  }
+  ox <- .sel_ortho(x$X)
+  ov <- .sel_ortho(x$V)
+  x$X <- ox$Q
+  x$V <- ov$Q
   o <- .sel_lik_design(x, control, informative, heckman)
   d <- o$d
   nr <- o$nr
-  # Not an error, unlike in ps_nmar(): the calibration equations are singular
-  # without an instrument, the likelihood usually has a maximum, and Heckman's model
-  # is often used in this way. It then rests on the assumed distribution alone.
-  ins <- .sel_instruments(x, heckman)
-  if (!length(ins)) {
-    warning("No instrument: ", if (heckman)
-      "all covariates of the response model are in the outcome model" else
-        "both models have the same covariates", ". The effect of the outcome on ",
-      "response is identified only by the assumed distribution of the outcome.",
-      call. = FALSE)
-  }
   f <- lapply(.sel_starts(d, control$multistart), .sel_newton, d = d, ctl = control)
   ll <- vapply(f, `[[`, 0, "ll")
   ok <- vapply(f, `[[`, TRUE, "ok")
@@ -531,7 +558,12 @@
   p <- length(xi)
   q <- p - d$P - d$D
   ig <- (d$P + d$D + seq_len(q))[.sel_order(x)]
-  out <- list(coefficients = stats::setNames(xi[ig], x$u_names), converged = FALSE,
+  back <- diag(p)                                # to the coefficients of x and v
+  back[seq_len(d$P), seq_len(d$P)] <- ox$T
+  j <- d$P + d$D + seq_len(q - 1L)
+  back[j, j] <- ov$T
+  par <- drop(back %*% xi)
+  out <- list(coefficients = stats::setNames(par[ig], x$u_names), converged = FALSE,
               iterations = best$iter, instruments = ins, logLik = best$ll)
   # Distinct maxima, highest first
   sol <- f[ok][order(-ll[ok])]
@@ -542,7 +574,8 @@
                       1e-5, TRUE))) keep <- c(keep, list(s))
   }
   if (length(keep)) {
-    out$roots <- t(vapply(keep, function(s) c(s$xi[ig], s$ll), numeric(q + 1L)))
+    out$roots <- t(vapply(keep, function(s) c(drop(back %*% s$xi)[ig], s$ll),
+                          numeric(q + 1L)))
     colnames(out$roots) <- c(x$u_names, "logLik")
   }
   if (!length(keep) || max(ll) > best$ll + 1e-6) {
@@ -566,19 +599,23 @@
   out$converged <- TRUE
   d <- .sel_nodes(xi, d)
   P <- .sel_parts(xi, cur, d, nr, x$des)
-  out$outcome <- list(coefficients = stats::setNames(xi[.idx_theta(d)],
+  out$outcome <- list(coefficients = stats::setNames(par[.idx_theta(d)],
                                                      c(colnames(d$X), d$dnames)))
-  V <- P$Vxi
-  if (is.null(V)) {
+  V <- NULL
+  if (is.null(P$Vxi)) {
     warning("Singular Hessian: standard errors are NA.", call. = FALSE)
   } else {
+    V <- back %*% P$Vxi %*% t(back)
     out$vcov <- V[ig, ig]
     out$outcome$vcov <- V[.idx_theta(d), .idx_theta(d), drop = FALSE]
     dimnames(out$outcome$vcov) <- rep(list(names(out$outcome$coefficients)), 2L)
     out$parts <- P
   }
-  if (heckman) out$heckman <- .sel_heckman(xi, V, d, colnames(x$V))
+  if (heckman) out$heckman <- .sel_heckman(par, V, d, colnames(x$V))
   full <- .sel_expand(xi, d)$xi
+  s <- .split(full, d)
+  out$finite_ip <- all(d$fam$finite_ip(d$fam$linkinv(drop(d$X %*% s$beta)), s$disp,
+                                       s$gy, d$link$name))
   sw <- .sandwich(full, d, nr, x$des, P = out$parts)
   out$estimates <- .estimators(full, d, nr, "mean")
   out$se <- if (is.null(sw)) c(Y1 = NA_real_, Y2 = NA_real_, Y3 = NA_real_) else
@@ -653,6 +690,10 @@
   own <- colnames(Z) == fit$input$y_name & k != "Y1"
   est[own] <- fit$estimates[[k]]
   se[own] <- fit$se[[k]]
+  if (any(!own) && isFALSE(fit$finite_ip)) {     # "calibration": the core warns
+    warning("E(1/p) is infinite under the fitted models, so means weighted by ",
+            "w / p have no finite variance.", call. = FALSE)
+  }
   if (!is.null(fit$parts)) for (j in which(!own)) {
     d <- fit$d
     e <- Z[, j] - est[j]

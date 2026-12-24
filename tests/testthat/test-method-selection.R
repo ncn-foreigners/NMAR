@@ -312,19 +312,18 @@ test_that("the likelihood needs covariates and weights of all units", {
                "weights of all")
 })
 
-test_that("weak or missing identification is reported", {
+test_that("models that are not identified are errors or give NA", {
   d <- sel_data(600)
-  expect_warning(nf(r ~ x1 + x2 + y, d, outcome = y ~ x1 + x2,
-                    estimator = "likelihood"), "No instrument")
-  # binary outcome without covariates: 2 free probabilities, 3 parameters
-  d$b <- as.numeric(d$y > 1)
-  a <- suppressWarnings(nf(r ~ b, d, outcome = b ~ 1, family = binomial(),
-                           estimator = "likelihood"))
+  expect_error(nf(r ~ x1 + x2 + y, d, outcome = y ~ x1 + x2,
+                  estimator = "likelihood"), "not identified: both models")
+  # An instrument that is unrelated to outcome and response: the likelihood is flat
+  d <- data.frame(b = rep(c(0, 1, NA), c(30, 40, 30)), r = rep(1:0, c(70, 30)))
+  d <- rbind(cbind(d, x = 0), cbind(d, x = 1))
+  expect_warning(expect_warning(
+    a <- nf(r ~ b, d, outcome = b ~ x, family = binomial(),
+            estimator = "likelihood"), "flat"), "not solved")
   expect_false(a$converged)
   expect_true(is.na(fm(a, ~b)$mean))
-  expect_warning(expect_warning(expect_warning(
-    nf(r ~ b, d, outcome = b ~ 1, family = binomial(), estimator = "likelihood"),
-    "No instrument"), "flat"), "not solved")
 })
 
 # ---- Heckman's model -----------------------------------------------------
@@ -421,15 +420,10 @@ test_that("Heckman's model needs a normal outcome, probit and an instrument", {
                "probit")
   d$b <- as.numeric(d$y > 1)
   expect_error(hk(r ~ x1 + v + b, d, b ~ x1, family = binomial()), "normal outcome")
-  # x2 is an instrument for "likelihood", not for "heckman": here the likelihood
-  # has two maxima. Both are reported, the highest first, and it is the estimate.
-  expect_warning(expect_warning(a <- hk(r ~ x1 + y, d, y ~ x1 + x2),
-                                "No instrument"), "2 local maxima")
-  expect_identical(nrow(a$roots), 2L)
-  expect_gt(a$roots[1, "logLik"], a$roots[2, "logLik"])
-  expect_equal(a$roots[1, 1:3], coef(a))
-  a <- suppressWarnings(nf(r ~ x1 + y, d, outcome = y ~ x1 + x2, link = "probit",
-                           estimator = "likelihood"))
+  # x2 is an instrument for "likelihood", not for "heckman"
+  expect_error(hk(r ~ x1 + y, d, y ~ x1 + x2), "not identified.*outside `outcome`")
+  a <- nf(r ~ x1 + y, d, outcome = y ~ x1 + x2, link = "probit",
+          estimator = "likelihood")
   expect_identical(a$instruments, "x2")
 })
 
@@ -446,8 +440,41 @@ test_that("a likelihood without a finite maximum gives NA and says why", {
   expect_warning(expect_warning(a <- lk(56), "no finite maximum"), "not solved")
   expect_null(a$roots)
   expect_true(all(is.na(coef(a))) && is.na(fm(a, ~y)$mean))
+  # two maxima: both are reported, the highest first, and it is the estimate
+  expect_warning(a <- lk(47), "2 local maxima")
+  expect_gt(a$roots[1, "logLik"], a$roots[2, "logLik"])
+  expect_equal(a$roots[1, 1:2], coef(a))
   # a local maximum is reported, but not used if the likelihood is higher elsewhere
   a <- suppressWarnings(lk(20))
   expect_false(a$converged)
   expect_identical(nrow(a$roots), 1L)
+})
+
+test_that("weighted means without a finite variance give a warning", {
+  d <- sel_data(1500, F = pnorm, a = 2, gy = -1.4)
+  a <- nf(r ~ x1 + y, d, outcome = y ~ x1 + x2, link = "probit",
+          estimator = "likelihood")
+  expect_warning(fm(a, ~z), "no finite variance")
+  expect_silent(fm(a, ~y))
+})
+
+test_that("likelihood: origin and scale of the covariates do not matter", {
+  d <- heck_data()                               # y given x1 is normal as well
+  d$u1 <- 5 - d$x1 / 1000
+  d$u2 <- 1e6 + d$v
+  for (e in c("likelihood", "heckman")) {
+    lk <- function(f, o) nf(f, d, outcome = o, link = "probit", estimator = e)
+    a <- lk(r ~ x1 + v + y, y ~ x1)
+    b <- expect_silent(lk(r ~ u1 + u2 + y, y ~ u1))
+    expect_equal(b$logLik, a$logLik, tolerance = 1e-10)
+    expect_equal(coef(b)[["y"]], coef(a)[["y"]], tolerance = 1e-5)
+    expect_equal(coef(b)[["u1"]], -1000 * coef(a)[["x1"]], tolerance = 1e-5)
+    expect_equal(b$vcov["u1", "u1"], 1e6 * a$vcov["x1", "x1"], tolerance = 1e-5)
+    expect_equal(fm(b, ~ y + x2), fm(a, ~ y + x2), tolerance = 1e-5)
+  }
+  d <- sel_data(600)
+  d$u2 <- 1e6 + d$x2
+  a <- expect_silent(nf(r ~ x1 + y, d, outcome = y ~ x1 + u2,
+                        estimator = "likelihood"))
+  expect_identical(a$instruments, "u2")
 })
