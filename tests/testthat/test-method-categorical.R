@@ -1,0 +1,189 @@
+polls <- function() {
+  p <- c("Voted_A", "Voted_B", "Other", "Refusal")
+  d <- data.frame(voting[rep(1:8, 4), c("Gender", "Age_group")],
+                  vote = rep(c("A", "B", "Other", NA), each = 8), n = unlist(voting[p]))
+  d <- d[rep(1:32, d$n), ]
+  d$A <- d$vote == "A"
+  d
+}
+soft <- function(e) exp(e) / rowSums(exp(e))
+draw <- function(p) max.col(t(apply(p, 1, cumsum)) > runif(nrow(p)), "first")
+three <- function(n) {
+  x1 <- sample(4, n, TRUE)
+  x2 <- sample(2, n, TRUE)
+  y <- draw(soft(cbind(0, c(-1, 0, .6, 1.2)[x1], c(.5, -.3, .4, -1)[x1] + .3 * (x2 == 2))))
+  r <- runif(n) < plogis(1.6 - .8 * (y == 2) - 1.4 * (y == 3) + .4 * (x2 == 2))
+  data.frame(x1 = factor(x1), x2 = factor(x2), x = x1, y = factor(ifelse(r, y, NA)),
+             w = runif(n, 1, 4), h = sample(1:60, n, TRUE), z = rnorm(n))
+}
+quiet <- function(e) suppressWarnings(e)
+
+test_that("the EM solutions of the non-parametric engine are found", {
+  d <- polls()
+  # nonparametric engine with 1e5 iterations: 0.51687905 and 0.53501884, 0.41896207
+  expect_warning(f <- nmar(A ~ Gender | Age_group, d, categorical_engine(interactions = TRUE)),
+                 "Boundary")
+  expect_equal(f$y_hat, c(0.48312095, 0.51687905), tolerance = 1e-7)
+  expect_warning(g <- nmar(vote ~ Age_group | Gender, d, categorical_engine(interactions = TRUE)),
+                 "all units of B are")
+  expect_equal(g$y_hat, c(0.53501884, 0.41896207, 0.04601909), tolerance = 1e-5)
+  expect_equal(unname(coef(g)["voteB"]), Inf)
+  expect_true(all(is.finite(g$se)))
+  expect_equal(g$y_hat[2L], 1874 / 4473)          # all voters of B respond
+})
+
+test_that("two categories give the results of tilting with a binomial outcome", {
+  set.seed(4)
+  n <- 1500
+  d <- three(n)
+  d$b <- rbinom(n, 1, plogis(-.5 + c(-.8, 0, .4, 1)[d$x] + .5 * (d$x2 == 2)))
+  d$b[runif(n) > plogis(1 - d$b + .3 * (d$x2 == 2))] <- NA
+  d$f <- factor(d$b)
+  des <- survey::svydesign(~h, weights = ~w, data = d)
+  same <- function(data, model, link, ...) {
+    a <- nmar_fit(!is.na(b) ~ b + x2, data, method = "tilt", family = binomial(),
+                  outcome = if (model == "cells") b ~ x1 * x2 else b ~ x1 + x2,
+                  score = "riddles", informative = TRUE, link = link, ...)
+    k <- nmar_fit(!is.na(b) ~ f + x2, data, outcome = f ~ x1 + x2, link = link,
+                  method = "categorical", outcome_model = model, ...)
+    expect_equal(unname(k$coefficients), unname(a$coefficients), tolerance = 1e-6)
+    expect_equal(unname(k$vcov), unname(a$vcov), tolerance = 1e-6)
+    expect_equal(unlist(fit_mean(k, ~ f + z)[-1L, ]), unlist(fit_mean(a, ~ b + z)),
+                 tolerance = 1e-6)
+  }
+  same(d, "cells", "logit")
+  same(d, "logit", "probit")
+  same(d, "cells", "cloglog", weights = d$w)
+  same(d, "logit", "logit", weights = d$w, variance = "superpopulation")
+  same(des, "cells", "logit")
+  same(des, "logit", "logit")
+})
+
+test_that("the solution satisfies the mean-score equations", {
+  set.seed(8)
+  d <- three(10000)
+  f <- expect_no_warning(nmar_fit(!is.na(y) ~ y + x2, d, outcome = y ~ x1 + x2,
+                                  method = "categorical", weights = d$w))
+  g <- f$coefficients
+  r <- !is.na(d$y)
+  cell <- interaction(d$x1, d$x2)
+  U <- lapply(1:3, function(k) cbind(1, k == 2, k == 3, d$x2 == 2))
+  p <- sapply(U, function(u) plogis(u %*% g))
+  f1 <- sapply(1:3, function(k)
+    (tapply(d$w[r] * (d$y[r] == k), cell[r], sum) / tapply(d$w[r], cell[r], sum))[cell])
+  f0 <- f1 * (1 - p) / p
+  f0 <- f0 / rowSums(f0)
+  s <- 0
+  for (k in 1:3) s <- s + colSums(d$w * (r & d$y %in% k) * (1 - p[, k]) * U[[k]]) -
+    colSums(d$w * (!r) * f0[, k] * p[, k] * U[[k]])
+  expect_lt(max(abs(s)) / sum(d$w), 1e-9)
+  sh <- sapply(1:3, function(k) sum(d$w * ifelse(r, d$y %in% k, f0[, k]))) / sum(d$w)
+  expect_equal(unname(f$shares), sh, tolerance = 1e-8)
+  expect_equal(unname(rowSums(f$shares_vcov)), numeric(3), tolerance = 1e-8)
+})
+
+test_that("analytic standard errors agree with a bootstrap", {
+  skip_on_cran()
+  set.seed(2)
+  d <- three(15000)
+  one <- function(d, ...) quiet(nmar(y ~ x1 | x2, d, categorical_engine(...)))
+  for (m in c("cells", "logit")) {
+    f <- one(d, outcome_model = m)
+    b <- replicate(60, one(d[sample(nrow(d), replace = TRUE), ], outcome_model = m)$y_hat)
+    expect_true(all(abs(log(f$se / apply(b, 1, sd))) < 0.3))
+  }
+})
+
+test_that("shares are estimated without bias where the respondents' are biased", {
+  skip_on_cran()
+  set.seed(5)
+  n <- 40000
+  d <- three(n)
+  p <- colMeans(soft(cbind(0, c(-1, 0, .6, 1.2)[d$x],
+                           c(.5, -.3, .4, -1)[d$x] + .3 * (d$x2 == 2))))
+  f <- nmar(y ~ x1 | x2, d, categorical_engine())
+  expect_gt(max(abs(f$diagnostics$respondents_mean - p)), 0.04)
+  expect_true(all(abs(f$y_hat - p) < 3 * f$se))
+  expect_lt(max(f$se), 0.015)
+  expect_equal(unname(coef(f)), c(1.6, -.8, -1.4, .4), tolerance = 0.25)
+})
+
+test_that("results do not depend on the coding of the outcome and the order of rows", {
+  set.seed(6)
+  d <- three(2000)
+  e <- categorical_engine()
+  f <- quiet(nmar(y ~ x1 | x2, d, e))
+  d$rev <- factor(d$y, levels = 3:1)
+  d$chr <- as.character(d$y)
+  d$num <- as.integer(d$chr)
+  d$ord <- factor(d$chr, ordered = TRUE)
+  for (v in c("rev", "chr", "num", "ord")) {
+    g <- quiet(nmar(reformulate("x1 | x2", v), d[sample(2000), ], e))
+    o <- match(f$estimate_name, g$estimate_name)
+    expect_equal(g$y_hat[o], f$y_hat, tolerance = 1e-6)
+    expect_equal(g$se[o], f$se, tolerance = 1e-5)
+  }
+})
+
+test_that("standard errors do not jump at the boundary", {
+  # one more nonrespondent among 40000 moves the solution from the boundary inside
+  tab <- function(m) data.frame(x = rep(c("a", "b"), each = 3),
+    y = rep(c("k", "l", NA), 2), n = c(12000, 6000, m, 5000, 11000, 4000))
+  one <- function(m) {
+    d <- tab(m)
+    quiet(nmar(y ~ x, d[rep(1:6, d$n), ], categorical_engine()))
+  }
+  m <- 2184:2180                                  # O_k = 0 if m <= 2181
+  s <- lapply(m, one)
+  inside <- vapply(s, function(f) is.null(f$diagnostics$boundary), TRUE)
+  expect_true(any(inside) && any(!inside))
+  se <- vapply(s, function(f) f$se[1L], 0)
+  expect_lt(max(se) / min(se), 1.01)
+})
+
+test_that("models without a unique answer are errors", {
+  set.seed(7)
+  d <- three(600)
+  e <- categorical_engine()
+  expect_error(nmar(y ~ x2, d, e), "not identified")
+  expect_error(nmar(y ~ 1 | x2, d, e), "instrument")
+  expect_error(nmar(y ~ x2 | x1, d, categorical_engine(interactions = TRUE)), "not identified")
+  d$c <- factor(ifelse(is.na(d$y) & d$x == 1, "new", d$x1))
+  expect_error(nmar(y ~ c | x2, d, e), "cnew")
+  d$x1[1] <- NA
+  expect_error(nmar(y ~ x1 | x2, d, e), "missing values in|Missing values")
+  d <- three(600)
+  d$y[!is.na(d$y)] <- "1"
+  expect_error(nmar(y ~ x1 | x2, d, e), "constant")
+  # a category that does not occur for some covariate values
+  d <- three(600)
+  d$y[which(d$x1 == 1 & d$y == 2)] <- 1
+  expect_warning(expect_warning(f <- nmar(y ~ x1 | x2, d, categorical_engine("logit")),
+                                "separation"), "not solved")
+  expect_true(all(is.na(f$y_hat)) && all(is.na(f$se)))
+  expect_output(print(f), "no solution")
+  expect_true(all(is.finite(quiet(nmar(y ~ x1 | x2, d, e))$se)))
+})
+
+test_that("result methods return one element per category", {
+  f <- quiet(nmar(vote ~ Age_group | Gender, polls(), categorical_engine()))
+  k <- c("A", "B", "Other")
+  expect_identical(f$estimate_name, k)
+  expect_equal(sum(f$y_hat), 1)
+  expect_equal(dimnames(vcov(f)), list(k, k))
+  expect_equal(unname(sqrt(diag(vcov(f)))), se(f))
+  expect_equal(unname(confint(f)[, 1]), f$y_hat - qnorm(.975) * f$se)
+  t <- tidy(f)
+  expect_identical(t$term[t$component == "estimand"], k)
+  expect_equal(t$conf.high[1:3], unname(confint(f)[, 2]))
+  expect_equal(nrow(glance(f)), 1L)
+  expect_output(print(f), "Shares of vote.*Boundary solution: response probability 1 for B")
+  expect_output(print(summary(f)), "Response model:")
+  expect_output(print(categorical_engine()), "outcome_model")
+  expect_equal(length(weights(f)), 3728L)
+  # numeric covariates: logit
+  d <- polls()
+  d$age <- as.integer(factor(d$Age_group))
+  expect_identical(quiet(nmar(vote ~ age | Gender, d, categorical_engine()))$diagnostics$option,
+                   "logit")
+})

@@ -57,17 +57,16 @@ test_that("survey EL constraints (including Wu strata auxiliaries) are near zero
   expect_true(isTRUE(fit$converged))
 
   diag <- fit$diagnostics
-  sumw <- sum(stats::weights(design))
 
-  expect_lt(abs(diag$constraint_sum_W) / sumw, 1e-6)
+  expect_lt(diag$max_equation_residual, 1e-6)
 
   ca <- diag$constraint_sum_aux
   expect_true(is.numeric(ca))
   if (length(ca) > 0) {
-    expect_lt(max(abs(ca) / sumw), 1e-6)
+    expect_lt(max(abs(ca)), 1e-6)
     strata_idx <- grepl("^strata_", names(ca))
     if (any(strata_idx)) {
-      expect_lt(max(abs(ca[strata_idx]) / sumw), 1e-6)
+      expect_lt(max(abs(ca[strata_idx])), 1e-6)
     }
   }
 
@@ -94,17 +93,16 @@ test_that("survey EL constraints (including Wu strata auxiliaries) are near zero
   expect_true(isTRUE(fit_w$converged))
 
   diag_w <- fit_w$diagnostics
-  sumw_w <- sum(stats::weights(design_w))
 
-  expect_lt(abs(diag_w$constraint_sum_W) / sumw_w, 1e-6)
+  expect_lt(diag_w$max_equation_residual, 1e-6)
 
   ca_w <- diag_w$constraint_sum_aux
   expect_true(is.numeric(ca_w))
   if (length(ca_w) > 0) {
-    expect_lt(max(abs(ca_w) / sumw_w), 1e-6)
+    expect_lt(max(abs(ca_w)), 1e-6)
     strata_idx_w <- grepl("^strata_", names(ca_w))
     if (any(strata_idx_w)) {
-      expect_lt(max(abs(ca_w[strata_idx_w]) / sumw_w), 1e-6)
+      expect_lt(max(abs(ca_w[strata_idx_w])), 1e-6)
     }
   }
 })

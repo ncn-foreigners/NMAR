@@ -14,7 +14,7 @@
 \item{...}{Ignored.}
 }
 \value{
-A data frame with one row for the primary estimate and, when
+A data frame with one row per estimate and, when
 available, additional rows for the response-model coefficients.
 }
 \description{

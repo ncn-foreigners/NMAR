@@ -1,4 +1,4 @@
-test_that("EL supports response-only with no auxiliaries (y ~ 1 | z)", {
+test_that("EL reports that y ~ 1 | z is not identified", {
   set.seed(1001)
   n <- 120
   X <- rnorm(n)
@@ -9,23 +9,24 @@ test_that("EL supports response-only with no auxiliaries (y ~ 1 | z)", {
   df <- data.frame(Y_miss = Y, Z = Z)
   df$Y_miss[R == 0] <- NA_real_
   eng <- el_engine(auxiliary_means = NULL, variance_method = "none")
-  fit <- nmar(Y_miss ~ 1 | Z, data = df, engine = eng)
+  expect_warning(fit <- nmar(Y_miss ~ 1 | Z, data = df, engine = eng), "not identified")
   expect_s3_class(fit, "nmar_result_el")
-  expect_true(isTRUE(fit$converged))
-  expect_true(is.finite(as.numeric(fit$y_hat)) || is.na(as.numeric(fit$y_hat)))
+  expect_false(fit$converged)
+  expect_true(is.na(fit$y_hat))
 })
 
 test_that("EL allows overlap between aux and response sides", {
   set.seed(1002)
   n <- 100
   X <- rnorm(n)
-  Y <- 2 + 0.5 * X + rnorm(n)
+  V <- rnorm(n)
+  Y <- 2 + 0.5 * X + V + rnorm(n)
   p <- plogis(-0.4 + 0.5 * scale(Y)[, 1])
   R <- rbinom(n, 1, p)
-  df <- data.frame(Y_miss = Y, X = X)
+  df <- data.frame(Y_miss = Y, X = X, V = V)
   df$Y_miss[R == 0] <- NA_real_
-  eng <- el_engine(auxiliary_means = c(X = 0), variance_method = "none")
-  fit <- nmar(Y_miss ~ X | X, data = df, engine = eng)
+  eng <- el_engine(auxiliary_means = c(X = 0, V = 0), variance_method = "none")
+  fit <- nmar(Y_miss ~ X + V | X, data = df, engine = eng)
   expect_s3_class(fit, "nmar_result_el")
   expect_true(isTRUE(fit$converged))
 })
@@ -57,11 +58,9 @@ test_that("Engines accept parentheses and transforms in RHS partitions", {
   df$Y_miss[R == 0] <- NA_real_
   if (!anyNA(df$Y_miss)) df$Y_miss[1] <- NA_real_
 # EL with grouped aux and transformed response predictor
-  eng_el <- el_engine(auxiliary_means = c(X1 = 0, X2 = 0), variance_method = "none")
-  expect_error(
-    nmar(Y_miss ~ (X1 + X2) | (Z1 + I(X1^2)), data = df, engine = eng_el),
-    NA
-  )
+  eng_el <- el_engine(variance_method = "none")
+  fit <- nmar(Y_miss ~ (X1 + X2 + Z1 + I(X1^2)) | (Z1 + I(X1^2)), data = df, engine = eng_el)
+  expect_equal(names(coef(fit)), c("(Intercept)", "Y_miss", "Z1", "I(X1^2)"))
 # ET with simple pattern (no overlap: response-only depends on Z1 and its transform)
   eng_et <- exptilt_engine(y_dens = "normal", variance_method = "none", standardize = FALSE)
   expect_error(

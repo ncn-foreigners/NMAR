@@ -3,28 +3,29 @@ test_that("el engine accepts valid inputs", {
   el_base <- nmar(
     formula = Y_miss ~ X,
     data = df,
-    engine = el_engine(auxiliary_means = c(X = 0), variance_method = 'none')
+    engine = el_engine(auxiliary_means = c(X = 0.1), variance_method = 'none')
   )
   expect_s3_class(el_base, "nmar_result_el")
-  expect_type(el_base$converged, "logical")
+  expect_true(el_base$converged)
 
   el_resp_extra <- nmar(
-    formula = Y_miss ~ X | Z,
+    formula = Y_miss ~ X + Z | Z,
     data = df,
-    engine = el_engine(auxiliary_means = c(X = 0), variance_method = 'none')
+    engine = el_engine(auxiliary_means = c(X = 0.1, Z = 0), variance_method = 'none')
   )
   expect_s3_class(el_resp_extra, "nmar_result_el")
-  expect_type(el_resp_extra$converged, "logical")
+  expect_true(el_resp_extra$converged)
 
   skip_if_not_installed("survey")
   design <- survey::svydesign(ids = ~1, data = df, weights = ~1)
   el_svy <- nmar(
-    formula = Y_miss ~ X | Z,
+    formula = Y_miss ~ X + Z | Z,
     data = design,
-    engine = el_engine(auxiliary_means = c(X = 0), variance_method = 'none')
+    engine = el_engine(auxiliary_means = c(X = 0.1, Z = 0), variance_method = 'none')
   )
   expect_s3_class(el_svy, "nmar_result_el")
-  expect_true(is.numeric(stats::weights(el_svy)))
+  expect_equal(el_svy$y_hat, el_resp_extra$y_hat, tolerance = 1e-8)
+  expect_length(stats::weights(el_svy), sum(!is.na(df$Y_miss)))
 })
 
 test_that("el engine rejects faulty inputs", {

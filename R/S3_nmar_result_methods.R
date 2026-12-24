@@ -2,12 +2,18 @@
 #'
 #' @param object An object of class `nmar_result`.
 #' @param ... Ignored.
-#' @return A 1x1 numeric matrix (the variance of the primary estimate).
+#' @return A 1x1 numeric matrix (the variance of the primary estimate). For categorical
+#'   outcomes, the covariance matrix of the shares.
 #' @keywords result_param
 #'
 #' @export
 vcov.nmar_result <- function(object, ...) {
   se <- nmar_result_get_se(object)
+  if (length(se) > 1L) {
+    nm <- nmar_result_get_estimate_name(object)
+    return(object$estimate_vcov %||% matrix(NA_real_, length(se), length(se),
+                                            dimnames = list(nm, nm)))
+  }
   if (length(se) == 1 && is.finite(se)) {
     mat <- matrix(as.numeric(se)^2, 1, 1)
   } else {
@@ -25,7 +31,7 @@ vcov.nmar_result <- function(object, ...) {
 #' @param parm Ignored.
 #' @param level Confidence level.
 #' @param ... Ignored.
-#' @return A 1x2 numeric matrix with confidence limits.
+#' @return A numeric matrix with confidence limits, one row per estimate.
 #' @keywords result_param
 #'
 #' @export
@@ -35,9 +41,6 @@ confint.nmar_result <- function(object, parm, level = 0.95, ...) {
   est <- nmar_result_get_estimate(object)
   alpha <- 1 - level
   col_names <- paste0(format(100 * c(alpha / 2, 1 - alpha / 2)), " %")
-  if (!is.finite(se)) {
-    return(matrix(c(NA_real_, NA_real_), nrow = 1, dimnames = list(nm, col_names)))
-  }
   inference <- nmar_result_get_inference(object)
   sample <- nmar_result_get_sample(object)
   if (isTRUE(sample$is_survey) && is.finite(inference$df)) {
@@ -45,11 +48,9 @@ confint.nmar_result <- function(object, parm, level = 0.95, ...) {
   } else {
     crit <- stats::qnorm(1 - alpha / 2)
   }
-  ci <- as.numeric(est) + c(-1, 1) * crit * se
-  m <- matrix(ci, nrow = 1)
-  colnames(m) <- col_names
-  rownames(m) <- nm
-  m
+  est[!is.finite(se)] <- NA_real_
+  matrix(as.numeric(est) + rep(c(-1, 1), each = length(est)) * crit * se, ncol = 2L,
+         dimnames = list(nm, col_names))
 }
 
 #' Tidy summary for NMAR results
@@ -59,7 +60,7 @@ confint.nmar_result <- function(object, parm, level = 0.95, ...) {
 #' @param x An object of class `nmar_result`.
 #' @param conf.level Confidence level for the primary estimate.
 #' @param ... Ignored.
-#' @return A data frame with one row for the primary estimate and, when
+#' @return A data frame with one row per estimate and, when
 #' available, additional rows for the response-model coefficients.
 #' @keywords result_view
 #' @method tidy nmar_result
@@ -76,14 +77,14 @@ tidy.nmar_result <- function(x, conf.level = 0.95, ...) {
   } else {
     crit <- stats::qnorm(1 - (1 - conf.level) / 2)
   }
-  ci <- c(NA_real_, NA_real_)
-  if (is.finite(se)) ci <- as.numeric(est + c(-1, 1) * crit * se)
+  ci <- as.numeric(est) + cbind(-1, 1)[rep(1L, length(est)), , drop = FALSE] * crit * se
+  ci[!is.finite(se), ] <- NA_real_
   rows <- list(data.frame(
     term = nm,
     estimate = as.numeric(est),
     std.error = se,
-    conf.low = ci[1],
-    conf.high = ci[2],
+    conf.low = ci[, 1],
+    conf.high = ci[, 2],
     component = "estimand",
     statistic = NA_real_,
     p.value = NA_real_,
@@ -132,7 +133,8 @@ tidy.nmar_result <- function(x, conf.level = 0.95, ...) {
 #'
 #' @param x An object of class `nmar_result`.
 #' @param ... Ignored.
-#' @return A one-row data frame with diagnostics and metadata.
+#' @return A one-row data frame with diagnostics and metadata. With a categorical outcome
+#'   the estimate is \code{NA}: use \code{tidy()}.
 #' @keywords result_view
 #' @method glance nmar_result
 #'
@@ -140,6 +142,7 @@ tidy.nmar_result <- function(x, conf.level = 0.95, ...) {
 glance.nmar_result <- function(x, ...) {
   est <- nmar_result_get_estimate(x)
   se <- nmar_result_get_se(x)
+  if (length(est) > 1L) est <- se <- NA_real_
   inference <- nmar_result_get_inference(x)
   sample <- nmar_result_get_sample(x)
   diagnostics <- nmar_result_get_diagnostics(x)
@@ -159,10 +162,7 @@ glance.nmar_result <- function(x, ...) {
     converged = isTRUE(x$converged),
     trimmed_fraction = weights_info$trimmed_fraction %||% diagnostics$trimmed_fraction %||% NA_real_,
     variance_method = inference$variance_method,
-    jacobian_condition_number = diagnostics$jacobian_condition_number %||% NA_real_,
     max_equation_residual = diagnostics$max_equation_residual %||% NA_real_,
-    min_denominator = diagnostics$min_denominator %||% NA_real_,
-    fraction_small_denominators = diagnostics$fraction_small_denominators %||% NA_real_,
 
     nobs = sample$n_total,
     nobs_resp = sample$n_respondents,

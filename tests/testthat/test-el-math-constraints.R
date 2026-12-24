@@ -5,9 +5,10 @@ test_that("estimating equations solved to tight tolerance (max residual small)",
     auxiliary_means = c(X = 0), standardize = TRUE,
     trim_cap = Inf, variance_method = "none"
   )
-  expect_type(fit$converged, "logical")
-  if (isTRUE(fit$converged)) {
-    expect_lt(fit$diagnostics$max_equation_residual, 1e-6)
-  }
-  expect_true(is.finite(fit$diagnostics$min_denominator))
+  expect_true(fit$converged)
+  expect_lt(fit$diagnostics$max_equation_residual, 1e-6)
+# the weights reproduce the population size and the mean of X
+  w <- weights(fit, scale = "population")
+  expect_equal(sum(w), 300)
+  expect_equal(sum(w * df$X[!is.na(df$Y_miss)]), 0, tolerance = 1e-6)
 })

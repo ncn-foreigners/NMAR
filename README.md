@@ -16,25 +16,714 @@ coverage](https://codecov.io/gh/ncn-foreigners/NMAR/graph/badge.svg)](https://ap
 [![R-CMD-check](https://github.com/ncn-foreigners/NMAR/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/ncn-foreigners/NMAR/actions/workflows/R-CMD-check.yaml)
 <!-- badges: end -->
 
-NMAR provides estimators for finite-population means when outcomes are
-subject to nonignorable nonresponse (Not Missing at Random, NMAR). It
-supports iid `data.frame` inputs and complex survey designs via
-`survey.design` objects from the `survey` package, and exposes a unified
-interface through `nmar()`.
+## Basic information
 
-## Methods
+The goal of this package is to estimate population means when
+nonresponse depends on the values that are missing (not missing at
+random, NMAR, or nonignorable nonresponse). For example, people with
+high incomes may refuse to report them more often. Available methods:
 
-NMAR currently provides the following engines:
+- calibration weighting (Chang and Kott, 2008; Kott and Liao, 2017),
+- empirical likelihood (Qin, Leung and Shao, 2002),
+- exponential tilting (Riddles, Kim and Im, 2016; Morikawa and Kim,
+  2021), also for outcomes with several categories,
+- selection models (Heckman, 1979; Pfeffermann and Sikov, 2011),
+- multiple bias calibration (Cho, Kim and Qiu, 2025),
+- multiply robust calibration (Han, 2018),
+- induced logistic regression (Li, Qin and Liu, 2023).
 
-- `el_engine()`: empirical likelihood (Qin, Leung and Shao, 2002).
-- `exptilt_engine()`: exponential tilting (Riddles, Kim and Im, 2016).
-- `exptilt_nonparam_engine()`: nonparametric exponential tilting for
-  aggregated categorical data (Riddles, Kim and Im, 2016, Appendix 2).
-- `induced_logit_engine()`: induced logistic regression (Li, Qin and
-  Liu, 2023).
+The package allows for:
 
-References:
+- data frames and complex designs from the `survey` package,
+- known population totals or totals estimated from the sample,
+- logit, probit and cloglog links in the response model,
+- analytic or bootstrap standard errors.
 
+Details of the methods and their assumptions are on the help pages and
+in the vignettes: <https://ncn-foreigners.ue.poznan.pl/NMAR/>.
+
+## Installation
+
+Install the stable version from
+[CRAN](https://CRAN.R-project.org/package=NMAR)
+
+``` r
+install.packages("NMAR")
+```
+
+or the development version from
+[GitHub](https://github.com/ncn-foreigners/NMAR)
+
+``` r
+pak::pkg_install("ncn-foreigners/NMAR")
+```
+
+## Basic idea
+
+A sample $S$ of $n$ units consists of $r$ respondents and $n - r$
+nonrespondents. The auxiliary variables $\boldsymbol{X}$ and design
+weights $d$ are known for all units, the target variable $Y$ only for
+respondents.
+
+| Sample |  | Auxiliary variables $\boldsymbol{X}$ | Target variable $Y$ | Design weights $d$ |
+|----|---:|:--:|:--:|:--:|
+| Respondents ($R = 1$) | $1$ | $\checkmark$ | $\checkmark$ | $\checkmark$ |
+|  | … | $\checkmark$ | $\checkmark$ | $\checkmark$ |
+|  | $r$ | $\checkmark$ | $\checkmark$ | $\checkmark$ |
+| Nonrespondents ($R = 0$) | $r + 1$ | $\checkmark$ | ? | $\checkmark$ |
+|  | … | $\checkmark$ | ? | $\checkmark$ |
+|  | $n$ | $\checkmark$ | ? | $\checkmark$ |
+
+Response depends on $Y$ itself, for example
+
+$$P(R = 1 \mid \boldsymbol{X}, Y) = \text{logit}^{-1}(\gamma_0 + \boldsymbol{X}_2^T \boldsymbol{\gamma}_x + \gamma_y Y).$$
+
+The parameters are identified with an **instrument** $\boldsymbol{X}_1$:
+a variable that is related to $Y$, but does not affect response given
+$Y$ and $\boldsymbol{X}_2$. The data cannot confirm this assumption.
+
+## Basic functionalities
+
+All estimators are called through `nmar()`:
+
+``` r
+nmar(y ~ x1 + x2 | x2, data = data, engine = calib_engine())
+```
+
+`y` is `NA` for nonrespondents. For the engines below, except
+`exptilt_nonparam_engine()`, the response model contains `y` and the
+variables right of `|`. The variables left of `|` are used for
+calibration or in the outcome model. The instrument `x1` stands only
+left of `|`; in Heckman’s model it stands only right of it.
+
+| Engine | Besides the response model it needs | Outcome | Standard errors |
+|----|----|----|----|
+| `calib_engine()` | nothing | any | analytic |
+| `el_engine()` | nothing | any | analytic |
+| `tilt_engine()` | model of $Y$ among respondents | normal, binary, count, gamma | analytic |
+| `exptilt_engine()` | model of $Y$ among respondents | normal, log-normal, exponential, binary | bootstrap |
+| `selection_engine()` | model of $Y$ in the full sample | normal, binary, count, gamma | analytic |
+| `mbc_engine()` | several response models, normal model of $Y$, validation sample | continuous | bootstrap |
+| `multirobust_engine()` | several pairs of a response model and a model of $Y$ among respondents | normal, binary, count, gamma | bootstrap |
+| `induced_logit_engine()` | linear model of $Y$ among respondents, errors independent of $\boldsymbol{X}$ | continuous | bootstrap |
+| `categorical_engine()` | shares of $Y$ among respondents in cells, or their multinomial logit model | categorical | analytic |
+| `exptilt_nonparam_engine()` | table of counts | categorical | none |
+
+`tilt_engine()` is a new implementation of `exptilt_engine()` with
+analytic standard errors, and `categorical_engine()` of
+`exptilt_nonparam_engine()`. With as many instruments as needed, as in
+the examples below, `el_engine()` and `calib_engine()` give the same
+estimates. With more instruments they weigh them differently.
+
+### Auxiliary variables are known for nonrespondents
+
+<table class="table">
+
+<tr>
+
+<th>
+
+Estimator
+</th>
+
+<th>
+
+Example code
+</th>
+
+</tr>
+
+<tr>
+
+<td>
+
+Calibration weighting
+</td>
+
+<td>
+
+``` r
+nmar(
+  y ~ x1 + x2 | x2,
+  data = data,
+  engine = calib_engine()
+)
+```
+
+</td>
+
+</tr>
+
+<tr>
+
+<td>
+
+Empirical likelihood
+</td>
+
+<td>
+
+``` r
+nmar(
+  y ~ x1 + x2 | x2,
+  data = data,
+  engine = el_engine()
+)
+```
+
+</td>
+
+</tr>
+
+<tr>
+
+<td>
+
+Exponential tilting, Morikawa and Kim (normal outcome, logit link)
+</td>
+
+<td>
+
+``` r
+nmar(
+  y ~ x1 + x2 | x2,
+  data = data,
+  engine = tilt_engine(score = "morikawa")
+)
+```
+
+</td>
+
+</tr>
+
+<tr>
+
+<td>
+
+Exponential tilting, Riddles, Kim and Im
+</td>
+
+<td>
+
+``` r
+nmar(
+  y ~ x1 + x2 | x2,
+  data = data,
+  engine = tilt_engine(score = "riddles", family = gaussian())
+)
+```
+
+</td>
+
+</tr>
+
+<tr>
+
+<td>
+
+Selection model by calibration, weighted mean
+</td>
+
+<td>
+
+``` r
+nmar(
+  y ~ x1 + x2 | x2,
+  data = data,
+  engine = selection_engine()
+)
+```
+
+</td>
+
+</tr>
+
+<tr>
+
+<td>
+
+Selection model by calibration, imputed values for nonrespondents
+</td>
+
+<td>
+
+``` r
+nmar(
+  y ~ x1 + x2 | x2,
+  data = data,
+  engine = selection_engine(imputation = TRUE)
+)
+```
+
+</td>
+
+</tr>
+
+<tr>
+
+<td>
+
+Selection model by maximum likelihood
+</td>
+
+<td>
+
+``` r
+nmar(
+  y ~ x1 + x2 | x2,
+  data = data,
+  engine = selection_engine(estimator = "likelihood")
+)
+```
+
+</td>
+
+</tr>
+
+<tr>
+
+<td>
+
+Heckman’s model (instrument right of <code>\|</code>)
+</td>
+
+<td>
+
+``` r
+nmar(
+  y ~ x2 | x1 + x2,
+  data = data,
+  engine = selection_engine(estimator = "heckman")
+)
+```
+
+</td>
+
+</tr>
+
+<tr>
+
+<td>
+
+Multiple bias calibration with a validation sample
+</td>
+
+<td>
+
+``` r
+nmar(
+  y ~ x1 + x2 | x2,
+  data = data,
+  engine = mbc_engine(validation = validation, also = ~ x1 + x2)
+)
+```
+
+</td>
+
+</tr>
+
+<tr>
+
+<td>
+
+Multiply robust calibration with two pairs of models
+</td>
+
+<td>
+
+``` r
+nmar(
+  y ~ x1 + x2 | x2,
+  data = data,
+  engine = multirobust_engine(also_response = ~ y + x1, also_outcome = ~ x1)
+)
+```
+
+</td>
+
+</tr>
+
+<tr>
+
+<td>
+
+Shares of a categorical outcome
+</td>
+
+<td>
+
+``` r
+nmar(
+  vote ~ region + age | age,
+  data = data,
+  engine = categorical_engine()
+)
+```
+
+</td>
+
+</tr>
+
+<tr>
+
+<td>
+
+Induced logistic regression
+</td>
+
+<td>
+
+``` r
+nmar(
+  y ~ x1 + x2 | x2,
+  data = data,
+  engine = induced_logit_engine(variance_method = "bootstrap")
+)
+```
+
+</td>
+
+</tr>
+
+</table>
+
+### Only population totals are known
+
+<table class="table">
+
+<tr>
+
+<th>
+
+Estimator
+</th>
+
+<th>
+
+Example code
+</th>
+
+</tr>
+
+<tr>
+
+<td>
+
+Calibration weighting
+</td>
+
+<td>
+
+``` r
+nmar(
+  y ~ x1 + x2 | x2,
+  data = data,
+  engine = calib_engine(
+    totals = c("(Intercept)" = N, x1 = tx1, x2 = tx2)
+  )
+)
+```
+
+</td>
+
+</tr>
+
+<tr>
+
+<td>
+
+Empirical likelihood
+</td>
+
+<td>
+
+``` r
+nmar(
+  y ~ x1 + x2 | x2,
+  data = data,
+  engine = el_engine(
+    auxiliary_means = c(x1 = tx1 / N, x2 = tx2 / N)
+  )
+)
+```
+
+</td>
+
+</tr>
+
+<tr>
+
+<td>
+
+Selection model by calibration
+</td>
+
+<td>
+
+``` r
+nmar(
+  y ~ x1 + x2 | x2,
+  data = data,
+  engine = selection_engine(
+    totals = c("(Intercept)" = N, x1 = tx1, x2 = tx2)
+  )
+)
+```
+
+</td>
+
+</tr>
+
+</table>
+
+For a complex sample give a `survey` design as `data`:
+
+``` r
+design <- survey::svydesign(ids = ~1, weights = ~w, data = data)
+nmar(y ~ x1 + x2 | x2, data = design, engine = calib_engine())
+```
+
+## Exponential tilting: Riddles or Morikawa?
+
+`tilt_engine()` offers two scores. Both use the same response model and
+the same model for the outcome among respondents, but they need the
+outcome model for different things:
+
+- **Riddles, Kim and Im (2016)** replace the unknown values of
+  nonrespondents by their expectation under the outcome model, tilted by
+  the response model. If the outcome model is wrong, these values are
+  wrong too, and so are the response model and the mean.
+- **Morikawa and Kim (2021)** solve
+  $\sum_i \{1 - R_i / p_i\} g(\boldsymbol{x}_i) = 0$. If the response
+  model is correct, $1 - R_i / p_i$ has mean zero for any function $g$.
+  The outcome model only serves to choose a good $g$: a wrong one costs
+  precision, but causes no bias.
+
+Results of 400 simulated samples with $n = 2000$ and a normal outcome
+model:
+
+| Errors of respondents | Riddles: bias | 95% CI coverage | Morikawa: bias | 95% CI coverage |
+|----|---:|---:|---:|---:|
+| normal | 0.002 | 94% | 0.002 | 95% |
+| right-skewed | -0.037 | 78% | 0.003 | 97% |
+| left-skewed | 0.067 | 60% | 0.001 | 93% |
+
+So Morikawa–Kim is the default where it is available: a normal outcome
+model with a logit link. Riddles–Kim–Im is used for other outcomes and
+links. In small samples it can still have the smaller error: with
+right-skewed errors and $n = 500$ its root mean squared error was 0.080,
+against 0.098 for Morikawa–Kim. Neither method protects against a wrong
+response model.
+
+## Examples
+
+Simulate example data from the following paper: Kim, Jae Kwang, and
+Zhonglei Wang. “Sampling techniques for big data analysis.”
+International Statistical Review 87 (2019): S177-S191 \[section 5.2\].
+It is the population used in the README of
+[`nonprobsvy`](https://github.com/ncn-foreigners/nonprobsvy). Here we
+draw a simple random sample in which response depends on the target
+variables.
+
+``` r
+library(survey)
+library(NMAR)
+
+set.seed(1234567890)
+N <- 1e6 ## 1000000
+n <- 1000
+x1 <- rnorm(n = N, mean = 1, sd = 1)
+x2 <- rexp(n = N, rate = 1)
+epsilon <- rnorm(n = N) # rnorm(N)
+y1 <- 1 + x1 + x2 + epsilon
+y2 <- 0.5*(x1 - 0.5)^2 + x2 + epsilon
+p1 <- exp(1.5 + x2 - 0.5*y1)/(1 + exp(1.5 + x2 - 0.5*y1))
+p2 <- exp(1 + 0.5*x2 - 0.5*y2)/(1 + exp(1 + 0.5*x2 - 0.5*y2))
+population <- data.frame(x1, x2, y1, y2, p1, p2, base_w_srs = N/n, pop_size = N)
+
+sample_srs <- population[sample(1:N, size = n), ]
+full_sample <- sample_srs[, c("y1", "y2")]
+sample_srs$y1[rbinom(n, 1, sample_srs$p1) == 0] <- NA
+sample_srs$y2[rbinom(n, 1, sample_srs$p2) == 0] <- NA
+```
+
+Means of the population, of the full sample (unknown in practice) and of
+respondents. The last ones are too low.
+
+``` r
+round(rbind(
+  population = colMeans(population[, c("y1", "y2")]),
+  sample = colMeans(full_sample),
+  respondents = colMeans(sample_srs[, c("y1", "y2")], na.rm = TRUE)
+), 3)
+#>                y1    y2
+#> population  2.996 1.623
+#> sample      3.080 1.669
+#> respondents 2.894 1.352
+```
+
+Declare `svydesign` object with `survey` package
+
+``` r
+sample_prob <- svydesign(ids = ~1, weights = ~base_w_srs, data = sample_srs,
+                         fpc = ~pop_size)
+```
+
+Calibration weighting. Response depends on `y1` and `x2`; `x1` is the
+instrument.
+
+``` r
+result_calib <- nmar(y1 ~ x1 + x2 | x2, data = sample_prob, engine = calib_engine())
+summary(result_calib)
+#> NMAR Result
+#> ------------
+#> Estimator: calibration weighting
+#> Response model: logit, y1 + x2
+#> Instruments: x1
+#> Respondents: 657 of 1000
+#> Population size: 1000000 (sum of weights)
+#> Mean of respondents: 2.894125
+#> Mean of y1: 3.139469 (se 0.066614, 95% CI: 3.008750, 3.270189)
+#> 
+#> Response model:
+#>              Estimate Std. Error   t value Pr(>|t|)
+#> (Intercept)  1.593079   0.248776  6.403676        0
+#> y1          -0.610396   0.092590 -6.592445        0
+#> x2           1.100378   0.154334  7.129844        0
+```
+
+The same with known population totals
+
+``` r
+totals <- c("(Intercept)" = N, x1 = sum(x1), x2 = sum(x2))
+nmar(y1 ~ x1 + x2 | x2, data = sample_prob, engine = calib_engine(totals = totals))
+#> NMAR Result
+#> ------------
+#> Estimator: calibration weighting
+#> Response model: logit, y1 + x2
+#> Instruments: x1
+#> Respondents: 657 of 1000
+#> Population size: 1000000 (given), sum of weights: 1000000
+#> Mean of respondents: 2.894125
+#> Mean of y1: 3.069371 (se 0.060842, 95% CI: 2.949978, 3.188763)
+```
+
+Exponential tilting. The outcome model contains `x1` and `x2`.
+
+``` r
+nmar(y1 ~ x1 + x2 | x2, data = sample_prob, engine = tilt_engine())
+#> NMAR Result
+#> ------------
+#> Estimator: exponential tilting, Morikawa-Kim score
+#> Response model: logit, y1 + x2
+#> Instruments: x1
+#> Respondents: 657 of 1000
+#> Population size: 1000000 (sum of weights)
+#> Mean of respondents: 2.894125
+#> Mean of y1: 3.141492 (se 0.065809, 95% CI: 3.012351, 3.270632)
+```
+
+Selection model
+
+``` r
+nmar(y1 ~ x1 + x2 | x2, data = sample_prob, engine = selection_engine())
+#> NMAR Result
+#> ------------
+#> Estimator: selection model, calibration
+#> Response model: logit, y1 + x2
+#> Instruments: x1
+#> Respondents: 657 of 1000
+#> Population size: 1000000 (sum of weights)
+#> Mean of respondents: 2.894125
+#> Mean of y1: 3.139469 (se 0.066614, 95% CI: 3.008750, 3.270189)
+```
+
+All of them for both variables. A linear outcome model fits `y1`, but
+not `y2`. Maximum likelihood relies on it most.
+
+``` r
+engines <- list(
+  calib = calib_engine(),
+  tilt_morikawa = tilt_engine(score = "morikawa"),
+  tilt_riddles = tilt_engine(score = "riddles"),
+  selection = selection_engine(),
+  selection_imputation = selection_engine(imputation = TRUE),
+  selection_likelihood = selection_engine(estimator = "likelihood")
+)
+results <- sapply(engines, function(e) {
+  a <- nmar(y1 ~ x1 + x2 | x2, data = sample_prob, engine = e)
+  b <- nmar(y2 ~ x1 + x2 | x2, data = sample_prob, engine = e)
+  c(y1 = a$y_hat, se_y1 = se(a), y2 = b$y_hat, se_y2 = se(b))
+})
+round(t(results), 3)
+#>                         y1 se_y1    y2 se_y2
+#> calib                3.139 0.067 1.738 0.085
+#> tilt_morikawa        3.141 0.066 1.752 0.097
+#> tilt_riddles         3.133 0.064 1.747 0.095
+#> selection            3.139 0.067 1.738 0.085
+#> selection_imputation 3.132 0.066 1.670 0.070
+#> selection_likelihood 3.145 0.067 1.911 0.196
+```
+
+An outcome with several categories: the exit poll `voting` with one row
+per voter. Response depends on the vote and gender, age is the
+instrument. The model estimates that all voters of B responded, which
+gives a warning.
+
+``` r
+parties <- c("Voted_A", "Voted_B", "Other", "Refusal")
+polls <- data.frame(
+  voting[rep(1:8, 4), c("Gender", "Age_group")],
+  vote = rep(c("A", "B", "Other", NA), each = 8),
+  n = unlist(voting[parties])
+)
+polls <- polls[rep(1:32, polls$n), ]
+nmar(vote ~ Age_group | Gender, data = polls, engine = categorical_engine())
+#> Warning: Boundary solution: all units of B are estimated to respond.
+#> NMAR Result
+#> ------------
+#> Estimator: tilting for a categorical outcome, shares of respondents in cells
+#> Response model: logit, voteB + voteOther + GenderMale
+#> Instruments: Age_group
+#> Respondents: 3728 of 4473
+#> Shares of vote:
+#>       Respondents Estimate       SE     2.5 %   97.5 %
+#> A        0.485247 0.529725 0.019658  0.491197 0.568253
+#> B        0.502682 0.418958 0.043338  0.334017 0.503899
+#> Other    0.012071 0.051317 0.030285 -0.008040 0.110674
+#> Boundary solution: response probability 1 for B
+```
+
+Results support `summary()`, `coef()`, `confint()`, `se()`, `weights()`,
+`fitted()`, `tidy()` and `glance()`.
+
+## References
+
+- Chang, T., and Kott, P. S. (2008). Using calibration weighting to
+  adjust for nonresponse under a plausible model. Biometrika, 95(3),
+  555-571. <https://doi.org/10.1093/biomet/asn022>
+- Cho, S., Kim, J. K., and Qiu, Y. (2025). Multiple bias calibration for
+  valid statistical inference under nonignorable nonresponse.
+  Biometrics, 81(2), ujaf044. <https://doi.org/10.1093/biomtc/ujaf044>
+- Han, P. (2018). Calibration and multiple robustness when data are
+  missing not at random. Statistica Sinica, 28(4), 1725-1740.
+  <https://doi.org/10.5705/ss.202015.0408>
+- Heckman, J. J. (1979). Sample selection bias as a specification error.
+  Econometrica, 47(1), 153-161. <https://doi.org/10.2307/1912352>
+- Kott, P. S., and Liao, D. (2017). Calibration weighting for
+  nonresponse that is not missing at random. Journal of Survey
+  Statistics and Methodology, 5(2), 159-174.
+  <https://doi.org/10.1093/jssam/smx003>
+- Li, P., Qin, J., and Liu, Y. (2023). Instability of Inverse
+  Probability Weighting Methods and a Remedy for Nonignorable Missing
+  Data. Biometrics, 79(4), 3215-3226.
+  <https://doi.org/10.1111/biom.13881>
+- Morikawa, K., and Kim, J. K. (2021). Semiparametric optimal estimation
+  with nonignorable nonresponse data. The Annals of Statistics, 49(5),
+  2991-3014. <https://doi.org/10.1214/21-AOS2070>
+- Pfeffermann, D., and Sikov, A. (2011). Imputation and estimation under
+  nonignorable nonresponse in household surveys with missing covariate
+  information. Journal of Official Statistics, 27(2), 181-209.
 - Qin, J., Leung, D., and Shao, J. (2002). Estimation with survey data
   under nonignorable nonresponse or informative sampling. Journal of the
   American Statistical Association, 97(457), 193-200.
@@ -43,172 +732,6 @@ References:
   propensity-score-adjustment method for nonignorable nonresponse.
   Journal of Survey Statistics and Methodology, 4(2), 215-245.
   <https://doi.org/10.1093/jssam/smv047>
-- Li, P., Qin, J., and Liu, Y. (2023). Instability of Inverse
-  Probability Weighting Methods and a Remedy for Nonignorable Missing
-  Data. Biometrics, 79(4), 3215-3226.
-  <https://doi.org/10.1111/biom.13881>
-
-See `browseVignettes("NMAR")` and the package website for worked
-examples and engine-specific assumptions:
-<https://ncn-foreigners.ue.poznan.pl/NMAR/>.
-
-## Installation
-
-Install the CRAN release:
-
-``` r
-install.packages("NMAR")
-```
-
-Install the development version from GitHub:
-
-``` r
-# install.packages("pak")
-pak::pak("ncn-foreigners/NMAR")
-```
-
-Or with remotes:
-
-``` r
-# install.packages("remotes")
-remotes::install_github("ncn-foreigners/NMAR")
-```
-
-To build vignettes locally:
-
-``` r
-remotes::install_github("ncn-foreigners/NMAR", build_vignettes = TRUE)
-```
-
-## Usage
-
-### Formula interface
-
-`nmar()` uses a two-sided formula with the outcome on the left-hand
-side. In the common “missing values indicate nonresponse” workflow,
-nonrespondents are encoded as `NA` in the outcome.
-
-Many engines support a partitioned right-hand side via `|` (e.g.,
-`y_miss ~ block1_vars | block2_vars`), but the interpretation of these
-blocks is engine-specific. See `?el_engine`, `?exptilt_engine`, and
-`?induced_logit_engine` for details.
-
-### Example
-
-``` r
-suppressPackageStartupMessages(library(NMAR))
-
-data("riddles_case1", package = "NMAR")
-
-# Empirical likelihood (EL)
-fit_el <- nmar(
-  y ~ x,
-  data = riddles_case1,
-  engine = el_engine(variance_method = "none")
-)
-summary(fit_el)
-#> NMAR Model Summary
-#> =================
-#> y mean: -1.001986
-#> Converged: TRUE 
-#> Variance method: none 
-#> Variance notes: Variance skipped (variance_method='none') 
-#> Total units: 500 
-#> Respondents: 368 
-#> Call: nmar(y ~ x, data = <data.frame: N=500>, engine = empirical_likelihood)
-#> 
-#> Missingness-model coefficients:
-#>              Estimate
-#> (Intercept)  0.860555
-#> y           -0.175376
-
-# Exponential tilting (ET)
-fit_et <- nmar(
-  y ~ x,
-  data = riddles_case1,
-  engine = exptilt_engine(y_dens = "normal", family = "logit", variance_method = "none")
-)
-summary(fit_et)
-#> NMAR Model Summary (Exponential tilting)
-#> =================================
-#> y mean: -1.003283
-#> Converged: TRUE 
-#> Variance method: none 
-#> Total units: 500 
-#> Respondents: 368 
-#> Call: nmar(y ~ x, data = <data.frame: N=500>, engine = exponential_tilting)
-#> 
-#> Response-model (theta) coefficients:
-#>   (Intercept)          : 0.863130
-#>   y                    : -0.172047
-
-# Induced logistic regression (IL): x is not a response covariate
-fit_il <- nmar(
-  y ~ x,
-  data = riddles_case1,
-  engine = induced_logit_engine(variance_method = "none", standardize = TRUE)
-)
-summary(fit_il)
-#> NMAR Model Summary
-#> =================
-#> y mean: -1.001792
-#> Converged: TRUE 
-#> Variance method: none 
-#> Variance notes: Variance skipped (variance_method='none') 
-#> Total units: 500 
-#> Respondents: 368 
-#> Call: nmar(y ~ x, data = <data.frame: N=500>, engine = induced_logistic)
-#> 
-#> Induced-logit diagnostics:
-#>   eta_hat: 0.736000 
-#>   mu_bar: -1.042030 
-#>   M2/M1: 0.152416 
-#>   gamma (paper): 0.174218 
-#>   alpha0 (paper; derived): -0.861600 
-#> 
-#> Missingness-model coefficients (GLM, logit Pr(R=1|x)):
-#>   Note: paper parameters have the opposite sign; gamma_paper = -coef(mu_hat).
-#>              Estimate Std. Error   z value Pr(>|z|)
-#> (Intercept)  0.848362   0.161249  5.261197 0.000000
-#> mu_hat      -0.174218   0.126125 -1.381305 0.167185
-#> 
-#> Gamma (paper; = -coef(mu_hat)): 0.174218
-```
-
-Result objects returned by `nmar()` support methods such as `summary()`,
-`weights()`, `se()`, and `confint()`, and `tidy()` / `glance()` via the
-`generics` package.
-
-### Survey designs
-
-``` r
-if (requireNamespace("survey", quietly = TRUE)) {
-  suppressPackageStartupMessages(library(survey))
-  set.seed(1)
-  d <- riddles_case1
-  d$w <- runif(nrow(d), 0.5, 2)
-  des <- survey::svydesign(ids = ~1, weights = ~w, data = d)
-
-  fit_svy <- nmar(y ~ x, data = des, engine = el_engine(variance_method = "none"))
-  summary(fit_svy)
-}
-#> Warning: package 'Matrix' was built under R version 4.6.2
-#> Warning: package 'survival' was built under R version 4.6.1
-#> NMAR Model Summary
-#> =================
-#> y mean: -1.005961
-#> Converged: TRUE 
-#> Variance method: none 
-#> Variance notes: Variance skipped (variance_method='none') 
-#> Total units: 621.7412 
-#> Respondents: 368 
-#> Call: nmar(y ~ x, data = <survey.design: N=621.741>, engine = empirical_likelihood)
-#> 
-#> Missingness-model coefficients:
-#>              Estimate
-#> (Intercept)  0.893453
-#> y           -0.129256
-```
 
 ## Getting help
 

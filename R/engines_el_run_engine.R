@@ -13,7 +13,6 @@ run_engine.nmar_engine_el <- function(engine, formula, data, trace_level = 0) {
     data = data,
     formula = formula,
     auxiliary_means = engine$auxiliary_means,
-    standardize = engine$standardize,
     n_total = engine$n_total,
     start = engine$start,
     trim_cap = engine$trim_cap,

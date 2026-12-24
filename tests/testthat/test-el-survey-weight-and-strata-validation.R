@@ -31,6 +31,5 @@ test_that("EL survey strata extraction prefers design$strata over getCall", {
   eng <- el_engine(variance_method = "none", strata_augmentation = TRUE)
   fit <- nmar(y_miss ~ 1, data = des, engine = eng)
 
-  aux_mat <- fit$diagnostics$auxiliary_matrix
-  expect_true(any(grepl("^strata_", colnames(aux_mat))))
+  expect_true(any(grepl("^strata_", names(fit$diagnostics$auxiliary_means))))
 })

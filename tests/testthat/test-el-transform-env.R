@@ -10,10 +10,10 @@ test_that("EL respects formula environment for custom transforms in response mod
   df$Y_miss[!R] <- NA_real_
 
   f <- function(z) z^2 + 1
-# Use transform in response-only RHS
-  eng <- el_engine(auxiliary_means = c(X = 0), variance_method = "none")
-  res <- nmar(Y_miss ~ X | f(Z), data = df, engine = eng)
-  expect_s3_class(res, "nmar_result_el")
+  eng <- el_engine(auxiliary_means = c(X = 0, "f(Z)" = 2), variance_method = "none")
+  res <- nmar(Y_miss ~ X + f(Z) | f(Z), data = df, engine = eng)
+  expect_true(res$converged)
+  expect_equal(names(coef(res)), c("(Intercept)", "Y_miss", "f(Z)"))
 })
 
 test_that("EL respects formula environment for custom auxiliary transforms", {

@@ -1,0 +1,219 @@
+# Known and estimated totals ------------------------------------------------
+#
+# Internally: d$own, names of totals estimated from the sample itself; d$TV,
+# covariance matrix of totals estimated from other sources (NULL if none);
+# "(Intercept)" stands for N.
+
+#' Totals and their source
+#'
+#' Marks totals as known, as estimated from the sample itself, or as estimated
+#' from another survey, for the argument \code{pop_totals} of
+#' \code{\link{ps_nmar}}. The source determines the standard errors.
+#'
+#' @details
+#' \code{pop_totals} accepts
+#' \itemize{
+#'   \item a named numeric vector: known totals;
+#'   \item \code{"sample"}: the weighted totals of the sample, for all columns of
+#'     the model matrices that are observed for every sampled unit;
+#'   \item a design object of the \pkg{survey} package for another, independent
+#'     survey that contains the covariates: totals (including \eqn{N}) and their
+#'     covariance matrix are estimated from it;
+#'   \item the result of \code{survey::svytotal()} for another survey (add
+#'     \eqn{N}, see below);
+#'   \item an object made by \code{ps_totals()};
+#'   \item a list of these. If a total occurs more than once, the first one is
+#'     used, e.g. \code{list(c("(Intercept)" = N), other_survey)}.
+#' }
+#' Totals from the sample itself vary with the sample. Treating them as known
+#' gives standard errors for the mean of the sample if all weights are 1, and
+#' otherwise standard errors that are too small or too large. Totals from another survey
+#' enter through their covariance matrix, as in calibration to estimated
+#' controls (Fuller, 1998; Opsomer and Erciulescu, 2021).
+#'
+#' @param x Named numeric vector of totals, \code{"(Intercept)"} for \eqn{N}.
+#' @param vcov Covariance matrix of the totals, for \code{from = "external"}; a
+#'   vector of variances if they are uncorrelated.
+#' @param from Source of the totals.
+#' @return Object of class \code{"ps_totals"}.
+#' @references
+#' Fuller, W. A. (1998). Replication variance estimation for two-phase samples.
+#' \emph{Statistica Sinica}, 8, 1153-1164.
+#'
+#' Opsomer, J. D. and Erciulescu, A. L. (2021). Replication variance estimation
+#' after sample-based calibration. \emph{Survey Methodology}, 47(2), 265-277.
+#' @examples
+#' ps_totals(c("(Intercept)" = 1000, age = 45000), vcov = c(0, 250^2),
+#'           from = "external")
+#' @noRd
+ps_totals <- function(x, vcov = NULL, from = c("known", "sample", "external")) {
+  from <- if (missing(from) && !is.null(vcov)) "external" else match.arg(from)
+  if (!is.numeric(x) || is.null(names(x)) || anyNA(x) || any(names(x) == "")) {
+    stop("`x` must be a named numeric vector without NA.")
+  }
+  if ((from == "external") == is.null(vcov)) {
+    stop("`vcov` is needed for external totals and only for these.")
+  }
+  if (!is.null(vcov)) {
+    vcov <- as.matrix(vcov)
+    if (ncol(vcov) == 1L && length(x) > 1L) vcov <- diag(drop(vcov))
+    if (any(dim(vcov) != length(x))) stop("`vcov` does not match `x`.")
+    if (!is.null(colnames(vcov)) && all(names(x) %in% colnames(vcov))) {
+      vcov <- vcov[match(names(x), colnames(vcov)), match(names(x), colnames(vcov)),
+                   drop = FALSE]
+    }
+    if (anyNA(vcov) || max(abs(vcov - t(vcov))) > 1e-8 * max(abs(vcov), 1e-300) ||
+        any(diag(vcov) < 0)) stop("`vcov` is not a covariance matrix.")
+    dimnames(vcov) <- list(names(x), names(x))
+  }
+  structure(list(total = x, vcov = vcov, from = from), class = "ps_totals")
+}
+
+#' @exportS3Method
+#' @noRd
+print.ps_totals <- function(x, digits = 5L, ...) {
+  cat("Totals (", x$from, ")\n", sep = "")
+  tab <- data.frame(total = signif(x$total, digits), row.names = make.unique(names(x$total)))
+  if (!is.null(x$vcov)) tab$se <- signif(sqrt(diag(x$vcov)), digits)
+  print(tab)
+  invisible(x)
+}
+
+# Totals of the model-matrix columns in another survey. Terms with variables
+# that the survey does not contain are left out.
+.ext_totals <- function(x, forms, xlev) {
+  s <- .read_design(x)
+  M <- NULL
+  for (f in forms) {
+    lab <- attr(stats::terms(f), "term.labels")
+    ok <- vapply(lab, function(l) all(all.vars(str2lang(l)) %in% names(s$data)), TRUE)
+    f <- stats::reformulate(if (any(ok)) lab[ok] else "1")
+    environment(f) <- environment(forms[[1L]])
+    xl <- xlev[names(xlev) %in% rownames(attr(stats::terms(f), "factors"))]
+    mf <- stats::model.frame(f, s$data, na.action = stats::na.pass, xlev = xl)
+    Mj <- stats::model.matrix(f, mf)
+    M <- cbind(M, Mj[, setdiff(colnames(Mj), colnames(M)), drop = FALSE])
+  }
+  bad <- colnames(M)[colSums(is.na(M)) > 0]
+  if (length(bad)) {
+    stop("Missing values in the other survey: ", paste(bad, collapse = ", "), ".",
+         call. = FALSE)
+  }
+  q <- M * s$w
+  ps_totals(colSums(q), s$des$var(q), "external")
+}
+
+# Combine all forms of `pop_totals`. `mats`: model matrices of the sample.
+.collect_totals <- function(x, forms, xlev, mats, w) {
+  if (is.null(x)) return(NULL)
+  one <- function(e) {
+    if (inherits(e, "ps_totals")) return(e)
+    if (.is_design(e)) return(.ext_totals(e, forms, xlev))
+    if (inherits(e, "svystat")) {
+      return(ps_totals(stats::coef(e), stats::vcov(e), "external"))
+    }
+    if (is.character(e) && identical(unname(e), "sample")) return("sample")
+    if (is.numeric(e)) {
+      if (is.null(names(e))) stop("pop_totals must be named.", call. = FALSE)
+      if (anyNA(e)) stop("pop_totals must not contain NA.", call. = FALSE)
+      first <- e[match(names(e), names(e))]
+      if (any(abs(e - first) > 1e-8 * pmax(abs(first), 1))) {
+        stop("pop_totals contains different totals under the same name.",
+             call. = FALSE)
+      }
+      return(ps_totals(e[!duplicated(names(e))]))
+    }
+    stop("pop_totals must be a named vector, \"sample\", a survey design object, ",
+         "a svytotal() result, a ps_totals() object or a list of these.",
+         call. = FALSE)
+  }
+  plain <- !inherits(x, c("ps_totals", "svystat")) && !.is_design(x) && is.list(x)
+  parts <- lapply(if (plain) unname(x) else list(x), one)
+  tot <- numeric(0)
+  own <- character(0)
+  V <- NULL
+  for (p in parts) {
+    if (identical(p, "sample")) {
+      M <- mats[, !duplicated(colnames(mats)), drop = FALSE]
+      M <- M[, setdiff(colnames(M), names(tot)), drop = FALSE]
+      if (anyNA(w)) stop("Totals of the sample need the weights of all units.",
+                         call. = FALSE)
+      miss <- colSums(is.na(M)) > 0
+      if (any(miss)) {
+        message("Not observed for all sampled units, no total from the sample: ",
+                paste(colnames(M)[miss], collapse = ", "), ".")
+      }
+      M <- M[, !miss, drop = FALSE]
+      tot <- c(tot, colSums(M * w))
+      own <- c(own, colnames(M))
+      next
+    }
+    i <- !names(p$total) %in% names(tot) & !duplicated(names(p$total))
+    nm <- names(p$total)[i]
+    tot <- c(tot, p$total[i])
+    if (p$from == "sample") own <- c(own, nm)
+    if (p$from == "external" && length(nm)) {
+      k <- NROW(V)
+      Vn <- matrix(0, k + length(nm), k + length(nm),
+                   dimnames = rep(list(c(rownames(V), nm)), 2L))
+      if (k) Vn[seq_len(k), seq_len(k)] <- V
+      Vn[k + seq_along(nm), k + seq_along(nm)] <- p$vcov[i, i]
+      V <- Vn
+    }
+  }
+  list(tot = tot, own = own, V = V)
+}
+
+.is_own <- function(d, nm) nm %in% d$own
+
+# Covariance matrix of (N, totals `nm`) from other sources; NULL if zero.
+.tv <- function(d, nm) {
+  if (is.null(d$TV)) return(NULL)
+  nm <- c("(Intercept)", nm)
+  V <- matrix(0, length(nm), length(nm))
+  i <- which(nm %in% rownames(d$TV))
+  if (!length(i)) return(NULL)
+  V[i, i] <- d$TV[nm[i], nm[i]]
+  if (any(V != 0)) V else NULL
+}
+
+# Names of the totals behind the calibration equations.
+.cal_names <- function(d) {
+  if (d$method == "chang_kott") d$c_names else c(colnames(d$V), d$xt_names)
+}
+
+# Part of the calibration variables whose totals come from the sample.
+.cal_own <- function(xi, d, X = d$X, V = d$V, C = d$Cmat) {
+  own <- .is_own(d, .cal_names(d))
+  if (!any(own)) return(NULL)
+  if (d$method == "chang_kott") {
+    if (is.null(C)) return(NULL)
+    C[, !own] <- 0
+    return(C)
+  }
+  V[, !own[seq_len(d$Q)]] <- 0
+  j <- own[-seq_len(d$Q)]
+  b <- .split(xi, d)$beta[d$xt_idx][j]
+  cbind(V, drop(X[, d$xt_idx[j], drop = FALSE] %*% b))
+}
+
+# The same for nonrespondents; NULL if their covariates are not observed.
+.cal_own0 <- function(xi, d, nr) {
+  if (!nr$n) return(NULL)
+  C <- .cal_own(xi, d, nr$X, nr$V, nr$Co)
+  if (anyNA(C)) NULL else C
+}
+
+# With u = 1 variances refer to the finite population of size sum(w); u = 0
+# ignores the sampling fraction (with-replacement sampling, or a population that
+# is much larger than the sum of the weights).
+.u <- function(d) if (is.null(d$u)) 1 else d$u
+.bfac <- function(w, d) if (.u(d) == 0) rep(1, length(w)) else pmax(1 - 1 / w, 0)
+
+# Two-phase variance of sum over the sample of contributions a_i U_i - w_i Uo_i
+# (Uo: part offset by totals of the sample) minus population totals of U - Uo.
+.two_phase <- function(U, Uo, a, w, u) {
+  if (is.null(Uo)) return(crossprod(U * pmax(a * (a - u), 0), U))
+  Uk <- U - Uo
+  crossprod(U * pmax(a * (a - w), 0), U) + crossprod(Uk * pmax(a * (w - u), 0), Uk)
+}

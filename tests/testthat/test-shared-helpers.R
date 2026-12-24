@@ -37,26 +37,9 @@ test_that("engines have a name and a short print", {
 })
 
 test_that("invalid numeric options fall back to the defaults", {
-  old <- options(nmar.eta_cap = -1, nmar.grad_eps = "a", nmar.grad_d = NA, nmar.el_denom_floor = 0)
+  old <- options(nmar.eta_cap = -1, nmar.grad_eps = "a", nmar.grad_d = NA)
   on.exit(options(old))
   expect_equal(NMAR:::nmar_get_numeric_settings(), list(eta_cap = 50, grad_eps = 1e-6, grad_d = 1e-3))
-  expect_equal(NMAR:::nmar_get_el_denom_floor(), 1e-8)
-})
-
-test_that("solver control keeps valid entries and warns about the others", {
-  clean <- NMAR:::sanitize_nleqslv_control
-  expect_equal(clean(NULL), list())
-  expect_equal(clean(list(xtol = 1e-9, maxit = 20, global = "none")), list(xtol = 1e-9, maxit = 20))
-  expect_warning(expect_equal(clean(list(foo = 1)), list(), ignore_attr = TRUE), "foo")
-  expect_warning(expect_null(clean(list(ftol = -1))$ftol), "ftol")
-  expect_warning(expect_null(clean(list(maxit = 0))$maxit), "maxit")
-  expect_warning(expect_null(clean(list(trace = "yes"))$trace), "trace")
-  top <- NMAR:::validate_nleqslv_top
-  expect_equal(top(list(global = "hook", xscalm = "fixed")), list(global = "hook", xscalm = "fixed"))
-  expect_warning(expect_equal(top(list(global = "x"))$global, "qline"), "global")
-  expect_warning(expect_equal(top(list(xscalm = "x"))$xscalm, "auto"), "xscalm")
-  expect_equal(NMAR:::merge_nleqslv_top(list(global = "none"), list(global = "hook", xscalm = "auto")),
-               list(global = "none", xscalm = "auto"))
 })
 
 test_that("weighted cross products equal the matrix formulas, also for negative weights", {

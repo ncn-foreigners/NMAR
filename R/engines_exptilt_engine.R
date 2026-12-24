@@ -45,8 +45,11 @@
 #' \code{y} but not to response given \code{y} and the response covariates. Without
 #' it the model is identified only by the assumed form of the density.
 #'
-#' The method is a robust Propensity-Score Adjustment (PSA) approach for Not Missing at Random (NMAR).
-#' It uses Maximum Likelihood Estimation (MLE), basing the likelihood on the observed part of the sample (\eqn{f(\boldsymbol{Y}_i | \delta_i = 1, \boldsymbol{X}_i)}), making it robust against outcome model misspecification.
+#' The method is a propensity score adjustment for nonresponse that is not missing at random (NMAR).
+#' It uses Maximum Likelihood Estimation (MLE), basing the likelihood on the observed part of the sample (\eqn{f(\boldsymbol{Y}_i | \delta_i = 1, \boldsymbol{X}_i)}). This model can be checked with the data of
+#' respondents, and it must be correct: a wrong one biases the response model and the mean.
+#' \code{\link{tilt_engine}} has analytic standard errors and, for a normal outcome with a logit
+#' link, the score of Morikawa and Kim (2021), which does not need a correct outcome model.
 #' The propensity score is estimated by assuming an instrumental variable (\eqn{X_2}) that is independent of the response status given other covariates and the study variable.
 #' Estimator calculates fractional imputation weights \eqn{w_i}.
 #' The final estimator is a weighted average, where the weights are the inverse of the estimated response probabilities \eqn{\hat{\pi}_i}, satisfying the estimating equation:

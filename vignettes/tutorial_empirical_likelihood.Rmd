@@ -4,7 +4,7 @@ description: >
   Demonstrates the empirical likelihood estimator for Not Missing at Random
   outcomes implemented in the NMAR package, targeting the full-data mean under the
   Qin–Leung–Shao (2002) model. Includes data-frame and survey-design usage,
-  auxiliary constraints, and bootstrap variance.
+  auxiliary constraints, and analytic or bootstrap standard errors.
 output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Empirical Likelihood}
@@ -19,23 +19,21 @@ This vignette demonstrates the empirical likelihood estimator for Not Missing at
 Key features:
 
 - Supports `data.frame` (IID) and `survey.design` objects via the same `nmar()` API.
-- Variance via bootstrap (IID resampling or survey replicate weights).
-- Optional standardization of predictors. Weight trimming for robustness.
+- Analytic standard errors, or a bootstrap (IID resampling or survey replicate weights).
+- Weight trimming.
 - Rich S3 surface: `summary()`, `confint()`, `tidy()`, `glance()`, `weights()`, `fitted()`.
 
 ## Quick start
 
 - Specify the model with a two-sided formula: `Y_miss ~ auxiliaries | response_predictors`.
   - The response model always includes an intercept and the evaluated LHS outcome expression \(Y\) for respondents.
-  - Variables on the first RHS (left of `|`) enter only the auxiliary constraints (not the response model).
-  - Variables on the second RHS (right of `|`) enter only the response model (not the auxiliary constraints).
+  - Variables left of `|` enter the auxiliary constraints, variables right of `|` the response model.
   - Variables on the outcome RHS (e.g., `X1 + X2`) are auxiliaries. Supply their known population means via `auxiliary_means = c(X1 = ..., X2 = ...)`.
     - Alternatively, set `auxiliary_means = NULL` to estimate auxiliary means from the full input (unweighted for IID data. Design-weighted for surveys), corresponding to the QLS case that uses \(\bar X\) when \(X\) is observed for all sampled units.
-  - Predictors to the right of `|` enter only the response model (no auxiliary constraint) and do not need population means.
-  - If you want a covariate to enter both the auxiliary constraints and the response model (as in the original QLS setup), include it on both sides, for example: `Y_miss ~ X1 + X2 | X1`.
-  - The model is identified only with enough auxiliaries: at least as many as there are response predictors, counting the outcome. `Y_miss ~ X1 | X1` has one auxiliary for two predictors (`Y_miss` and `X1`), so the estimate would depend on the starting value. The engine gives a warning.
-- Choose the engine: `el_engine(...)`, e.g., `el_engine(auxiliary_means = c(X1 = 0), variance_method = "bootstrap", standardize = TRUE)`.
-- Fit: `nmar(formula = Y_miss ~ X1 + X2 | Z1 + Z2, data = df_or_design, engine = el_engine(...))`.
+  - A covariate that affects response should stand on both sides if it is known for nonrespondents or has a known mean, for example: `Y_miss ~ X1 + X2 | X1`.
+  - The model is identified only with enough auxiliaries: at least as many as there are response predictors, counting the outcome. `Y_miss ~ X1 | X1` has one auxiliary for two predictors (`Y_miss` and `X1`), so there is no unique estimate. The engine returns `NA` with a warning.
+- Choose the engine: `el_engine(...)`, e.g., `el_engine(auxiliary_means = c(X1 = 0))`.
+- Fit: `nmar(formula = Y_miss ~ X1 + X2 | X1, data = df_or_design, engine = el_engine(...))`.
 - Inspect: `summary()`, `confint()`, `weights()`, `fitted()`, and `fit$diagnostics`.
 
 # Data-frame example
@@ -70,7 +68,7 @@ dat$Y_miss[!R] <- NA_real_
 
 
 ```{r}
-engine <- el_engine(auxiliary_means = c(X = 0), variance_method = "none", standardize = TRUE)
+engine <- el_engine(auxiliary_means = c(X = 0))
 # Fit EL estimator
 fit <- nmar(
   formula = Y_miss ~ X,
@@ -84,7 +82,7 @@ summary(fit)
 Probit family:
 
 ```{r}
-engine <- el_engine(auxiliary_means = c(X = 0), family = "probit", variance_method = "none", standardize = TRUE)
+engine <- el_engine(auxiliary_means = c(X = 0), family = "probit")
 
 fit_probit <- nmar(
   formula = Y_miss ~ X,
@@ -110,14 +108,15 @@ head(weights(fit, scale = "population"), 10)
 head(fitted(fit), 10)
 fit$diagnostics[c(
   "max_equation_residual",
-  "jacobian_condition_number",
+  "constraint_sum_aux",
   "trimmed_fraction",
-  "min_denominator",
-  "fraction_small_denominators"
+  "weight_max_share",
+  "weight_ess"
 )]
 ```
 
-Bootstrap variance runs sequentially by default.
+The standard errors above are analytic. `variance_method = "bootstrap"` uses a bootstrap, which takes
+longer. It runs sequentially by default.
 If the optional future.apply package is installed, it can use the user's future plan for parallel execution.
 You can control this via `options(nmar.bootstrap_apply = "auto"|"base"|"future")`.
 
@@ -126,8 +125,7 @@ set.seed(123)
 engine <- el_engine(
   auxiliary_means = c(X = 0),
   variance_method = "bootstrap",
-  bootstrap_reps = 10,
-  standardize = TRUE
+  bootstrap_reps = 10
 )
 fit_boot <- nmar(
   formula = Y_miss ~ X,
@@ -151,14 +149,14 @@ Y <- 1.5 + 0.4 * X + eps
 p <- plogis(-0.5 + 0.4 * scale(Y)[, 1])
 R <- runif(N) < p
 df_resp <- subset(data.frame(Y_miss = Y, X = X), R == 1)
-eng_resp <- el_engine(auxiliary_means = c(X = 0), variance_method = "none", n_total = N)
+eng_resp <- el_engine(auxiliary_means = c(X = 0), n_total = N)
 fit_resp <- nmar(Y_miss ~ X, data = df_resp, engine = eng_resp)
 summary(fit_resp)
 ```
 
-# Response-only predictors
+# Response covariates
 
-You can include predictors that enter only the response model (and are not constrained as auxiliaries) by placing them to the right of `|` in the formula.
+Response can also depend on covariates. If a covariate is known for nonrespondents, or its population mean is known, put it in both blocks. The data then determine its coefficient well.
 
 ```{r}
 set.seed(125)
@@ -171,21 +169,22 @@ p <- plogis(-0.6 + 0.5 * scale(Y)[, 1] + 0.4 * Z)
 R <- runif(N) < p
 df2 <- data.frame(Y_miss = Y, X1 = X1, X2 = X2, Z = Z)
 df2$Y_miss[!R] <- NA_real_
-engine <- el_engine(auxiliary_means = c(X1 = 0, X2 = 0), variance_method = "none", standardize = TRUE)
 
-# X1 and X2 are auxiliaries (known population means 0), Z is a response-only predictor
-fit_resp_only <- nmar(
-  formula = Y_miss ~ X1 + X2 | Z,
-  data = df2,
-  engine = engine
-)
-summary(fit_resp_only)
+# X1 and X2 are instruments, Z is a response covariate
+fit_cov <- nmar(Y_miss ~ X1 + X2 + Z | Z, data = df2, engine = el_engine())
+summary(fit_cov)
+```
+
+A covariate that is known only for respondents can stand only right of `|`. Its coefficient is then identified through the other auxiliaries alone, often poorly:
+
+```{r}
+fit_resp_only <- nmar(Y_miss ~ X1 + X2 | Z, data = df2, engine = el_engine())
+c(both_blocks = se(fit_cov), response_only = se(fit_resp_only))
 ```
 
 Auxiliary means and formulas:
 
 - Names of `auxiliary_means` must match the `model.matrix` columns generated by the outcome RHS (for numeric variables this typically equals the variable names. For factors it corresponds to the indicator columns).
-- When `standardize = TRUE`, the engine automatically transforms `auxiliary_means` to the standardized scale internally and reports coefficients on the original scale.
 - Response-only predictors (to the right of `|`) do not need auxiliary means.
 
 # Survey design example
@@ -206,7 +205,7 @@ apiclus1$api00_miss[miss] <- NA_real_
 dclus1 <- svydesign(id = ~dnum, weights = ~pw, data = apiclus1, fpc = ~fpc)
 # The engine can infer design-weighted auxiliary means from the full design, 
 # or you can supply known population means via auxiliary_means.
-engine <- el_engine(auxiliary_means = NULL, variance_method = "none", standardize = TRUE)
+engine <- el_engine(auxiliary_means = NULL)
 
 fit_svy <- nmar(
   formula = api00_miss ~ ell + meals | ell,
@@ -218,28 +217,12 @@ summary(fit_svy)
 
 # Practical guidance
 
-- Trimming: Use a finite `trim_cap` to improve robustness when large weights occur.
-- Solver control: set `control = list(xtol = 1e-10, ftol = 1e-10, maxit = 200)` for tighter tolerances if needed. Globalization details are managed internally by `nleqslv`.
-- Standardization: `standardize = TRUE` typically improves numerical stability and comparability across predictors and auxiliary means.
-- Diagnostics: Inspect `fit$diagnostics` (Jacobian condition number, max equation residuals, trimming fraction) to assess numerical health and identification strength.
-- Response-only predictors: Variables to the right of `|` do not need to appear on the RHS of the outcome formula. They enter only the response model. Auxiliary means must be supplied only for variables on the outcome RHS.
-- Inconsistent auxiliaries: If provided auxiliary means are grossly inconsistent with the respondent support, the engine will issue a warning via auxiliary inconsistency diagnostics and the solver may fail or yield highly concentrated weights. Consider revisiting the constraints, relaxing them, or using `trim_cap`.
-
-Troubleshooting:
-
-- Extreme weights: You can set a finite `trim_cap`.
-- Ill-conditioned Jacobian (large `fit$diagnostics$jacobian_condition_number`): You may tighten solver tolerances via `control = list(xtol=..., ftol=..., maxit=...)`.
-- Convergence issues: check `fit$diagnostics$max_equation_residual`, rescale predictors (`standardize = TRUE`), or reduce the number of constraints.
-
-# Solver control and notes
-
-- Control example: increase iterations and tighten tolerances via `control` (passed to `nleqslv`):
-
-```{r}
-ctrl <- list(maxit = 200, xtol = 1e-10, ftol = 1e-10)
-eng_ctrl <- el_engine(auxiliary_means = c(X = 0), variance_method = "none", control = ctrl)
-invisible(nmar(Y_miss ~ X, data = dat, engine = eng_ctrl))
-```
+- Identification: without enough auxiliaries, or if no response model reproduces the totals, the estimate is `NA` with a warning that says why.
+- Units: the variables are scaled internally, so results do not depend on the units. The argument `standardize` has no effect any more.
+- Several solutions: a warning says that there is more than one. Compare them in `fit$diagnostics$roots`. Skewed outcomes are often affected; a transformation such as `log(Y_miss)` changes the response model and the estimated mean, so use it only if it makes sense for the problem.
+- Extreme weights: see `weight_max_share` and `weight_ess` in `fit$diagnostics`. A finite `trim_cap` limits the weights. It needs `variance_method = "bootstrap"` for a standard error.
+- Auxiliary means far from the values of respondents give a warning. Check their units and source.
+- Solver: `control = list(maxit = 200, tol = 1e-12)` allows more iterations or a smaller tolerance. The parameters of the solver used until version 0.3.0 (`xtol`, `ftol`, `global`, ...) are ignored with a warning.
 
 # References and further reading
 

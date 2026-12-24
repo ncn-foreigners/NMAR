@@ -13,15 +13,12 @@ test_that("models with too few constraints are reported (E1)", {
   expect_false(a$diagnostics$identified)
   expect_warning(nmar(y ~ 1, d, el_none()), "not identified")
 # Collinear auxiliaries count once
-  Xc <- as.matrix(d[c("x1", "x1b")])
-  chk <- NMAR:::el_check_identification(Xc, K_beta = 3)
-  expect_match(chk$problem, "only 2 constraints")
-  expect_null(NMAR:::el_check_identification(as.matrix(d[c("x1", "x2")]), K_beta = 3)$problem)
+  expect_warning(b <- nmar(y ~ x1 + x1b | x1, d, el_none()), "only 2 constraints")
+  expect_true(is.na(b$y_hat))
 })
 
-test_that("too few constraints are reported when the solver fails (E1)", {
-# Whether the solver converges for y ~ x1 | x1 depends on the platform. A mean
-# outside the range of the data has no solution anywhere.
+test_that("too few constraints and impossible means are told apart (E1)", {
+# A mean outside the range of the data has no solution.
   old <- options(nmar.el_aux_z_threshold = 1e6)
   on.exit(options(old))
   d <- gen_el(600, 3)
@@ -30,10 +27,11 @@ test_that("too few constraints are reported when the solver fails (E1)", {
   expect_false(a$converged)
   expect_false(a$diagnostics$identified)
   expect_warning(
-    expect_error(nmar(y ~ x1 | x1, d, el_none(auxiliary_means = far, on_failure = "error")), "failed to converge"),
-    "only 2 constraints"
+    expect_error(nmar(y ~ x1 | x1, d, el_none(auxiliary_means = far, on_failure = "error")), "only 2 constraints"),
+    NA
   )
-  expect_no_warning(b <- nmar(y ~ x1 + x2 | x1, d, el_none(auxiliary_means = c(far, x2 = 50))))
+  expect_warning(b <- nmar(y ~ x1 + x2 | x1, d, el_none(auxiliary_means = c(far, x2 = 50))),
+                 "No empirical likelihood estimate")
   expect_false(b$converged)
   expect_null(b$diagnostics$identified)
 })

@@ -1,0 +1,264 @@
+# Fitting: input and dispatch to methods -----------------------------------
+#
+# Internal functions with the interface planned for version 1.0: the response
+# model is written as it is, with the outcome on the right-hand side, e.g.
+#   nmar_fit(responded ~ log(income) + age, data, calib = ~ age + region)
+#   nmar_fit(responded ~ log(income) + age, data, method = "tilt",
+#            outcome = log(income) ~ age + region)
+#
+# Every method has its own file method_<name>.R with a function .method_<name>()
+# that returns
+#   label    name for print methods;
+#   needs    any of "calib" and "outcome", the formulas it cannot do without;
+#   fit      function(x, control, ...): x is the result of .fit_input(). Returns a
+#            list with `coefficients` (response model, named as x$u_names),
+#            `converged`, `vcov`, `weights` (w / p of respondents) and whatever the
+#            method needs later; it is added to the fitted object;
+#   mean     function(fit, Z): estimates and standard errors of the population
+#            means of the columns of Z (rows: respondents), as list(est, se).
+# Input that several methods share belongs to this file.
+
+.nmar_method <- function(method) {
+  f <- get0(paste0(".method_", method), envir = environment(.nmar_method),
+            mode = "function")
+  if (is.null(f)) stop("Unknown method: ", method, ".", call. = FALSE)
+  f()
+}
+
+nmar_fit <- function(formula, data, calib = NULL, outcome = NULL, totals = NULL,
+                     weights = NULL, method = "calib",
+                     link = c("logit", "probit", "cloglog"),
+                     family = stats::gaussian(), variance = NULL,
+                     control = ps_control(), ...) {
+  cl <- match.call()
+  link <- match.arg(link)
+  meth <- .nmar_method(method)
+  given <- c(calib = !is.null(calib), outcome = !is.null(outcome))
+  miss <- meth$needs[!given[meth$needs]]
+  if (length(miss)) stop("method = \"", method, "\" needs `", miss[1L], "`.",
+                         call. = FALSE)
+  x <- .fit_input(formula, data, calib, outcome, totals, weights, link, family,
+                  variance)
+  f <- meth$fit(x, control, ...)
+  if (!f$converged) {
+    warning("The equations of method \"", method, "\" were not solved; estimates ",
+            "are NA. This can mean that the response model does not fit the data.",
+            call. = FALSE)
+    f$coefficients[] <- NA_real_
+    f$weights <- rep(NA_real_, sum(x$R))
+    f$vcov <- NULL
+  }
+  if (is.null(f$vcov)) {
+    q <- length(f$coefficients)
+    f$vcov <- matrix(NA_real_, q, q)
+  }
+  dimnames(f$vcov) <- rep(list(names(f$coefficients)), 2L)
+  structure(c(list(call = cl, method = method, label = meth$label, input = x,
+                   control = control), f), class = "nmar_fit")
+}
+
+# Means of the variables in `z` (one-sided formula) with standard errors.
+fit_mean <- function(fit, z) {
+  x <- fit$input
+  mf <- stats::model.frame(z, x$data[x$R, , drop = FALSE], na.action = stats::na.pass)
+  tm <- stats::terms(mf)
+  attr(tm, "intercept") <- 0L
+  Z <- stats::model.matrix(tm, mf)
+  if (anyNA(Z)) stop("Missing values among respondents.", call. = FALSE)
+  o <- if (fit$converged) .nmar_method(fit$method)$mean(fit, Z) else
+    list(est = rep(NA_real_, ncol(Z)), se = rep(NA_real_, ncol(Z)))
+  data.frame(mean = unname(o$est), se = unname(o$se), row.names = colnames(Z))
+}
+
+# Returns a list with
+#   data, R (response), w, n, N, des (design or NULL), variance, link, family
+#   U, u_names, u_terms   response model matrix of respondents and its terms
+#   C, tot, own, TV   calibration variables of all rows (NA where not observed),
+#                  their totals, names of totals of the sample, covariance matrix
+#                  of external totals (as in core_totals.R); NULL without `calib`
+#   X, y, y_name   outcome model: matrix of all rows, outcome of respondents
+#   V              columns of the response model without the outcome, all rows.
+#                  With `outcome`, the modelled outcome must be one term of the
+#                  response model. It must not occur in others, except in
+#                  interactions if it is a factor.
+.fit_input <- function(formula, data, calib, outcome, totals, weights, link,
+                       family, variance) {
+  for (f in list(formula, calib, outcome)) {
+    if (is.null(f)) next
+    if (!inherits(f, "formula")) {
+      stop("`formula`, `calib` and `outcome` must be formulas.", call. = FALSE)
+    }
+    if ("|" %in% all.names(f)) {
+      stop("`|` is not used here: write the response model with the outcome on ",
+           "the right-hand side and the calibration variables in `calib`.",
+           call. = FALSE)
+    }
+  }
+  svy <- NULL
+  if (.is_design(data)) {
+    if (!is.null(weights)) stop("The weights come from the design.", call. = FALSE)
+    svy <- .read_design(data)
+    data <- svy$data
+  }
+  data <- as.data.frame(data)
+  n <- nrow(data)
+  w <- if (is.null(svy)) .get_var(weights, data, n, "weights") else svy$w
+  has_w <- !is.null(w)
+  w <- if (has_w) as.numeric(w) else rep(1, n)
+  if (is.null(variance)) variance <- if (has_w) "finite" else "superpopulation"
+  variance <- match.arg(variance, c("finite", "superpopulation"))
+  if (!is.null(svy)) variance <- "design"
+
+  # ---- response model ----
+  tu <- stats::delete.response(stats::terms(formula, data = data))
+  if (!attr(tu, "intercept")) {
+    stop("The response model must contain an intercept.", call. = FALSE)
+  }
+  if (length(formula) == 3L) {
+    R <- eval(formula[[2L]], data, environment(formula))
+    if (length(R) != n || anyNA(R) || !all(R %in% c(0, 1))) {
+      stop("The left side of `formula` must be a response indicator (0/1 or ",
+           "logical) without NA.", call. = FALSE)
+    }
+    R <- R == 1
+  } else {
+    R <- stats::complete.cases(stats::model.frame(tu, data, na.action = stats::na.pass))
+  }
+  if (!any(R)) stop("No respondents.", call. = FALSE)
+  mu <- stats::model.frame(tu, data[R, , drop = FALSE], na.action = stats::na.pass,
+                           drop.unused.levels = TRUE)
+  U <- stats::model.matrix(tu, mu)
+  if (ncol(U) < 2L) stop("The response model needs at least one variable.",
+                         call. = FALSE)
+  if (anyNA(U)) stop("Missing values among respondents in the response model.",
+                     call. = FALSE)
+  if (anyNA(w[R]) || any(w <= 0 | is.infinite(w), na.rm = TRUE)) {
+    stop("Weights must be positive and finite.", call. = FALSE)
+  }
+  al <- .aliased(U)
+  if (length(al)) {
+    stop("Linearly dependent terms in the response model: ",
+         paste(al, collapse = ", "), ".", call. = FALSE)
+  }
+  x <- list(data = data, R = R, w = w, n = n, des = svy$des, variance = variance,
+            link = .make_link(link), family = family, U = U, u_names = colnames(U),
+            u_terms = tu)
+  if (is.null(totals)) totals <- "sample"
+  x <- if (is.null(calib)) .input_size(x, totals) else .input_calib(x, calib, totals)
+  if (sum(w[R]) >= x$N) {
+    stop("The respondents' weights sum to at least the population size.",
+         call. = FALSE)
+  }
+  if (is.null(outcome)) x else .input_outcome(x, outcome, tu)
+}
+
+# Without calibration variables only the size of the population is needed.
+.input_size <- function(x, totals) {
+  if (identical(unname(totals), "sample")) {
+    if (anyNA(x$w)) stop("The population size is needed in `totals`.", call. = FALSE)
+    totals <- ps_totals(c("(Intercept)" = sum(x$w)), from = "sample")
+  }
+  tt <- .collect_totals(totals, list(~1), NULL, NULL, x$w)
+  if (!"(Intercept)" %in% names(tt$tot)) {
+    stop("`totals` must contain \"(Intercept)\", the population size.", call. = FALSE)
+  }
+  x$N <- unname(tt$tot["(Intercept)"])
+  x$own <- intersect(tt$own, "(Intercept)")
+  x$TV <- tt$V
+  x
+}
+
+.input_calib <- function(x, calib, totals) {
+  R <- x$R
+  if (length(calib) == 3L) stop("`calib` must be one-sided.", call. = FALSE)
+  tc <- stats::terms(calib, data = x$data)
+  if (!attr(tc, "intercept")) {
+    stop("`calib` must contain an intercept: its total is the population size.",
+         call. = FALSE)
+  }
+  mc <- stats::model.frame(tc, x$data, na.action = stats::na.pass)
+  C <- stats::model.matrix(tc, mc)
+  if (anyNA(C[R, ])) stop("Missing calibration variables among respondents.",
+                          call. = FALSE)
+  tt <- .collect_totals(totals, list(tc), stats::.getXlevels(tc, mc), C, x$w)
+  miss <- setdiff(colnames(C), names(tt$tot))
+  if (length(miss)) stop("Missing totals: ", paste(miss, collapse = ", "), ".",
+                         call. = FALSE)
+  if (all(R) && length(intersect(tt$own, colnames(C)))) {
+    stop("There are no nonrespondents in the data: totals of the population are ",
+         "needed.", call. = FALSE)
+  }
+  tot <- tt$tot[colnames(C)]
+  dep <- .aliased(C[R, , drop = FALSE])
+  keep <- setdiff(colnames(C), dep)
+  .check_dependent(C[R, , drop = FALSE], tot, keep, dep)
+  C <- C[, keep, drop = FALSE]
+  tot <- tot[keep]
+  if (ncol(C) < ncol(x$U)) {
+    stop("not identified: ", ncol(x$U), " response parameters, ", ncol(C),
+         " calibration variables", if (length(dep))
+           " (linearly independent among respondents)", ".", call. = FALSE)
+  }
+  .check_totals(C[R, , drop = FALSE], tot, tot[[1L]])
+  x$C <- C
+  x$tot <- tot
+  x$N <- tot[[1L]]
+  x$own <- intersect(tt$own, keep)
+  x$TV <- tt$V
+  x
+}
+
+.input_outcome <- function(x, outcome, tu) {
+  R <- x$R
+  if (length(outcome) != 3L) stop("`outcome` must be two-sided.", call. = FALSE)
+  to <- stats::terms(outcome, data = x$data)
+  mo <- stats::model.frame(to, x$data, na.action = stats::na.pass)
+  y <- stats::model.response(mo)[R]
+  tx <- stats::delete.response(to)
+  X <- stats::model.matrix(tx, mo)
+  if (anyNA(X[R, ]) || anyNA(y)) {
+    stop("Missing values among respondents in the outcome model.", call. = FALSE)
+  }
+  if (length(al <- .aliased(X[R, , drop = FALSE]))) {
+    stop("Linearly dependent terms in the outcome model among respondents: ",
+         paste(al, collapse = ", "), ".", call. = FALSE)
+  }
+  name <- paste(deparse(outcome[[2L]]), collapse = "")
+  lab <- attr(tu, "term.labels")
+  has_y <- vapply(lab, function(l) any(all.vars(str2lang(l)) %in%
+                                         all.vars(outcome[[2L]])), TRUE)
+  v <- vapply(attr(tu, "variables"), function(l) paste(deparse(l), collapse = ""), "")[-1L]
+  v <- v[vapply(v, function(l) any(all.vars(str2lang(l)) %in% all.vars(outcome[[2L]])), TRUE)]
+  ok <- if (is.numeric(y)) identical(lab[has_y], name) else    # interactions with factors
+    name %in% lab && identical(unname(v), name)
+  if (!ok) {
+    stop("The response model must contain the outcome as modelled, ", name,
+         ", in exactly one term.", call. = FALSE)
+  }
+  tv <- stats::terms(stats::reformulate(c("1", lab[!has_y])), data = x$data)
+  environment(tv) <- environment(tu)
+  mv <- stats::model.frame(tv, x$data, na.action = stats::na.pass)
+  x$X <- X
+  x$y <- y
+  x$y_name <- name
+  x$outcome <- outcome
+  x$V <- stats::model.matrix(tv, mv)
+  x
+}
+
+# Calibration variables that depend on others among respondents are left out if
+# their totals agree with this. Otherwise no weights can reproduce the totals,
+# for example of a category without respondents.
+.check_dependent <- function(C, tot, keep, dep) {
+  if (!length(dep)) return(invisible())
+  b <- qr.coef(qr(C[, keep, drop = FALSE]), C[, dep, drop = FALSE])
+  gap <- abs(drop(tot[keep] %*% b) - tot[dep])
+  bad <- dep[gap > 1e-6 * pmax(abs(tot[dep]), tot[[1L]] * 1e-3)]
+  if (length(bad)) {
+    zero <- colSums(C[, bad, drop = FALSE] != 0) == 0
+    stop("No weights can reproduce the totals of ", paste(bad, collapse = ", "),
+         if (any(zero)) ": categories without respondents must be merged" else
+           ": among respondents they are combinations of other variables", ".",
+         call. = FALSE)
+  }
+}
