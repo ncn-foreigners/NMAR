@@ -25,7 +25,8 @@
        mean = .mean_el)
 }
 
-.fit_el <- function(x, control) {
+.fit_el <- function(x, control, root = c("best", "start")) {
+  root <- match.arg(root)
   if (ncol(x$C) == ncol(x$U)) {
     out <- .fit_calib(x, control)
     if (out$converged) {
@@ -37,9 +38,11 @@
   o <- .calib_design(x)
   d <- o$d
   d$el <- TRUE
-  s <- .solve_el(d, control)
-  if (!is.null(s$roots)) colnames(s$roots) <- c(x$u_names, "el_ratio")
-  out <- .calib_result(s, d, o$nr, x)
+  s <- .solve_el(d, control, root)
+  if (!is.null(s$roots)) {
+    colnames(s$roots) <- c(x$u_names, "el_ratio", "max_share")
+  }
+  out <- .calib_result(s, d, o$nr, x, list(root = root))
   if (!s$converged) return(out)
   p <- .el_profile(s$xi, d, deriv = FALSE)
   out$cal_factor <- unname(p$k)
@@ -48,11 +51,15 @@
   out
 }
 
-# Local minima of P; the smallest is used. The starts of .solve_starts() can all
-# lead to the same one. So the search goes on from there along the profile of P
-# over the coefficient of every variable that is not a calibration variable,
-# where the other coefficients follow in the direction -H_oo^{-1} H_oj.
-.solve_el <- function(d, control) {
+# Local minima of P. The starts of .solve_starts() can all lead to the same one.
+# So the search goes on from there along the profile of P over the coefficient of
+# every variable that is not a calibration variable, where the other coefficients
+# follow in the direction -H_oo^{-1} H_oj.
+# root = "best" uses the smallest P, "start" the solution found from response at
+# random. P can be small because the variance is large: with a skewed outcome a
+# strong effect of y can put a large part of the weight on a few units. `roots`
+# has the ratio statistic 2P and the largest share of a unit in the weights.
+.solve_el <- function(d, control, root) {
   run <- function(g) {                           # svd() may fail for huge a_i
     tryCatch(.gamma_el(g, d, control), error = function(e)
       list(xi = g, conv = FALSE, iter = 0L))
@@ -65,11 +72,15 @@
     if (grepl("see `roots`", conditionMessage(w))) invokeRestart("muffleWarning")
   })
   if (!s$converged) return(s)
-  P <- function(g) .el_profile(g, d, deriv = FALSE)$value
+  info <- function(g) {
+    p <- .el_profile(g, d, deriv = FALSE)
+    w <- .a_obs(g, d) * p$k
+    c(2 * p$value, max(w) / sum(w))
+  }
   sols <- unname(if (is.null(s$roots)) rbind(s$xi) else s$roots)
-  val <- apply(sols, 1L, P)
+  val <- t(apply(sols, 1L, info))
   if (control$multistart) {
-    g <- sols[which.min(val), ]
+    g <- sols[which.min(val[, 1L]), ]
     U <- cbind(d$V, d$y)
     H <- .el_profile(g, d)$H
     r2 <- colSums(stats::lm.fit(d$Cmat, U)$residuals^2) > 1e-8 * colSums(U^2)
@@ -81,16 +92,18 @@
         max(abs(o - e$xi) / pmax(abs(o), d$typ))) > 1e-5)
       if (new) {
         sols <- rbind(sols, unname(e$xi))
-        val <- c(val, P(e$xi))
+        val <- rbind(val, info(e$xi))
       }
     }
   }
-  s$xi <- sols[which.min(val), ]
+  use <- if (root == "best") which.min(val[, 1L]) else 1L
+  s$xi <- sols[use, ]
   s$roots <- NULL
-  if (length(val) > 1L) {
-    s$roots <- cbind(sols, 2 * val)[order(val), ]
-    warning("The empirical likelihood has ", length(val), " local maxima; see ",
-            "`roots`. The highest one is used.", call. = FALSE)
+  if (nrow(sols) > 1L) {
+    s$roots <- cbind(sols, val)[union(use, order(val[, 1L])), ]
+    warning("The empirical likelihood has ", nrow(sols), " local maxima; see ",
+            "`roots`. The ", if (root == "best") "highest one" else
+              "one found from response at random", " is used.", call. = FALSE)
   }
   s
 }

@@ -161,6 +161,29 @@ test_that("more totals than parameters: the best of several optima is used", {
   expect_equal(coef(b), a$roots[2, 1:3], tolerance = 1e-6)
 })
 
+test_that("the best solution can be spurious; root = \"start\" avoids it", {
+  # true mean 1; at the solution with the smaller ratio one unit has a fifth of
+  # the weight
+  set.seed(100025)
+  n <- 2000
+  X <- matrix(rnorm(n * 3), n, dimnames = list(NULL, paste0("x", 1:3)))
+  y <- drop(1 + X %*% c(.5, .8, .4)) + .8 * (rexp(n) - 1)
+  r <- runif(n) < plogis(.9 + .3 * X[, 1] - .5 * y)
+  d <- data.frame(X, y = ifelse(r, y, NA), r)
+  tot <- c("(Intercept)" = n, x1 = 0, x2 = 0, x3 = 0)
+  el <- function(...) nf(r ~ x1 + y, d, calib = ~ x1 + x2 + x3, totals = tot,
+                         method = "el", ...)
+  expect_warning(a <- el(), "highest one is used")
+  expect_warning(b <- el(root = "start"), "response at random is used")
+  expect_equal(fm(a, ~y)$mean, 2.629, tolerance = 1e-3)
+  expect_equal(fm(b, ~y)$mean, 1.022, tolerance = 1e-3)
+  expect_equal(a$roots, b$roots[2:1, ])
+  expect_equal(unname(a$roots[, "max_share"]), c(.215, .004), tolerance = .02)
+  expect_equal(max(a$weights) / sum(a$weights), a$roots[[1, "max_share"]])
+  expect_equal(coef(b), b$roots[1, 1:3])
+  expect_equal(b$el_ratio[["statistic"]], b$roots[[1, "el_ratio"]])
+})
+
 test_that("standard errors under a design equal those of the core", {
   skip_if_not_installed("survey")
   d <- el_data()
