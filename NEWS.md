@@ -2,6 +2,7 @@
 
 - The repository has the standard layout of an R package: sources are in `R/`, and `man/`, `NAMESPACE` and `README.md` are committed. The package can be installed from GitHub without a build script. Results are the same as in 0.2.0.
 - Formulas are displayed on the help pages of the website.
+- `coef()` and `confint()` of `summary()` return the response-model coefficients for `exptilt_engine()`. They returned `NULL`.
 
 # NMAR 0.2.0
 

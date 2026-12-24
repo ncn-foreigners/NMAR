@@ -67,6 +67,7 @@ summary.nmar_result <- function(object, conf.level = 0.95, ...) {
   sample <- nmar_result_get_sample(object)
   diagnostics <- object$diagnostics %||% list()
   ci <- confint(object, level = conf.level)
+  model <- nmar_result_get_model(object)
 
   structure(
     list(
@@ -80,7 +81,10 @@ summary.nmar_result <- function(object, conf.level = 0.95, ...) {
       sample = sample,
       diagnostics = diagnostics,
       meta = object$meta %||% list(),
-      conf.level = conf.level
+      conf.level = conf.level,
+      response_model = model$coefficients,
+      response_vcov = model$vcov,
+      df = inference$df
     ),
     class = "summary_nmar_result"
   )

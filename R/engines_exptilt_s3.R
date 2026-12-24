@@ -113,6 +113,9 @@ summary.nmar_result_exptilt <- function(object, conf.level = 0.95, ...) {
   }
   out$theta <- theta_val
   out$theta_vcov <- model$vcov
+# coef() and confint() of the summary read these names
+  out$response_model <- theta_val
+  out$response_vcov <- model$vcov
   out$call_line <- nmar_format_call_line(object)
   out$df <- inference$df
 
