@@ -58,7 +58,8 @@ generate_conditional_density <- function(model) {
         return(fit)
       },
       density = function(y, mean_val, coefs) {
-        dexp(y, rate = 1 / mean_val)
+# mean_val is the linear predictor of a log-link model
+        dexp(y, rate = 1 / exp(mean_val))
       }
     )
     ,
