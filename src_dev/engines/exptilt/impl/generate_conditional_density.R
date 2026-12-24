@@ -45,10 +45,10 @@ generate_conditional_density <- function(model) {
   design <- function(x) cbind(`(Intercept)` = rep(1, nrow(x)), as.matrix(x))
 
   M_obs <- design(model$data_for_y_obs)
-  used <- et_independent_columns(rbind(M_obs, design(model$data_for_y_unobs)))
+  used <- colnames(M_obs)[nmar_independent_columns(rbind(M_obs, design(model$data_for_y_unobs)))]
   dropped <- setdiff(colnames(M_obs), used)
   M_obs <- M_obs[, used, drop = FALSE]
-  lost <- setdiff(used, et_independent_columns(M_obs))
+  lost <- setdiff(used, used[nmar_independent_columns(M_obs)])
   if (length(lost) > 0) {
     stop("The outcome model cannot be estimated from respondents: ", paste(lost, collapse = ", "),
          " varies only among nonrespondents or is collinear among respondents.", call. = FALSE)
@@ -70,14 +70,6 @@ generate_conditional_density <- function(model) {
     chosen_distribution = model$y_dens,
     num_of_coefs = length(beta) + dist$has_sigma
   ), class = "nmar_density_response")
-}
-
-#' Names of a maximal set of linearly independent columns, first ones preferred
-#' @keywords internal
-#' @noRd
-et_independent_columns <- function(M) {
-  q <- qr(M)
-  colnames(M)[sort(q$pivot[seq_len(q$rank)])]
 }
 
 #' Density of every respondent's y (columns) given covariates (rows)

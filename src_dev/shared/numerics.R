@@ -159,3 +159,12 @@ merge_nleqslv_top <- function(solver_args, control_top) {
   }
   res
 }
+
+#' Indices of a maximal set of linearly independent columns, first ones preferred
+#' @keywords internal
+#' @noRd
+nmar_independent_columns <- function(M) {
+  if (ncol(M) == 0L) return(integer(0))
+  q <- qr(M)
+  sort(q$pivot[seq_len(q$rank)])
+}

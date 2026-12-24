@@ -71,7 +71,9 @@ el_resolve_auxiliaries <- function(aux_design_full,
 #' Strata augmentation for survey designs
 #'
 #' Augments the auxiliary design with strata dummies and appends stratum-share
-#' means when user-supplied \code{auxiliary_means} are present.
+#' means when user-supplied \code{auxiliary_means} are present. Dummies already in
+#' the span of the auxiliaries and the intercept, such as a stratum that also
+#' stands in the formula, are left out.
 #'
 #' @keywords internal
 el_augment_strata_aux <- function(aux_design_full,
@@ -95,6 +97,12 @@ el_augment_strata_aux <- function(aux_design_full,
   dummy_levels <- strata_levels[-1L]
   strata_mat <- stats::model.matrix(~strata_factor)[, -1, drop = FALSE]
   colnames(strata_mat) <- paste0("strata_", dummy_levels)
+
+  complete <- stats::complete.cases(aux_design_full)
+  keep <- nmar_independent_columns(cbind(1, aux_design_full, strata_mat)[complete, , drop = FALSE])
+  keep <- keep[keep > 1L + ncol(aux_design_full)] - 1L - ncol(aux_design_full)
+  strata_mat <- strata_mat[, keep, drop = FALSE]
+  dummy_levels <- dummy_levels[keep]
   mat_aug <- cbind(aux_design_full, strata_mat)
 
   means_aug <- auxiliary_means
@@ -104,7 +112,7 @@ el_augment_strata_aux <- function(aux_design_full,
     }, numeric(1))
     W_h <- W_h / N_pop
     strata_means <- W_h[dummy_levels]
-    names(strata_means) <- paste0("strata_", dummy_levels)
+    names(strata_means) <- colnames(strata_mat)
     if (!is.null(means_aug)) {
       means_aug <- c(means_aug, strata_means)
     }
