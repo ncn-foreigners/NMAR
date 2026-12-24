@@ -43,7 +43,7 @@
 #' There is no protection against a wrong response model. A calibration without a
 #' solution is a warning that the model does not fit. Choose covariates that predict
 #' \code{y} among respondents, and not many in small samples: with 300 units and 11
-#' totals, 95\% intervals covered the true mean in 84--88\% of simulated samples.
+#' totals, 95\% intervals covered the true mean in 84--87\% of simulated samples.
 #'
 #' \strong{Several solutions:} the equations can have more than one, mostly with a
 #' skewed outcome. The one found from response at random is used, with a warning.
