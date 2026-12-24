@@ -77,6 +77,11 @@
     st <- drop(st)
     dec <- sum(st * g)
     if (!is.finite(dec) || dec <= 0) break
+    if (dec < 1e-16) {                          # last step; with a large weight rounding
+      conv <- TRUE                              # errors keep the gradient above 1e-12
+      if (is.finite(D(l + st))) l <- l + st
+      break
+    }
     lam <- 1
     repeat {
       vn <- D(l + lam * st)

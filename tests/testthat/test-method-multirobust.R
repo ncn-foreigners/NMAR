@@ -220,3 +220,18 @@ test_that("what the method cannot do is an error", {
   expect_error(mr(d, also_response = ~ u + y, also_outcome = ~ x1), "must be observed")
   expect_error(fm(mr(d), ~x1), "only the mean of the outcome")
 })
+
+test_that("rounding errors do not hide a solution in which one weight is large", {
+  d <- mr_data()
+  z <- exp(d$y / 3)
+  share <- vapply(1:30, function(j) {
+    set.seed(j)
+    d$z <- z * (1 + 1e-14 * rnorm(800))
+    a <- suppressWarnings(nf(r ~ x2 + z, d, calib = ~ x1 + x2, outcome = z ~ x1 + x2, B = 0,
+                             method = "multirobust", also_outcome = ~ x1 + x2,
+                             family = list(gaussian(), Gamma("log"))))
+    if (a$converged) a$max_share else NA_real_
+  }, 0)
+  expect_equal(share, rep(share[1L], 30), tolerance = 1e-8)
+  expect_gt(share[1L], .5)
+})
