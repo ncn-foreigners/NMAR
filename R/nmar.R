@@ -94,6 +94,7 @@ nmar <- function(formula, data, engine, trace_level = 0) {
 
   validator_assert_choice(trace_level, choices = 0:3, name = "trace_level")
   validate_data(data)
+  validator_assert_formula_two_sided(formula, name = "formula")
 
   res <- run_engine(engine, formula, data, trace_level)
 

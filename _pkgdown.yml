@@ -2,6 +2,7 @@ url: https://ncn-foreigners.ue.poznan.pl/NMAR/index.html
 template:
   bootstrap: 5
   light-switch: true
+  math-rendering: mathjax # the default (mathml) does not render math on help pages
 
 
 
