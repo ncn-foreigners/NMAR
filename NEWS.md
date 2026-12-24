@@ -1,3 +1,14 @@
+# NMAR 0.4.0
+
+New engines. Their standard errors are analytic and include the estimation of the response model, except for `mbc_engine()`, which uses a bootstrap. Survey designs are supported except by `mbc_engine()`. The formula is `y ~ a | b` with the response covariates `b`.
+
+- `calib_engine()`: calibration weighting (Chang and Kott, 2008; Kott and Liao, 2017). Needs no model for the outcome.
+- `tilt_engine()`: exponential tilting with the score of Morikawa and Kim (2021) or of Riddles, Kim and Im (2016). For a normal outcome with a logit link the first is the default, because its estimates stay consistent if the outcome model is wrong. The help page compares both.
+- `selection_engine()`: selection models by calibration (Pfeffermann and Sikov, 2011), by maximum likelihood, or of Heckman (1979). The mean is weighted; `imputation = TRUE` imputes the values of nonrespondents.
+- `mbc_engine()`: multiple bias calibration (Cho, Kim and Qiu, 2025) with several response models and a validation sample.
+
+Means of the new engines are divided by the sum of the weights. If the population size is given in `totals`, `print()` shows both.
+
 # NMAR 0.3.0
 
 - The repository has the standard layout of an R package: sources are in `R/`, and `man/`, `NAMESPACE` and `README.md` are committed. The package can be installed from GitHub without a build script. Results are the same as in 0.2.0.
