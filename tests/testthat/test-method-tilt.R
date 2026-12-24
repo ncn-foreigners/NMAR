@@ -1,4 +1,5 @@
-nf <- function(...) NMAR:::nmar_fit(...)
+# "riddles" unless stated otherwise: it equals the core for all families
+nf <- function(..., score = "riddles") NMAR:::nmar_fit(..., score = score)
 fm <- function(...) NMAR:::fit_mean(...)
 psr <- function(..., imputation = "mean") suppressMessages(NMAR:::ps_nmar(
   ..., model = "respondents", method = "mip", imputation = imputation))
@@ -25,7 +26,7 @@ expect_same_fit <- function(a, p, tol = 1e-6) {
 
 # ---- Riddles, Kim and Im: the mean-score equations of the core -----------
 
-test_that("the default score equals the core of psnmar for four families", {
+test_that("the riddles score equals the core of psnmar for four families", {
   for (f in c("gaussian", "binomial", "poisson", "Gamma")) {
     d <- tilt_data(f)
     fam <- if (f == "Gamma") Gamma("log") else get(f)()
@@ -397,4 +398,16 @@ test_that("skewed errors do not make the efficient score refuse a good solution"
   p <- glm(R ~ 1, binomial, offset = l)
   expect_equal(NMAR:::.tilt_loglik(xi, a$d), as.numeric(logLik(p)), tolerance = 1e-8)
   expect_gt(NMAR:::.tilt_loglik(xi, a$d), l0 + 50)
+})
+
+test_that("morikawa is the default for a normal outcome with a logit link only", {
+  f <- function(d, ...) NMAR:::nmar_fit(r ~ y + v, d, outcome = y ~ v + z,
+                                        method = "tilt", ...)
+  d <- tilt_data("gaussian")
+  a <- f(d)
+  expect_identical(a$options$score, "morikawa")
+  expect_equal(coef(a), coef(f(d, score = "morikawa")))
+  expect_identical(f(d, link = "probit")$options$score, "riddles")
+  expect_identical(f(tilt_data("binomial"), family = binomial())$options$score, "riddles")
+  expect_error(f(d, link = "probit", score = "morikawa"), "logit link")
 })
