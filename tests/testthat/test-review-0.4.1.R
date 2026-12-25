@@ -335,6 +335,17 @@ test_that("35: exptilt_engine() does not run into extreme solutions with few res
   expect_lt(max(abs(dif)), 1)
 })
 
+test_that("35: exptilt_engine() does not run into an extreme solution for a 0/1 outcome", {
+  # 0.4.0 gave a share of 1 with a coefficient of -355; 0.5 is the share in the full sample
+  set.seed(119)
+  d <- data.frame(x1 = rnorm(600), x2 = rnorm(600))
+  y <- 1 + d$x1 + d$x2 + rnorm(600)
+  d$y <- ifelse(runif(600) < plogis(-0.5 * y + 0.3 * d$x2), as.numeric(y > 1), NA)
+  a <- nmar(r41_f, d, exptilt_engine(y_dens = "binomial", variance_method = "none"))
+  expect_equal(a$y_hat, 0.5583, tolerance = 1e-3)
+  expect_lt(abs(coef(a)[["y"]]), 5)
+})
+
 test_that("35: exptilt_engine() warns when its estimate is not reliable", {
   d <- r41()
   fit <- function(d, f = r41_f) nmar(f, d, exptilt_engine(variance_method = "none"))

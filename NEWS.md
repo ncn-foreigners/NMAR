@@ -1,11 +1,11 @@
 # NMAR 0.4.1
 
-Fixes from a review of 0.4.0 with unusual data and arguments. Estimates and standard errors for ordinary data do not change.
+Fixes from a review of 0.4.0 with unusual data and arguments. Other results change only in the cases listed here.
 
 ## Results that change
 
 - `exptilt_engine()`: with an outcome or a covariate far from zero the solver could stop at a wrong estimate without a warning. For `y + 1e5` the estimate was off by 0.26 (median of 120 samples) and up to 0.96. The equations are now solved for centred variables.
-- `exptilt_engine()`: with few respondents the solver could run to a solution with extreme coefficients. In 48 simulated samples of 600 units with 8% response the root mean square error was 1.26; with shorter steps it is 0.31.
+- `exptilt_engine()`: the solver could run to a solution with extreme coefficients, mostly with few respondents. In 48 simulated samples of 600 units with 8% response the root mean square error was 1.26; with shorter steps it is 0.31. With 34% to 76% response it happened in 1 of 480 fits: the share of a 0/1 outcome was 1.00, now 0.56 (0.50 in the full sample).
 - `categorical_engine()`: `confint()` and `tidy()` compute the intervals of shares on the logit scale, so they stay between 0 and 1. In simulations their width and coverage are the same as before.
 - `calib_engine()`, `tilt_engine()`, `selection_engine()` and `categorical_engine()` refuse formulas without an intercept, for example `y ~ x1 - 1 | x2`. They added it without a message.
 - All engines refuse designs with negative weights. The new engines left these units out without a message.
