@@ -363,3 +363,18 @@ test_that("infinite values are reported by name", {
   full$y[2] <- Inf
   expect_error(mbc(d, full), "Infinite values in `validation`: y")
 })
+
+test_that("a factor with one category among respondents is reported", {
+  s <- rev_names()
+  d <- s$d
+  d$g2 <- factor(ifelse(is.na(d$y) & seq_len(600) %% 3 == 0, "b", "a"))
+  d$c2 <- as.character(d$g2)
+  msg <- "has one category among respondents"
+  for (e in list(calib_engine(), tilt_engine(), selection_engine(),
+                 selection_engine("likelihood"))) {
+    expect_error(nmar(y ~ x1 + x2 | g2, d, e), paste("g2", msg))
+    expect_error(nmar(y ~ x1 + x2 | c2, d, e), paste("c2", msg))
+  }
+  expect_error(nmar(k ~ a + x2 | g2, d, categorical_engine()), paste("g2", msg))
+  expect_error(nmar(y ~ x1 | x1 + g2, d, selection_engine("heckman")), paste("g2", msg))
+})

@@ -141,6 +141,13 @@ fit_mean <- function(fit, z) {
   if (!any(R)) stop("No respondents.", call. = FALSE)
   mu <- stats::model.frame(tu, data[R, , drop = FALSE], na.action = stats::na.pass,
                            drop.unused.levels = TRUE)
+  one <- vapply(mu, function(v) (is.factor(v) || is.character(v) || is.logical(v)) &&
+                  length(unique(v[!is.na(v)])) < 2L, TRUE)
+  if (any(one)) {                                # model.matrix(): "contrasts can be applied only to ..."
+    stop(paste(names(mu)[one], collapse = ", "), " has one category among respondents, ",
+         "so its effect on response cannot be estimated. Merge categories without ",
+         "respondents or leave the variable out.", call. = FALSE)
+  }
   U <- stats::model.matrix(tu, mu)
   if (ncol(U) < 2L) stop("The response model needs at least one variable.",
                          call. = FALSE)
