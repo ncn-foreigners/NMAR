@@ -55,7 +55,9 @@ et_solve <- function(score, names, center, scale, weight_sum, threshold, control
 
   top <- control[names(control) %in% c("method", "global")]
   control <- control[!names(control) %in% c("method", "global")]
-  control <- utils::modifyList(list(ftol = threshold), control)
+  # covariates have variance 1: longer steps led to solutions with extreme coefficients
+  # although there was one close to the start (6 of 45 samples of 600 units with 8% response)
+  control <- utils::modifyList(list(ftol = threshold, stepmax = 1), control)
 
   solution <- do.call(nleqslv::nleqslv, c(
     list(x = rep(0, length(scale)), fn = target, control = control),

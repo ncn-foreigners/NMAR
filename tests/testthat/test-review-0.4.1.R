@@ -316,3 +316,21 @@ test_that("35: exptilt_engine() does not depend on the origin of the variables",
   }
   expect_lt(abs(fit(transform(d, x2 = x2 - 1e5))$y_hat - ref$y_hat), 1e-4)
 })
+
+test_that("35: exptilt_engine() does not run into extreme solutions with few respondents", {
+  gen <- function(seed) {
+    set.seed(seed)
+    d <- data.frame(x1 = rnorm(600), x2 = rnorm(600))
+    d$y <- 1 + d$x1 + d$x2 + rnorm(600)
+    d$y[runif(600) > plogis(-2 - 0.5 * d$y + 0.3 * d$x2)] <- NA
+    d
+  }
+  # 0.4.0 differed by more than 1 from tilt_engine() in 6 of 45 such samples
+  dif <- vapply(101:148, function(s) {
+    d <- gen(s)
+    suppressWarnings(nmar(r41_f, d, exptilt_engine(variance_method = "none"))$y_hat -
+                       nmar(r41_f, d, tilt_engine("riddles"))$y_hat)
+  }, 0)
+  expect_true(all(is.finite(dif)))
+  expect_lt(max(abs(dif)), 1)
+})
