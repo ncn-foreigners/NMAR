@@ -1,4 +1,5 @@
 test_that("estimate does not depend on seed, weight scale or units (T4)", {
+  skip_on_cran() # slow
   skip_if_not_installed("survey")
   d <- gen_tilt(800, 8)
   set.seed(9)

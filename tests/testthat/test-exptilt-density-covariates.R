@@ -1,4 +1,5 @@
 test_that("response covariates enter the outcome density (T9)", {
+  skip_on_cran() # slow
   d <- gen_tilt(1500, 2)
   d$x1b <- d$x1
   a <- fit_tilt(y ~ x2 | x1, d)
@@ -10,6 +11,7 @@ test_that("response covariates enter the outcome density (T9)", {
 })
 
 test_that("tilting is close to unbiased when response depends on x1 (T9)", {
+  skip_on_cran() # slow
 # Without x1 in the density the mean of these estimates is about 1.09
   est <- vapply(1:20, function(s) fit_tilt(y ~ x2 | x1, gen_tilt(1000, s))$y_hat, numeric(1))
   expect_lt(abs(mean(est) - 1), 0.04)

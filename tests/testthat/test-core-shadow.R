@@ -144,6 +144,7 @@ test_that("RESET detects curvature; binary targets are truncated", {
 })
 
 test_that("design-based BIC", {
+  skip_on_cran() # slow
   skip_if_not_installed("survey")
   set.seed(8)
   m <- 80

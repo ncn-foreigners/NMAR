@@ -73,6 +73,7 @@ test_that("Gaussian f_R with logit link: the path is observationally equivalent"
 })
 
 test_that("ps_sensitivity follows the path and reports it consistently", {
+  skip_on_cran() # slow
   s <- sim_ps(1700, seed = 3)
   f <- ps_nmar(f_out, f_resp, s$data, s$totals, target = exp, imputation = "mean")
   z <- ps_sensitivity(f, reference = 3900)
@@ -138,6 +139,7 @@ test_that("the missing-at-random point is found when gamma_y is close to zero", 
 })
 
 test_that("ps_sensitivity works for the other routes and checks its input", {
+  skip_on_cran() # slow
   s <- sim_ps(1200)
   dat <- s$data
   dat[is.na(dat$ly), c("gender", "age", "earners", "hhsize", "distB")] <- NA
@@ -176,6 +178,7 @@ test_that("summary names the sampling approximation in use", {
 })
 
 test_that("phi is the parameter of proxy pattern-mixture analysis", {
+  skip_on_cran() # slow
   set.seed(1)
   n <- 30000
   v <- rbinom(n, 1, 0.4)

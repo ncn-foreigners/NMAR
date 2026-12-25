@@ -17,6 +17,7 @@ same <- function(e, f, tol = 1e-10) {
 }
 
 test_that("engines equal nmar_fit() with the formulas written out", {
+  skip_on_cran() # slow
   d <- eng_data()
   nf <- function(...) NMAR:::nmar_fit(r ~ y + x2, d, ...)
   o <- y ~ x1 + x2
@@ -215,6 +216,7 @@ test_that("mistakes in lists of models give clear errors", {
 })
 
 test_that("integer outcomes and covariates give the results of numeric ones", {
+  skip_on_cran() # slow
   set.seed(12)
   n <- 1500
   d <- data.frame(x1 = sample(0:3, n, TRUE), x2 = sample(0:1, n, TRUE))

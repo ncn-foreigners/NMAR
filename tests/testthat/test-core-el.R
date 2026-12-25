@@ -60,6 +60,7 @@ test_that("derivatives of the empirical likelihood profile", {
 })
 
 test_that("both routes, a design, sensitivity and impossible totals", {
+  skip_on_cran() # slow
   s <- sim_ps(1500, seed = 3)
   a <- ps_nmar(f_out, f_resp, s$data, s$totals, method = "el", imputation = "mean")
   expect_true(a$converged)

@@ -7,6 +7,7 @@ two_party <- function() {
 eng <- function(refusal = "Refusal") exptilt_nonparam_engine(refusal_col = refusal, max_iter = 20000)
 
 test_that("a survey design equals counts multiplied by the weights", {
+  skip_on_cran() # slow
   skip_if_not_installed("survey")
   v <- two_party()
   D <- survey::svydesign(ids = ~1, weights = ~w, data = v)
@@ -22,10 +23,10 @@ test_that("a survey design equals counts multiplied by the weights", {
 test_that("unusable input is refused", {
   v <- two_party()
   f <- function(d, formula = Voted_A + Not_A ~ Age_group | Gender, ...) nmar(formula, d, eng(...))
-  expect_error(f(v, refusal = "Voted_A"), "disjoint")
+  expect_error(f(v, refusal = "Voted_A"), "used only once: Voted_A")
   bad <- function(col, value) { v[[col]][1] <- value; v }
-  expect_error(f(bad("Voted_A", NA)), "Y contains NA")
-  expect_error(f(bad("Voted_A", Inf)), "non-finite")
-  expect_error(f(bad("Age_group", NA)), "X contains NA")
-  expect_error(f(bad("Gender", NA)), "Z contains NA")
+  expect_error(f(bad("Voted_A", NA)), "^Missing values in: Voted_A\\.")
+  expect_error(f(bad("Voted_A", Inf)), "^Infinite values in: Voted_A\\.")
+  expect_error(f(bad("Age_group", NA)), "^Missing values in: Age_group\\.")
+  expect_error(f(bad("Gender", NA)), "^Missing values in: Gender\\.")
 })

@@ -1,4 +1,5 @@
 test_that("induced-logit survey.design matches IID when ids=~1 and weights=1", {
+  skip_on_cran() # slow
   skip_if_not_installed("survey")
 
   set.seed(9201)

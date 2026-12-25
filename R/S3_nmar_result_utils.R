@@ -113,8 +113,11 @@ nmar_format_call_line <- function(x) {
   } else {
     n_str <- "N=?"
   }
-  data_desc <- if (isTRUE(sample$is_survey)) paste0("<survey.design: ", n_str, ">") else paste0("<data.frame: ", n_str, ">")
+  w <- meta$weights
+  data_desc <- paste0(if (isTRUE(sample$is_survey) && is.null(w)) "<survey.design: " else
+    "<data.frame: ", n_str, ">")
 
   eng <- meta$engine_name %||% "nmar_engine"
-  sprintf("Call: nmar(%s, data = %s, engine = %s)", fml_str, data_desc, eng)
+  sprintf("Call: nmar(%s, data = %s, engine = %s%s)", fml_str, data_desc, eng,
+          if (is.null(w)) "" else paste0(", weights = ", w))
 }

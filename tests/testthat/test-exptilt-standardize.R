@@ -1,4 +1,5 @@
 test_that("standardize never changes the estimate (T7)", {
+  skip_on_cran() # slow
   d <- gen_tilt(500, 7)
   d$x1 <- 50 + 10 * d$x1
   d$yb <- ifelse(is.na(d$y), NA, as.numeric(d$y0 > 1))

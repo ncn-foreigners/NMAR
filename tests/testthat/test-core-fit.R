@@ -59,6 +59,7 @@ test_that("a just-identified Chang-Kott fit equals the calibration fit", {
 })
 
 test_that("the respondents' likelihood does not identify the sign of gamma_y", {
+  skip_on_cran() # slow
   s <- sim_ps(500)
   fit <- ps_nmar(f_out, f_resp, s$data, s$totals)
   x <- unname(fit$xi)
@@ -86,6 +87,7 @@ test_that("unequal weights: donor weighting and both design approximations", {
 })
 
 test_that("the respondents'-model route recovers the truth", {
+  skip_on_cran() # slow
   for (f in c("gaussian", "binomial", "poisson", "Gamma")) {
     r <- sim_resp(f, 8000, seed = 2)
     fam <- if (f == "Gamma") Gamma("log") else f

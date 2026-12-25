@@ -1,5 +1,6 @@
 # The mean-score equations vanish as |gamma_y| grows; this is not a solution.
 test_that("a limit at infinity is not reported as a solution of the mean-score equations", {
+  skip_on_cran() # slow
   set.seed(79)
   n <- 500
   x1 <- rnorm(n)

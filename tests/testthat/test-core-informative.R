@@ -85,6 +85,7 @@ test_that("weights related to covariates only do not trigger the test", {
 })
 
 test_that("functions that need the sample distribution refuse informative fits", {
+  skip_on_cran() # slow
   s <- sim_inf(.3)
   f <- ps_nmar(y ~ v + z, ~ v, s$d, s$tot, weights = "w", imputation = "mean",
                informative = TRUE)

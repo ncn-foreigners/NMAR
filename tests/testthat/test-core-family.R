@@ -33,6 +33,7 @@ check_derivatives <- function(f, tol = 1e-6) {
 }
 
 test_that("sample route: GLM families", {
+  skip_on_cran() # slow
   fam <- list(binomial = binomial(), poisson = poisson(), Gamma = Gamma("log"))
   gy <- c(binomial = -0.7, poisson = -0.3, Gamma = -0.4)
   for (k in names(fam)) for (m in c("calibration", "chang_kott")) {
@@ -72,6 +73,7 @@ test_that("binary outcome: closed form of the respondents' probability", {
 })
 
 test_that("other functions accept the new families", {
+  skip_on_cran() # slow
   s <- sim_s(dr$Gamma, -0.4, n = 900, seed = 5)
   f <- ps_nmar(y ~ x + v, ~ v, s$d, s$tot, family = Gamma("log"), imputation = "mean")
   u <- residuals(f, "pit")
@@ -121,6 +123,7 @@ test_that("double-exponential rule", {
 })
 
 test_that("distribution objects reproduce the built-in families", {
+  skip_on_cran() # slow
   skip_if_not_installed("distributions3", "0.3.0")
   N <- ps_family(function(mu, sigma) distributions3::Normal(mu = mu, sigma = sigma))
   G <- ps_family(function(mu, shape) distributions3::Gamma(shape = shape, rate = shape / mu),
@@ -145,6 +148,7 @@ test_that("distribution objects reproduce the built-in families", {
 })
 
 test_that("further distributions: estimates, derivatives, output", {
+  skip_on_cran() # slow
   skip_if_not_installed("distributions3", "0.3.0")
   NB <- ps_family(function(mu, size) distributions3::NegativeBinomial(mu = mu, size = size),
                   link = "log")

@@ -96,6 +96,7 @@ test_that("means of nonrespondents are those of the tilted distribution", {
 })
 
 test_that("a correct pair is enough, wherever it stands", {
+  skip_on_cran() # slow
   d <- mr_data(20000, 3)
   mu <- mean(d$m + ifelse(d$r, 0, .5))                # E(y | x, r)
   a <- three(d)

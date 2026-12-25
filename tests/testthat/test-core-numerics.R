@@ -54,6 +54,7 @@ test_that("analytic derivatives match numerical ones for every link", {
 })
 
 test_that("Jacobians of the other estimating equations are correct", {
+  skip_on_cran() # slow
   nj <- ns(".num_jac")
   chk <- function(x, d, tol = 1e-6) {
     A <- ns(".A_stack")(x, d)
@@ -139,6 +140,7 @@ test_that("gradients of the imputation estimators are correct", {
 })
 
 test_that("samplers draw from f_R and f_0", {
+  skip_on_cran() # slow
   s <- sim_ps(400)
   for (l in c("logit", "probit")) {
     fit <- ps_nmar(f_out, f_resp, s$data, s$totals, link = l)

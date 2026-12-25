@@ -19,6 +19,7 @@ test_that("exponential density uses the mean, not the linear predictor (T2)", {
 })
 
 test_that("exponential tilting recovers the mean (T2)", {
+  skip_on_cran() # slow
 # y | x, R = 1 is exponential with mean m, so y | x, R = 0 has rate 1 / m + g
   v <- vapply(1:5, function(s) {
     set.seed(s)

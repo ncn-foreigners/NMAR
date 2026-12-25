@@ -25,6 +25,7 @@ test_that("completed counts add up to all sampled units, however rows are split 
 })
 
 test_that("convergence is reported (N2)", {
+  skip_on_cran() # slow
   expect_warning(a <- fit_np(votes()), "did not converge")
   expect_false(a$converged)
   expect_false(a$fit_stats$converged)

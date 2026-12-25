@@ -1,4 +1,5 @@
 test_that("integer weights equal repeated rows for every density (T1)", {
+  skip_on_cran() # slow
   skip_if_not_installed("survey")
   d <- gen_tilt(300, 5)
   set.seed(6)

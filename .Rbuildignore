@@ -29,3 +29,5 @@
 ^quadro\.qmd$
 ^docs$
 ^hooks$
+^tests/testthat/testthat-problems\.rds$
+^tests/testthat/_problems$
