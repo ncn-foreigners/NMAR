@@ -75,3 +75,29 @@ test_that("mbc_engine() builds the model matrix of `validation` as that of the d
   expect_equal(run(v, y ~ x1 + x2, ~ x1 + scale(x2)), run(v, y ~ x1 + x2, ~ x1 + x2s),
                tolerance = 1e-10)
 })
+
+test_that("el_engine() does not take the clusters of a two-stage design for strata", {
+  skip_if_not_installed("survey")
+  set.seed(11)
+  n <- 600
+  psu <- rep(1:60, each = 10)
+  u <- rnorm(60)[psu]
+  x1 <- rnorm(n) + 0.5 * u
+  x2 <- rnorm(n)
+  y <- 1 + x1 + x2 + 0.5 * u + rnorm(n)
+  y[runif(n) > plogis(1.5 - 0.5 * y)] <- NA
+  d <- data.frame(y, x1, x2, psu, ssu = seq_len(n), st = rep(1:3, each = 200), w = 20)
+  fit <- function(...) nmar(y ~ x1 + x2 | x2, survey::svydesign(..., weights = ~w, data = d),
+                            el_engine())
+  one <- fit(ids = ~psu)
+  two <- fit(ids = ~ psu + ssu)
+  expect_equal(one$y_hat, 0.8207992, tolerance = 1e-6)
+  expect_equal(two$y_hat, one$y_hat, tolerance = 1e-8)
+  expect_false(any(grepl("strata", names(two$diagnostics$auxiliary_means))))
+  # strata of the first stage are used, the clusters within them are not
+  one <- fit(ids = ~psu, strata = ~st)
+  two <- fit(ids = ~ psu + ssu, strata = ~st)
+  expect_equal(two$y_hat, one$y_hat, tolerance = 1e-8)
+  expect_equal(se(two), se(one), tolerance = 0.05)
+  expect_equal(sum(grepl("strata", names(two$diagnostics$auxiliary_means))), 2)
+})
