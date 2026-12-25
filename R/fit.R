@@ -235,7 +235,9 @@ fit_mean <- function(fit, z) {
   R <- x$R
   if (length(outcome) != 3L) stop("`outcome` must be two-sided.", call. = FALSE)
   to <- stats::terms(outcome, data = x$data)
-  mo <- stats::model.frame(to, x$data, na.action = stats::na.pass)
+  # levels that the data do not have would be columns of zeros
+  mo <- stats::model.frame(to, x$data, na.action = stats::na.pass,
+                           drop.unused.levels = TRUE)
   y <- stats::model.response(mo)[R]
   tx <- stats::delete.response(to)
   X <- stats::model.matrix(tx, mo)
@@ -261,7 +263,8 @@ fit_mean <- function(fit, z) {
   }
   tv <- stats::terms(stats::reformulate(c("1", lab[!has_y])), data = x$data)
   environment(tv) <- environment(tu)
-  mv <- stats::model.frame(tv, x$data, na.action = stats::na.pass)
+  mv <- stats::model.frame(tv, x$data, na.action = stats::na.pass,
+                           drop.unused.levels = TRUE)
   x$X <- X
   x$y <- y
   x$y_name <- name

@@ -392,3 +392,39 @@ test_that("two-phase designs are refused with a clear message", {
     }
   }
 })
+
+test_that("a factor level that the data do not have, as left by subset(), does no harm", {
+  s <- rev_names()
+  d <- s$d
+  d$gd <- factor(ifelse(d$x1 > 0, "a", "b"))
+  d$gu <- factor(d$gd, levels = c("a", "b", "none"))
+  same <- function(e, f, fu) {
+    set.seed(4)
+    a <- suppressWarnings(nmar(f, d, e))
+    set.seed(4)
+    b <- suppressWarnings(nmar(fu, d, e))
+    expect_true(all(is.finite(a$y_hat)))
+    expect_equal(c(b$y_hat, se(b)), c(a$y_hat, se(a)), tolerance = 1e-10)
+    expect_identical(names(coef(b)), sub("gd", "gu", names(coef(a))))
+  }
+  for (e in list(calib_engine(), tilt_engine(), tilt_engine("riddles"), selection_engine(),
+                 selection_engine("likelihood"))) {
+    same(e, y ~ x1 + x2 | gd, y ~ x1 + x2 | gu)   # in the response model
+    same(e, y ~ x2 + gd | x2, y ~ x2 + gu | x2)   # instrument
+  }
+  same(categorical_engine(), k ~ a + gd | gd, k ~ a + gu | gu)
+  same(selection_engine("heckman"), y ~ x1 + gd | x1 + x2 + gd, y ~ x1 + gu | x1 + x2 + gu)
+  full <- s$full
+  full$gd <- factor(ifelse(full$x1 > 0, "a", "b"))
+  full$gu <- factor(full$gd, levels = c("none", "a", "b"))
+  a <- nmar(y ~ x1 + x2 + gd, d, mbc_engine(list(~ y + gd, ~ x1 + x2), full, bootstrap_reps = 0))
+  b <- nmar(y ~ x1 + x2 + gu, d, mbc_engine(list(~ y + gu, ~ x1 + x2), full, bootstrap_reps = 0))
+  expect_equal(b$y_hat, a$y_hat, tolerance = 1e-10)
+  mr <- function(g) {
+    f <- as.formula(paste("~ y +", g))
+    o <- as.formula(paste("~ x1 + x2 +", g))
+    nmar(as.formula(paste("y ~ x1 + x2 +", g)), d,
+         multirobust_engine(model_pair(f, o), bootstrap_reps = 0))$y_hat
+  }
+  expect_equal(mr("gu"), mr("gd"), tolerance = 1e-10)
+})

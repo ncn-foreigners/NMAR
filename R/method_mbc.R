@@ -147,7 +147,8 @@
   }
   tv <- stats::terms(stats::reformulate(c("1", lab[!y])))
   environment(tv) <- environment(f)
-  V <- stats::model.matrix(tv, stats::model.frame(tv, x$data, na.action = stats::na.pass))
+  V <- stats::model.matrix(tv, stats::model.frame(tv, x$data, na.action = stats::na.pass,
+                                                  drop.unused.levels = TRUE))
   if (anyNA(V)) stop("The covariates of the response models must be observed for all ",
                      "units.", call. = FALSE)
   .check_finite(V)
