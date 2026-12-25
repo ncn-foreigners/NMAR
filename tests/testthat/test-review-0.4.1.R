@@ -163,3 +163,16 @@ test_that("24: trace_level prints the steps of the new engines", {
          calib_engine(control = list(maxit = 1)), trace_level = 1)))
   expect_match(out, "No solution", all = FALSE)
 })
+
+test_that("25: `validation` with missing values or without a variable", {
+  d <- r41()
+  v <- transform(r41(100, 2), y = full)
+  fit <- function(v, f = y ~ x1 + x2) nmar(f, d, mbc_engine(~ y + x1, v, bootstrap_reps = 0))
+  expect_error(fit(transform(v, y = replace(y, 3, NA))), "`validation` has missing values in y\\.")
+  expect_error(fit(transform(v, y = replace(y, 3, NA), x2 = replace(x2, 1, NA))),
+               "`validation` has missing values in y, x2\\.")
+  expect_error(fit(v[c("x1", "x2")]), "`validation` does not have the variables y\\.")
+  y <- rnorm(100)                                # an object of this name must not be used
+  x2 <- rnorm(100)
+  expect_error(fit(v["x1"]), "`validation` does not have the variables y, x2\\.")
+})
