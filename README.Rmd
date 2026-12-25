@@ -488,7 +488,8 @@ round(t(results), 3)
 
 An outcome with several categories: the exit poll `voting` with one row per voter. Response
 depends on the vote and gender, age is the instrument. The model estimates that all voters of
-B responded, which gives a warning.
+B responded. This is a boundary solution: the shares are given with a warning and without
+standard errors.
 
 ```{r}
 parties <- c("Voted_A", "Voted_B", "Other", "Refusal")

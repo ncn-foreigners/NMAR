@@ -7,7 +7,7 @@ New engines. Their standard errors are analytic and include the estimation of th
 - `selection_engine()`: selection models by calibration (Pfeffermann and Sikov, 2011), by maximum likelihood, or of Heckman (1979). The mean is weighted; `imputation = TRUE` imputes the values of nonrespondents and is the default for Heckman's model.
 - `mbc_engine()`: multiple bias calibration (Cho, Kim and Qiu, 2025) with several response models and a validation sample: `mbc_engine(response = list(~ y + x1, ~ y + x2), validation = v)`.
 - `multirobust_engine()`: multiply robust calibration (Han, 2018) to several pairs of a response model and a model of the outcome among respondents. One pair in which both models are correct is enough. Pairs are made with `model_pair()`: `multirobust_engine(pairs = list(model_pair(response = ~ y + x2, outcome = ~ x1 + x2), model_pair(response = ~ y + x1, outcome = ~ x1)))`. A pair can have its own link and family.
-- `categorical_engine()`: shares of an outcome with two or more categories (Riddles, Kim and Im, 2016). With `interactions = TRUE` and covariates that form cells it gives the estimates of `exptilt_nonparam_engine()`, but solves the equations directly and has standard errors. `y_hat` and `se` have one element per category.
+- `categorical_engine()`: shares of an outcome with two or more categories (Riddles, Kim and Im, 2016). With `interactions = TRUE` and covariates that form cells it gives the estimates of `exptilt_nonparam_engine()`, but solves the equations directly and has standard errors. `y_hat` and `se` have one element per category. At a boundary solution (response probability 1 for a category) the shares are given without standard errors.
 
 Means of the new engines are divided by the sum of the weights. If the population size is given in `totals`, `print()` shows both.
 
@@ -18,10 +18,15 @@ The estimator is computed by new code. For data frames, and for designs with equ
 - Standard errors are analytic by default (`variance_method = "linearization"`) and include the estimation of the response model and of auxiliary means. Until now the default was `"bootstrap"`, which stays available and is needed for trimmed weights. `vcov` of the response coefficients is available, so `summary()` shows their standard errors.
 - **Results that change:** designs with unequal weights and more auxiliary variables than needed. In 60 simulated stratified samples of 600 units the estimate changed by 0.0006 on average and by 0.002 at most; its standard deviation was 0.07.
 - **Results that change:** if the response model is not identified, for example `y ~ x1 | x1`, the estimate is `NA` with a warning. Before, it was a number that depended on the starting value.
+- **Results that change:** designs with several stages, such as `ids = ~psu + ssu`. Every first-stage cluster was taken for a stratum and got its own constraint; in a simulation with 100 clusters the bias was half a standard deviation and 95% intervals covered in 90.5%. Now only strata of the first stage are used. Designs with one stage are not affected.
 - If the equations have several solutions, a warning is given and `diagnostics$roots` has all of them.
 - With more auxiliary variables than needed `diagnostics$test` tests the response model.
 - `control` has `maxit` and `tol`. The parameters of `nleqslv` are ignored with a warning. `standardize` has no effect any more: results do not depend on the units. `start` uses `beta` only.
 - `print()` and `summary()` have the same layout as for the other new engines. `diagnostics` and `glance()` no longer contain quantities of the old solver, such as `jacobian_condition_number`.
+
+## Other changes
+
+- A `survey::twophase()` design is refused with a clear message by all engines. It stopped with "argument is of length zero".
 
 # NMAR 0.3.0
 
