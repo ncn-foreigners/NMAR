@@ -60,9 +60,7 @@
     m
   })
   names(models) <- .model_names(response)
-  mf <- stats::model.frame(x$outcome, validation, na.action = stats::na.fail)
-  val <- list(X = stats::model.matrix(x$outcome, mf), y = stats::model.response(mf))
-  if (nrow(val$X) <= ncol(val$X)) stop("`validation` is too small.", call. = FALSE)
+  val <- .mbc_validation(x, validation)
   s <- list(models = models, C = x$C, X = x$X, R = x$R, val = val,
             y = replace(rep(NA_real_, x$n), x$R, x$y), gh = .gh_normal(control$n_gh))
   f <- .mbc_solve(s, control)
@@ -84,6 +82,32 @@
     out$rate <- f$W
   }
   out
+}
+
+# Outcome and model matrix of the validation sample, with the levels, contrasts and
+# transformations (scale(), poly(), ...) of the data: the coefficients estimated here
+# are applied to the columns of x$X.
+.mbc_validation <- function(x, validation) {
+  o <- x$o_frame
+  mf <- tryCatch(stats::model.frame(o$terms, validation, na.action = stats::na.fail,
+                                    xlev = o$xlev),
+                 error = function(e) stop("`validation`: ", conditionMessage(e),
+                                          call. = FALSE))
+  y <- stats::model.response(mf)
+  if (!is.numeric(y) && !is.logical(y)) {
+    stop("The outcome in `validation` must be numeric.", call. = FALSE)
+  }
+  X <- stats::model.matrix(o$terms, mf, contrasts.arg = o$contrasts)
+  if (!identical(colnames(X), colnames(x$X))) {
+    stop("`validation` gives other columns of the outcome model than the data.",
+         call. = FALSE)
+  }
+  if (nrow(X) <= ncol(X)) stop("`validation` is too small.", call. = FALSE)
+  if (length(al <- .aliased(X))) {
+    stop("The outcome model cannot be estimated from `validation`; linearly dependent ",
+         "there: ", paste(al, collapse = ", "), ".", call. = FALSE)
+  }
+  list(X = X, y = as.numeric(y))
 }
 
 # ---- Lists of models, also for method "multirobust" ----

@@ -41,3 +41,37 @@ test_that("a factor outcome is refused by the engines for numeric outcomes", {
   expect_error(nmar(yf ~ x1 + x2, d, mbc_engine(list(~ yf + x2, ~ x1 + x2), full,
                                                 bootstrap_reps = 0)), msg)
 })
+
+rev_mbc <- function(n, seed) {
+  set.seed(seed)
+  x1 <- rnorm(n)
+  x2 <- rnorm(n, 2)
+  g <- factor(sample(c("a", "b", "c"), n, replace = TRUE))
+  y <- 1 + x1 + 0.5 * x2 + c(0, 1, -1)[g] + rnorm(n)
+  data.frame(y, x1, x2, g)
+}
+
+test_that("mbc_engine() builds the model matrix of `validation` as that of the data", {
+  d <- rev_mbc(600, 1)
+  d$y[runif(600) > plogis(1.5 - 0.5 * d$y)] <- NA
+  v <- rev_mbc(150, 2)
+  run <- function(v, f = y ~ x1 + x2 + g, o = NULL) {
+    nmar(f, d, mbc_engine(list(~ y + x2, ~ x1 + x2), v, outcome = o, bootstrap_reps = 0))$y_hat
+  }
+  ref <- run(v)
+  v2 <- v
+  v2$g <- factor(v$g, levels = c("c", "a", "b"))
+  expect_equal(run(v2), ref, tolerance = 1e-10)
+  v3 <- v
+  v3$g <- as.character(v$g)
+  expect_equal(run(v3), ref, tolerance = 1e-10)
+  expect_error(run(v[v$g != "c", ]), "`validation`.*gc")
+  v4 <- v
+  v4$g <- factor(replace(as.character(v$g), 1:5, "new"))
+  expect_error(run(v4), "`validation`.*new")
+  # transformations use the centre and scale of the data
+  d$x2s <- drop(scale(d$x2))
+  v$x2s <- (v$x2 - mean(d$x2)) / sd(d$x2)
+  expect_equal(run(v, y ~ x1 + x2, ~ x1 + scale(x2)), run(v, y ~ x1 + x2, ~ x1 + x2s),
+               tolerance = 1e-10)
+})

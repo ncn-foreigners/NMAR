@@ -244,6 +244,9 @@ fit_mean <- function(fit, z) {
   x$y <- y
   x$y_name <- name
   x$outcome <- outcome
+  # to build the same matrix from other data
+  x$o_frame <- list(terms = stats::terms(mo), xlev = stats::.getXlevels(to, mo),
+                    contrasts = attr(X, "contrasts"))
   x$V <- stats::model.matrix(tv, mv)
   x
 }
