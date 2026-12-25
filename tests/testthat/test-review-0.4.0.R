@@ -101,3 +101,34 @@ test_that("el_engine() does not take the clusters of a two-stage design for stra
   expect_equal(se(two), se(one), tolerance = 0.05)
   expect_equal(sum(grepl("strata", names(two$diagnostics$auxiliary_means))), 2)
 })
+
+test_that("categorical_engine() reports no standard errors at a boundary solution", {
+  p <- c("Voted_A", "Voted_B", "Other", "Refusal")
+  d <- data.frame(voting[rep(1:8, 4), c("Gender", "Age_group")],
+                  vote = rep(c("A", "B", "Other", NA), each = 8), n = unlist(voting[p]))
+  d <- d[rep(1:32, d$n), ]
+  expect_warning(f <- nmar(vote ~ Age_group | Gender, d, categorical_engine()),
+                 "all units of B are estimated to respond.*[Ss]tandard errors")
+  expect_equal(f$y_hat, c(0.52972483, 0.41895819, 0.05131698), tolerance = 1e-6)
+  expect_true(all(is.na(se(f))))
+  expect_true(all(is.na(vcov(f))))
+  expect_true(all(is.na(confint(f))))
+  expect_true(all(is.na(summary(f)$response_vcov)))
+  expect_output(print(f), "Boundary solution: response probability 1 for B")
+  # they depended on the coding of the factors: between 0.018 and 0.229 for B
+  d$vote <- factor(d$vote, levels = c("Other", "B", "A"))
+  g <- suppressWarnings(nmar(vote ~ Age_group | Gender, d, categorical_engine()))
+  o <- match(f$estimate_name, g$estimate_name)
+  expect_equal(g$y_hat[o], f$y_hat, tolerance = 1e-6)
+  expect_equal(se(g)[o], se(f))
+  # a solution inside has them
+  set.seed(4)
+  n <- 3000
+  x1 <- sample(4, n, TRUE)
+  x2 <- sample(2, n, TRUE)
+  y <- 1 + (runif(n) < plogis(-1 + 0.7 * x1 - 0.5 * (x2 == 2)))
+  r <- runif(n) < plogis(1.2 - 0.8 * (y == 2) + 0.4 * (x2 == 2))
+  d <- data.frame(x1 = factor(x1), x2 = factor(x2), y = factor(ifelse(r, y, NA)))
+  h <- expect_no_warning(nmar(y ~ x1 | x2, d, categorical_engine()))
+  expect_true(all(is.finite(se(h))) && all(is.finite(vcov(h))))
+})

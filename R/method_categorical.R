@@ -259,8 +259,7 @@
   e <- .cat_eval(s$par, d)
   step <- if (s$conv) .solve_eq(.cat_jac(e, d), .cat_score(e, d))
   if (!is.null(step) && max(abs(unlist(lapply(d$U, `%*%`, step)))) < 1e-4) {
-    return(list(g = s$par, e = e, ll = .cat_loglik(e, d), keep = seq_len(d$q),
-                iter = s$iter))
+    return(list(g = s$par, e = e, ll = .cat_loglik(e, d), iter = s$iter))
   }
   zero <- d$f1 > 0 & d$link$lo(e$eta) < -10
   if (any(zero)) .cat_boundary(s$par, zero, d, sc, control)
@@ -295,40 +294,8 @@
   e <- .cat_eval(g, d, zero)
   more <- d$f1 > 0 & !zero & d$link$lo(e$eta) < -10
   if (any(more)) return(.cat_boundary(g + to * 20, zero | more, d, sc, control))
-  list(g = g, e = e, ll = .cat_loglik(e, d), keep = keep, to = to,
+  list(g = g, e = e, ll = .cat_loglik(e, d),
        inf = ifelse(abs(to) > 1e-8, sign(to) * Inf, 0), iter = s$iter)
-}
-
-# For the variance of a boundary solution: the solution with O of about 1e-5 instead of
-# 0, and the inverse Jacobian of the equations divided by O. These are regular at
-# O = 0, and without the bound O >= 0 their solution would be asymptotically normal. The
-# parameters are g[keep] and one per set of elements of `zero` that can move alone;
-# dividing equation b by O_b changes only the diagonal element b of the Jacobian.
-.cat_near <- function(s, d) {
-  z <- c(s$e$zero)
-  U <- do.call(rbind, d$U)
-  use <- z | c(d$f1) > 0
-  drop <- setdiff(seq_len(d$q), s$keep)
-  M <- U[use & !z, , drop = FALSE]
-  N <- diag(d$q)[, drop, drop = FALSE]           # directions that change only `zero`
-  N[s$keep, ] <- -qr.coef(qr(M[, s$keep, drop = FALSE]), M[, drop, drop = FALSE])
-  W <- U[z, , drop = FALSE] %*% N
-  b <- .row_groups(round(W, 8))
-  if (max(b) != length(drop)) return(NULL)
-  N <- N %*% solve(W[!duplicated(b), , drop = FALSE])
-  g <- s$g
-  for (i in 1:60) {
-    e <- .cat_eval(g, d)
-    if (max(d$link$lo(c(e$eta)[z])) < -11) break
-    g <- g + 0.5 * s$to
-  }
-  B <- cbind(diag(d$q)[, s$keep, drop = FALSE], N)
-  A <- t(B) %*% .cat_jac(e, d) %*% B
-  f <- c((d$A1 * e$r1 - d$A0 * e$f0 * e$r0) * (d$link$d0(e$eta) / e$r0 - e$r0 - e$r1))[z]
-  k <- length(s$keep) + seq_along(drop)
-  A[cbind(k, k)] <- A[cbind(k, k)] - rowsum(f, b)
-  A <- .solve_eq(A, diag(d$q), tol = 0)
-  if (is.null(A)) NULL else list(e = e, Ai = B %*% A %*% t(B))
 }
 
 # ---- Variances and means --------------------------------------------------
@@ -421,17 +388,19 @@
   out$converged <- TRUE
   out$iterations <- s$iter
   out$coefficients[] <- coefs(s)
-  if (!is.null(s$inf)) {
+  inside <- is.null(s$inf)
+  if (!inside) {
     k <- which(colSums(s$e$zero) > 0)
     some <- colSums(!s$e$zero & d$f1 > 0)[k] > 0
     out$boundary <- paste0(d$levels[k], ifelse(some, " (some groups)", ""))
     warning("Boundary solution: all units of ", paste(out$boundary, collapse = ", "),
-            " are estimated to respond.", call. = FALSE)
+            " are estimated to respond. The shares can be used; standard errors are not ",
+            "available at a boundary solution and are NA.", call. = FALSE)
   }
   if (out$options$outcome_model == "logit") d$logit <- TRUE
-  o <- if (is.null(s$inf)) list(e = s$e, Ai = .solve_eq(.cat_jac(s$e, d), diag(d$q))) else
-    .cat_near(s, d)
-  P <- .cat_parts(o$e, o$Ai, d)
+  # At a boundary solution the estimates are not approximately normal, and a variance
+  # computed at a point near the boundary depended on the coding of the factors.
+  P <- if (inside) .cat_parts(s$e, .solve_eq(.cat_jac(s$e, d), diag(d$q)), d)
   out$d <- d
   out$parts <- P
   f0 <- s$e$f0[d$g0, , drop = FALSE]
@@ -440,11 +409,11 @@
   out$shares <- stats::setNames(est, d$levels)
   i1 <- cbind(d$g1, d$y)
   out$weights <- d$w * (1 + exp(d$link$lo(s$e$eta[i1])) *
-                          (if (is.null(s$inf)) 1 else !s$e$zero[i1]))
+                          (if (inside) 1 else !s$e$zero[i1]))
   if (is.null(P)) {
-    warning("Standard errors are NA: the response model is not, or only weakly, ",
-            "identified.", call. = FALSE)
-    out$shares_vcov <- matrix(NA_real_, d$K, d$K)
+    if (inside) warning("Standard errors are NA: the response model is not, or only ",
+                        "weakly, identified.", call. = FALSE)
+    out$shares_vcov <- matrix(NA_real_, d$K, d$K, dimnames = rep(list(d$levels), 2L))
     return(out)
   }
   one <- function(M) matrix(0, nrow(M), ncol(M))
@@ -452,7 +421,6 @@
   c0 <- -P$qRc %*% t(P$Ai)
   V <- .cat_var(c1, c0, c1, c0, one(c1), one(c0), 0,
                 -P$qD %*% t(P$Ai), P$ip, d, x$des)
-  if (!is.null(s$inf)) V[s$inf != 0, ] <- V[, s$inf != 0] <- NA_real_
   out$vcov <- V
   # totals of the categories: h_k the indicators, hbar = f_0
   h <- lapply(seq_len(d$K), function(k) matrix(seq_len(d$K) == k, nrow(d$X), d$K, TRUE) + 0)

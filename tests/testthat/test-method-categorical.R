@@ -28,7 +28,7 @@ test_that("the EM solutions of the non-parametric engine are found", {
                  "all units of B are")
   expect_equal(g$y_hat, c(0.53501884, 0.41896207, 0.04601909), tolerance = 1e-5)
   expect_equal(unname(coef(g)["voteB"]), Inf)
-  expect_true(all(is.finite(g$se)))
+  expect_true(all(is.na(g$se)))                   # boundary solution
   expect_equal(g$y_hat[2L], 1874 / 4473)          # all voters of B respond
 })
 
@@ -125,7 +125,7 @@ test_that("results do not depend on the coding of the outcome and the order of r
   }
 })
 
-test_that("standard errors do not jump at the boundary", {
+test_that("shares do not jump at the boundary, where standard errors are NA", {
   # one more nonrespondent among 40000 moves the solution from the boundary inside
   tab <- function(m) data.frame(x = rep(c("a", "b"), each = 3),
     y = rep(c("k", "l", NA), 2), n = c(12000, 6000, m, 5000, 11000, 4000))
@@ -136,9 +136,11 @@ test_that("standard errors do not jump at the boundary", {
   m <- 2184:2180                                  # O_k = 0 if m <= 2181
   s <- lapply(m, one)
   inside <- vapply(s, function(f) is.null(f$diagnostics$boundary), TRUE)
-  expect_true(any(inside) && any(!inside))
+  expect_identical(inside, m > 2181)
   se <- vapply(s, function(f) f$se[1L], 0)
-  expect_lt(max(se) / min(se), 1.01)
+  expect_identical(is.finite(se), inside)
+  est <- vapply(s, function(f) f$y_hat[1L], 0)
+  expect_lt(max(abs(diff(est))), 1e-4)
 })
 
 test_that("models without a unique answer are errors", {

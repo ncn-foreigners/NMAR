@@ -73,15 +73,16 @@ least the number of response parameters.
 
 \strong{Boundary solutions.} With weak instruments or few nonrespondents the
 solution often has response probability 1 for a category: its coefficient is
-\code{Inf}, and a warning is given. The shares can still be used. Their standard
-errors do not use this bound, so intervals are mostly too wide rather than too
-short.
+\code{Inf}, and a warning is given. The shares can still be used. Standard errors
+are then \code{NA}: at the bound the estimates are not approximately normal.
 
 \strong{Sample size.} The method needs large samples. In simulations with three
 categories (four settings, 1500 units) the bias of a share was up to 0.03, against
-0.07 among respondents, and 21--55\% of the samples had a boundary solution. 95\%
-intervals covered the true shares in 94--99\% of the samples. With 12,000 units the
-bias was below 0.005 and the coverage 92--98\%.
+0.07 among respondents, and 21--55\% of the samples had a boundary solution, so no
+standard errors. With 12,000 units the bias was below 0.005. In other simulations
+(five settings, 1000 and 3000 units) the 95\% intervals of solutions that were not
+at the boundary covered the true shares in 96--99\% of the samples: they are too
+wide rather than too short.
 
 Standard errors are analytic and include the estimation of both models. Survey
 weights enter all equations. Shares are divided by the sum of the weights.
