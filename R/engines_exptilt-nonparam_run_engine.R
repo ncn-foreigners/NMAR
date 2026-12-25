@@ -11,8 +11,6 @@ args <- list(
   tol_value = engine$tol_value,
   design_weights = NULL
 )
-# print(exptilt_nonparam)
-# browser()
 res <- do.call(exptilt_nonparam, args)
 if (!inherits(res, "nmar_result_exptilt_nonparam")) {
   stop("Exptilt engine did not return an 'nmar_result_exptilt_nonparam' object.")

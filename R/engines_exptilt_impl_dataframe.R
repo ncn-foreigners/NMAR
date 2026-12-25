@@ -34,7 +34,6 @@ exptilt.data.frame <- function(data, formula,
     colnames(Z) = "(Intercept)"
   }
 
-# browser()
   if (length(colnames(Y)) > 1) {
     stop("Exptilt supports only single outcome variable.")
   }
@@ -163,12 +162,10 @@ exptilt.data.frame <- function(data, formula,
 
   model$original_params <- model # for bootstrap purposes, to re-run exptilt_fit_model
 
-# browser()
   exptilt_fit_model(data, model, ...)
 }
 
 exptilt_fit_model <- function(data, model, ...) {
-# browser()
 
   model$data <- if (model$is_survey) data$variables else data
   model$respondent_mask <- !is.na(model$data[, model$col_y])
@@ -179,7 +176,6 @@ exptilt_fit_model <- function(data, model, ...) {
   }
 
   verboser <- model$verboser
-# browser()
   verboser("============================================================", level = 1, type = "step")
   verboser("  EXPTILT ESTIMATION STARTED", level = 1, type = "step")
   verboser("============================================================", level = 1, type = "step")
@@ -525,7 +521,6 @@ exptilt_estimator_core <- function(data, model, ...) {
 
 # Use bootstrap if delta wasn't used or failed
   use_bootstrap <- is.nan(se_final) && !isTRUE(model$is_bootstrap_running) && model$variance_method != "none"
-# browser()
   if (use_bootstrap) {
     verboser("", level = 1)
     verboser("-- VARIANCE ESTIMATION (Bootstrap) --", level = 1)

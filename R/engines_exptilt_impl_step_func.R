@@ -13,7 +13,6 @@ step_func <- function(model, theta, O_matrix_nieobs) {
   W_numerator_matrix <- O_matrix_nieobs * model$f_matrix_nieobs * model$design_weights[!model$respondent_mask]
 
   common_term <- sweep(W_numerator_matrix, MARGIN = 2, STATS = inv_C, FUN = "*")
-# browser()
   X_obs_for_s_func <- cbind(model$data_1[, model$cols_delta], model$y_1[1:n_x1])
 
   s_values_obs <- s_function(model, 1, X_obs_for_s_func, theta_numeric)
@@ -43,7 +42,5 @@ step_func <- function(model, theta, O_matrix_nieobs) {
   result_obs <- colSums(s_values_obs)
 
   result_total <- result_nieobs + result_obs
-# browser()
-# browser()
   return(result_total)
 }
