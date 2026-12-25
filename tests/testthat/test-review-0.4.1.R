@@ -109,3 +109,23 @@ test_that("22: the confidence level must be one number between 0 and 1", {
   }
   expect_equal(unname(confint(a, level = 0.9)[1, ]), a$y_hat + c(-1, 1) * qnorm(0.95) * a$se)
 })
+
+test_that("23: fractions of bootstrap samples and starting values of the wrong form", {
+  v <- transform(r41(100), y = full)
+  p <- list(model_pair(~ y + x1, ~ x1 + x2))
+  for (B in list(2.5, "5", NA, -1, c(5, 6), Inf, NULL)) {
+    expect_error(mbc_engine(~ y + x1, v, bootstrap_reps = B), "non-negative whole number")
+    expect_error(multirobust_engine(p, bootstrap_reps = B), "non-negative whole number")
+  }
+  expect_identical(multirobust_engine(p, bootstrap_reps = 5)$options$B, 5L)
+  for (s in list(c(0, 0, 0), "a", list(1, 2))) {
+    expect_error(el_engine(start = s), "`start` must be a list with `beta`")
+  }
+  d <- r41()
+  for (b in list("a", c(0, 0), c(y = NA_real_), c(y = Inf))) {
+    expect_error(nmar(r41_f, d, el_engine(start = list(beta = b))),
+                 "start\\$beta must be a named vector of finite numbers")
+  }
+  expect_equal(nmar(r41_f, d, el_engine(start = list(beta = c(y = 0.1))))$y_hat,
+               nmar(r41_f, d, el_engine())$y_hat, tolerance = 1e-8)
+})

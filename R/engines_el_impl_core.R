@@ -152,7 +152,9 @@ el_control <- function(control) {
 el_start <- function(start, names) {
   b <- start$beta
   if (is.null(b)) return(NULL)
-  if (is.null(names(b))) stop("start$beta must be a named vector.", call. = FALSE)
+  if (is.null(names(b)) || !is.numeric(b) || !all(is.finite(b))) {
+    stop("start$beta must be a named vector of finite numbers.", call. = FALSE)
+  }
   out <- stats::setNames(numeric(length(names)), names)
   b <- b[names(b) %in% names]
   out[names(b)] <- b

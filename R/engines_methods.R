@@ -37,8 +37,8 @@
 }
 
 .check_reps <- function(B) {
-  if (!is.numeric(B) || length(B) != 1L || !is.finite(B) || B < 0) {
-    stop("`bootstrap_reps` must be a non-negative number.", call. = FALSE)
+  if (!is.numeric(B) || length(B) != 1L || !is.finite(B) || B < 0 || B != round(B)) {
+    stop("`bootstrap_reps` must be a non-negative whole number.", call. = FALSE)
   }
   as.integer(B)
 }

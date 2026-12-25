@@ -191,6 +191,10 @@ validate_nmar_engine_el <- function(engine) {
   }
   validator_assert_logical(engine$strata_augmentation, name = "strata_augmentation")
 
+  if (!is.null(engine$start) && (!is.list(engine$start) || is.null(names(engine$start)))) {
+    stop("`start` must be a list with `beta`, a named vector: start = list(beta = c(y = 0.1)).",
+         call. = FALSE)
+  }
   if (!is.null(engine$n_total)) validator_assert_positive_number(engine$n_total, name = "n_total", allow_infinite = FALSE)
 
   fam <- engine$family
