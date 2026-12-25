@@ -194,3 +194,10 @@ test_that("26: an outcome that is not numeric is refused by all engines", {
   a <- nmar(as.numeric(y, units = "days") ~ x1 + x2 | x2, bad$difftime, calib_engine())
   expect_equal(a$y_hat, nmar(r41_f, d, calib_engine())$y_hat)
 })
+
+test_that("27: an engine without parentheses", {
+  d <- r41()
+  expect_error(nmar(r41_f, d, calib_engine), "`engine` must be .*calib_engine\\(\\)")
+  expect_error(nmar(r41_f, d, "calib"), "`engine` must be")
+  expect_error(nmar(r41_f, d), "`engine` must be")
+})

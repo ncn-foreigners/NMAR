@@ -91,7 +91,10 @@
 #' @keywords nmar
 #' @export
 nmar <- function(formula, data, engine, trace_level = 0) {
-  stopifnot(inherits(engine, "nmar_engine"))
+  if (missing(engine) || !inherits(engine, "nmar_engine")) {
+    stop("`engine` must be the result of an engine function, with parentheses: ",
+         "engine = calib_engine().", call. = FALSE)
+  }
 
   validator_assert_choice(trace_level, choices = 0:3, name = "trace_level")
   validate_data(data)
