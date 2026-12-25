@@ -271,6 +271,7 @@ tilt_engine <- function(score = c("auto", "morikawa", "riddles"),
 #'
 #' Standard errors are analytic and include the estimation of both models. Survey
 #' weights enter all equations. Shares are divided by the sum of the weights.
+#' Confidence intervals are computed on the logit scale, so they lie between 0 and 1.
 #'
 #' \strong{Weights.} The shares use expected values for nonrespondents. \code{weights()}
 #' gives the sampling weights divided by the response probabilities, for other statistics.
@@ -848,7 +849,7 @@ run_engine.nmar_engine_method <- function(engine, formula, data, trace_level = 0
     sample = list(n_total = x$N, n_respondents = sum(x$R), is_survey = svy,
                   design = if (svy) data, n = x$n, sum_weights = sw,
                   size_given = !"(Intercept)" %in% x$own),
-    inference = list(variance_method = engine$variance_method,
+    inference = list(variance_method = engine$variance_method, scale = if (cat) "logit",
                      df = if (is.null(x$des)) NA_real_ else .des_df(x$des)),
     diagnostics = list(respondents_mean = rm,
                        outcome = if (cat) name,

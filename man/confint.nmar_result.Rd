@@ -19,6 +19,7 @@
 A numeric matrix with confidence limits, one row per estimate.
 }
 \description{
-Wald confidence interval for NMAR results
+The interval of a mean is symmetric. For shares of \code{\link{categorical_engine}} it is
+computed on the logit scale, so that it lies between 0 and 1.
 }
 \keyword{result_param}

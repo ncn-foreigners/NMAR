@@ -256,3 +256,27 @@ test_that("31: a clear message if there are no nonrespondents", {
   tot <- c("(Intercept)" = 1000, x1 = 0, x2 = 0)
   expect_true(nmar(r41_f, d[!is.na(r41()$y), ], calib_engine(totals = tot))$converged)
 })
+
+test_that("33: intervals of shares stay between 0 and 1", {
+  set.seed(8)
+  n <- 1500
+  g <- sample(0:3, n, TRUE)
+  e <- cbind(1, exp(-3.2 + 0.6 * g), exp(1.5 - 1.1 * g))
+  k <- 1 + rowSums(runif(n) > t(apply(e / rowSums(e), 1, cumsum)))
+  d <- data.frame(y = ifelse(runif(n) < plogis(c(0.6, -0.3, 1)[k]), letters[k], NA), g = factor(g))
+  a <- nmar(y ~ g | 1, d, categorical_engine())
+  expect_true(all(is.finite(a$se)))
+  expect_true(any(a$y_hat - qnorm(0.975) * a$se < 0))     # the old interval
+  ci <- confint(a)
+  expect_true(all(ci > 0 & ci < 1))
+  expect_true(all(ci[, 1] < a$y_hat & a$y_hat < ci[, 2]))
+  h <- qnorm(0.975) * a$se / (a$y_hat * (1 - a$y_hat))
+  expect_equal(unname(ci), unname(cbind(plogis(qlogis(a$y_hat) - h), plogis(qlogis(a$y_hat) + h))))
+  t <- tidy(a)
+  expect_equal(t$conf.low[1:3], unname(ci[, 1]))
+  expect_equal(t$conf.high[1:3], unname(ci[, 2]))
+  expect_equal(unname(summary(a)$ci), unname(ci))
+  # means keep the symmetric interval
+  b <- nmar(r41_f, r41(), calib_engine())
+  expect_equal(unname(confint(b)[1, ]), b$y_hat + c(-1, 1) * qnorm(0.975) * b$se)
+})

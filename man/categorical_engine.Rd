@@ -87,6 +87,7 @@ wide rather than too short.
 
 Standard errors are analytic and include the estimation of both models. Survey
 weights enter all equations. Shares are divided by the sum of the weights.
+Confidence intervals are computed on the logit scale, so they lie between 0 and 1.
 
 \strong{Weights.} The shares use expected values for nonrespondents. \code{weights()}
 gives the sampling weights divided by the response probabilities, for other statistics.
