@@ -88,7 +88,12 @@
     stop("not identified: ", ncol(x$U), " response parameters, ", length(one),
          " combinations of covariate values.", call. = FALSE)
   }
-  d <- list(U = U, X = x$X[one, , drop = FALSE], A1 = A1, A0 = A0, K = K,
+  # The logit model and its part of the variance depend only on the space of the columns
+  # of X. An orthogonal basis of it keeps them solvable if covariates are far from zero
+  # compared with their spread, such as a year.
+  X <- x$X[one, , drop = FALSE]
+  if (outcome_model == "logit") X <- .sel_ortho(X)$Q
+  d <- list(U = U, X = X, A1 = A1, A0 = A0, K = K,
             q = ncol(x$U), levels = levels(y), y = as.integer(y), g1 = gi[R],
             g0 = gi[!R], w = x$w[R], w0 = x$w[!R], rows = which(R),
             rows0 = which(!R), N = sum(x$w), link = x$link,

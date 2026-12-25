@@ -428,3 +428,24 @@ test_that("a factor level that the data do not have, as left by subset(), does n
   }
   expect_equal(mr("gu"), mr("gd"), tolerance = 1e-10)
 })
+
+test_that("the multinomial logit model does not depend on the origin of the covariates", {
+  set.seed(11)
+  n <- 600
+  x1 <- rnorm(n)
+  x2 <- rnorm(n)
+  y <- 1 + x1 + x2 + rnorm(n)
+  y[runif(n) > plogis(1.5 - 0.5 * y + 0.3 * x2)] <- NA
+  d <- data.frame(x1, x2, k = cut(y, quantile(y, 0:3 / 3, na.rm = TRUE), c("a", "b", "c"),
+                                  include.lowest = TRUE))
+  e <- categorical_engine("logit")
+  a <- nmar(k ~ x1 + x2 | x2, d, e)
+  expect_equal(a$y_hat, c(0.307455, 0.246051, 0.446494), tolerance = 1e-5)
+  for (s in list(c(1000, 1000), c(2000, 2020), c(1e4, -1e4))) {   # "separation" before
+    d$z1 <- d$x1 + s[1]
+    d$z2 <- d$x2 + s[2]
+    b <- expect_no_warning(nmar(k ~ z1 + z2 | z2, d, e))
+    expect_equal(b$y_hat, a$y_hat, tolerance = 1e-6)
+    expect_equal(se(b), se(a), tolerance = 1e-5)
+  }
+})
