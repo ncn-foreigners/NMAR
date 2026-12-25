@@ -684,7 +684,7 @@ sessionInfo()
 #> [8] base     
 #> 
 #> other attached packages:
-#> [1] survey_4.5      survival_3.8-12 Matrix_1.7-6    NMAR_0.4.0     
+#> [1] survey_4.5      survival_3.8-12 Matrix_1.7-6    NMAR_0.4.1     
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] jsonlite_2.1.0    compiler_4.6.2    Rcpp_1.1.2        nleqslv_3.4.0    

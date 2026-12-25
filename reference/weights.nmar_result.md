@@ -30,3 +30,19 @@ weights(object, scale = c("probability", "population"), ...)
 
 Numeric vector of weights with length equal to the number of
 respondents.
+
+## Details
+
+The mean of the outcome with these weights is the reported mean for
+[`calib_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/calib_engine.md),
+[`el_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md),
+[`mbc_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/mbc_engine.md),
+[`multirobust_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/multirobust_engine.md),
+[`exptilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_engine.md)
+and
+[`selection_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md)
+without imputation.
+[`tilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md),
+[`categorical_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/categorical_engine.md)
+and imputation use expected values for nonrespondents, so there both
+means differ slightly.

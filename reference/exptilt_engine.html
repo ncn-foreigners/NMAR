@@ -11,7 +11,7 @@ The estimator solves \(S_2(\boldsymbol{\phi}, \hat{\boldsymbol{\gamma}}) = 0,\) 
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -126,8 +126,8 @@ or a family object created by <code><a href="logit_family.html">logit_family()</
 
 <dt id="arg-stopping-threshold">stopping_threshold<a class="anchor" aria-label="anchor" href="#arg-stopping-threshold"></a></dt>
 <dd><p>Numeric; tolerance for the largest component of the
-score, divided by the sum of weights and by the root mean square of its
-covariate (default <code>1e-6</code>). Values above <code>1e-4</code> are reduced to it
+score for centred covariates, divided by the sum of weights and by the standard
+deviation of the covariate (default <code>1e-6</code>). Values above <code>1e-4</code> are reduced to it
 with a warning.</p></dd>
 
 
@@ -151,7 +151,8 @@ outcome density among respondents contains the covariates of both blocks, and a
 covariate may stand in both. At least one covariate should stand only left of
 <code>|</code>: it is the instrument (nonresponse instrumental variable), related to
 <code>y</code> but not to response given <code>y</code> and the response covariates. Without
-it the model is identified only by the assumed form of the density.</p>
+it the model is identified only by the assumed form of the density, and a warning
+is given.</p>
 <p>The method is a propensity score adjustment for nonresponse that is not missing at random (NMAR).
 It uses Maximum Likelihood Estimation (MLE), basing the likelihood on the observed part of the sample (\(f(\boldsymbol{Y}_i | \delta_i = 1, \boldsymbol{X}_i)\)). This model can be checked with the data of
 respondents, and it must be correct: a wrong one biases the response model and the mean.
@@ -250,20 +251,20 @@ A Propensity-score-adjustment Method for Nonignorable Nonresponse
 <span class="r-out co"><span class="r-pr">#&gt;</span> [INFO] -- VARIANCE ESTIMATION (Bootstrap) -- </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [INFO]   Bootstrap replications:   5 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [INFO]   OK Bootstrap complete </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [INFO]   Standard error:           0.022032 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [INFO]   Standard error:           0.022033 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [INFO]  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [RESULT] ============================================================ </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [RESULT]   ESTIMATION COMPLETE </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [RESULT] ============================================================ </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [RESULT]   Mean estimate:            -1.057374 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [RESULT]   Standard error:           0.022032 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [RESULT]   95% CI:                   [-1.100557, -1.014191] </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [RESULT]   Mean estimate:            -1.057375 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [RESULT]   Standard error:           0.022033 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [RESULT]   95% CI:                   [-1.100560, -1.014191] </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [RESULT] ============================================================ </span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> NMAR Model Summary (Exponential tilting)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> =================================</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Y mean: -1.057374 (0.022032)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: (-1.100557, -1.014192)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Y mean: -1.057375 (0.022033)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 95% CI: (-1.100559, -1.014192)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Converged: TRUE </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Variance method: bootstrap </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Total units: 500 </span>
@@ -271,8 +272,8 @@ A Propensity-score-adjustment Method for Nonignorable Nonresponse
 <span class="r-out co"><span class="r-pr">#&gt;</span> Call: nmar(Y ~ x1, data = &lt;data.frame: N=500&gt;, engine = exponential_tilting)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Response-model (theta) coefficients:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   (Intercept)          : 0.876866</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Y                    : -0.261898</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   (Intercept)          : 0.876867</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Y                    : -0.261894</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

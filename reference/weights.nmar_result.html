@@ -13,7 +13,7 @@ informative attributes."><meta property="og:image" content="https://ncn-foreigne
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -87,6 +87,15 @@ informative attributes.</p>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>Numeric vector of weights with length equal to the number of respondents.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>The mean of the outcome with these weights is the reported mean for
+<code><a href="calib_engine.html">calib_engine</a></code>, <code><a href="el_engine.html">el_engine</a></code>, <code><a href="mbc_engine.html">mbc_engine</a></code>,
+<code><a href="multirobust_engine.html">multirobust_engine</a></code>, <code><a href="exptilt_engine.html">exptilt_engine</a></code> and
+<code><a href="selection_engine.html">selection_engine</a></code> without imputation.
+<code><a href="tilt_engine.html">tilt_engine</a></code>, <code><a href="categorical_engine.html">categorical_engine</a></code> and imputation use expected
+values for nonrespondents, so there both means differ slightly.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

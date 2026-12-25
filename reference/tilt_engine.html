@@ -13,7 +13,7 @@ nmar."><meta property="og:image" content="https://ncn-foreigners.ue.poznan.pl/NM
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -107,8 +107,9 @@ covariates.</p></dd>
 
 
 <dt id="arg-control">control<a class="anchor" aria-label="anchor" href="#arg-control"></a></dt>
-<dd><p>List with any of <code>maxit</code> (iterations), <code>tol</code> (tolerance)
-and <code>n_gh</code>, <code>n_gl</code> (points of the numerical integration).</p></dd>
+<dd><p>List with any of <code>maxit</code> (iterations, default 100), <code>tol</code>
+(tolerance, default 1e-10, at most 1e-8) and <code>n_gh</code>, <code>n_gl</code> (points of the
+numerical integration).</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -148,6 +149,11 @@ right-skewed errors and n = 500 its root mean squared error was 0.080 against
 <li><p>For <code>"riddles"</code>, the model of the outcome among respondents is correct.</p></li>
 </ul><p>Standard errors are analytic and include the estimation of both models. Means are
 divided by the sum of the weights.</p>
+<p><strong>Weights.</strong> The reported mean uses expected values of <code>y</code> for
+nonrespondents. <code><a href="https://rdrr.io/r/stats/weights.html" class="external-link">weights()</a></code> gives the sampling weights divided by the response
+probabilities, for other statistics. The mean of <code>y</code> with these weights is also
+consistent, but not the same number: in one sample of 600 units 1.03 against the
+reported 1.04, with a standard error of 0.08.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

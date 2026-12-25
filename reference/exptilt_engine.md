@@ -88,10 +88,10 @@ exptilt_engine(
 
 - stopping_threshold:
 
-  Numeric; tolerance for the largest component of the score, divided by
-  the sum of weights and by the root mean square of its covariate
-  (default `1e-6`). Values above `1e-4` are reduced to it with a
-  warning.
+  Numeric; tolerance for the largest component of the score for centred
+  covariates, divided by the sum of weights and by the standard
+  deviation of the covariate (default `1e-6`). Values above `1e-4` are
+  reduced to it with a warning.
 
 - sample_size:
 
@@ -116,7 +116,7 @@ blocks, and a covariate may stand in both. At least one covariate should
 stand only left of `|`: it is the instrument (nonresponse instrumental
 variable), related to `y` but not to response given `y` and the response
 covariates. Without it the model is identified only by the assumed form
-of the density.
+of the density, and a warning is given.
 
 The method is a propensity score adjustment for nonresponse that is not
 missing at random (NMAR). It uses Maximum Likelihood Estimation (MLE),
@@ -224,20 +224,20 @@ res <- nmar(formula = formula, data = x, engine = exptilt_config, trace_level = 
 #> [INFO] -- VARIANCE ESTIMATION (Bootstrap) -- 
 #> [INFO]   Bootstrap replications:   5 
 #> [INFO]   OK Bootstrap complete 
-#> [INFO]   Standard error:           0.022032 
+#> [INFO]   Standard error:           0.022033 
 #> [INFO]  
 #> [RESULT] ============================================================ 
 #> [RESULT]   ESTIMATION COMPLETE 
 #> [RESULT] ============================================================ 
-#> [RESULT]   Mean estimate:            -1.057374 
-#> [RESULT]   Standard error:           0.022032 
-#> [RESULT]   95% CI:                   [-1.100557, -1.014191] 
+#> [RESULT]   Mean estimate:            -1.057375 
+#> [RESULT]   Standard error:           0.022033 
+#> [RESULT]   95% CI:                   [-1.100560, -1.014191] 
 #> [RESULT] ============================================================ 
 summary(res)
 #> NMAR Model Summary (Exponential tilting)
 #> =================================
-#> Y mean: -1.057374 (0.022032)
-#> 95% CI: (-1.100557, -1.014192)
+#> Y mean: -1.057375 (0.022033)
+#> 95% CI: (-1.100559, -1.014192)
 #> Converged: TRUE 
 #> Variance method: bootstrap 
 #> Total units: 500 
@@ -245,7 +245,7 @@ summary(res)
 #> Call: nmar(Y ~ x1, data = <data.frame: N=500>, engine = exponential_tilting)
 #> 
 #> Response-model (theta) coefficients:
-#>   (Intercept)          : 0.876866
-#>   Y                    : -0.261898
+#>   (Intercept)          : 0.876867
+#>   Y                    : -0.261894
 # }
 ```

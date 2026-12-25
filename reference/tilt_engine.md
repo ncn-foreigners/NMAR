@@ -52,8 +52,9 @@ tilt_engine(
 
 - control:
 
-  List with any of `maxit` (iterations), `tol` (tolerance) and `n_gh`,
-  `n_gl` (points of the numerical integration).
+  List with any of `maxit` (iterations, default 100), `tol` (tolerance,
+  default 1e-10, at most 1e-8) and `n_gh`, `n_gl` (points of the
+  numerical integration).
 
 ## Value
 
@@ -113,6 +114,13 @@ against 0.098. `"morikawa"` had no solution in 1% of these samples.
 
 Standard errors are analytic and include the estimation of both models.
 Means are divided by the sum of the weights.
+
+**Weights.** The reported mean uses expected values of `y` for
+nonrespondents. [`weights()`](https://rdrr.io/r/stats/weights.html)
+gives the sampling weights divided by the response probabilities, for
+other statistics. The mean of `y` with these weights is also consistent,
+but not the same number: in one sample of 600 units 1.03 against the
+reported 1.04, with a standard error of 0.08.
 
 ## References
 

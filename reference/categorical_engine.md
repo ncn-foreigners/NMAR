@@ -42,8 +42,9 @@ categorical_engine(
 
 - control:
 
-  List with any of `maxit` (iterations), `tol` (tolerance) and `n_gh`,
-  `n_gl` (points of the numerical integration).
+  List with any of `maxit` (iterations, default 100), `tol` (tolerance,
+  default 1e-10, at most 1e-8) and `n_gh`, `n_gl` (points of the
+  numerical integration).
 
 ## Value
 
@@ -109,7 +110,13 @@ short.
 
 Standard errors are analytic and include the estimation of both models.
 Survey weights enter all equations. Shares are divided by the sum of the
-weights.
+weights. Confidence intervals are computed on the logit scale, so they
+lie between 0 and 1.
+
+**Weights.** The shares use expected values for nonrespondents.
+[`weights()`](https://rdrr.io/r/stats/weights.html) gives the sampling
+weights divided by the response probabilities, for other statistics.
+Shares computed with these weights are slightly different.
 
 ## References
 

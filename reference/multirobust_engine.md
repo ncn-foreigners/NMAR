@@ -39,8 +39,9 @@ multirobust_engine(
 
 - control:
 
-  List with any of `maxit` (iterations), `tol` (tolerance) and `n_gh`,
-  `n_gl` (points of the numerical integration).
+  List with any of `maxit` (iterations, default 100), `tol` (tolerance,
+  default 1e-10, at most 1e-8) and `n_gh`, `n_gl` (points of the
+  numerical integration).
 
 ## Value
 

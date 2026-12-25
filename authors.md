@@ -15,13 +15,13 @@ Source:
 [`DESCRIPTION`](https://github.com/ncn-foreigners/NMAR/blob/main/DESCRIPTION)
 
 Beresewicz M, Kołodziej I, Iwaniuk M (2026). *NMAR: Estimation under not
-Missing at Random Nonresponse*. R package version 0.4.0,
+Missing at Random Nonresponse*. R package version 0.4.1,
 <https://github.com/ncn-foreigners/NMAR>.
 
     @Manual{,
       title = {NMAR: Estimation under not Missing at Random Nonresponse},
       author = {Maciej Beresewicz and Igor Kołodziej and Mateusz Iwaniuk},
       year = {2026},
-      note = {R package version 0.4.0},
+      note = {R package version 0.4.1},
       url = {https://github.com/ncn-foreigners/NMAR},
     }

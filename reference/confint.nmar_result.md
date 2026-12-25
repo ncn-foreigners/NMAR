@@ -1,6 +1,8 @@
 # Wald confidence interval for NMAR results
 
-Wald confidence interval for NMAR results
+The interval of a mean is symmetric. For shares of
+[`categorical_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/categorical_engine.md)
+it is computed on the logit scale, so that it lies between 0 and 1.
 
 ## Usage
 

@@ -47,8 +47,8 @@ induced_logit_engine(
 
 - on_failure:
 
-  Character; `"return"` (default) returns a non-converged result object
-  on error, `"error"` rethrows the error.
+  Character; `"return"` (default) gives a warning with the reason and a
+  result object with `NA` on error, `"error"` stops.
 
 - survey_design_policy:
 

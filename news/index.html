@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -48,6 +48,41 @@
       <small>Source: <a href="https://github.com/ncn-foreigners/NMAR/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.4.1" id="nmar-041">NMAR 0.4.1<a class="anchor" aria-label="anchor" href="#nmar-041"></a></h2>
+<p>Fixes from a review of 0.4.0 with unusual data and arguments. Other results change only in the cases listed here.</p>
+<div class="section level3">
+<h3 id="results-that-change-0-4-1">Results that change<a class="anchor" aria-label="anchor" href="#results-that-change-0-4-1"></a></h3>
+<ul><li>
+<code><a href="../reference/exptilt_engine.html">exptilt_engine()</a></code>: with an outcome or a covariate far from zero the solver could stop at a wrong estimate without a warning. For <code>y + 1e5</code> the estimate was off by 0.26 (median of 120 samples) and up to 0.96. The equations are now solved for centred variables.</li>
+<li>
+<code><a href="../reference/exptilt_engine.html">exptilt_engine()</a></code>: the solver could run to a solution with extreme coefficients, mostly with few respondents. In 48 simulated samples of 600 units with 8% response the root mean square error was 1.26; with shorter steps it is 0.31. With 34% to 76% response it happened in 1 of 480 fits: the share of a 0/1 outcome was 1.00, now 0.56 (0.50 in the full sample).</li>
+<li>
+<code><a href="../reference/categorical_engine.html">categorical_engine()</a></code>: <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> and <code>tidy()</code> compute the intervals of shares on the logit scale, so they stay between 0 and 1. In simulations their width and coverage are the same as before.</li>
+<li>
+<code><a href="../reference/calib_engine.html">calib_engine()</a></code>, <code><a href="../reference/tilt_engine.html">tilt_engine()</a></code>, <code><a href="../reference/selection_engine.html">selection_engine()</a></code> and <code><a href="../reference/categorical_engine.html">categorical_engine()</a></code> refuse formulas without an intercept, for example <code>y ~ x1 - 1 | x2</code>. They added it without a message.</li>
+<li>All engines refuse designs with negative weights. The new engines left these units out without a message.</li>
+<li>All engines refuse an outcome that is a date or a time difference, and <code><a href="../reference/exptilt_engine.html">exptilt_engine()</a></code> also a factor or text, which it used as codes.</li>
+<li>
+<code>control = list(tol = )</code> above <code>1e-8</code> is reduced to it with a warning. With <code>tol = 1</code> the starting values were reported as the solution.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="warnings-and-messages-0-4-1">Warnings and messages<a class="anchor" aria-label="anchor" href="#warnings-and-messages-0-4-1"></a></h3>
+<ul><li>
+<code><a href="../reference/exptilt_engine.html">exptilt_engine()</a></code> warns if there is no instrument, if one respondent has a large share of the total weight, and if the errors of the outcome model are so small that most nonrespondents have fewer than three respondents with an outcome that the model allows.</li>
+<li>
+<code><a href="../reference/induced_logit_engine.html">induced_logit_engine()</a></code> gives a warning with the reason if it has no estimate. It returned <code>NA</code>, and only <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> showed why.</li>
+<li>
+<code>nmar(trace_level = )</code> prints the steps of the engines added in 0.4.0.</li>
+<li>Clear errors for data without nonrespondents, options that are not <code>TRUE</code> or <code>FALSE</code>, totals and auxiliary means that are not finite, a wrong confidence level, <code>bootstrap_reps</code> that is not a whole number, a wrong <code>start</code> in <code><a href="../reference/el_engine.html">el_engine()</a></code>, variables missing in the validation sample of <code><a href="../reference/mbc_engine.html">mbc_engine()</a></code>, and an engine without parentheses, such as <code>nmar(f, d, calib_engine)</code>.</li>
+<li>Warnings of <code><a href="../reference/selection_engine.html">selection_engine()</a></code> name the means (“weighted mean”, “mean with imputed values”) instead of Y1, Y2 and Y3.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="other-changes-0-4-1">Other changes<a class="anchor" aria-label="anchor" href="#other-changes-0-4-1"></a></h3>
+<ul><li>The help pages of <code><a href="../reference/tilt_engine.html">tilt_engine()</a></code>, <code><a href="../reference/categorical_engine.html">categorical_engine()</a></code> and <code><a href="https://rdrr.io/r/stats/weights.html" class="external-link">weights()</a></code> say which means the weights reproduce.</li>
+<li>R 4.0.0 or later is required. The code already used functions of this version.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.4.0" id="nmar-040">NMAR 0.4.0<a class="anchor" aria-label="anchor" href="#nmar-040"></a></h2>
 <p>New engines. Their standard errors are analytic and include the estimation of the response model, except for <code><a href="../reference/mbc_engine.html">mbc_engine()</a></code> and <code><a href="../reference/multirobust_engine.html">multirobust_engine()</a></code>, which use a bootstrap. These two do not support survey designs. The formula is <code>y ~ a | b</code> with the response covariates <code>b</code>. For these two it is <code>y ~ a</code>, and the models are given in lists.</p>

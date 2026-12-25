@@ -1,5 +1,78 @@
 # Changelog
 
+## NMAR 0.4.1
+
+Fixes from a review of 0.4.0 with unusual data and arguments. Other
+results change only in the cases listed here.
+
+### Results that change
+
+- [`exptilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_engine.md):
+  with an outcome or a covariate far from zero the solver could stop at
+  a wrong estimate without a warning. For `y + 1e5` the estimate was off
+  by 0.26 (median of 120 samples) and up to 0.96. The equations are now
+  solved for centred variables.
+- [`exptilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_engine.md):
+  the solver could run to a solution with extreme coefficients, mostly
+  with few respondents. In 48 simulated samples of 600 units with 8%
+  response the root mean square error was 1.26; with shorter steps it is
+  0.31. With 34% to 76% response it happened in 1 of 480 fits: the share
+  of a 0/1 outcome was 1.00, now 0.56 (0.50 in the full sample).
+- [`categorical_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/categorical_engine.md):
+  [`confint()`](https://rdrr.io/r/stats/confint.html) and `tidy()`
+  compute the intervals of shares on the logit scale, so they stay
+  between 0 and 1. In simulations their width and coverage are the same
+  as before.
+- [`calib_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/calib_engine.md),
+  [`tilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md),
+  [`selection_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md)
+  and
+  [`categorical_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/categorical_engine.md)
+  refuse formulas without an intercept, for example `y ~ x1 - 1 | x2`.
+  They added it without a message.
+- All engines refuse designs with negative weights. The new engines left
+  these units out without a message.
+- All engines refuse an outcome that is a date or a time difference, and
+  [`exptilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_engine.md)
+  also a factor or text, which it used as codes.
+- `control = list(tol = )` above `1e-8` is reduced to it with a warning.
+  With `tol = 1` the starting values were reported as the solution.
+
+### Warnings and messages
+
+- [`exptilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_engine.md)
+  warns if there is no instrument, if one respondent has a large share
+  of the total weight, and if the errors of the outcome model are so
+  small that most nonrespondents have fewer than three respondents with
+  an outcome that the model allows.
+- [`induced_logit_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/induced_logit_engine.md)
+  gives a warning with the reason if it has no estimate. It returned
+  `NA`, and only [`print()`](https://rdrr.io/r/base/print.html) showed
+  why.
+- `nmar(trace_level = )` prints the steps of the engines added in 0.4.0.
+- Clear errors for data without nonrespondents, options that are not
+  `TRUE` or `FALSE`, totals and auxiliary means that are not finite, a
+  wrong confidence level, `bootstrap_reps` that is not a whole number, a
+  wrong `start` in
+  [`el_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md),
+  variables missing in the validation sample of
+  [`mbc_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/mbc_engine.md),
+  and an engine without parentheses, such as `nmar(f, d, calib_engine)`.
+- Warnings of
+  [`selection_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md)
+  name the means (“weighted mean”, “mean with imputed values”) instead
+  of Y1, Y2 and Y3.
+
+### Other changes
+
+- The help pages of
+  [`tilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md),
+  [`categorical_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/categorical_engine.md)
+  and [`weights()`](https://rdrr.io/r/stats/weights.html) say which
+  means the weights reproduce.
+- R 4.0.0 or later is required. The code already used functions of this
+  version.
+
 ## NMAR 0.4.0
 
 New engines. Their standard errors are analytic and include the

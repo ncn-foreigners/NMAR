@@ -46,9 +46,12 @@ nmar(formula, data, engine, trace_level = 0)
 
   - 1: major steps only (initialization, convergence, final results),
 
-  - 2: iteration summaries and key diagnostics,
+  - 2: also the response model and key diagnostics,
 
-  - 3: full diagnostic output.
+  - 3: also the settings of the solver and further details.
+
+  [`induced_logit_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/induced_logit_engine.md)
+  prints nothing.
 
 ## Value
 
