@@ -36,6 +36,7 @@ vcov.nmar_result <- function(object, ...) {
 #'
 #' @export
 confint.nmar_result <- function(object, parm, level = 0.95, ...) {
+  nmar_check_level(level)
   se <- nmar_result_get_se(object)
   nm <- nmar_result_get_estimate_name(object)
   est <- nmar_result_get_estimate(object)
@@ -53,6 +54,12 @@ confint.nmar_result <- function(object, parm, level = 0.95, ...) {
          dimnames = list(nm, col_names))
 }
 
+nmar_check_level <- function(level) {
+  if (!is.numeric(level) || length(level) != 1L || is.na(level) || level <= 0 || level >= 1) {
+    stop("The confidence level must be a number between 0 and 1.", call. = FALSE)
+  }
+}
+
 #' Tidy summary for NMAR results
 #'
 #' Return a data frame with the primary estimate and missingness-model coefficients.
@@ -67,6 +74,7 @@ confint.nmar_result <- function(object, parm, level = 0.95, ...) {
 #'
 #' @export
 tidy.nmar_result <- function(x, conf.level = 0.95, ...) {
+  nmar_check_level(conf.level)
   est <- nmar_result_get_estimate(x)
   se <- nmar_result_get_se(x)
   nm <- nmar_result_get_estimate_name(x)
@@ -354,6 +362,7 @@ coef.summary_nmar_result <- function(object, ...) {
 #' @keywords result_view
 #' @export
 confint.summary_nmar_result <- function(object, parm, level = 0.95, ...) {
+  nmar_check_level(level)
   beta <- object$response_model
   if (is.null(beta) || length(beta) == 0) return(NULL)
   beta_names <- names(beta)

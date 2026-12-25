@@ -98,3 +98,14 @@ test_that("21: negative weights of a design are an error for all engines", {
   expect_equal(nmar(r41_f, zero, calib_engine())$y_hat,
                nmar(r41_f, d[-(1:3), ], calib_engine())$y_hat, tolerance = 1e-8)
 })
+
+test_that("22: the confidence level must be one number between 0 and 1", {
+  a <- nmar(r41_f, r41(), calib_engine())
+  for (l in list(c(0.9, 0.95), 1.5, 0, 1, -1, "a", NA, NULL)) {
+    expect_error(confint(a, level = l), "confidence level must be a number between 0 and 1")
+    expect_error(confint(summary(a), level = l), "confidence level must be")
+    expect_error(summary(a, conf.level = l), "confidence level must be")
+    expect_error(tidy(a, conf.level = l), "confidence level must be")
+  }
+  expect_equal(unname(confint(a, level = 0.9)[1, ]), a$y_hat + c(-1, 1) * qnorm(0.95) * a$se)
+})
