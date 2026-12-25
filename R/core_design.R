@@ -44,6 +44,11 @@
     stop("The design object has ", length(w), " weights for ", nrow(data),
          " rows of data.", call. = FALSE)
   }
+  if (any(w < 0, na.rm = TRUE)) {
+    stop("The design has negative weights (", sum(w < 0, na.rm = TRUE), " units). Weights ",
+         "from linear calibration can be negative; use calfun = \"raking\" or bounds in ",
+         "survey::calibrate().", call. = FALSE)
+  }
   keep <- which(is.finite(w) & w > 0)            # zero weights: units outside a domain
   if (!length(keep)) stop("All sampling weights are zero.", call. = FALSE)
   des <- if (rep) .des_rep(x, w, keep) else .des_svy(x, w, keep)

@@ -80,3 +80,21 @@ test_that("20: a formula without intercept is an error and not silently changed"
   # `| 1`, no response covariates, is a model with an intercept
   expect_equal(nmar(y ~ x1 | 1, d, calib_engine())$y_hat, nmar(y ~ x1, d, calib_engine())$y_hat)
 })
+
+test_that("21: negative weights of a design are an error for all engines", {
+  skip_if_not_installed("survey")
+  d <- r41()
+  w <- rep(2, nrow(d))
+  des <- function(w) survey::svydesign(ids = ~1, weights = w, data = d)
+  bad <- des(replace(w, 1:3, -1))
+  y3 <- transform(d, y = cut(y, 3))
+  for (e in list(calib_engine(), tilt_engine(), selection_engine(), el_engine())) {
+    expect_error(nmar(r41_f, bad, e), "negative")
+  }
+  expect_error(nmar(r41_f, survey::svydesign(ids = ~1, weights = replace(w, 1:3, -1), data = y3),
+                    categorical_engine()), "negative")
+  # zero weights are units outside a domain
+  zero <- des(replace(w, 1:3, 0))
+  expect_equal(nmar(r41_f, zero, calib_engine())$y_hat,
+               nmar(r41_f, d[-(1:3), ], calib_engine())$y_hat, tolerance = 1e-8)
+})
