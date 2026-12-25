@@ -216,6 +216,13 @@ fitted.nmar_result <- function(object, ...) {
 #' `sample$n_total`). The function normalizes stored masses and attaches
 #' informative attributes.
 #'
+#' The mean of the outcome with these weights is the reported mean for
+#' \code{\link{calib_engine}}, \code{\link{el_engine}}, \code{\link{mbc_engine}},
+#' \code{\link{multirobust_engine}}, \code{\link{exptilt_engine}} and
+#' \code{\link{selection_engine}} without imputation.
+#' \code{\link{tilt_engine}}, \code{\link{categorical_engine}} and imputation use expected
+#' values for nonrespondents, so there both means differ slightly.
+#'
 #' @param object An `nmar_result` object.
 #' @param scale One of `"probability"` (default) or `"population"`.
 #' @param ... Additional arguments (ignored).

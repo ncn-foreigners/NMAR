@@ -22,4 +22,12 @@ probability-scale (summing to 1) or population-scale (summing to
 `sample$n_total`). The function normalizes stored masses and attaches
 informative attributes.
 }
+\details{
+The mean of the outcome with these weights is the reported mean for
+\code{\link{calib_engine}}, \code{\link{el_engine}}, \code{\link{mbc_engine}},
+\code{\link{multirobust_engine}}, \code{\link{exptilt_engine}} and
+\code{\link{selection_engine}} without imputation.
+\code{\link{tilt_engine}}, \code{\link{categorical_engine}} and imputation use expected
+values for nonrespondents, so there both means differ slightly.
+}
 \keyword{result_param}

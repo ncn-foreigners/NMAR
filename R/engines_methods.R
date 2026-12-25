@@ -169,6 +169,12 @@ calib_engine <- function(link = c("logit", "probit", "cloglog"), totals = NULL,
 #' Standard errors are analytic and include the estimation of both models. Means are
 #' divided by the sum of the weights.
 #'
+#' \strong{Weights.} The reported mean uses expected values of \code{y} for
+#' nonrespondents. \code{weights()} gives the sampling weights divided by the response
+#' probabilities, for other statistics. The mean of \code{y} with these weights is also
+#' consistent, but not the same number: in one sample of 600 units 1.03 against the
+#' reported 1.04, with a standard error of 0.08.
+#'
 #' @inheritParams calib_engine
 #' @param score \code{"auto"}, \code{"morikawa"} or \code{"riddles"}, see Details.
 #' @param family Family of the outcome model, e.g. \code{gaussian()},
@@ -265,6 +271,10 @@ tilt_engine <- function(score = c("auto", "morikawa", "riddles"),
 #'
 #' Standard errors are analytic and include the estimation of both models. Survey
 #' weights enter all equations. Shares are divided by the sum of the weights.
+#'
+#' \strong{Weights.} The shares use expected values for nonrespondents. \code{weights()}
+#' gives the sampling weights divided by the response probabilities, for other statistics.
+#' Shares computed with these weights are slightly different.
 #'
 #' @inheritParams calib_engine
 #' @param outcome_model \code{"auto"}, \code{"cells"} or \code{"logit"}, see Details.

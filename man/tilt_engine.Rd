@@ -88,6 +88,12 @@ right-skewed errors and n = 500 its root mean squared error was 0.080 against
 
 Standard errors are analytic and include the estimation of both models. Means are
 divided by the sum of the weights.
+
+\strong{Weights.} The reported mean uses expected values of \code{y} for
+nonrespondents. \code{weights()} gives the sampling weights divided by the response
+probabilities, for other statistics. The mean of \code{y} with these weights is also
+consistent, but not the same number: in one sample of 600 units 1.03 against the
+reported 1.04, with a standard error of 0.08.
 }
 \examples{
 set.seed(1)

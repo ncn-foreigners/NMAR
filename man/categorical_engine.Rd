@@ -87,6 +87,10 @@ wide rather than too short.
 
 Standard errors are analytic and include the estimation of both models. Survey
 weights enter all equations. Shares are divided by the sum of the weights.
+
+\strong{Weights.} The shares use expected values for nonrespondents. \code{weights()}
+gives the sampling weights divided by the response probabilities, for other statistics.
+Shares computed with these weights are slightly different.
 }
 \examples{
 # Exit poll: from counts to one row per voter, NA for refusals

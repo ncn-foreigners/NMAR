@@ -202,6 +202,21 @@ test_that("27: an engine without parentheses", {
   expect_error(nmar(r41_f, d), "`engine` must be")
 })
 
+test_that("28: which means are the respondents' mean with weights()", {
+  d <- r41()
+  wm <- function(a) sum(weights(a) * d$y[!is.na(d$y)])
+  for (e in list(calib_engine(), el_engine(), selection_engine(),
+                 selection_engine("likelihood"))) {
+    a <- nmar(r41_f, d, e)
+    expect_equal(wm(a), a$y_hat, tolerance = 1e-10)
+  }
+  for (e in list(tilt_engine(), tilt_engine("riddles"), selection_engine(imputation = TRUE))) {
+    a <- nmar(r41_f, d, e)
+    expect_gt(abs(wm(a) - a$y_hat), 1e-4)        # expected values of nonrespondents
+    expect_lt(abs(wm(a) - a$y_hat), a$se)
+  }
+})
+
 test_that("29: messages do not use the names of the core, Y1 to Y3", {
   skip_if_not_installed("survey")
   set.seed(3)
