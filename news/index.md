@@ -22,7 +22,8 @@ it is `y ~ a`, and the models are given in lists.
 - [`selection_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md):
   selection models by calibration (Pfeffermann and Sikov, 2011), by
   maximum likelihood, or of Heckman (1979). The mean is weighted;
-  `imputation = TRUE` imputes the values of nonrespondents.
+  `imputation = TRUE` imputes the values of nonrespondents and is the
+  default for Heckman’s model.
 - [`mbc_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/mbc_engine.md):
   multiple bias calibration (Cho, Kim and Qiu, 2025) with several
   response models and a validation sample:
@@ -40,7 +41,9 @@ it is `y ~ a`, and the models are given in lists.
   gives the estimates of
   [`exptilt_nonparam_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_nonparam_engine.md),
   but solves the equations directly and has standard errors. `y_hat` and
-  `se` have one element per category.
+  `se` have one element per category. At a boundary solution (response
+  probability 1 for a category) the shares are given without standard
+  errors.
 
 Means of the new engines are divided by the sum of the weights. If the
 population size is given in `totals`,
@@ -66,6 +69,12 @@ estimates are the same as in 0.3.0.
 - **Results that change:** if the response model is not identified, for
   example `y ~ x1 | x1`, the estimate is `NA` with a warning. Before, it
   was a number that depended on the starting value.
+- **Results that change:** designs with several stages, such as
+  `ids = ~psu + ssu`. Every first-stage cluster was taken for a stratum
+  and got its own constraint; in a simulation with 100 clusters the bias
+  was half a standard deviation and 95% intervals covered in 90.5%. Now
+  only strata of the first stage are used. Designs with one stage are
+  not affected.
 - If the equations have several solutions, a warning is given and
   `diagnostics$roots` has all of them.
 - With more auxiliary variables than needed `diagnostics$test` tests the
@@ -78,6 +87,12 @@ estimates are the same as in 0.3.0.
   layout as for the other new engines. `diagnostics` and `glance()` no
   longer contain quantities of the old solver, such as
   `jacobian_condition_number`.
+
+### Other changes
+
+- A [`survey::twophase()`](https://rdrr.io/pkg/survey/man/twophase.html)
+  design is refused with a clear message by all engines. It stopped with
+  “argument is of length zero”.
 
 ## NMAR 0.3.0
 

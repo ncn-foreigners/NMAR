@@ -10,7 +10,7 @@ likelihood, or as the selection model of Heckman (1979). Use it with
 ``` r
 selection_engine(
   estimator = c("calibration", "likelihood", "heckman"),
-  imputation = FALSE,
+  imputation = estimator == "heckman",
   link = c("logit", "probit", "cloglog"),
   family = stats::gaussian(),
   totals = NULL,
@@ -28,7 +28,8 @@ selection_engine(
 
 - imputation:
 
-  Mean with imputed values for nonrespondents? See Details.
+  Mean with imputed values for nonrespondents? By default only for
+  `estimator = "heckman"`. See Details.
 
 - link:
 
@@ -98,6 +99,13 @@ Imputation relies more on that model: with skewed errors (n = 2000,
 logit link) its intervals covered the true mean in 38–51% of simulated
 samples, those of the weighted mean in 90–95%. With normal errors both
 were equally precise.
+
+For `"heckman"` imputation is the default. With its probit link the
+inverse response probabilities have heavy tails, and the weighted mean
+is imprecise with standard errors that are too small: in data from
+Heckman's model (n = 1000, correlation 0.5, 1000 samples) its standard
+deviation was 0.111, the mean standard error 0.085 and the coverage of
+95% intervals 91%; with imputation 0.070, 0.071 and 96%.
 
 **Assumptions:**
 

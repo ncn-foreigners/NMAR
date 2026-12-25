@@ -676,7 +676,7 @@ Selection model by calibration
 <span><span class="co">#&gt; selection            3.139 0.067 1.738 0.085</span></span>
 <span><span class="co">#&gt; selection_imputation 3.132 0.066 1.670 0.070</span></span>
 <span><span class="co">#&gt; selection_likelihood 3.145 0.067 1.911 0.196</span></span></code></pre></div>
-<p>An outcome with several categories: the exit poll <code>voting</code> with one row per voter. Response depends on the vote and gender, age is the instrument. The model estimates that all voters of B responded, which gives a warning.</p>
+<p>An outcome with several categories: the exit poll <code>voting</code> with one row per voter. Response depends on the vote and gender, age is the instrument. The model estimates that all voters of B responded. This is a boundary solution: the shares are given with a warning and without standard errors.</p>
 <div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">parties</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Voted_A"</span>, <span class="st">"Voted_B"</span>, <span class="st">"Other"</span>, <span class="st">"Refusal"</span><span class="op">)</span></span>
 <span><span class="va">polls</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
@@ -686,7 +686,9 @@ Selection model by calibration
 <span><span class="op">)</span></span>
 <span><span class="va">polls</span> <span class="op">&lt;-</span> <span class="va">polls</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">32</span>, <span class="va">polls</span><span class="op">$</span><span class="va">n</span><span class="op">)</span>, <span class="op">]</span></span>
 <span><span class="fu"><a href="reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">vote</span> <span class="op">~</span> <span class="va">Age_group</span> <span class="op">|</span> <span class="va">Gender</span>, data <span class="op">=</span> <span class="va">polls</span>, engine <span class="op">=</span> <span class="fu"><a href="reference/categorical_engine.html">categorical_engine</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning: Boundary solution: all units of B are estimated to respond.</span></span>
+<span><span class="co">#&gt; Warning: Boundary solution: all units of B are estimated to respond. The shares</span></span>
+<span><span class="co">#&gt; can be used; standard errors are not available at a boundary solution and are</span></span>
+<span><span class="co">#&gt; NA.</span></span>
 <span><span class="co">#&gt; NMAR Result</span></span>
 <span><span class="co">#&gt; ------------</span></span>
 <span><span class="co">#&gt; Estimator: tilting for a categorical outcome, shares of respondents in cells</span></span>
@@ -694,11 +696,11 @@ Selection model by calibration
 <span><span class="co">#&gt; Instruments: Age_group</span></span>
 <span><span class="co">#&gt; Respondents: 3728 of 4473</span></span>
 <span><span class="co">#&gt; Shares of vote:</span></span>
-<span><span class="co">#&gt;       Respondents Estimate       SE     2.5 %   97.5 %</span></span>
-<span><span class="co">#&gt; A        0.485247 0.529725 0.019658  0.491197 0.568253</span></span>
-<span><span class="co">#&gt; B        0.502682 0.418958 0.043338  0.334017 0.503899</span></span>
-<span><span class="co">#&gt; Other    0.012071 0.051317 0.030285 -0.008040 0.110674</span></span>
-<span><span class="co">#&gt; Boundary solution: response probability 1 for B</span></span></code></pre></div>
+<span><span class="co">#&gt;       Respondents Estimate SE  2.5 % 97.5 %</span></span>
+<span><span class="co">#&gt; A        0.485247 0.529725 NA     NA     NA</span></span>
+<span><span class="co">#&gt; B        0.502682 0.418958 NA     NA     NA</span></span>
+<span><span class="co">#&gt; Other    0.012071 0.051317 NA     NA     NA</span></span>
+<span><span class="co">#&gt; Boundary solution: response probability 1 for B; no standard errors</span></span></code></pre></div>
 <p>Results support <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>, <code><a href="reference/se.html">se()</a></code>, <code><a href="https://rdrr.io/r/stats/weights.html" class="external-link">weights()</a></code>, <code><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted()</a></code>, <code>tidy()</code> and <code>glance()</code>.</p>
 </div>
 <div class="section level2">

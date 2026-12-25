@@ -138,14 +138,15 @@ least the number of response parameters.</p></li>
 <li><p>For <code>"logit"</code>, the model of the outcome among respondents is correct.</p></li>
 </ul><p><strong>Boundary solutions.</strong> With weak instruments or few nonrespondents the
 solution often has response probability 1 for a category: its coefficient is
-<code>Inf</code>, and a warning is given. The shares can still be used. Their standard
-errors do not use this bound, so intervals are mostly too wide rather than too
-short.</p>
+<code>Inf</code>, and a warning is given. The shares can still be used. Standard errors
+are then <code>NA</code>: at the bound the estimates are not approximately normal.</p>
 <p><strong>Sample size.</strong> The method needs large samples. In simulations with three
 categories (four settings, 1500 units) the bias of a share was up to 0.03, against
-0.07 among respondents, and 21–55% of the samples had a boundary solution. 95%
-intervals covered the true shares in 94–99% of the samples. With 12,000 units the
-bias was below 0.005 and the coverage 92–98%.</p>
+0.07 among respondents, and 21–55% of the samples had a boundary solution, so no
+standard errors. With 12,000 units the bias was below 0.005. In other simulations
+(five settings, 1000 and 3000 units) the 95% intervals of solutions that were not
+at the boundary covered the true shares in 96–99% of the samples: they are too
+wide rather than too short.</p>
 <p>Standard errors are analytic and include the estimation of both models. Survey
 weights enter all equations. Shares are divided by the sum of the weights.</p>
     </div>
@@ -175,7 +176,7 @@ for nonignorable nonresponse. Journal of Survey Statistics and Methodology, 4(2)
 <span class="r-in"><span><span class="co"># Response depends on the vote and gender, age is the instrument. All voters of B</span></span></span>
 <span class="r-in"><span><span class="co"># are estimated to respond, hence the warning.</span></span></span>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="nmar.html">nmar</a></span><span class="op">(</span><span class="va">vote</span> <span class="op">~</span> <span class="va">Age_group</span> <span class="op">|</span> <span class="va">Gender</span>, <span class="va">polls</span>, engine <span class="op">=</span> <span class="fu">categorical_engine</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Boundary solution: all units of B are estimated to respond.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Boundary solution: all units of B are estimated to respond. The shares can be used; standard errors are not available at a boundary solution and are NA.</span>
 <span class="r-in"><span><span class="va">fit</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> NMAR Result</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ------------</span>
@@ -184,16 +185,16 @@ for nonignorable nonresponse. Journal of Survey Statistics and Methodology, 4(2)
 <span class="r-out co"><span class="r-pr">#&gt;</span> Instruments: Age_group</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Respondents: 3728 of 4473</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Shares of vote:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       Respondents Estimate       SE     2.5 %   97.5 %</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> A        0.485247 0.529725 0.019658  0.491197 0.568253</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> B        0.502682 0.418958 0.043338  0.334017 0.503899</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Other    0.012071 0.051317 0.030285 -0.008040 0.110674</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Boundary solution: response probability 1 for B</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       Respondents Estimate SE  2.5 % 97.5 %</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> A        0.485247 0.529725 NA     NA     NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> B        0.502682 0.418958 NA     NA     NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Other    0.012071 0.051317 NA     NA     NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Boundary solution: response probability 1 for B; no standard errors</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>              2.5 %    97.5 %</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> A      0.491196820 0.5682528</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> B      0.334017207 0.5038992</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Other -0.008039901 0.1106739</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        2.5 % 97.5 %</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> A         NA     NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> B         NA     NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Other     NA     NA</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

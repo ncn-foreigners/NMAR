@@ -95,15 +95,17 @@ otherwise.
 **Boundary solutions.** With weak instruments or few nonrespondents the
 solution often has response probability 1 for a category: its
 coefficient is `Inf`, and a warning is given. The shares can still be
-used. Their standard errors do not use this bound, so intervals are
-mostly too wide rather than too short.
+used. Standard errors are then `NA`: at the bound the estimates are not
+approximately normal.
 
 **Sample size.** The method needs large samples. In simulations with
 three categories (four settings, 1500 units) the bias of a share was up
 to 0.03, against 0.07 among respondents, and 21–55% of the samples had a
-boundary solution. 95% intervals covered the true shares in 94–99% of
-the samples. With 12,000 units the bias was below 0.005 and the coverage
-92–98%.
+boundary solution, so no standard errors. With 12,000 units the bias was
+below 0.005. In other simulations (five settings, 1000 and 3000 units)
+the 95% intervals of solutions that were not at the boundary covered the
+true shares in 96–99% of the samples: they are too wide rather than too
+short.
 
 Standard errors are analytic and include the estimation of both models.
 Survey weights enter all equations. Shares are divided by the sum of the
@@ -137,7 +139,7 @@ polls <- polls[rep(1:32, polls$n), ]
 # Response depends on the vote and gender, age is the instrument. All voters of B
 # are estimated to respond, hence the warning.
 fit <- nmar(vote ~ Age_group | Gender, polls, engine = categorical_engine())
-#> Warning: Boundary solution: all units of B are estimated to respond.
+#> Warning: Boundary solution: all units of B are estimated to respond. The shares can be used; standard errors are not available at a boundary solution and are NA.
 fit
 #> NMAR Result
 #> ------------
@@ -146,14 +148,14 @@ fit
 #> Instruments: Age_group
 #> Respondents: 3728 of 4473
 #> Shares of vote:
-#>       Respondents Estimate       SE     2.5 %   97.5 %
-#> A        0.485247 0.529725 0.019658  0.491197 0.568253
-#> B        0.502682 0.418958 0.043338  0.334017 0.503899
-#> Other    0.012071 0.051317 0.030285 -0.008040 0.110674
-#> Boundary solution: response probability 1 for B
+#>       Respondents Estimate SE  2.5 % 97.5 %
+#> A        0.485247 0.529725 NA     NA     NA
+#> B        0.502682 0.418958 NA     NA     NA
+#> Other    0.012071 0.051317 NA     NA     NA
+#> Boundary solution: response probability 1 for B; no standard errors
 confint(fit)
-#>              2.5 %    97.5 %
-#> A      0.491196820 0.5682528
-#> B      0.334017207 0.5038992
-#> Other -0.008039901 0.1106739
+#>        2.5 % 97.5 %
+#> A         NA     NA
+#> B         NA     NA
+#> Other     NA     NA
 ```

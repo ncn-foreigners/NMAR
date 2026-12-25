@@ -56,13 +56,13 @@
 <li>
 <code><a href="../reference/tilt_engine.html">tilt_engine()</a></code>: exponential tilting with the score of Morikawa and Kim (2021) or of Riddles, Kim and Im (2016). For a normal outcome with a logit link the first is the default, because its estimates stay consistent if the outcome model is wrong. The help page compares both.</li>
 <li>
-<code><a href="../reference/selection_engine.html">selection_engine()</a></code>: selection models by calibration (Pfeffermann and Sikov, 2011), by maximum likelihood, or of Heckman (1979). The mean is weighted; <code>imputation = TRUE</code> imputes the values of nonrespondents.</li>
+<code><a href="../reference/selection_engine.html">selection_engine()</a></code>: selection models by calibration (Pfeffermann and Sikov, 2011), by maximum likelihood, or of Heckman (1979). The mean is weighted; <code>imputation = TRUE</code> imputes the values of nonrespondents and is the default for Heckman’s model.</li>
 <li>
 <code><a href="../reference/mbc_engine.html">mbc_engine()</a></code>: multiple bias calibration (Cho, Kim and Qiu, 2025) with several response models and a validation sample: <code>mbc_engine(response = list(~ y + x1, ~ y + x2), validation = v)</code>.</li>
 <li>
 <code><a href="../reference/multirobust_engine.html">multirobust_engine()</a></code>: multiply robust calibration (Han, 2018) to several pairs of a response model and a model of the outcome among respondents. One pair in which both models are correct is enough. Pairs are made with <code><a href="../reference/model_pair.html">model_pair()</a></code>: <code>multirobust_engine(pairs = list(model_pair(response = ~ y + x2, outcome = ~ x1 + x2), model_pair(response = ~ y + x1, outcome = ~ x1)))</code>. A pair can have its own link and family.</li>
 <li>
-<code><a href="../reference/categorical_engine.html">categorical_engine()</a></code>: shares of an outcome with two or more categories (Riddles, Kim and Im, 2016). With <code>interactions = TRUE</code> and covariates that form cells it gives the estimates of <code><a href="../reference/exptilt_nonparam_engine.html">exptilt_nonparam_engine()</a></code>, but solves the equations directly and has standard errors. <code>y_hat</code> and <code>se</code> have one element per category.</li>
+<code><a href="../reference/categorical_engine.html">categorical_engine()</a></code>: shares of an outcome with two or more categories (Riddles, Kim and Im, 2016). With <code>interactions = TRUE</code> and covariates that form cells it gives the estimates of <code><a href="../reference/exptilt_nonparam_engine.html">exptilt_nonparam_engine()</a></code>, but solves the equations directly and has standard errors. <code>y_hat</code> and <code>se</code> have one element per category. At a boundary solution (response probability 1 for a category) the shares are given without standard errors.</li>
 </ul><p>Means of the new engines are divided by the sum of the weights. If the population size is given in <code>totals</code>, <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> shows both.</p>
 <div class="section level3">
 <h3 id="el_engine-0-4-0"><code>el_engine()</code><a class="anchor" aria-label="anchor" href="#el_engine-0-4-0"></a></h3>
@@ -72,12 +72,18 @@
 <strong>Results that change:</strong> designs with unequal weights and more auxiliary variables than needed. In 60 simulated stratified samples of 600 units the estimate changed by 0.0006 on average and by 0.002 at most; its standard deviation was 0.07.</li>
 <li>
 <strong>Results that change:</strong> if the response model is not identified, for example <code>y ~ x1 | x1</code>, the estimate is <code>NA</code> with a warning. Before, it was a number that depended on the starting value.</li>
+<li>
+<strong>Results that change:</strong> designs with several stages, such as <code>ids = ~psu + ssu</code>. Every first-stage cluster was taken for a stratum and got its own constraint; in a simulation with 100 clusters the bias was half a standard deviation and 95% intervals covered in 90.5%. Now only strata of the first stage are used. Designs with one stage are not affected.</li>
 <li>If the equations have several solutions, a warning is given and <code>diagnostics$roots</code> has all of them.</li>
 <li>With more auxiliary variables than needed <code>diagnostics$test</code> tests the response model.</li>
 <li>
 <code>control</code> has <code>maxit</code> and <code>tol</code>. The parameters of <code>nleqslv</code> are ignored with a warning. <code>standardize</code> has no effect any more: results do not depend on the units. <code>start</code> uses <code>beta</code> only.</li>
 <li>
 <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> have the same layout as for the other new engines. <code>diagnostics</code> and <code>glance()</code> no longer contain quantities of the old solver, such as <code>jacobian_condition_number</code>.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="other-changes-0-4-0">Other changes<a class="anchor" aria-label="anchor" href="#other-changes-0-4-0"></a></h3>
+<ul><li>A <code><a href="https://rdrr.io/pkg/survey/man/twophase.html" class="external-link">survey::twophase()</a></code> design is refused with a clear message by all engines. It stopped with “argument is of length zero”.</li>
 </ul></div>
 </div>
     <div class="section level2">

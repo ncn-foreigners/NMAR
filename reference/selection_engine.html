@@ -63,7 +63,7 @@ selection model of Heckman (1979). Use it with <code><a href="nmar.html">nmar</a
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">selection_engine</span><span class="op">(</span></span>
 <span>  estimator <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"calibration"</span>, <span class="st">"likelihood"</span>, <span class="st">"heckman"</span><span class="op">)</span>,</span>
-<span>  imputation <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  imputation <span class="op">=</span> <span class="va">estimator</span> <span class="op">==</span> <span class="st">"heckman"</span>,</span>
 <span>  link <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"logit"</span>, <span class="st">"probit"</span>, <span class="st">"cloglog"</span><span class="op">)</span>,</span>
 <span>  family <span class="op">=</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">gaussian</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  totals <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -82,7 +82,8 @@ selection model of Heckman (1979). Use it with <code><a href="nmar.html">nmar</a
 
 
 <dt id="arg-imputation">imputation<a class="anchor" aria-label="anchor" href="#arg-imputation"></a></dt>
-<dd><p>Mean with imputed values for nonrespondents? See Details.</p></dd>
+<dd><p>Mean with imputed values for nonrespondents? By default only for
+<code>estimator = "heckman"</code>. See Details.</p></dd>
 
 
 <dt id="arg-link">link<a class="anchor" aria-label="anchor" href="#arg-link"></a></dt>
@@ -146,6 +147,12 @@ and nonrespondents get a prediction from the outcome model. Imputation relies mo
 on that model: with skewed errors (n = 2000, logit link) its intervals covered the
 true mean in 38–51% of simulated samples, those of the weighted mean in
 90–95%. With normal errors both were equally precise.</p>
+<p>For <code>"heckman"</code> imputation is the default. With its probit link the inverse
+response probabilities have heavy tails, and the weighted mean is imprecise with
+standard errors that are too small: in data from Heckman's model (n = 1000,
+correlation 0.5, 1000 samples) its standard deviation was 0.111, the mean standard
+error 0.085 and the coverage of 95% intervals 91%; with imputation 0.070, 0.071
+and 96%.</p>
 <p><strong>Assumptions:</strong></p><ul><li><p>The response model is correct.</p></li>
 <li><p><code>"calibration"</code>: instruments do not affect response given <code>y</code> and
 <code>b</code>. The weighted mean does not need a correct distribution of the outcome.</p></li>

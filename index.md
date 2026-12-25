@@ -326,8 +326,9 @@ round(t(results), 3)
 
 An outcome with several categories: the exit poll `voting` with one row
 per voter. Response depends on the vote and gender, age is the
-instrument. The model estimates that all voters of B responded, which
-gives a warning.
+instrument. The model estimates that all voters of B responded. This is
+a boundary solution: the shares are given with a warning and without
+standard errors.
 
 ``` r
 
@@ -339,7 +340,9 @@ polls <- data.frame(
 )
 polls <- polls[rep(1:32, polls$n), ]
 nmar(vote ~ Age_group | Gender, data = polls, engine = categorical_engine())
-#> Warning: Boundary solution: all units of B are estimated to respond.
+#> Warning: Boundary solution: all units of B are estimated to respond. The shares
+#> can be used; standard errors are not available at a boundary solution and are
+#> NA.
 #> NMAR Result
 #> ------------
 #> Estimator: tilting for a categorical outcome, shares of respondents in cells
@@ -347,11 +350,11 @@ nmar(vote ~ Age_group | Gender, data = polls, engine = categorical_engine())
 #> Instruments: Age_group
 #> Respondents: 3728 of 4473
 #> Shares of vote:
-#>       Respondents Estimate       SE     2.5 %   97.5 %
-#> A        0.485247 0.529725 0.019658  0.491197 0.568253
-#> B        0.502682 0.418958 0.043338  0.334017 0.503899
-#> Other    0.012071 0.051317 0.030285 -0.008040 0.110674
-#> Boundary solution: response probability 1 for B
+#>       Respondents Estimate SE  2.5 % 97.5 %
+#> A        0.485247 0.529725 NA     NA     NA
+#> B        0.502682 0.418958 NA     NA     NA
+#> Other    0.012071 0.051317 NA     NA     NA
+#> Boundary solution: response probability 1 for B; no standard errors
 ```
 
 Results support [`summary()`](https://rdrr.io/r/base/summary.html),
