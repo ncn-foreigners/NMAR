@@ -33,3 +33,17 @@ test_that("17: a loose tolerance is reduced, and wrong control values are errors
   }
   expect_no_warning(calib_engine(control = list(tol = 1e-8, maxit = 200)))
 })
+
+test_that("18: options that must be TRUE or FALSE are checked", {
+  for (v in list("yes", NA, c(TRUE, FALSE), 1, NULL)) {
+    expect_error(selection_engine(imputation = v), "`imputation` must be TRUE or FALSE")
+    expect_error(tilt_engine(informative = v), "`informative` must be TRUE or FALSE")
+    expect_error(categorical_engine(interactions = v), "`interactions` must be TRUE or FALSE")
+    if (!is.null(v)) {
+      expect_error(selection_engine(informative = v), "`informative` must be TRUE or FALSE")
+    }
+  }
+  expect_identical(selection_engine("heckman")$options$imputation, TRUE)
+  expect_identical(selection_engine(informative = TRUE)$options$informative, TRUE)
+  expect_null(selection_engine()$options$informative)
+})

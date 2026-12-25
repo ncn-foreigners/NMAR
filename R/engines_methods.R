@@ -29,6 +29,13 @@
 # inverse response probabilities.
 .boot_methods <- c("mbc", "multirobust")
 
+.check_flag <- function(v, name) {
+  if (!is.logical(v) || length(v) != 1L || is.na(v)) {
+    stop("`", name, "` must be TRUE or FALSE.", call. = FALSE)
+  }
+  v
+}
+
 .check_reps <- function(B) {
   if (!is.numeric(B) || length(B) != 1L || !is.finite(B) || B < 0) {
     stop("`bootstrap_reps` must be a non-negative number.", call. = FALSE)
@@ -200,7 +207,8 @@ tilt_engine <- function(score = c("auto", "morikawa", "riddles"),
                         variance = NULL, control = list()) {
   .method_engine("tilt", list(link = match.arg(link), family = family,
                               variance = variance),
-                 list(score = match.arg(score), informative = informative), control)
+                 list(score = match.arg(score),
+                      informative = .check_flag(informative, "informative")), control)
 }
 
 #' Engine for categorical outcomes
@@ -295,7 +303,7 @@ categorical_engine <- function(outcome_model = c("auto", "cells", "logit"),
                                variance = NULL, control = list()) {
   .method_engine("categorical", list(link = match.arg(link), variance = variance),
                  list(outcome_model = match.arg(outcome_model),
-                      interactions = isTRUE(interactions)), control)
+                      interactions = .check_flag(interactions, "interactions")), control)
 }
 
 #' Selection model engine for NMAR
@@ -390,8 +398,8 @@ selection_engine <- function(estimator = c("calibration", "likelihood", "heckman
   if (!is.null(totals) && estimator != "calibration") {
     stop("`totals` are for estimator = \"calibration\" only.", call. = FALSE)
   }
-  opt <- list(estimator = estimator, imputation = imputation)
-  opt$informative <- informative
+  opt <- list(estimator = estimator, imputation = .check_flag(imputation, "imputation"))
+  if (!is.null(informative)) opt$informative <- .check_flag(informative, "informative")
   .method_engine("selection", list(link = match.arg(link, .links), family = family,
                                    totals = totals, variance = variance), opt, control)
 }
