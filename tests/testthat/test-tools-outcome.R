@@ -21,8 +21,8 @@ test_that("tools for the outcome model agree with ps_nmar()", {
   a <- nmar_select(fits$selection, ~ gender, ~ gender + ly)
   b <- nmar_select(p, ~ gender, ~ gender + ly)
   expect_equal(a$table, b$table, tolerance = 1e-4)
-  expect_equal(nmar_impute(fits$riddles, M = 2, seed = 5), nmar_impute(r, M = 2, seed = 5),
-               tolerance = 1e-5)
+  expect_equal(nmar_impute(fits$riddles, M = 2, seed = 5)[1:3],
+               nmar_impute(r, M = 2, seed = 5), tolerance = 1e-5)
   i <- nmar_impute(fits$riddles, M = 50, seed = 1)
   expect_setequal(i$row, which(is.na(d$ly)))
   m <- (sum(d$ly, na.rm = TRUE) + sum(i$y) / 50) / nrow(d)

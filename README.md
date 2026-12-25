@@ -728,7 +728,7 @@ Results support `summary()`, `coef()`, `confint()`, `se()`, `weights()`,
 | Other statistics: domains, quantiles, regressions | `nmar_replicate()` | x | x | x | x |
 | Does the outcome model fit? | `nmar_gof()` |  |  | x | x |
 | Which response model fits better? | `nmar_select()` |  |  | x | x |
-| Imputed values for nonrespondents | `nmar_impute()` |  |  | x | x |
+| Imputed outcomes and covariates of nonrespondents | `nmar_impute()` |  |  | x | x |
 | Bootstrap from the fitted model | `nmar_boot()` |  |  | x | x |
 
 For `selection_engine()` some of them need `estimator = "calibration"`,
@@ -794,6 +794,58 @@ svyby(~ y1, ~ x1 > 1, result_rep$design, svymean)
 #>       x1 > 1       y1         se
 #> FALSE  FALSE 2.308274 0.08043168
 #> TRUE    TRUE 3.933032 0.08782208
+```
+
+### Nothing is known about nonrespondents
+
+Pfeffermann and Sikov (2011) impute the outcome and the covariates of
+nonrespondents. They need population totals and, in the data, a row for
+each nonrespondent. Here we delete the covariates of nonrespondents:
+
+``` r
+nonrespondent <- is.na(sample_srs$y1)
+sample_missing <- sample_srs
+sample_missing[nonrespondent, c("x1", "x2")] <- NA
+design_missing <- svydesign(ids = ~1, weights = ~base_w_srs, data = sample_missing,
+                            fpc = ~pop_size)
+
+result_selection <- nmar(y1 ~ x1 + x2 | x2, data = design_missing,
+                         engine = selection_engine(imputation = TRUE, totals = totals))
+result_selection
+#> NMAR Result
+#> ------------
+#> Estimator: selection model, calibration
+#> Response model: logit, y1 + x2
+#> Instruments: x1
+#> Respondents: 657 of 1000
+#> Population size: 1000000 (given), sum of weights: 1000000
+#> Mean of respondents: 2.894125
+#> Mean of y1: 3.062949 (se 0.058210, 95% CI: 2.948721, 3.177177)
+
+imputed <- nmar_impute(result_selection, M = 5, covariates = "impute", seed = 1)
+head(imputed)
+#>   row imp        y        x1         x2 donor_row
+#> 1   6   1 1.539649 0.8265005 0.06101658       199
+#> 2  10   1 3.495973 1.9858472 0.73265411       313
+#> 3  14   1 4.044622 1.5376907 0.51981873       158
+#> 4  18   1 6.748174 1.7254621 2.95748557       291
+#> 5  19   1 4.288473 1.1705525 0.91651719       916
+#> 6  22   1 2.361896 1.3160144 0.56067701       759
+```
+
+Means of nonrespondents, true and imputed, and of respondents:
+
+``` r
+true <- cbind(y1 = full_sample$y1, sample_srs[, c("x1", "x2")])
+round(rbind(
+  nonrespondents = colMeans(true[nonrespondent, ]),
+  imputed = colMeans(imputed[, c("y", "x1", "x2")]),
+  respondents = colMeans(true[!nonrespondent, ])
+), 3)
+#>                   y1    x1    x2
+#> nonrespondents 3.437 1.358 0.789
+#> imputed        3.456 1.326 0.781
+#> respondents    2.894 0.853 1.126
 ```
 
 ## References

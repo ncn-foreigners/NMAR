@@ -8,6 +8,7 @@ Tools for the results of `nmar()`. They work with `calib_engine()`, `el_engine()
 - `nmar_bias()`: difference between the mean under response at random and the mean of `nmar()`, with a standard error and a test.
 - `nmar_replicate()`: a replicate design of the `survey` package with the final weights, for domain means, quantiles, regressions and the mean of `y` if the formula has `log(y)`. Standard errors include the estimation of the response model.
 - `nmar_gof()`, `nmar_select()`, `nmar_impute()`, `nmar_boot()`: goodness of fit of the outcome model, comparison of response models, imputed values for nonrespondents, and a parametric bootstrap. For `tilt_engine()` and `selection_engine()`.
+- `nmar_impute(covariates = "impute")` imputes the covariates of nonrespondents too, if only population totals are known (Pfeffermann and Sikov, 2011). For `selection_engine(totals = )`.
 - `predict()` and `residuals()` for results of `tilt_engine()` and `selection_engine()`.
 
 Changes in the engines:

@@ -342,7 +342,8 @@ categorical_engine <- function(outcome_model = c("auto", "cells", "logit"),
 #' \describe{
 #' \item{\code{"calibration"}}{reproduces the totals of \code{b} and of the outcome
 #' model's prediction. The nonrespondents' covariates are not needed if \code{totals}
-#' are given. Needs a covariate only left of \code{|}.}
+#' are given, and \code{\link{nmar_impute}} can impute them. Needs a covariate only left of
+#' \code{|}.}
 #' \item{\code{"likelihood"}}{maximises the likelihood of respondents and
 #' nonrespondents, whose covariates are needed. Needs a covariate only left of
 #' \code{|}.}

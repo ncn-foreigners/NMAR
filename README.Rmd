@@ -523,7 +523,7 @@ Results support `summary()`, `coef()`, `confint()`, `se()`, `weights()`, `fitted
 | Other statistics: domains, quantiles, regressions | `nmar_replicate()` | x | x | x | x |
 | Does the outcome model fit? | `nmar_gof()` | | | x | x |
 | Which response model fits better? | `nmar_select()` | | | x | x |
-| Imputed values for nonrespondents | `nmar_impute()` | | | x | x |
+| Imputed outcomes and covariates of nonrespondents | `nmar_impute()` | | | x | x |
 | Bootstrap from the fitted model | `nmar_boot()` | | | x | x |
 
 For `selection_engine()` some of them need `estimator = "calibration"`, the default.
@@ -548,6 +548,38 @@ package. Their standard errors include the estimation of the response model.
 result_rep <- nmar_replicate(result_calib, refit = FALSE, seed = 1)
 svymean(~ y1 + I(y1 > 3), result_rep$design)
 svyby(~ y1, ~ x1 > 1, result_rep$design, svymean)
+```
+
+### Nothing is known about nonrespondents
+
+Pfeffermann and Sikov (2011) impute the outcome and the covariates of nonrespondents. They need
+population totals and, in the data, a row for each nonrespondent. Here we delete the covariates
+of nonrespondents:
+
+```{r}
+nonrespondent <- is.na(sample_srs$y1)
+sample_missing <- sample_srs
+sample_missing[nonrespondent, c("x1", "x2")] <- NA
+design_missing <- svydesign(ids = ~1, weights = ~base_w_srs, data = sample_missing,
+                            fpc = ~pop_size)
+
+result_selection <- nmar(y1 ~ x1 + x2 | x2, data = design_missing,
+                         engine = selection_engine(imputation = TRUE, totals = totals))
+result_selection
+
+imputed <- nmar_impute(result_selection, M = 5, covariates = "impute", seed = 1)
+head(imputed)
+```
+
+Means of nonrespondents, true and imputed, and of respondents:
+
+```{r}
+true <- cbind(y1 = full_sample$y1, sample_srs[, c("x1", "x2")])
+round(rbind(
+  nonrespondents = colMeans(true[nonrespondent, ]),
+  imputed = colMeans(imputed[, c("y", "x1", "x2")]),
+  respondents = colMeans(true[!nonrespondent, ])
+), 3)
 ```
 
 ## References
