@@ -378,3 +378,17 @@ test_that("a factor with one category among respondents is reported", {
   expect_error(nmar(k ~ a + x2 | g2, d, categorical_engine()), paste("g2", msg))
   expect_error(nmar(y ~ x1 | x1 + g2, d, selection_engine("heckman")), paste("g2", msg))
 })
+
+test_that("two-phase designs are refused with a clear message", {
+  skip_if_not_installed("survey")
+  d <- rev_names()$d
+  d$id <- seq_len(nrow(d))
+  d$second <- rep(c(TRUE, TRUE, FALSE), 200)
+  for (m in c("full", "simple")) {
+    tp <- survey::twophase(id = list(~id, ~id), subset = ~second, data = d, method = m)
+    for (e in list(calib_engine(), tilt_engine(), el_engine(), exptilt_engine(),
+                   induced_logit_engine())) {
+      expect_error(nmar(y ~ x1 + x2 | x2, tp, e), "Two-phase designs are not supported")
+    }
+  }
+})
