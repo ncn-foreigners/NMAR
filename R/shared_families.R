@@ -66,6 +66,24 @@ probit_family <- function() {
   )
 }
 
+#' Construct complementary log-log response family
+#' @return A list with components \code{name}, \code{linkinv}, \code{mu.eta},
+#' \code{d2mu.deta2}, and \code{score_eta}.
+#' @keywords internal
+cloglog_family <- function() {
+  list(
+    name = "cloglog",
+    linkinv = function(eta) -expm1(-exp(eta)),
+    mu.eta = function(eta) exp(eta - exp(eta)),
+    d2mu.deta2 = function(eta) exp(eta - exp(eta)) * (1 - exp(eta)),
+    score_eta = function(eta, delta) {
+      if (missing(delta)) delta <- 1
+      delta <- validate_delta(delta)
+      delta * exp(eta - exp(eta)) / -expm1(-exp(eta)) - (1 - delta) * exp(eta)
+    }
+  )
+}
+
 #' @keywords internal
 validate_delta <- function(delta) {
   delta <- as.numeric(delta)

@@ -106,9 +106,9 @@ the formula is `y ~ x1 + x2`.
 |---|---|---|---|
 | `calib_engine()` | nothing | any | analytic |
 | `el_engine()` | nothing | any | analytic |
-| `tilt_engine()` | model of $Y$ among respondents | normal, binary, count, gamma, others with `ps_family()` | analytic |
+| `tilt_engine()` | model of $Y$ among respondents | normal, binary, count, gamma, others with `nmar_family()` | analytic |
 | `exptilt_engine()` | model of $Y$ among respondents | normal, log-normal, exponential, binary | bootstrap |
-| `selection_engine()` | model of $Y$ in the full sample | normal, binary, count, gamma, others with `ps_family()` | analytic |
+| `selection_engine()` | model of $Y$ in the full sample | normal, binary, count, gamma, others with `nmar_family()` | analytic |
 | `mbc_engine()` | several response models, normal model of $Y$, validation sample | continuous | bootstrap |
 | `multirobust_engine()` | several pairs of a response model and a model of $Y$ among respondents | normal, binary, count, gamma | bootstrap |
 | `induced_logit_engine()` | linear model of $Y$ among respondents, errors independent of $\boldsymbol{X}$ | continuous | bootstrap |
@@ -361,7 +361,8 @@ nmar(
 </table>
 
 Totals can also come from another survey: give its `survey` design, or estimates with their
-variances in `ps_totals()`. The standard errors then include their sampling error.
+variances in `nmar_totals()`. For `el_engine()` give the result of `survey::svymean()`. The
+standard errors then include the sampling error of the other survey.
 
 Sampling weights of a data frame are given in `weights`. A complex sample (strata, clusters,
 finite population correction) is given as a `survey` design in `data`:
@@ -515,36 +516,36 @@ Results support `summary()`, `coef()`, `confint()`, `se()`, `weights()`, `fitted
 
 | Question | Function | `calib` | `el` | `tilt` | `selection` |
 |---|---|:-:|:-:|:-:|:-:|
-| Is the instrument strong enough? Do extra totals agree with the model? | `ps_diagnostics()` | x | x | x | x |
-| Which interval is valid with a weak instrument? | `ps_ar()` | x | x | x | x |
-| What if the instrument affects response directly? | `ps_sensitivity()` | x | x | x | x |
-| How large is the bias of assuming response at random? | `ps_bias()` | x | x | x | x |
-| Other statistics: domains, quantiles, regressions | `ps_replicate()` | x | x | x | x |
-| Does the outcome model fit? | `ps_gof()` | | | x | x |
-| Which response model fits better? | `ps_select()` | | | x | x |
-| Imputed values for nonrespondents | `ps_impute()` | | | x | x |
-| Bootstrap from the fitted model | `ps_boot()` | | | x | x |
+| Is the instrument strong enough? Do extra totals agree with the model? | `nmar_diagnostics()` | x | x | x | x |
+| Which interval is valid with a weak instrument? | `nmar_weak_ci()` | x | x | x | x |
+| What if the instrument affects response directly? | `nmar_sensitivity()` | x | x | x | x |
+| How large is the bias of assuming response at random? | `nmar_bias()` | x | x | x | x |
+| Other statistics: domains, quantiles, regressions | `nmar_replicate()` | x | x | x | x |
+| Does the outcome model fit? | `nmar_gof()` | | | x | x |
+| Which response model fits better? | `nmar_select()` | | | x | x |
+| Imputed values for nonrespondents | `nmar_impute()` | | | x | x |
+| Bootstrap from the fitted model | `nmar_boot()` | | | x | x |
 
 For `selection_engine()` some of them need `estimator = "calibration"`, the default.
 
 The instrument is strong (F well above 10):
 
 ```{r}
-ps_diagnostics(result_calib)
+nmar_diagnostics(result_calib)
 ```
 
 The mean if `x1` had a direct effect on response, up to the point where response does not depend
 on `y1` (`phi = 0`):
 
 ```{r}
-ps_sensitivity(result_calib)
+nmar_sensitivity(result_calib)
 ```
 
 A replicate design with the final weights gives other statistics with functions of the `survey`
 package. Their standard errors include the estimation of the response model.
 
 ```{r, warning = FALSE}
-result_rep <- ps_replicate(result_calib, refit = FALSE, seed = 1)
+result_rep <- nmar_replicate(result_calib, refit = FALSE, seed = 1)
 svymean(~ y1 + I(y1 > 3), result_rep$design)
 svyby(~ y1, ~ x1 > 1, result_rep$design, svymean)
 ```
