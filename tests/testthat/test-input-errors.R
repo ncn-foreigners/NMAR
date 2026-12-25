@@ -33,7 +33,7 @@ test_that("tilting refuses unusable outcomes and covariates", {
   full <- d
   d$y[1:15] <- NA
   e <- exptilt_engine(variance_method = "none")
-  expect_error(nmar(y ~ x, full, e), "no NA")
+  expect_error(nmar(y ~ x, full, e), "no nonrespondents")
   expect_error(nmar(y ~ x | z, transform(d, z = replace(z, 1, NA)), e), "NA")
   expect_error(nmar(y ~ x | z, transform(d, x = replace(x, 1, Inf)), e), "non-finite")
   expect_error(nmar(y ~ x, transform(d, y = replace(y, 20, Inf)), e), "non-finite")

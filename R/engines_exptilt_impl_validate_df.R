@@ -20,7 +20,7 @@ et_validate_df <- function(X, Y, Z) {
 
   if (!is_Y_empty) {
     if (!any(is.na(Y))) {
-      stop("Validation Error (2): Y is not empty but contains no NA values.")
+      stop("There are no nonrespondents: the outcome has no missing values.", call. = FALSE)
     }
   }
 

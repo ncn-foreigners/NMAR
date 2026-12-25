@@ -293,3 +293,14 @@ test_that("34: induced logit without an estimate gives a warning with the reason
   expect_no_warning(b <- nmar(r41_f, d, e))
   expect_true(b$converged)
 })
+
+test_that("35: exptilt_engine() refuses outcomes that are not numbers", {
+  d <- r41()
+  fit <- function(d, f = r41_f, ...) nmar(f, d, exptilt_engine(variance_method = "none", ...))
+  expect_error(fit(transform(d, y = factor(y > 1))), "factor or text")
+  expect_error(fit(transform(d, y = as.character(y > 1))), "factor or text")
+  expect_error(fit(transform(d, y = as.difftime(y, units = "days"))), "class difftime")
+  expect_equal(fit(transform(d, y = y > 1), y_dens = "binomial")$y_hat,
+               fit(transform(d, y = as.numeric(y > 1)), y_dens = "binomial")$y_hat)
+  expect_error(fit(transform(d, y = full)), "^There are no nonrespondents")
+})

@@ -23,6 +23,7 @@ exptilt.data.frame <- function(data, formula,
   is_survey <- !is.null(survey_design)
   stopping_threshold <- et_check_threshold(stopping_threshold)
 
+  .check_numeric_outcome(eval(formula[[2L]], data, environment(formula)))
   res = et_extract_formula(formula, data)
   Y = res$Y
   X = res$X
