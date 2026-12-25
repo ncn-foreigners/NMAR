@@ -163,3 +163,18 @@ test_that("Heckman's model reports the mean with imputation by default", {
   f <- nmar(y ~ x1 + x2 | x2, d, selection_engine("likelihood", link = "probit"))
   expect_match(f$diagnostics$y_mean, "weighted")
 })
+
+test_that("one nonrespondent is enough for standard errors", {
+  set.seed(2)
+  n <- 300
+  x1 <- rnorm(n)
+  x2 <- rnorm(n)
+  y <- 1 + x1 + x2 + rnorm(n)
+  d <- data.frame(y = replace(y, 17, NA), x1, x2)
+  # nearly complete response: close to the mean of all units and its standard error
+  for (e in list(calib_engine(), el_engine(), selection_engine())) {
+    f <- expect_no_warning(nmar(y ~ x1 + x2 | x2, d, e))
+    expect_equal(f$y_hat, 1.212473, tolerance = 1e-5)
+    expect_equal(se(f), sd(y) / sqrt(n), tolerance = 0.01)
+  }
+})
