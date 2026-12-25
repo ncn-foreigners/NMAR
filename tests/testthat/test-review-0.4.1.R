@@ -12,6 +12,7 @@ r41_engines <- list(calib = calib_engine, tilt = tilt_engine, selection = select
                     el = el_engine)
 
 test_that("17: a loose tolerance is reduced, and wrong control values are errors", {
+  skip_on_cran() # slow
   d <- r41()
   for (e in names(r41_engines)) {
     f <- r41_engines[[e]]
@@ -131,6 +132,7 @@ test_that("23: fractions of bootstrap samples and starting values of the wrong f
 })
 
 test_that("24: trace_level prints the steps of the new engines", {
+  skip_on_cran() # slow
   d <- r41()
   v <- transform(r41(100, 2), y = full)
   y3 <- transform(d, y = cut(y, c(-Inf, 0, 2, Inf), labels = c("a", "b", "c")))
@@ -295,6 +297,7 @@ test_that("34: induced logit without an estimate gives a warning with the reason
 })
 
 test_that("35: exptilt_engine() refuses outcomes that are not numbers", {
+  skip_on_cran() # slow
   d <- r41()
   fit <- function(d, f = r41_f, ...) nmar(f, d, exptilt_engine(variance_method = "none", ...))
   expect_error(fit(transform(d, y = factor(y > 1))), "factor or text")
@@ -306,6 +309,7 @@ test_that("35: exptilt_engine() refuses outcomes that are not numbers", {
 })
 
 test_that("35: exptilt_engine() does not depend on the origin of the variables", {
+  skip_on_cran() # slow
   d <- r41()
   fit <- function(d) nmar(r41_f, d, exptilt_engine(variance_method = "none"))
   ref <- fit(d)
@@ -318,6 +322,7 @@ test_that("35: exptilt_engine() does not depend on the origin of the variables",
 })
 
 test_that("35: exptilt_engine() does not run into extreme solutions with few respondents", {
+  skip_on_cran() # slow
   gen <- function(seed) {
     set.seed(seed)
     d <- data.frame(x1 = rnorm(600), x2 = rnorm(600))
@@ -347,6 +352,7 @@ test_that("35: exptilt_engine() does not run into an extreme solution for a 0/1 
 })
 
 test_that("35: exptilt_engine() warns when its estimate is not reliable", {
+  skip_on_cran() # slow
   d <- r41()
   fit <- function(d, f = r41_f) nmar(f, d, exptilt_engine(variance_method = "none"))
   expect_no_warning(fit(d))

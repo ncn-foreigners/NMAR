@@ -17,6 +17,7 @@ core <- function(...) suppressMessages(NMAR:::ps_nmar(..., model = "sample",
   method = "calibration", imputation = "mean"))
 
 test_that("calibration equals the core: coefficients, variances and means", {
+  skip_on_cran() # slow
   d <- sel_data()
   tot <- c("(Intercept)" = 4800, x1 = 60, x2 = -50)
   for (T0 in list(tot, "sample")) for (v in c("finite", "superpopulation")) {
@@ -227,6 +228,7 @@ test_that("gradient and Hessian equal numerical derivatives", {
 })
 
 test_that("the likelihood works for distribution objects", {
+  skip_on_cran() # slow
   skip_if_not_installed("distributions3")
   set.seed(6)
   n <- 400

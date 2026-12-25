@@ -15,6 +15,7 @@ test_that("the example of Appendix 3 is reproduced", {
 })
 
 test_that("response covariates may have more than two levels", {
+  skip_on_cran() # slow
   v <- voting
   v$Rest <- v$Voted_B + v$Other
   f <- expect_no_warning(np(Voted_A + Rest ~ Age_group | Gender, v))
@@ -31,6 +32,7 @@ test_that("response covariates may have more than two levels", {
 })
 
 test_that("a model that is not identified gives a warning", {
+  skip_on_cran() # slow
 # Two genders cannot identify the odds of three parties
   expect_warning(f <- np(Voted_A + Voted_B + Other ~ Age_group | Gender, voting), "not identified")
   expect_false(f$fit_stats$identified)
@@ -43,6 +45,7 @@ test_that("a model that is not identified gives a warning", {
 })
 
 test_that("nonrespondents of a cell without respondents are not lost silently", {
+  skip_on_cran() # slow
   v <- voting
   v[1, c("Voted_A", "Voted_B", "Other")] <- 0
   expect_error(np(Voted_A + Voted_B + Other ~ Gender | Age_group, v), "no respondents.*28")

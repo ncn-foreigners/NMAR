@@ -306,6 +306,7 @@ test_that("survey bootstrap falls back to sequential lapply when future.apply is
 })
 
 test_that("IID bootstrap is reproducible across future backends", {
+  skip_on_cran() # slow
   skip_if_not_installed("future")
   skip_if_not_installed("future.apply")
 

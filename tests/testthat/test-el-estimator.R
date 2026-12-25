@@ -36,6 +36,7 @@ test_that("a design with as many totals as parameters gives the known values", {
 })
 
 test_that("the analytic standard error agrees with the bootstrap", {
+  skip_on_cran() # slow
   d <- el_ref_data()
   a <- nmar(f4, d, el_engine())
   expect_equal(a$inference$variance_method, "linearization")

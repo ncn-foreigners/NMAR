@@ -19,6 +19,7 @@ tot <- function(d, w = d$w) colSums(model.matrix(~ age + hh, d) * w)
 fit <- function(...) quiet(ps_nmar(y ~ age + hh, ~ hh, ..., imputation = "mean"))
 
 test_that("svydesign gives the results of strata, cluster and weights", {
+  skip_on_cran() # slow
   skip_if_not_installed("survey")
   d <- design_data()
   D <- survey::svydesign(ids = ~cl, strata = ~st, weights = ~w, data = d, nest = TRUE)
@@ -261,6 +262,7 @@ test_that("a factor in the external survey may lack a level", {
 })
 
 test_that("replicate estimates agree with the linearisation", {
+  skip_on_cran() # slow
   skip_if_not_installed("survey")
   d <- design_data(2)
   D <- survey::svydesign(ids = ~cl, strata = ~st, weights = ~w, data = d, nest = TRUE)
@@ -301,6 +303,7 @@ test_that("replicates: external totals follow the covariance matrix exactly", {
 })
 
 test_that("response phase in replicates with fpc", {
+  skip_on_cran() # slow
   skip_if_not_installed("survey")
   d <- design_data(2, m = 90)
   d$N1 <- 40
@@ -332,6 +335,7 @@ test_that("ps_replicate without a design object, and its refusals", {
 })
 
 test_that("designs of svrep", {
+  skip_on_cran() # slow
   skip_if_not_installed("svrep")
   skip_if_not_installed("survey")
   d <- design_data(w = 12)
@@ -352,6 +356,7 @@ test_that("designs of svrep", {
 })
 
 test_that("multistage corrections: default replicates and malformed designs", {
+  skip_on_cran() # slow
   skip_if_not_installed("survey")
   d <- design_data(2, m = 60, k = 10)
   d$N1 <- 50

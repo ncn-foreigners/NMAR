@@ -55,6 +55,7 @@ test_that("as many totals as parameters: the EL engine and calibration weighting
 })
 
 test_that("more totals than parameters: equal to the core of psnmar", {
+  skip_on_cran() # slow
   d <- el_data()
   tot <- tot5(d) + c(40, 50, -60, 30, 20, 10)
   # known totals, all links
@@ -246,6 +247,7 @@ test_that("covariates of nonrespondents are not needed if totals are known", {
 })
 
 test_that("the ratio test has a p-value only if its reference is valid", {
+  skip_on_cran() # slow
   d <- el_data()
   tot <- tot5(d)
   el <- function(...) nr(f3, d, calib = c5, ...)

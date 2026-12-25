@@ -13,6 +13,7 @@ rev_binary <- function(n = 800, seed = 3) {
 }
 
 test_that("a logical outcome gives the share of TRUE", {
+  skip_on_cran() # slow
   d <- rev_binary()
   full <- d[1:100, ]
   full$y <- as.numeric(full$x1 > 0)
@@ -77,6 +78,7 @@ test_that("mbc_engine() builds the model matrix of `validation` as that of the d
 })
 
 test_that("el_engine() does not take the clusters of a two-stage design for strata", {
+  skip_on_cran() # slow
   skip_if_not_installed("survey")
   set.seed(11)
   n <- 600
@@ -221,6 +223,7 @@ rev_names <- function() {
 }
 
 test_that("variable names that need backticks work", {
+  skip_on_cran() # slow
   s <- rev_names()
   d <- s$d
   b <- setNames(d, c("my y", "my x", "x 2", "a g", "the k", "is h", "an a"))
@@ -394,6 +397,7 @@ test_that("two-phase designs are refused with a clear message", {
 })
 
 test_that("a factor level that the data do not have, as left by subset(), does no harm", {
+  skip_on_cran() # slow
   s <- rev_names()
   d <- s$d
   d$gd <- factor(ifelse(d$x1 > 0, "a", "b"))
@@ -430,6 +434,7 @@ test_that("a factor level that the data do not have, as left by subset(), does n
 })
 
 test_that("the multinomial logit model does not depend on the origin of the covariates", {
+  skip_on_cran() # slow
   set.seed(11)
   n <- 600
   x1 <- rnorm(n)

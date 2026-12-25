@@ -168,6 +168,7 @@ test_that("models without a unique answer are errors", {
 })
 
 test_that("result methods return one element per category", {
+  skip_on_cran() # slow
   f <- quiet(nmar(vote ~ Age_group | Gender, polls(), categorical_engine()))
   k <- c("A", "B", "Other")
   expect_identical(f$estimate_name, k)

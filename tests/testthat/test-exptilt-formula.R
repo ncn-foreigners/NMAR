@@ -1,4 +1,5 @@
 test_that("transformed covariates, awkward levels and local functions work (T6)", {
+  skip_on_cran() # slow
   d <- gen_tilt(400, 1)
   d$grp <- factor(rep_len(c("18-29", "30 to 49", "50+"), nrow(d)))
   d$ex2 <- exp(d$x2)

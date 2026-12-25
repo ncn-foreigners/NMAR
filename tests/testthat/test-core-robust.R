@@ -66,6 +66,7 @@ test_that("the statistic does not depend on the coding of the covariates", {
 })
 
 test_that("the statistic has the right mean when the instruments are irrelevant", {
+  skip_on_cran() # slow
   ar <- vapply(1:80, function(k) {
     set.seed(1000 + k)
     n <- 800
@@ -118,6 +119,7 @@ test_that("gamma_y can be restricted to a known range", {
 })
 
 test_that("designs, weights, direct effects and the mean-score route work", {
+  skip_on_cran() # slow
   # respondents' route: sample totals (mip) equal known totals when w = 1
   r <- sim_resp("gaussian", 1500)
   m <- ps_nmar(y ~ v + z, ~ v, r$data, r$totals[1], model = "respondents",

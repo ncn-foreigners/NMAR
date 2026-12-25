@@ -1,4 +1,5 @@
 test_that("likelihood agrees with direct maximisation in tractable cases", {
+  skip_on_cran() # slow
   s <- sim_resp("gaussian", n = 1500, seed = 2)
   d <- s$data
   R <- s$R
@@ -46,6 +47,7 @@ test_that("scores of the observed likelihood", {
 })
 
 test_that("defaults, transformed outcomes, designs and errors", {
+  skip_on_cran() # slow
   s <- sim_resp("gaussian", n = 800, gy = -.8, seed = 5)
   d <- s$data
   f <- ps_nmar(y ~ v + z, ~ v, d, s$totals, imputation = "mean")

@@ -27,6 +27,7 @@ expect_same_fit <- function(a, p, tol = 1e-6) {
 # ---- Riddles, Kim and Im: the mean-score equations of the core -----------
 
 test_that("the riddles score equals the core of psnmar for four families", {
+  skip_on_cran() # slow
   for (f in c("gaussian", "binomial", "poisson", "Gamma")) {
     d <- tilt_data(f)
     fam <- if (f == "Gamma") Gamma("log") else get(f)()
@@ -39,6 +40,7 @@ test_that("the riddles score equals the core of psnmar for four families", {
 })
 
 test_that("weights, both variances, informative sampling and other links", {
+  skip_on_cran() # slow
   d <- tilt_data("gaussian")
   o <- y ~ v + z
   p <- psr(o, ~v, d, weights = "w")
@@ -62,6 +64,7 @@ test_that("weights, both variances, informative sampling and other links", {
 })
 
 test_that("survey designs, with and without a finite population correction", {
+  skip_on_cran() # slow
   skip_if_not_installed("survey")
   d <- tilt_data("gaussian")
   d$fpc <- 600
@@ -143,6 +146,7 @@ skew_data <- function(n, seed, err = c("normal", "right", "left")) {
 }
 
 test_that("equations that only vanish at infinity give NA and a warning", {
+  skip_on_cran() # slow
   # Here ps_nmar() stops at gamma_y = -11 with Y2 = 5.04 as if it had converged;
   # the mean is 1.01.
   d <- skew_data(500, 79, "left")
@@ -360,6 +364,7 @@ test_that("designs and superpopulation variances agree for both scores", {
 })
 
 test_that("finite population: the term for nonrespondents of other variables", {
+  skip_on_cran() # slow
   # For the outcome under another name E_0 is known, so the variance of its
   # weighted mean can be computed with the row of the core without that term.
   d <- skew_data(4000, 8)
@@ -379,6 +384,7 @@ test_that("finite population: the term for nonrespondents of other variables", {
 })
 
 test_that("skewed errors do not make the efficient score refuse a good solution", {
+  skip_on_cran() # slow
   # The normal model gives the wrong level of P(R = 1 | z) here, and as it is that
   # probability explains response worse than a constant rate.
   set.seed(1)
@@ -401,6 +407,7 @@ test_that("skewed errors do not make the efficient score refuse a good solution"
 })
 
 test_that("morikawa is the default for a normal outcome with a logit link only", {
+  skip_on_cran() # slow
   f <- function(d, ...) NMAR:::nmar_fit(r ~ y + v, d, outcome = y ~ v + z,
                                         method = "tilt", ...)
   d <- tilt_data("gaussian")
