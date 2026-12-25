@@ -797,7 +797,8 @@ run_engine.nmar_engine_method <- function(engine, formula, data, trace_level = 0
   svy <- .is_design(data)
   boot <- engine$method %in% .boot_methods
   if (boot && svy) {
-    stop(engine$method, "_engine() does not support survey designs.", call. = FALSE)
+    stop(engine$method, "_engine() does not support survey designs or weights.",
+         call. = FALSE)
   }
   fs <- if (boot) .list_formulas(formula, engine, data) else
     .method_formulas(formula, engine, data)

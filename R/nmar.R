@@ -13,7 +13,8 @@
 #' "missing values indicate nonresponse" workflow, the left-hand side is the
 #' outcome with \code{NA} values for nonrespondents.
 #' @param data A \code{data.frame} or a \code{survey.design} containing the
-#' variables referenced by \code{formula}.
+#' variables referenced by \code{formula}. Sampling weights of a \code{data.frame}
+#' are given in \code{weights}.
 #' @param engine An NMAR engine configuration object created by
 #' \code{\link{el_engine}}, \code{\link{exptilt_engine}}, or
 #' \code{\link{exptilt_nonparam_engine}}, or
@@ -28,6 +29,14 @@
 #' \item 3: also the settings of the solver and further details.
 #' }
 #' \code{\link{induced_logit_engine}} prints nothing.
+#' @param weights Sampling weights for a \code{data.frame}: a column of \code{data}
+#' (\code{weights = w}), a formula (\code{weights = ~w}) or a numeric vector. They are
+#' looked up first in \code{data}, as in \code{\link[stats]{lm}}. The result is that of
+#' \code{data = survey::svydesign(ids = ~1, weights = ~w, data = data)}: units are taken
+#' as sampled independently, and standard errors refer to the finite population. If the
+#' sample has strata, clusters or a finite population correction, give a
+#' \code{survey.design} in \code{data} instead. Needs the package \pkg{survey}.
+#' \code{\link{mbc_engine}} and \code{\link{multirobust_engine}} do not support weights.
 #'
 #' @return An object of class \code{"nmar_result"} with an engine-specific subclass
 #' (for example \code{"nmar_result_el"}). Use \code{summary()},
@@ -75,6 +84,9 @@
 #'   eng_svy <- el_engine(variance_method = "none")
 #'   fit_svy <- nmar(Y_miss ~ X + X2 | Z, data = des, engine = eng_svy)
 #'   summary(fit_svy)
+#'
+#'   # The same with the argument `weights`
+#'   nmar(Y_miss ~ X + X2 | Z, data = df_el, engine = eng_svy, weights = w)
 #' }
 #'
 #' # Bootstrap variance usage
@@ -90,7 +102,7 @@
 #' }
 #' @keywords nmar
 #' @export
-nmar <- function(formula, data, engine, trace_level = 0) {
+nmar <- function(formula, data, engine, trace_level = 0, weights = NULL) {
   if (missing(engine) || !inherits(engine, "nmar_engine")) {
     stop("`engine` must be the result of an engine function, with parentheses: ",
          "engine = calib_engine().", call. = FALSE)
@@ -99,6 +111,9 @@ nmar <- function(formula, data, engine, trace_level = 0) {
   validator_assert_choice(trace_level, choices = 0:3, name = "trace_level")
   validate_data(data)
   validator_assert_formula_two_sided(formula, name = "formula")
+  w <- eval(substitute(weights), if (inherits(data, "survey.design")) data$variables else data,
+            parent.frame())
+  if (!is.null(w)) data <- nmar_weighted_design(data, w)
 
   res <- run_engine(engine, formula, data, trace_level)
 
@@ -106,7 +121,39 @@ nmar <- function(formula, data, engine, trace_level = 0) {
   nmar_call$formula <- formula
   if (is.null(res$meta) || !is.list(res$meta)) res$meta <- list()
   res$meta$call <- nmar_call
+  if (!is.null(w)) {
+    e <- substitute(weights)
+    res$meta$weights <- if (is.numeric(e)) paste0("<", length(e), " numbers>") else
+      deparse1(e, width.cutoff = 60L)
+  }
   res
+}
+
+# Design with independent units for nmar(weights = ).
+nmar_weighted_design <- function(data, w) {
+  fail <- function(...) stop("`weights` ", ..., call. = FALSE)
+  if (inherits(data, "survey.design")) {
+    fail("cannot be used with a survey design: the weights are already in the design.")
+  }
+  if (inherits(w, "formula")) {
+    if (length(w) != 2L || length(all.vars(w)) != 1L) {
+      fail("must have one variable if it is a formula, for example ~w.")
+    }
+    w <- eval(w[[2L]], data, environment(w))
+  }
+  if (!is.numeric(w)) fail("must be numeric.")
+  if (length(w) != nrow(data)) {
+    fail("must have one number for each of the ", nrow(data), " rows of the data; it has ",
+         length(w), ".")
+  }
+  w <- as.numeric(w)
+  if (!all(is.finite(w))) fail("has missing or infinite values.")
+  if (any(w < 0)) fail("has negative values.")
+  if (all(w == 0)) fail("is all zero.")
+  if (!requireNamespace("survey", quietly = TRUE)) {
+    fail("needs the package 'survey'. Install it with install.packages(\"survey\").")
+  }
+  survey::svydesign(ids = ~1, weights = w, data = data)
 }
 
 run_engine <- function(engine, formula, data, trace_level) {

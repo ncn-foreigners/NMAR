@@ -4,7 +4,7 @@
 \alias{nmar}
 \title{Not Missing at Random Estimation}
 \usage{
-nmar(formula, data, engine, trace_level = 0)
+nmar(formula, data, engine, trace_level = 0, weights = NULL)
 }
 \arguments{
 \item{formula}{A two-sided formula. Engines support a partitioned
@@ -15,7 +15,8 @@ engine-specific (see the engine documentation). In the common
 outcome with \code{NA} values for nonrespondents.}
 
 \item{data}{A \code{data.frame} or a \code{survey.design} containing the
-variables referenced by \code{formula}.}
+variables referenced by \code{formula}. Sampling weights of a \code{data.frame}
+are given in \code{weights}.}
 
 \item{engine}{An NMAR engine configuration object created by
 \code{\link{el_engine}}, \code{\link{exptilt_engine}}, or
@@ -32,6 +33,15 @@ and tuning parameters.}
 \item 3: also the settings of the solver and further details.
 }
 \code{\link{induced_logit_engine}} prints nothing.}
+
+\item{weights}{Sampling weights for a \code{data.frame}: a column of \code{data}
+(\code{weights = w}), a formula (\code{weights = ~w}) or a numeric vector. They are
+looked up first in \code{data}, as in \code{\link[stats]{lm}}. The result is that of
+\code{data = survey::svydesign(ids = ~1, weights = ~w, data = data)}: units are taken
+as sampled independently, and standard errors refer to the finite population. If the
+sample has strata, clusters or a finite population correction, give a
+\code{survey.design} in \code{data} instead. Needs the package \pkg{survey}.
+\code{\link{mbc_engine}} and \code{\link{multirobust_engine}} do not support weights.}
 }
 \value{
 An object of class \code{"nmar_result"} with an engine-specific subclass
@@ -83,6 +93,9 @@ if (requireNamespace("survey", quietly = TRUE)) {
   eng_svy <- el_engine(variance_method = "none")
   fit_svy <- nmar(Y_miss ~ X + X2 | Z, data = des, engine = eng_svy)
   summary(fit_svy)
+
+  # The same with the argument `weights`
+  nmar(Y_miss ~ X + X2 | Z, data = df_el, engine = eng_svy, weights = w)
 }
 
 # Bootstrap variance usage

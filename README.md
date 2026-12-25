@@ -484,10 +484,13 @@ nmar(
 
 </table>
 
-For a complex sample give a `survey` design as `data`:
+Sampling weights of a data frame are given in `weights`. A complex sample (strata, clusters,
+finite population correction) is given as a `survey` design in `data`:
 
 ``` r
-design <- survey::svydesign(ids = ~1, weights = ~w, data = data)
+nmar(y ~ x1 + x2 | x2, data = data, engine = calib_engine(), weights = w)
+
+design <- survey::svydesign(ids = ~psu, strata = ~h, weights = ~w, data = data)
 nmar(y ~ x1 + x2 | x2, data = design, engine = calib_engine())
 ```
 
