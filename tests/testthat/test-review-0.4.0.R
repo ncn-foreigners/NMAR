@@ -325,3 +325,41 @@ test_that("the outcome can be a long expression", {
   b <- nmar(g, d, mbc_engine(m, full, bootstrap_reps = 0))
   expect_equal(b$y_hat, a$y_hat, tolerance = 1e-8)
 })
+
+test_that("infinite values are reported by name", {
+  s <- rev_names()
+  d <- s$d
+  resp <- which(!is.na(d$y))[3]
+  bad <- function(v, i = resp) {
+    d[[v]][i] <- Inf
+    d
+  }
+  engines <- list(calib_engine(), tilt_engine(), tilt_engine("riddles"), selection_engine(),
+                  selection_engine("likelihood"), el_engine())
+  for (e in engines) {
+    expect_error(nmar(y ~ x1 + x2 | x2, bad("y"), e), "Infinite values in: y")
+    expect_error(nmar(y ~ x1 + x2 | x2, bad("x1"), e), "Infinite values in: x1")
+    expect_error(nmar(y ~ x1 + x2 | x2, bad("x2"), e), "Infinite values in: x2")
+    expect_error(nmar(y ~ x1 + x2 | x2, bad("x1", which(is.na(d$y))[2]), e),
+                 "Infinite values in: x1")
+  }
+  expect_error(nmar(y ~ x1 | x1 + x2, bad("x2"), selection_engine("heckman")),
+               "Infinite values in: x2")
+  expect_error(nmar(k ~ x1 + h | h, bad("x1"), categorical_engine()), "Infinite values in: x1")
+  mbc <- function(d, v = s$full) {
+    nmar(y ~ x1 + x2, d, mbc_engine(list(~ y + x2, ~ x1 + x2), v, bootstrap_reps = 0))
+  }
+  mr <- function(d) {
+    nmar(y ~ x1, d, multirobust_engine(model_pair(~ y + x2, ~ x1 + x2), bootstrap_reps = 0))
+  }
+  for (v in c("y", "x1", "x2")) {
+    expect_error(mbc(bad(v)), paste("Infinite values in:", v))
+    expect_error(mr(bad(v)), paste("Infinite values in:", v))
+  }
+  full <- s$full
+  full$x1[2] <- -Inf
+  expect_error(mbc(d, full), "Infinite values in `validation`: x1")
+  full <- s$full
+  full$y[2] <- Inf
+  expect_error(mbc(d, full), "Infinite values in `validation`: y")
+})

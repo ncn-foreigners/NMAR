@@ -111,6 +111,8 @@
     stop("The outcome in `validation` must be numeric.", call. = FALSE)
   }
   X <- stats::model.matrix(o$terms, mf, contrasts.arg = o$contrasts)
+  .check_finite(cbind(X, matrix(as.numeric(y), dimnames = list(NULL, x$y_name))),
+                " `validation`")
   if (!identical(colnames(X), colnames(x$X))) {
     stop("`validation` gives other columns of the outcome model than the data.",
          call. = FALSE)
@@ -148,6 +150,7 @@
   V <- stats::model.matrix(tv, stats::model.frame(tv, x$data, na.action = stats::na.pass))
   if (anyNA(V)) stop("The covariates of the response models must be observed for all ",
                      "units.", call. = FALSE)
+  .check_finite(V)
   list(V = V, y = any(y))
 }
 

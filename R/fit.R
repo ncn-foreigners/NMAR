@@ -23,6 +23,13 @@
 # indents the next one).
 .dp <- function(e) paste(deparse(e, width.cutoff = 500L, backtick = TRUE), collapse = "")
 
+# Infinite values would end in "NA/NaN/Inf in foreign function call".
+.check_finite <- function(M, where = "") {
+  bad <- colnames(M)[colSums(is.infinite(M)) > 0]
+  if (length(bad)) stop("Infinite values in", where, ": ",
+                        paste(unique(bad), collapse = ", "), ".", call. = FALSE)
+}
+
 .nmar_method <- function(method) {
   f <- get0(paste0(".method_", method), envir = environment(.nmar_method),
             mode = "function")
@@ -139,6 +146,7 @@ fit_mean <- function(fit, z) {
                          call. = FALSE)
   if (anyNA(U)) stop("Missing values among respondents in the response model.",
                      call. = FALSE)
+  .check_finite(U)
   if (anyNA(w[R]) || any(w <= 0 | is.infinite(w), na.rm = TRUE)) {
     stop("Weights must be positive and finite.", call. = FALSE)
   }
@@ -187,6 +195,7 @@ fit_mean <- function(fit, z) {
   C <- stats::model.matrix(tc, mc)
   if (anyNA(C[R, ])) stop("Missing calibration variables among respondents.",
                           call. = FALSE)
+  .check_finite(C)
   tt <- .collect_totals(totals, list(tc), stats::.getXlevels(tc, mc), C, x$w)
   miss <- setdiff(colnames(C), names(tt$tot))
   if (length(miss)) stop("Missing totals: ", paste(miss, collapse = ", "), ".",
@@ -226,6 +235,7 @@ fit_mean <- function(fit, z) {
   if (anyNA(X[R, ]) || anyNA(y)) {
     stop("Missing values among respondents in the outcome model.", call. = FALSE)
   }
+  .check_finite(X)
   if (length(al <- .aliased(X[R, , drop = FALSE]))) {
     stop("Linearly dependent terms in the outcome model among respondents: ",
          paste(al, collapse = ", "), ".", call. = FALSE)
@@ -253,6 +263,7 @@ fit_mean <- function(fit, z) {
   x$o_frame <- list(terms = stats::terms(mo), xlev = stats::.getXlevels(to, mo),
                     contrasts = attr(X, "contrasts"))
   x$V <- stats::model.matrix(tv, mv)
+  .check_finite(x$V)
   x
 }
 

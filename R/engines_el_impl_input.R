@@ -188,6 +188,8 @@ el_prepare_inputs <- function(formula,
   outcome_col <- matrix(response_vector[respondent_mask], ncol = 1)
   colnames(outcome_col) <- outcome_label
   missingness_design <- cbind(intercept_col, outcome_col, rhs2_predictors)
+  .check_finite(missingness_design)
+  .check_finite(aux_design_full)
 
   if (length(respondent_mask) != nrow(data)) {
     stop("Internal error: respondent mask must align with data.", call. = FALSE)
