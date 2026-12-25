@@ -178,3 +178,30 @@ test_that("one nonrespondent is enough for standard errors", {
     expect_equal(se(f), sd(y) / sqrt(n), tolerance = 0.01)
   }
 })
+
+test_that("the likelihood estimator does not depend on the origin of the outcome", {
+  set.seed(1)
+  n <- 600
+  x1 <- rnorm(n)
+  x2 <- rnorm(n)
+  y <- 1 + x1 + x2 + rnorm(n)
+  y[runif(n) > plogis(1.5 - 0.5 * y)] <- NA
+  d <- data.frame(y, x1, x2)
+  e <- selection_engine("likelihood")
+  a <- nmar(y ~ x1 + x2 | x2, d, e)
+  expect_equal(a$y_hat, 0.8735353, tolerance = 1e-6)
+  for (shift in c(200, 2020, 5000)) {             # failed from 200 on
+    d$z <- d$y + shift
+    b <- expect_no_warning(nmar(z ~ x1 + x2 | x2, d, e))
+    expect_equal(b$y_hat - shift, a$y_hat, tolerance = 1e-6)
+    expect_equal(se(b), se(a), tolerance = 1e-5)
+    expect_equal(unname(coef(b)[-1]), unname(coef(a)[-1]), tolerance = 1e-5)
+  }
+  # another link
+  p <- selection_engine("likelihood", link = "probit")
+  a <- nmar(y ~ x1 + x2 | x2, d, p)
+  d$z <- d$y + 2020
+  b <- nmar(z ~ x1 + x2 | x2, d, p)
+  expect_equal(b$y_hat - 2020, a$y_hat, tolerance = 1e-6)
+  expect_equal(se(b), se(a), tolerance = 1e-5)
+})
