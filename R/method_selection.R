@@ -59,11 +59,13 @@
 #              mean weighted by w / p. It relies on
 #              the distribution of the outcome: with exponential instead of normal
 #              errors (sd 1, logit, n = 2000) its bias was -0.07 for "calibration"
-#              and -0.08 for "likelihood", that of the weighted mean 0 and -0.02
+#              and -0.08 for "likelihood", that of the weighted mean 0 and -0.02.
+#              Default for "heckman": there the weights w / p have heavy tails, and in
+#              data from the model the weighted mean had standard errors 23% too small
 .fit_selection <- function(x, control,
                            estimator = c("calibration", "likelihood", "heckman"),
                            informative = estimator != "calibration",
-                           imputation = FALSE) {
+                           imputation = estimator == "heckman") {
   estimator <- match.arg(estimator)
   f <- if (estimator == "calibration") .sel_calibration(x, control, informative) else
     .sel_likelihood(x, control, informative, estimator == "heckman")

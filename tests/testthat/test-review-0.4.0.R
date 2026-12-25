@@ -132,3 +132,34 @@ test_that("categorical_engine() reports no standard errors at a boundary solutio
   h <- expect_no_warning(nmar(y ~ x1 | x2, d, categorical_engine()))
   expect_true(all(is.finite(se(h))) && all(is.finite(vcov(h))))
 })
+
+test_that("Heckman's model reports the mean with imputation by default", {
+  # weighted mean in data from Heckman's model (n = 1000, 1000 samples): SD 0.111, mean
+  # SE 0.085, coverage 91.1%; with imputation SD 0.070, mean SE 0.071, coverage 95.8%
+  set.seed(5)
+  n <- 1000
+  x1 <- rnorm(n)
+  x2 <- rnorm(n)
+  e <- rnorm(n)
+  y <- 1 + x1 + e
+  r <- 0.5 + 0.5 * x1 + x2 + 0.5 * e + sqrt(0.75) * rnorm(n) > 0
+  d <- data.frame(y = ifelse(r, y, NA), x1, x2)
+  run <- function(...) suppressWarnings(nmar(y ~ x1 | x1 + x2, d, selection_engine(...)))
+  def <- run("heckman")
+  imp <- run("heckman", imputation = TRUE)
+  wgt <- run("heckman", imputation = FALSE)
+  expect_equal(def$y_hat, imp$y_hat)
+  expect_equal(se(def), se(imp))
+  expect_match(def$diagnostics$y_mean, "imputation")
+  expect_match(wgt$diagnostics$y_mean, "weighted")
+  expect_gt(abs(wgt$y_hat - imp$y_hat), 1e-4)
+  # mean of the predictions x'beta
+  b <- def$extra$fit$outcome$coefficients
+  expect_equal(def$y_hat, mean(b[[1]] + b[[2]] * d$x1), tolerance = 1e-8)
+  # the other estimators keep the weighted mean
+  expect_true(selection_engine("heckman")$options$imputation)
+  expect_false(selection_engine()$options$imputation)
+  expect_false(selection_engine("likelihood")$options$imputation)
+  f <- nmar(y ~ x1 + x2 | x2, d, selection_engine("likelihood", link = "probit"))
+  expect_match(f$diagnostics$y_mean, "weighted")
+})

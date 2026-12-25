@@ -329,6 +329,13 @@ categorical_engine <- function(outcome_model = c("auto", "cells", "logit"),
 #' true mean in 38--51\% of simulated samples, those of the weighted mean in
 #' 90--95\%. With normal errors both were equally precise.
 #'
+#' For \code{"heckman"} imputation is the default. With its probit link the inverse
+#' response probabilities have heavy tails, and the weighted mean is imprecise with
+#' standard errors that are too small: in data from Heckman's model (n = 1000,
+#' correlation 0.5, 1000 samples) its standard deviation was 0.111, the mean standard
+#' error 0.085 and the coverage of 95\% intervals 91\%; with imputation 0.070, 0.071
+#' and 96\%.
+#'
 #' \strong{Assumptions:}
 #' \itemize{
 #' \item The response model is correct.
@@ -340,7 +347,8 @@ categorical_engine <- function(outcome_model = c("auto", "cells", "logit"),
 #'
 #' @inheritParams calib_engine
 #' @param estimator \code{"calibration"}, \code{"likelihood"} or \code{"heckman"}.
-#' @param imputation Mean with imputed values for nonrespondents? See Details.
+#' @param imputation Mean with imputed values for nonrespondents? By default only for
+#'   \code{estimator = "heckman"}. See Details.
 #' @param link Link of the response model; always \code{"probit"} for
 #'   \code{estimator = "heckman"}.
 #' @param family Family of the outcome model, as in \code{\link{tilt_engine}}.
@@ -367,7 +375,7 @@ categorical_engine <- function(outcome_model = c("auto", "cells", "logit"),
 #' @keywords engine
 #' @export
 selection_engine <- function(estimator = c("calibration", "likelihood", "heckman"),
-                             imputation = FALSE,
+                             imputation = estimator == "heckman",
                              link = c("logit", "probit", "cloglog"),
                              family = stats::gaussian(), totals = NULL,
                              informative = NULL, variance = NULL, control = list()) {
