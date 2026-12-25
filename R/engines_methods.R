@@ -648,9 +648,7 @@ multirobust_engine <- function(pairs, link = c("logit", "probit", "cloglog"),
          call. = FALSE)
   }
   v <- unique(unlist(lapply(c(list(formula), models), function(f) {
-    miss <- setdiff(all.vars(f), c(names(data), ls(environment(f))))
-    if (length(miss)) stop("Variables not found in `data`: ",
-                           paste(miss, collapse = ", "), ".", call. = FALSE)
+    .check_vars(f, names(data))
     all.vars(f)
   })))
   .check_numeric_outcome(eval(y, data, environment(formula)))
@@ -673,6 +671,21 @@ multirobust_engine <- function(pairs, link = c("logit", "probit", "cloglog"),
   out
 }
 
+# Variables of a formula must be columns of the data or objects that the formula sees,
+# such as `pi` or a constant of the user. Functions do not count: a misspelt name that a
+# function has too, such as `t`, is reported here and not by model.frame().
+.check_vars <- function(f, cols) {
+  v <- setdiff(all.vars(f), cols)
+  env <- environment(f)
+  if (is.null(env)) env <- globalenv()
+  miss <- v[!vapply(v, function(n) {
+    o <- get0(n, envir = env)
+    !is.null(o) && !is.function(o)
+  }, TRUE)]
+  if (length(miss)) stop("Variables not found in `data`: ", paste(miss, collapse = ", "),
+                         ".", call. = FALSE)
+}
+
 # The engines report one mean. A factor would give one column for each level.
 .check_numeric_outcome <- function(v) {
   if (is.factor(v) || is.character(v)) {
@@ -692,10 +705,7 @@ multirobust_engine <- function(pairs, link = c("logit", "probit", "cloglog"),
     stop("Write the formula as y ~ a | b, with one `|` and without `.` and offsets.",
          call. = FALSE)
   }
-  vars <- if (.is_design(data)) names(data$variables) else names(data)
-  miss <- setdiff(all.vars(formula), c(vars, ls(environment(formula))))
-  if (length(miss)) stop("Variables not found in `data`: ", paste(miss, collapse = ", "),
-                         ".", call. = FALSE)
+  .check_vars(formula, if (.is_design(data)) names(data$variables) else names(data))
   lab <- function(e) attr(stats::terms(stats::as.formula(call("~", e))), "term.labels")
   la <- lab(a)
   lb <- lab(b)

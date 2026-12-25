@@ -275,3 +275,28 @@ test_that("mbc_engine() refuses response models that are the same or have no cov
   expect_null(NMAR:::.mbc_el(cbind(c(0.1, -0.2, 0.1), 0)))
   expect_null(NMAR:::.mbc_el(cbind(c(0.1, -0.2, 0.1), NaN)))
 })
+
+test_that("formulas may use objects that are not columns of the data", {
+  s <- rev_names()
+  d <- s$d
+  d$x2p <- d$x2 / pi
+  k0 <- pi                                        # not in the frame where the formula is made
+  inside <- function(e) nmar(y ~ x1 + I(x2 / k0) | I(x2 / k0), d, e)
+  for (e in list(calib_engine(), tilt_engine(), selection_engine("likelihood"))) {
+    a <- nmar(y ~ x1 + x2p | x2p, d, e)
+    b <- nmar(y ~ x1 + I(x2 / pi) | I(x2 / pi), d, e)
+    expect_equal(c(b$y_hat, se(b)), c(a$y_hat, se(a)), tolerance = 1e-8)
+    expect_equal(inside(e)$y_hat, a$y_hat, tolerance = 1e-8)
+  }
+  full <- s$full
+  mbc <- function(m) nmar(y ~ x1 + x2, d, mbc_engine(m, full, bootstrap_reps = 0))$y_hat
+  expect_equal(mbc(list(~ y + I(x2 / pi), ~ x1 + x2)), mbc(list(~ y + x2, ~ x1 + x2)),
+               tolerance = 1e-8)
+  mr <- function(m) nmar(y ~ x1 + x2, d, multirobust_engine(m, bootstrap_reps = 0))$y_hat
+  expect_equal(mr(model_pair(~ y + I(x2 / k0), ~ x1 + x2)), mr(model_pair(~ y + x2, ~ x1 + x2)),
+               tolerance = 1e-8)
+  # a name that is neither a column nor data is still reported, also if a function has it
+  expect_error(nmar(y ~ x1 | zz, d, calib_engine()), "not found in `data`: zz")
+  expect_error(nmar(y ~ x1 + t | t, d, calib_engine()), "not found in `data`: t")
+  expect_error(mbc(list(~ y + zz, ~ x1 + x2)), "not found in `data`: zz")
+})
