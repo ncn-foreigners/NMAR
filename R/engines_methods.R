@@ -650,6 +650,7 @@ multirobust_engine <- function(pairs, link = c("logit", "probit", "cloglog"),
          ": the response models are given in `", if (engine$method == "mbc") "response"
          else "pairs", "`.", call. = FALSE)
   }
+  .check_intercept(formula[[3L]])
   models <- c(unname(opts$response), if (!is.null(opts$outcome)) list(opts$outcome),
               do.call(c, lapply(unname(opts$pairs), function(p) list(p$response, p$outcome))))
   if (any(all.vars(y) %in% c(all.vars(formula[[3L]]), all.vars(opts$outcome)))) {
@@ -695,6 +696,16 @@ multirobust_engine <- function(pairs, link = c("logit", "probit", "cloglog"),
                          ".", call. = FALSE)
 }
 
+# `- 1`, `+ 0` and `| 0` were ignored: all models here need an intercept.
+.check_intercept <- function(...) {
+  for (e in list(...)) {
+    if (!attr(stats::terms(stats::as.formula(call("~", e))), "intercept")) {
+      stop("The models always have an intercept: remove `- 1` or `0` from the formula. ",
+           "A response model without covariates is `| 1`.", call. = FALSE)
+    }
+  }
+}
+
 # The engines report one mean. A factor would give one column for each level.
 .check_numeric_outcome <- function(v) {
   if (is.factor(v) || is.character(v)) {
@@ -715,6 +726,7 @@ multirobust_engine <- function(pairs, link = c("logit", "probit", "cloglog"),
          call. = FALSE)
   }
   .check_vars(formula, if (.is_design(data)) names(data$variables) else names(data))
+  .check_intercept(a, b)
   lab <- function(e) attr(stats::terms(stats::as.formula(call("~", e))), "term.labels")
   la <- lab(a)
   lb <- lab(b)

@@ -65,3 +65,18 @@ test_that("19: totals that are not finite or a population size that is not posit
   expect_error(nmar(r41_f, d, el_engine(auxiliary_means = c(x1 = 0, x2 = NA))),
                "`auxiliary_means` must be finite: x2")
 })
+
+test_that("20: a formula without intercept is an error and not silently changed", {
+  d <- r41()
+  v <- transform(d[1:100, ], y = full)
+  for (f in list(y ~ x1 + x2 - 1 | x2, y ~ 0 + x1 | x2, y ~ x1 | 0, y ~ x1 + x2 | x2 - 1,
+                 y ~ x1 - 1)) {
+    for (e in list(calib_engine(), tilt_engine(), selection_engine())) {
+      expect_error(nmar(f, d, e), "have an intercept")
+    }
+    expect_error(nmar(f, transform(d, y = cut(y, 3)), categorical_engine()), "have an intercept")
+  }
+  expect_error(nmar(y ~ x1 + x2 - 1, d, mbc_engine(~ y + x1, v)), "have an intercept")
+  # `| 1`, no response covariates, is a model with an intercept
+  expect_equal(nmar(y ~ x1 | 1, d, calib_engine())$y_hat, nmar(y ~ x1, d, calib_engine())$y_hat)
+})
