@@ -222,3 +222,22 @@ test_that("29: messages do not use the names of the core, Y1 to Y3", {
   expect_false(any(grepl("Y[123]", msg)))
   expect_identical(a$diagnostics$y_mean, "imputation given the nonrespondents' covariates")
 })
+
+test_that("31: a clear message if there are no nonrespondents", {
+  d <- transform(r41(), y = full)
+  v <- d[1:100, ]
+  y3 <- transform(d, y = cut(full, 3))
+  p <- list(model_pair(~ y + x1, ~ x1 + x2))
+  only <- "There are no nonrespondents: the outcome has no missing values\\.$"
+  expect_error(nmar(r41_f, d, tilt_engine()), only)
+  expect_error(nmar(r41_f, d, selection_engine("likelihood")), only)
+  expect_error(nmar(y ~ x1 | x2, d, selection_engine("heckman")), only)
+  expect_error(nmar(r41_f, y3, categorical_engine()), only)
+  expect_error(nmar(y ~ x1 + x2, d, mbc_engine(~ y + x1, v)), only)
+  expect_error(nmar(y ~ x1 + x2, d, multirobust_engine(p)), only)
+  for (e in list(calib_engine(), selection_engine())) {
+    expect_error(nmar(r41_f, d, e), "no nonrespondents.*give the population totals in `totals`")
+  }
+  tot <- c("(Intercept)" = 1000, x1 = 0, x2 = 0)
+  expect_true(nmar(r41_f, d[!is.na(r41()$y), ], calib_engine(totals = tot))$converged)
+})

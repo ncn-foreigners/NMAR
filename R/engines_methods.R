@@ -799,6 +799,12 @@ run_engine.nmar_engine_method <- function(engine, formula, data, trace_level = 0
   }
   say <- create_verboser(trace_level)
   v <- is.na(eval(formula[[2L]], if (svy) data$variables else data, environment(formula)))
+  if (!any(v) && is.null(engine$args$totals)) {
+    stop("There are no nonrespondents: the outcome has no missing values.",
+         if (!is.null(fs$calib) && !boot) paste(" If the data contain the respondents only,",
+                                                "give the population totals in `totals`."),
+         call. = FALSE)
+  }
   say(sprintf("%s: %d respondents of %d units", engine_name(engine), sum(!v), length(v)),
       level = 1, type = "step")
   fit <- do.call(nmar_fit, c(

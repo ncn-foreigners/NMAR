@@ -167,6 +167,9 @@ fit_mean <- function(fit, z) {
             u_terms = tu)
   if (is.null(totals)) totals <- "sample"
   x <- if (is.null(calib)) .input_size(x, totals) else .input_calib(x, calib, totals)
+  if (all(R) && "(Intercept)" %in% x$own) {
+    stop("There are no nonrespondents in the data.", call. = FALSE)
+  }
   if (sum(w[R]) >= x$N) {
     stop("The respondents' weights sum to at least the population size.",
          call. = FALSE)
