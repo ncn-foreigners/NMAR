@@ -106,9 +106,9 @@ the formula is `y ~ x1 + x2`.
 |---|---|---|---|
 | `calib_engine()` | nothing | any | analytic |
 | `el_engine()` | nothing | any | analytic |
-| `tilt_engine()` | model of $Y$ among respondents | normal, binary, count, gamma | analytic |
+| `tilt_engine()` | model of $Y$ among respondents | normal, binary, count, gamma, others with `ps_family()` | analytic |
 | `exptilt_engine()` | model of $Y$ among respondents | normal, log-normal, exponential, binary | bootstrap |
-| `selection_engine()` | model of $Y$ in the full sample | normal, binary, count, gamma | analytic |
+| `selection_engine()` | model of $Y$ in the full sample | normal, binary, count, gamma, others with `ps_family()` | analytic |
 | `mbc_engine()` | several response models, normal model of $Y$, validation sample | continuous | bootstrap |
 | `multirobust_engine()` | several pairs of a response model and a model of $Y$ among respondents | normal, binary, count, gamma | bootstrap |
 | `induced_logit_engine()` | linear model of $Y$ among respondents, errors independent of $\boldsymbol{X}$ | continuous | bootstrap |
@@ -360,6 +360,9 @@ nmar(
 </tr>
 </table>
 
+Totals can also come from another survey: give its `survey` design, or estimates with their
+variances in `ps_totals()`. The standard errors then include their sampling error.
+
 Sampling weights of a data frame are given in `weights`. A complex sample (strata, clusters,
 finite population correction) is given as a `survey` design in `data`:
 
@@ -507,6 +510,44 @@ nmar(vote ~ Age_group | Gender, data = polls, engine = categorical_engine())
 
 Results support `summary()`, `coef()`, `confint()`, `se()`, `weights()`, `fitted()`, `tidy()` and
 `glance()`.
+
+## Checking a result and using it for other statistics
+
+| Question | Function | `calib` | `el` | `tilt` | `selection` |
+|---|---|:-:|:-:|:-:|:-:|
+| Is the instrument strong enough? Do extra totals agree with the model? | `ps_diagnostics()` | x | x | x | x |
+| Which interval is valid with a weak instrument? | `ps_ar()` | x | x | x | x |
+| What if the instrument affects response directly? | `ps_sensitivity()` | x | x | x | x |
+| How large is the bias of assuming response at random? | `ps_bias()` | x | x | x | x |
+| Other statistics: domains, quantiles, regressions | `ps_replicate()` | x | x | x | x |
+| Does the outcome model fit? | `ps_gof()` | | | x | x |
+| Which response model fits better? | `ps_select()` | | | x | x |
+| Imputed values for nonrespondents | `ps_impute()` | | | x | x |
+| Bootstrap from the fitted model | `ps_boot()` | | | x | x |
+
+For `selection_engine()` some of them need `estimator = "calibration"`, the default.
+
+The instrument is strong (F well above 10):
+
+```{r}
+ps_diagnostics(result_calib)
+```
+
+The mean if `x1` had a direct effect on response, up to the point where response does not depend
+on `y1` (`phi = 0`):
+
+```{r}
+ps_sensitivity(result_calib)
+```
+
+A replicate design with the final weights gives other statistics with functions of the `survey`
+package. Their standard errors include the estimation of the response model.
+
+```{r, warning = FALSE}
+result_rep <- ps_replicate(result_calib, refit = FALSE, seed = 1)
+svymean(~ y1 + I(y1 > 3), result_rep$design)
+svyby(~ y1, ~ x1 > 1, result_rep$design, svymean)
+```
 
 ## References
 

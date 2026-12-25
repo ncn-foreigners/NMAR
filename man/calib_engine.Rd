@@ -18,7 +18,8 @@ calib_engine(
 
 \item{totals}{Population totals as a named vector with the names of the model
 matrix; \code{"(Intercept)"} is the population size. By default they are
-estimated from the sample, which needs the covariates of nonrespondents.}
+estimated from the sample, which needs the covariates of nonrespondents. They can
+also come from another survey, see \code{\link{ps_totals}}.}
 
 \item{reduce}{Version for more totals than parameters, see Details.}
 
@@ -87,5 +88,8 @@ missing at random. Journal of Survey Statistics and Methodology, 5(2), 159--174.
 \code{\link{tilt_engine}}, \code{\link{selection_engine}},
   \code{\link{mbc_engine}}, \code{\link{el_engine}},
   \code{\link{categorical_engine}} for categorical outcomes
+
+Tools for the result: \code{\link{ps_diagnostics}}, \code{\link{ps_ar}},
+\code{\link{ps_sensitivity}}, \code{\link{ps_bias}}, \code{\link{ps_replicate}}
 }
 \keyword{engine}

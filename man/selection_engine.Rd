@@ -107,5 +107,10 @@ Econometrica, 47(1), 153--161. \doi{10.2307/1912352}
 }
 \seealso{
 \code{\link{calib_engine}}, \code{\link{tilt_engine}}
+
+Tools for the result: \code{\link{ps_diagnostics}}, \code{\link{ps_ar}},
+\code{\link{ps_sensitivity}}, \code{\link{ps_bias}}, \code{\link{ps_gof}},
+\code{\link{ps_select}}, \code{\link{ps_impute}}, \code{\link{ps_replicate}},
+\code{\link{ps_boot}}
 }
 \keyword{engine}

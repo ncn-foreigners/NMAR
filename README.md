@@ -102,9 +102,9 @@ take them as a list, and the formula is `y ~ x1 + x2`.
 |----|----|----|----|
 | `calib_engine()` | nothing | any | analytic |
 | `el_engine()` | nothing | any | analytic |
-| `tilt_engine()` | model of $Y$ among respondents | normal, binary, count, gamma | analytic |
+| `tilt_engine()` | model of $Y$ among respondents | normal, binary, count, gamma, others with `ps_family()` | analytic |
 | `exptilt_engine()` | model of $Y$ among respondents | normal, log-normal, exponential, binary | bootstrap |
-| `selection_engine()` | model of $Y$ in the full sample | normal, binary, count, gamma | analytic |
+| `selection_engine()` | model of $Y$ in the full sample | normal, binary, count, gamma, others with `ps_family()` | analytic |
 | `mbc_engine()` | several response models, normal model of $Y$, validation sample | continuous | bootstrap |
 | `multirobust_engine()` | several pairs of a response model and a model of $Y$ among respondents | normal, binary, count, gamma | bootstrap |
 | `induced_logit_engine()` | linear model of $Y$ among respondents, errors independent of $\boldsymbol{X}$ | continuous | bootstrap |
@@ -484,6 +484,10 @@ nmar(
 
 </table>
 
+Totals can also come from another survey: give its `survey` design, or
+estimates with their variances in `ps_totals()`. The standard errors
+then include their sampling error.
+
 Sampling weights of a data frame are given in `weights`. A complex
 sample (strata, clusters, finite population correction) is given as a
 `survey` design in `data`:
@@ -711,6 +715,85 @@ nmar(vote ~ Age_group | Gender, data = polls, engine = categorical_engine())
 
 Results support `summary()`, `coef()`, `confint()`, `se()`, `weights()`,
 `fitted()`, `tidy()` and `glance()`.
+
+## Checking a result and using it for other statistics
+
+| Question | Function | `calib` | `el` | `tilt` | `selection` |
+|----|----|:--:|:--:|:--:|:--:|
+| Is the instrument strong enough? Do extra totals agree with the model? | `ps_diagnostics()` | x | x | x | x |
+| Which interval is valid with a weak instrument? | `ps_ar()` | x | x | x | x |
+| What if the instrument affects response directly? | `ps_sensitivity()` | x | x | x | x |
+| How large is the bias of assuming response at random? | `ps_bias()` | x | x | x | x |
+| Other statistics: domains, quantiles, regressions | `ps_replicate()` | x | x | x | x |
+| Does the outcome model fit? | `ps_gof()` |  |  | x | x |
+| Which response model fits better? | `ps_select()` |  |  | x | x |
+| Imputed values for nonrespondents | `ps_impute()` |  |  | x | x |
+| Bootstrap from the fitted model | `ps_boot()` |  |  | x | x |
+
+For `selection_engine()` some of them need `estimator = "calibration"`,
+the default.
+
+The instrument is strong (F well above 10):
+
+``` r
+ps_diagnostics(result_calib)
+#> Diagnostics for the response model
+#> 
+#> First-stage F for the excluded covariates (x1):
+#>   F(1, 999) = 187, partial correlation with y 0.663
+#> Over-identification (3 totals):
+#>   not available: as many known totals as response parameters: nothing to test 
+#> Weights w/p: smallest p 0.15, largest share of the total 0.00665, effective sample size 582 of 657
+```
+
+The mean if `x1` had a direct effect on response, up to the point where
+response does not depend on `y1` (`phi = 0`):
+
+``` r
+ps_sensitivity(result_calib)
+#> Sensitivity to the exclusion restriction
+#> 
+#> Direct effects on response: delta = kappa * (x1 = 0.924)
+#> kappa is the direct effect per unit of y1 predicted by these covariates;
+#> compare gamma_y = -0.61 (SE 0.093) at kappa = 0.
+#> phi is the scale of proxy pattern-mixture analysis: 1 = no direct effect (exclusion
+#> restriction), 0 = no effect of y1 (response at random); NA outside [0, 1].
+#> 
+#>   kappa  phi gamma_y   mean  lower  upper strength
+#>  -0.615 0.00   0.000 2.9352 2.8112 3.0593     0.56
+#>  -0.502 0.25  -0.111 2.9714 2.8467 3.0960     0.46
+#>  -0.368 0.50  -0.245 3.0154 2.8897 3.1411     0.34
+#>  -0.204 0.75  -0.407 3.0701 2.9426 3.1975     0.19
+#>   0.000 1.00  -0.610 3.1395 3.0089 3.2700     0.00
+#> 
+#> Union of the 95% intervals over this range:
+#>      lower  upper
+#> mean 2.811 3.2702
+#> 
+#> strength: SD of the direct effect in the linear predictor, given the response-model
+#> covariates. For comparison: x2 1.1, y1 0.87.
+#> 
+#> Change of the estimates if one covariate has a direct effect of strength 0.1:
+#>      mean
+#> x1 0.0375
+```
+
+A replicate design with the final weights gives other statistics with
+functions of the `survey` package. Their standard errors include the
+estimation of the response model.
+
+``` r
+result_rep <- ps_replicate(result_calib, refit = FALSE, seed = 1)
+svymean(~ y1 + I(y1 > 3), result_rep$design)
+#>                   mean     SE
+#> y1             3.13947 0.0615
+#> I(y1 > 3)FALSE 0.48294 0.0197
+#> I(y1 > 3)TRUE  0.51706 0.0197
+svyby(~ y1, ~ x1 > 1, result_rep$design, svymean)
+#>       x1 > 1       y1         se
+#> FALSE  FALSE 2.308274 0.08043168
+#> TRUE    TRUE 3.933032 0.08782208
+```
 
 ## References
 
