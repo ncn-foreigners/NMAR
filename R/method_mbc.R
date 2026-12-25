@@ -102,10 +102,21 @@
 # are applied to the columns of x$X.
 .mbc_validation <- function(x, validation) {
   o <- x$o_frame
-  mf <- tryCatch(stats::model.frame(o$terms, validation, na.action = stats::na.fail,
+  # otherwise model.frame() would look for them in the workspace
+  miss <- setdiff(intersect(all.vars(o$terms), names(x$data)), names(validation))
+  if (length(miss)) {
+    stop("`validation` does not have the variables ", paste(miss, collapse = ", "), ".",
+         call. = FALSE)
+  }
+  mf <- tryCatch(stats::model.frame(o$terms, validation, na.action = stats::na.pass,
                                     xlev = o$xlev),
                  error = function(e) stop("`validation`: ", conditionMessage(e),
                                           call. = FALSE))
+  na <- vapply(mf, anyNA, TRUE)
+  if (any(na)) {
+    stop("`validation` has missing values in ", paste(names(mf)[na], collapse = ", "),
+         ".", call. = FALSE)
+  }
   y <- stats::model.response(mf)
   if (!is.numeric(y) && !is.logical(y)) {
     stop("The outcome in `validation` must be numeric.", call. = FALSE)

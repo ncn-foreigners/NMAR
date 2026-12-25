@@ -153,6 +153,8 @@ el_engine <- function(
     family = family
   )
   validate_nmar_engine_el(engine)
+  k <- intersect(names(control), names(formals(ps_control)))
+  engine$control[k] <- el_control(control)[k]
   new_nmar_engine_el(engine)
 }
 
@@ -176,6 +178,11 @@ validate_nmar_engine_el <- function(engine) {
   validator_assert_choice(engine$variance_method, choices = c("linearization", "bootstrap", "none"), name = "variance_method")
 
   validator_assert_named_numeric(engine$auxiliary_means, name = "auxiliary_means", allow_null = TRUE)
+  bad <- !is.finite(engine$auxiliary_means)
+  if (any(bad)) {
+    stop("`auxiliary_means` must be finite: ",
+         paste(names(engine$auxiliary_means)[bad], collapse = ", "), ".", call. = FALSE)
+  }
   validator_assert_list(engine$control, name = "control")
   old <- setdiff(names(engine$control), names(formals(ps_control)))
   if (length(old)) {
@@ -184,6 +191,10 @@ validate_nmar_engine_el <- function(engine) {
   }
   validator_assert_logical(engine$strata_augmentation, name = "strata_augmentation")
 
+  if (!is.null(engine$start) && (!is.list(engine$start) || is.null(names(engine$start)))) {
+    stop("`start` must be a list with `beta`, a named vector: start = list(beta = c(y = 0.1)).",
+         call. = FALSE)
+  }
   if (!is.null(engine$n_total)) validator_assert_positive_number(engine$n_total, name = "n_total", allow_infinite = FALSE)
 
   fam <- engine$family

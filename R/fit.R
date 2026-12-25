@@ -167,6 +167,9 @@ fit_mean <- function(fit, z) {
             u_terms = tu)
   if (is.null(totals)) totals <- "sample"
   x <- if (is.null(calib)) .input_size(x, totals) else .input_calib(x, calib, totals)
+  if (all(R) && "(Intercept)" %in% x$own) {
+    stop("There are no nonrespondents in the data.", call. = FALSE)
+  }
   if (sum(w[R]) >= x$N) {
     stop("The respondents' weights sum to at least the population size.",
          call. = FALSE)
@@ -184,7 +187,7 @@ fit_mean <- function(fit, z) {
   if (!"(Intercept)" %in% names(tt$tot)) {
     stop("`totals` must contain \"(Intercept)\", the population size.", call. = FALSE)
   }
-  x$N <- unname(tt$tot["(Intercept)"])
+  x$N <- .check_size(unname(tt$tot["(Intercept)"]))
   x$own <- intersect(tt$own, "(Intercept)")
   x$TV <- tt$V
   x
@@ -212,6 +215,7 @@ fit_mean <- function(fit, z) {
          "needed.", call. = FALSE)
   }
   tot <- tt$tot[colnames(C)]
+  .check_size(tot[[1L]])
   dep <- .aliased(C[R, , drop = FALSE])
   keep <- setdiff(colnames(C), dep)
   .check_dependent(C[R, , drop = FALSE], tot, keep, dep)

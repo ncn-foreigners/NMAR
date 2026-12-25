@@ -41,8 +41,7 @@ el_estimator_core <- function(inputs, means, own, weights, args) {
   ctl <- el_control(args$control)
   ctl$start <- el_start(args$start, x$u_names)
   f <- .fit_el(x, ctl)
-  say(sprintf("Solved: %s after %d iterations", f$converged, f$iterations %||% 0L),
-      level = 1, type = "result")
+  .trace_fit(say, c(list(input = x, control = ctl), f))
   if (!f$converged) return(fail(paste0("the equations have no ",
     "solution, or more iterations are needed: control = list(maxit = 500)")))
   fit <- c(list(input = x, control = ctl), f)
@@ -152,7 +151,9 @@ el_control <- function(control) {
 el_start <- function(start, names) {
   b <- start$beta
   if (is.null(b)) return(NULL)
-  if (is.null(names(b))) stop("start$beta must be a named vector.", call. = FALSE)
+  if (is.null(names(b)) || !is.numeric(b) || !all(is.finite(b))) {
+    stop("start$beta must be a named vector of finite numbers.", call. = FALSE)
+  }
   out <- stats::setNames(numeric(length(names)), names)
   b <- b[names(b) %in% names]
   out[names(b)] <- b

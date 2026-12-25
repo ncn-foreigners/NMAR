@@ -23,6 +23,7 @@ exptilt.data.frame <- function(data, formula,
   is_survey <- !is.null(survey_design)
   stopping_threshold <- et_check_threshold(stopping_threshold)
 
+  .check_numeric_outcome(eval(formula[[2L]], data, environment(formula)))
   res = et_extract_formula(formula, data)
   Y = res$Y
   X = res$X
@@ -59,6 +60,7 @@ exptilt.data.frame <- function(data, formula,
   cols_delta <- as.vector(colnames(Z))
 
   et_validate_df(X, Y, Z)
+  et_check_instrument(X, Z)
 
   data <- cbind(
     as.data.frame(Y),
@@ -366,13 +368,15 @@ exptilt_estimator_core <- function(data, model, ...) {
 
   verboser("  Solving...", level = 1)
   w <- model$design_weights
-  rms <- function(x, w) sqrt(sum(w * as.numeric(x)^2) / sum(w))
+  sd_w <- function(x, w) sqrt(stats::weighted.mean((x - stats::weighted.mean(x, w))^2, w))
   z <- rbind(model$data_1, model$data_0)[, model$cols_delta, drop = FALSE]
   w_z <- c(w[model$respondent_mask], w[!model$respondent_mask])
   solution <- et_solve(
     score = function(theta) step_func(model, theta, generate_Odds(model, theta)),
     names = names(model$theta),
-    scale = c(1, vapply(z, rms, numeric(1), w = w_z), rms(model$y_1, w[model$respondent_mask])),
+    center = c(0, vapply(z, stats::weighted.mean, numeric(1), w = w_z),
+               stats::weighted.mean(model$y_1, w[model$respondent_mask])),
+    scale = c(1, vapply(z, sd_w, numeric(1), w = w_z), sd_w(model$y_1, w[model$respondent_mask])),
     weight_sum = sum(w),
     threshold = model$stopping_threshold,
     control = model$control
@@ -584,6 +588,7 @@ exptilt_estimator_core <- function(data, model, ...) {
 
 # Final result assembly
   mean_estimate <- estim_mean(model)
+  if (!isTRUE(model$is_bootstrap_running)) et_check_solution(model)
 
   verboser("", level = 1)
   verboser("============================================================", level = 1, type = "result")

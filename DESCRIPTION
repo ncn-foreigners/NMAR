@@ -1,7 +1,7 @@
 Package: NMAR
 Type: Package
 Title: Estimation under not Missing at Random Nonresponse
-Version: 0.4.0
+Version: 0.4.1
 Authors@R: 
     c(person(given = "Maciej",
              family = "Beresewicz",
@@ -59,7 +59,7 @@ Suggests:
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 Depends: 
-    R (>= 3.5)
+    R (>= 4.0.0)
 LazyData: true
 Language: en-US
 Config/roxygen2/version: 8.1.2

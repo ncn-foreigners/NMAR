@@ -246,7 +246,7 @@ test_that("ps_totals checks its input", {
   expect_error(ps_totals(c(a = 1, b = 2), diag(3)), "match")
   expect_equal(ps_totals(c(a = 1, b = 2), c(3, 4))$vcov, diag(3:4),
                ignore_attr = TRUE)
-  expect_error(ps_nmar(y ~ age + hh, ~ hh, design_data(), pop_totals = "smaple"), "pop_totals")
+  expect_error(ps_nmar(y ~ age + hh, ~ hh, design_data(), pop_totals = "smaple"), "`totals` must be a named vector")
 })
 
 test_that("a factor in the external survey may lack a level", {

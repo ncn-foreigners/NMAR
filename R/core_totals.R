@@ -114,18 +114,20 @@ print.ps_totals <- function(x, digits = 5L, ...) {
     }
     if (is.character(e) && identical(unname(e), "sample")) return("sample")
     if (is.numeric(e)) {
-      if (is.null(names(e))) stop("pop_totals must be named.", call. = FALSE)
-      if (anyNA(e)) stop("pop_totals must not contain NA.", call. = FALSE)
+      if (is.null(names(e))) stop("`totals` must be named.", call. = FALSE)
+      if (any(bad <- !is.finite(e))) {
+        stop("`totals` must be finite: ", paste(names(e)[bad], collapse = ", "), ".",
+             call. = FALSE)
+      }
       first <- e[match(names(e), names(e))]
       if (any(abs(e - first) > 1e-8 * pmax(abs(first), 1))) {
-        stop("pop_totals contains different totals under the same name.",
+        stop("`totals` contains different totals under the same name.",
              call. = FALSE)
       }
       return(ps_totals(e[!duplicated(names(e))]))
     }
-    stop("pop_totals must be a named vector, \"sample\", a survey design object, ",
-         "a svytotal() result, a ps_totals() object or a list of these.",
-         call. = FALSE)
+    stop("`totals` must be a named vector, \"sample\", a survey design object, ",
+         "a svytotal() result or a list of these.", call. = FALSE)
   }
   plain <- !inherits(x, c("ps_totals", "svystat")) && !.is_design(x) && is.list(x)
   parts <- lapply(if (plain) unname(x) else list(x), one)
@@ -162,6 +164,15 @@ print.ps_totals <- function(x, digits = 5L, ...) {
     }
   }
   list(tot = tot, own = own, V = V)
+}
+
+# N, the total of the intercept, divides everything.
+.check_size <- function(N) {
+  if (!isTRUE(N > 0)) {
+    stop("The population size in `totals` must be positive; it is ", format(N), ".",
+         call. = FALSE)
+  }
+  N
 }
 
 .is_own <- function(d, nm) nm %in% d$own

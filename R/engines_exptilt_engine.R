@@ -26,8 +26,8 @@
 #'   }
 #'   See \code{?nleqslv::nleqslv} for full details.
 #' @param stopping_threshold Numeric; tolerance for the largest component of the
-#'   score, divided by the sum of weights and by the root mean square of its
-#'   covariate (default \code{1e-6}). Values above \code{1e-4} are reduced to it
+#'   score for centred covariates, divided by the sum of weights and by the standard
+#'   deviation of the covariate (default \code{1e-6}). Values above \code{1e-4} are reduced to it
 #'   with a warning.
 #' @param family character; response model family, either \code{"logit"} or \code{"probit"},
 #'   or a family object created by \code{logit_family()} / \code{probit_family()}.
@@ -43,7 +43,8 @@
 #' covariate may stand in both. At least one covariate should stand only left of
 #' \code{|}: it is the instrument (nonresponse instrumental variable), related to
 #' \code{y} but not to response given \code{y} and the response covariates. Without
-#' it the model is identified only by the assumed form of the density.
+#' it the model is identified only by the assumed form of the density, and a warning
+#' is given.
 #'
 #' The method is a propensity score adjustment for nonresponse that is not missing at random (NMAR).
 #' It uses Maximum Likelihood Estimation (MLE), basing the likelihood on the observed part of the sample (\eqn{f(\boldsymbol{Y}_i | \delta_i = 1, \boldsymbol{X}_i)}). This model can be checked with the data of

@@ -174,7 +174,8 @@ test_that("result methods return one element per category", {
   expect_equal(sum(f$y_hat), 1)
   expect_equal(dimnames(vcov(f)), list(k, k))
   expect_equal(unname(sqrt(diag(vcov(f)))), se(f))
-  expect_equal(unname(confint(f)[, 1]), f$y_hat - qnorm(.975) * f$se)
+  expect_equal(unname(confint(f)[, 1]),
+               plogis(qlogis(f$y_hat) - qnorm(.975) * f$se / (f$y_hat * (1 - f$y_hat))))
   t <- tidy(f)
   expect_identical(t$term[t$component == "estimand"], k)
   expect_equal(t$conf.high[1:3], unname(confint(f)[, 2]))

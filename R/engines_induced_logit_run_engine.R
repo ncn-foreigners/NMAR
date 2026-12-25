@@ -27,6 +27,10 @@ run_engine.nmar_engine_induced_logit <- function(engine, formula, data, trace_le
   if (!inherits(res, "nmar_result_induced_logit")) {
     stop("Induced-logit engine did not return an 'nmar_result_induced_logit' object.")
   }
+  if (!isTRUE(res$converged)) {
+    warning("No induced logit estimate: ", res$diagnostics$message %||% "the fit failed",
+            call. = FALSE)
+  }
   if (is.list(res$meta)) {
     engine_call <- res$meta$call %||% NULL
     res$meta$engine_call <- engine_call

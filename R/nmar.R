@@ -24,9 +24,10 @@
 #' \itemize{
 #' \item 0: no output,
 #' \item 1: major steps only (initialization, convergence, final results),
-#' \item 2: iteration summaries and key diagnostics,
-#' \item 3: full diagnostic output.
+#' \item 2: also the response model and key diagnostics,
+#' \item 3: also the settings of the solver and further details.
 #' }
+#' \code{\link{induced_logit_engine}} prints nothing.
 #'
 #' @return An object of class \code{"nmar_result"} with an engine-specific subclass
 #' (for example \code{"nmar_result_el"}). Use \code{summary()},
@@ -90,7 +91,10 @@
 #' @keywords nmar
 #' @export
 nmar <- function(formula, data, engine, trace_level = 0) {
-  stopifnot(inherits(engine, "nmar_engine"))
+  if (missing(engine) || !inherits(engine, "nmar_engine")) {
+    stop("`engine` must be the result of an engine function, with parentheses: ",
+         "engine = calib_engine().", call. = FALSE)
+  }
 
   validator_assert_choice(trace_level, choices = 0:3, name = "trace_level")
   validate_data(data)

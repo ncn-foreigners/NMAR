@@ -25,8 +25,9 @@ needs more categories of the instruments.}
 \item{variance}{For data frames: \code{"superpopulation"} (default) or
 \code{"finite"}. Survey designs use the design.}
 
-\item{control}{List with any of \code{maxit} (iterations), \code{tol} (tolerance)
-and \code{n_gh}, \code{n_gl} (points of the numerical integration).}
+\item{control}{List with any of \code{maxit} (iterations, default 100), \code{tol}
+(tolerance, default 1e-10, at most 1e-8) and \code{n_gh}, \code{n_gl} (points of the
+numerical integration).}
 }
 \value{
 An engine object for \code{\link{nmar}}. The fitted object has one estimate
@@ -86,6 +87,11 @@ wide rather than too short.
 
 Standard errors are analytic and include the estimation of both models. Survey
 weights enter all equations. Shares are divided by the sum of the weights.
+Confidence intervals are computed on the logit scale, so they lie between 0 and 1.
+
+\strong{Weights.} The shares use expected values for nonrespondents. \code{weights()}
+gives the sampling weights divided by the response probabilities, for other statistics.
+Shares computed with these weights are slightly different.
 }
 \examples{
 # Exit poll: from counts to one row per voter, NA for refusals

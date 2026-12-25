@@ -29,9 +29,16 @@
 # inverse response probabilities.
 .boot_methods <- c("mbc", "multirobust")
 
+.check_flag <- function(v, name) {
+  if (!is.logical(v) || length(v) != 1L || is.na(v)) {
+    stop("`", name, "` must be TRUE or FALSE.", call. = FALSE)
+  }
+  v
+}
+
 .check_reps <- function(B) {
-  if (!is.numeric(B) || length(B) != 1L || !is.finite(B) || B < 0) {
-    stop("`bootstrap_reps` must be a non-negative number.", call. = FALSE)
+  if (!is.numeric(B) || length(B) != 1L || !is.finite(B) || B < 0 || B != round(B)) {
+    stop("`bootstrap_reps` must be a non-negative whole number.", call. = FALSE)
   }
   as.integer(B)
 }
@@ -78,8 +85,9 @@
 #' @param reduce Version for more totals than parameters, see Details.
 #' @param variance For data frames: \code{"superpopulation"} (default) or
 #'   \code{"finite"}. Survey designs use the design.
-#' @param control List with any of \code{maxit} (iterations), \code{tol} (tolerance)
-#'   and \code{n_gh}, \code{n_gl} (points of the numerical integration).
+#' @param control List with any of \code{maxit} (iterations, default 100), \code{tol}
+#'   (tolerance, default 1e-10, at most 1e-8) and \code{n_gh}, \code{n_gl} (points of the
+#'   numerical integration).
 #' @return An engine object for \code{\link{nmar}}.
 #' @references
 #' Chang, T., and Kott, P. S. (2008). Using calibration weighting to adjust for
@@ -161,6 +169,12 @@ calib_engine <- function(link = c("logit", "probit", "cloglog"), totals = NULL,
 #' Standard errors are analytic and include the estimation of both models. Means are
 #' divided by the sum of the weights.
 #'
+#' \strong{Weights.} The reported mean uses expected values of \code{y} for
+#' nonrespondents. \code{weights()} gives the sampling weights divided by the response
+#' probabilities, for other statistics. The mean of \code{y} with these weights is also
+#' consistent, but not the same number: in one sample of 600 units 1.03 against the
+#' reported 1.04, with a standard error of 0.08.
+#'
 #' @inheritParams calib_engine
 #' @param score \code{"auto"}, \code{"morikawa"} or \code{"riddles"}, see Details.
 #' @param family Family of the outcome model, e.g. \code{gaussian()},
@@ -199,7 +213,8 @@ tilt_engine <- function(score = c("auto", "morikawa", "riddles"),
                         variance = NULL, control = list()) {
   .method_engine("tilt", list(link = match.arg(link), family = family,
                               variance = variance),
-                 list(score = match.arg(score), informative = informative), control)
+                 list(score = match.arg(score),
+                      informative = .check_flag(informative, "informative")), control)
 }
 
 #' Engine for categorical outcomes
@@ -256,6 +271,11 @@ tilt_engine <- function(score = c("auto", "morikawa", "riddles"),
 #'
 #' Standard errors are analytic and include the estimation of both models. Survey
 #' weights enter all equations. Shares are divided by the sum of the weights.
+#' Confidence intervals are computed on the logit scale, so they lie between 0 and 1.
+#'
+#' \strong{Weights.} The shares use expected values for nonrespondents. \code{weights()}
+#' gives the sampling weights divided by the response probabilities, for other statistics.
+#' Shares computed with these weights are slightly different.
 #'
 #' @inheritParams calib_engine
 #' @param outcome_model \code{"auto"}, \code{"cells"} or \code{"logit"}, see Details.
@@ -294,7 +314,7 @@ categorical_engine <- function(outcome_model = c("auto", "cells", "logit"),
                                variance = NULL, control = list()) {
   .method_engine("categorical", list(link = match.arg(link), variance = variance),
                  list(outcome_model = match.arg(outcome_model),
-                      interactions = isTRUE(interactions)), control)
+                      interactions = .check_flag(interactions, "interactions")), control)
 }
 
 #' Selection model engine for NMAR
@@ -389,8 +409,8 @@ selection_engine <- function(estimator = c("calibration", "likelihood", "heckman
   if (!is.null(totals) && estimator != "calibration") {
     stop("`totals` are for estimator = \"calibration\" only.", call. = FALSE)
   }
-  opt <- list(estimator = estimator, imputation = imputation)
-  opt$informative <- informative
+  opt <- list(estimator = estimator, imputation = .check_flag(imputation, "imputation"))
+  if (!is.null(informative)) opt$informative <- .check_flag(informative, "informative")
   .method_engine("selection", list(link = match.arg(link, .links), family = family,
                                    totals = totals, variance = variance), opt, control)
 }
@@ -641,6 +661,7 @@ multirobust_engine <- function(pairs, link = c("logit", "probit", "cloglog"),
          ": the response models are given in `", if (engine$method == "mbc") "response"
          else "pairs", "`.", call. = FALSE)
   }
+  .check_intercept(formula[[3L]])
   models <- c(unname(opts$response), if (!is.null(opts$outcome)) list(opts$outcome),
               do.call(c, lapply(unname(opts$pairs), function(p) list(p$response, p$outcome))))
   if (any(all.vars(y) %in% c(all.vars(formula[[3L]]), all.vars(opts$outcome)))) {
@@ -686,11 +707,26 @@ multirobust_engine <- function(pairs, link = c("logit", "probit", "cloglog"),
                          ".", call. = FALSE)
 }
 
+# `- 1`, `+ 0` and `| 0` were ignored: all models here need an intercept.
+.check_intercept <- function(...) {
+  for (e in list(...)) {
+    if (!attr(stats::terms(stats::as.formula(call("~", e))), "intercept")) {
+      stop("The models always have an intercept: remove `- 1` or `0` from the formula. ",
+           "A response model without covariates is `| 1`.", call. = FALSE)
+    }
+  }
+}
+
 # The engines report one mean. A factor would give one column for each level.
 .check_numeric_outcome <- function(v) {
   if (is.factor(v) || is.character(v)) {
     stop("The outcome is a factor or text; this engine needs a numeric outcome. For the ",
          "shares of categories use categorical_engine().", call. = FALSE)
+  }
+  # a mean of dates or time differences would lose its unit
+  if (!is.numeric(v) && !is.logical(v)) {
+    stop("The outcome is of class ", class(v)[1L], "; this engine needs a numeric outcome. ",
+         "Convert it first, for example with as.numeric().", call. = FALSE)
   }
 }
 
@@ -706,6 +742,7 @@ multirobust_engine <- function(pairs, link = c("logit", "probit", "cloglog"),
          call. = FALSE)
   }
   .check_vars(formula, if (.is_design(data)) names(data$variables) else names(data))
+  .check_intercept(a, b)
   lab <- function(e) attr(stats::terms(stats::as.formula(call("~", e))), "term.labels")
   la <- lab(a)
   lb <- lab(b)
@@ -771,10 +808,24 @@ run_engine.nmar_engine_method <- function(engine, formula, data, trace_level = 0
     opts$interactions <- NULL
     if (opts$outcome_model == "auto") opts$outcome_model <- if (fs$cells) "cells" else "logit"
   }
+  say <- create_verboser(trace_level)
+  v <- is.na(eval(formula[[2L]], if (svy) data$variables else data, environment(formula)))
+  if (!any(v) && is.null(engine$args$totals)) {
+    stop("There are no nonrespondents: the outcome has no missing values.",
+         if (!is.null(fs$calib) && !boot) paste(" If the data contain the respondents only,",
+                                                "give the population totals in `totals`."),
+         call. = FALSE)
+  }
+  say(sprintf("%s: %d respondents of %d units", engine_name(engine), sum(!v), length(v)),
+      level = 1, type = "step")
   fit <- do.call(nmar_fit, c(
     list(formula = fs$formula, data = data, calib = fs$calib, outcome = fs$outcome,
          method = engine$method, control = engine$control),
     engine$args[!vapply(engine$args, is.null, TRUE)], opts))
+  .trace_fit(say, fit)
+  if (boot && fit$converged) {
+    say(sprintf("Standard error: %d bootstrap samples", fit$B), level = 1, type = "step")
+  }
   m <- if (cat) .cat_estimates(fit) else as.list(fit_mean(fit, fs$mean)[1L, ])
   x <- fit$input
   wr <- x$w[x$R]
@@ -786,6 +837,9 @@ run_engine.nmar_engine_method <- function(engine, formula, data, trace_level = 0
   fit$call <- NULL
   # for results: a name without backticks, a transformation as it is written
   name <- if (is.name(formula[[2L]])) as.character(formula[[2L]]) else .dp(formula[[2L]])
+  say(paste0(if (cat) "Share of " else "Mean of ", if (cat) fit$levels else name, ": ",
+             nmar_fmt_num(m$mean), " (se ", nmar_fmt_num(m$se), ")", collapse = ", "),
+      level = 1, type = "result")
   new_nmar_result(
     estimate = m$mean, se = m$se, estimate_name = if (cat) fit$levels else name,
     estimate_vcov = m$vcov,
@@ -795,14 +849,15 @@ run_engine.nmar_engine_method <- function(engine, formula, data, trace_level = 0
     sample = list(n_total = x$N, n_respondents = sum(x$R), is_survey = svy,
                   design = if (svy) data, n = x$n, sum_weights = sw,
                   size_given = !"(Intercept)" %in% x$own),
-    inference = list(variance_method = engine$variance_method,
+    inference = list(variance_method = engine$variance_method, scale = if (cat) "logit",
                      df = if (is.null(x$des)) NA_real_ else .des_df(x$des)),
     diagnostics = list(respondents_mean = rm,
                        outcome = if (cat) name,
                        boundary = fit$boundary,
                        test = if (fit$converged && engine$method == "calib")
                          .calib_test(fit), roots = fit$roots,
-                       label = fit$label, option = opt, y_mean = fit$y_mean,
+                       label = fit$label, option = opt,
+                       y_mean = if (!is.null(fit$y_mean)) sub("^Y[123]: ", "", fit$y_mean),
                        models = fit$response, pairs = fit$pairs,
                        max_share = fit$max_share,
                        link = engine$args$link, instruments = fs$instruments),
@@ -810,6 +865,33 @@ run_engine.nmar_engine_method <- function(engine, formula, data, trace_level = 0
     extra = list(fit = fit, fitted_values = if (fit$converged &&
       !boot) wr / fit$weights),
     class = "nmar_result_method")
+}
+
+# Progress messages, `say` from create_verboser(). 1: solved or not; 2: response model
+# and weights; 3: settings of the solver and totals.
+.trace_fit <- function(say, fit) {
+  num <- function(v) trimws(format(signif(unname(v), 4L)))
+  if (!isTRUE(fit$converged)) {
+    say("No solution", level = 1, type = "result")
+  } else {
+    it <- fit$iterations
+    say(paste0("Solved", if (length(it)) paste(" after", it, "iterations"),
+               if (NROW(fit$roots) > 1L) paste0(", ", NROW(fit$roots), " solutions")),
+        level = 1, type = "result")
+    b <- fit$coefficients
+    say(paste0("Response coefficients: ", paste(names(b), num(b), collapse = ", ")),
+        level = 2, type = "detail")
+    a <- fit$weights
+    say(paste0("Largest weight of a respondent: ", num(100 * max(a) / sum(a)),
+               "% of the total"), level = 2, type = "detail")
+  }
+  o <- fit$control
+  say(sprintf("Solver: maxit = %d, tol = %g", o$maxit, o$tol), level = 3, type = "detail")
+  x <- fit$input
+  if (!is.null(x$tot)) {
+    say(paste0("Totals: ", paste(colnames(x$C), num(x$tot), collapse = ", ")),
+        level = 3, type = "detail")
+  }
 }
 
 #' @keywords engine_view

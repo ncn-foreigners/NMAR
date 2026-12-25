@@ -13,7 +13,7 @@ test_that("integer weights equal repeated rows for every density (T1)", {
     exponential = yp ~ x2 | x1, binomial = yb ~ x2 | x1
   )
   for (dens in names(cases)) {
-    a <- fit_tilt(cases[[dens]], des, y_dens = dens)
+    a <- suppressWarnings(fit_tilt(cases[[dens]], des, y_dens = dens)) # one large weight
     b <- fit_tilt(cases[[dens]], long, y_dens = dens)
     expect_equal(a$y_hat, b$y_hat, tolerance = 1e-6, info = dens)
     expect_equal(coef(a), coef(b), tolerance = 1e-5, info = dens)
