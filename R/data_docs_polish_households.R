@@ -14,7 +14,7 @@
 #' \code{d36}, \code{d38} and \code{d61} have other names there and were identified by their
 #' values.
 #'
-#' @keywords datasets
+#' @keywords dataset
 #' @format A data frame with 19,330 rows and 17 columns:
 #' \describe{
 #'   \item{class}{Size of the locality: 1 = town with 500 thousand inhabitants or more,

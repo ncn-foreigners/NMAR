@@ -64,4 +64,4 @@ values.
 \seealso{
 \code{\link{riddles_case1}}, \code{\link{voting}}
 }
-\keyword{datasets}
+\keyword{dataset}
