@@ -18,18 +18,19 @@ A data frame with 19,330 rows and 17 columns:
   \item{bio}{Type of household: married couple without children (1), with 1 child (2),
     2 children (3), 3 children (4), 4 or more children (5), mother with children (6),
     father with children (7), other, including single persons (8).}
-  \item{type}{Socio-economic group: employees (1), farmers (2), self-employed (3), old-age
-    pensioners (4), disability pensioners (5), other sources of income (6). The data
-    dictionary has one group of pensioners; the split into 4 and 5 is inferred.}
-  \item{d345, d347, d348}{Items of the questionnaire on the dwelling with 3, 5 and 2
-    categories. Their labels are not available.}
+  \item{type}{Socio-economic group: employees (1), farmers (2), self-employed (3),
+    retirees (4), pensioners (5), others (6).}
+  \item{d345}{Gas: from a network (1), from a cylinder (2), no gas (3).}
+  \item{d347}{Heating: central heating from a network (1), heated locally (2), solid
+    fuel (3), electric stoves (4), others (5).}
+  \item{d348}{Phone: yes (1), no (2).}
   \item{d36}{Floor area of the dwelling in square metres.}
   \item{d38}{Number of rooms.}
-  \item{d61}{Assessment of the financial situation of the household, from 1 (best) to 5
-    (worst).}
+  \item{d61}{Material situation of the household: very good (1), good (2), medium (3),
+    bad (4), very bad (5).}
   \item{noper}{Number of persons in the household. It is not a whole number in 66 rows.}
-  \item{income}{Monthly income of the household in PLN. It is negative in 83 rows.}
-  \item{expenditure}{Monthly expenditure of the household in PLN.}
+  \item{income}{Available income of the household in PLN. It is negative in 83 rows.}
+  \item{expenditure}{Expenditure of the household in PLN.}
   \item{y_exp}{The complete study variable: expenditure divided by its mean.}
   \item{resp}{The true response probability, \code{plogis(1 - 0.6 * y_exp)}.}
   \item{R}{The simulated response indicator: 1 = response, 0 = nonresponse.}
@@ -38,17 +39,15 @@ A data frame with 19,330 rows and 17 columns:
 }
 }
 \source{
-The dataset \code{h05} of the package \code{RClas}, from the Household Budget
-  Survey 2005 of Statistics Poland (reference POL_2005_HBS_v01_M). Data dictionary:
-  \url{https://catalog.ihsn.org/catalog/2924}.
+Household Budget Survey 2005, Statistics Poland. A description of the survey is
+  at \url{https://catalog.ihsn.org/catalog/2924}.
 }
 \usage{
 polish_households
 }
 \description{
-Household budgets in Poland in 2005 with simulated nonresponse in the expenditure. The
-data come from the dataset \code{h05} of the package \code{RClas}, without the rows that
-had missing values.
+Households of the Polish Household Budget Survey 2005 with simulated nonresponse in the
+expenditure.
 }
 \details{
 The study variable \code{y_exp} is the expenditure divided by its mean. Households
@@ -56,10 +55,11 @@ respond with probability \code{resp = plogis(1 - 0.6 * y_exp)}, and \code{y_exp_
 \code{NA} for those that did not respond. Nonresponse is nonignorable, because its
 probability depends on the study variable itself.
 
-The survey is the Household Budget Survey 2005 of Statistics Poland (GUS). The codes of
-\code{voi} and \code{class} are those of its data dictionary. \code{bio}, \code{type},
-\code{d36}, \code{d38} and \code{d61} have other names there and were identified by their
-values.
+The data are not a random sample of the survey. They contain 19,330 of the 32,451
+households with complete data: those that responded when the same nonresponse model was
+applied for the first time. Households with high expenditure are underrepresented, with a
+mean of 1780 PLN instead of 2013 PLN. Use the data to compare estimates with
+\code{y_exp}, not to describe households in Poland.
 }
 \seealso{
 \code{\link{riddles_case1}}, \code{\link{voting}}
