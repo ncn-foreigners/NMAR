@@ -42,9 +42,10 @@ el_estimator_core <- function(inputs, means, own, weights, args) {
   ctl$start <- el_start(args$start, x$u_names)
   f <- .fit_el(x, ctl)
   .trace_fit(say, c(list(input = x, control = ctl), f))
+  out$fit <- c(list(input = x, control = ctl), f)    # ps_ar() needs no solution
   if (!f$converged) return(fail(paste0("the equations have no ",
     "solution, or more iterations are needed: control = list(maxit = 500)")))
-  fit <- c(list(input = x, control = ctl), f)
+  fit <- out$fit
 
   # Trimming acts on weights that sum to the respondents' sampling weights.
   wr <- x$w[x$R]
@@ -65,7 +66,6 @@ el_estimator_core <- function(inputs, means, own, weights, args) {
   out$coefficients <- fit$coefficients
   out$nuisance <- list(W_hat = sum(mass * p) / sum(mass))
   out$fitted_values <- p
-  out$fit <- fit
   out$diagnostics <- c(diag, list(
     identified = TRUE, message = NA_character_, solver_iterations = fit$iterations,
     max_equation_residual = max(abs(h) / pmax(size, 1e-300)),
@@ -115,7 +115,8 @@ el_model_input <- function(inputs, means, own, weights, args) {
   x <- list(R = R, w = w, n = length(R), des = des, se = se,
             variance = if (is.null(weights)) "superpopulation" else "design",
             link = el_link(args$family), U = U, u_names = colnames(U),
-            y = U[, inputs$outcome_expr], N = inputs$N_pop, short = FALSE)
+            y = U[, inputs$outcome_expr], y_name = inputs$outcome_expr,
+            N = inputs$N_pop, short = FALSE, data = el_data(inputs$analysis_data, keep))
   CR <- C[R, , drop = FALSE]
   dep <- .aliased(CR)
   k <- setdiff(colnames(C), dep)
@@ -141,6 +142,12 @@ el_model_input <- function(inputs, means, own, weights, args) {
     }, error = conditionMessage)
   }
   x
+}
+
+# The data without the response indicator that el_prepare_inputs() adds.
+el_data <- function(data, keep) {
+  if (inherits(data, "survey.design")) data <- data$variables
+  data[keep, !grepl("^\\.\\.nmar_delta\\.\\.", names(data)), drop = FALSE]
 }
 
 el_control <- function(control) {

@@ -261,7 +261,7 @@
   me <- d$fam$mueta(lin)
   g <- s$gy
   s2 <- s$sigma^2
-  t <- drop(V %*% s$gV) + g * mu - 1.5 * g^2 * s2
+  t <- .vg(s, d, X, V) + g * mu - 1.5 * g^2 * s2
   k <- stats::plogis(t)
   k0 <- stats::plogis(-t)
   h <- mu - g * s2
