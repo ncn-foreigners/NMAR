@@ -201,3 +201,24 @@ test_that("27: an engine without parentheses", {
   expect_error(nmar(r41_f, d, "calib"), "`engine` must be")
   expect_error(nmar(r41_f, d), "`engine` must be")
 })
+
+test_that("29: messages do not use the names of the core, Y1 to Y3", {
+  skip_if_not_installed("survey")
+  set.seed(3)
+  N <- 20000
+  p <- data.frame(x1 = rnorm(N), x2 = rnorm(N))
+  p$y <- 1 + p$x1 + p$x2 + rnorm(N)
+  p$pr <- 1000 * exp(0.35 * p$y) / sum(exp(0.35 * p$y))
+  d <- p[runif(N) < p$pr, ]
+  d$y[runif(nrow(d)) > plogis(1.5 - 0.5 * d$y + 0.3 * d$x2)] <- NA
+  des <- survey::svydesign(ids = ~1, probs = ~pr, data = d)
+  msg <- character()
+  a <- withCallingHandlers(nmar(r41_f, des, selection_engine(imputation = TRUE)),
+                           warning = function(w) {
+                             msg <<- c(msg, conditionMessage(w))
+                             invokeRestart("muffleWarning")
+                           })
+  expect_match(msg, "means with imputed values are then biased .* informative = TRUE", all = FALSE)
+  expect_false(any(grepl("Y[123]", msg)))
+  expect_identical(a$diagnostics$y_mean, "imputation given the nonrespondents' covariates")
+})

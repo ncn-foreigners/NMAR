@@ -115,12 +115,12 @@
   if (abs(out$N_hat / d$N - 1) > 0.1) {
     warning("The weights add up to ", signif(out$N_hat, 7), ", N is ",
             format(d$N, scientific = FALSE), ". The response probability then ",
-            "contains the difference: Y1 is not affected, the imputed values in Y2 ",
-            "and Y3 are wrong. Use weights that add up to about N.", call. = FALSE)
+            "contains the difference: the weighted mean is not affected, means with ",
+            "imputed values are wrong. Use weights that add up to about N.", call. = FALSE)
   }
   if (is.null(d$fam) && link == "probit" && abs(s$gy) * s$sigma >= 1) {
     warning("|gamma_y| sigma >= 1 with a probit link: E(1/p) is infinite, so ",
-            "Y1 has no finite variance.", call. = FALSE)
+            "the weighted mean has no finite variance.", call. = FALSE)
   }
   if (!is.null(d$fam)) {
     fin <- function(k) all(d$fam$finite_ip(
@@ -128,20 +128,21 @@
     if (model == "sample") {                     # Var needs E_S(1/p) only
       if (!fin(1)) {
         warning("E(1/p) is infinite in the sample for some covariate values under ",
-                "the fitted models: Y1",
+                "the fitted models: the weighted mean",
                 if (method != "mle") " and the calibration equations have" else " has",
                 " no finite variance, and standard errors are unreliable.",
                 call. = FALSE)
       }
     } else if (!fin(1)) {
       warning("E_R(1/p) is infinite for some covariate values under the fitted ",
-              "models, so they are not compatible; Y2 and Y3 are unavailable.",
+              "models, so they are not compatible; means with imputed values are ",
+              "unavailable.",
               call. = FALSE)
     } else if (!fin(2)) {
       warning("E_R(1/p^2) is infinite for some covariate values under the ",
-              "fitted models: Y1", if (method == "chang_kott")
+              "fitted models: the weighted mean", if (method == "chang_kott")
                 " and the calibration equations have" else " has",
-              " no finite variance. Prefer Y2 or Y3",
+              " no finite variance. Prefer a mean with imputed values",
               if (method == "chang_kott") " with method = \"mip\"", ".",
               call. = FALSE)
     }
@@ -166,8 +167,9 @@
     if (isTRUE(out$informative_test[["p.value"]] < 0.01)) {
       warning("The sampling weights are related to the outcome given the ",
               "covariates (p = ", format.pval(out$informative_test[["p.value"]], 2),
-              "): the models and Y2, Y3 are then biased for the population, ",
-              "Y1 is not affected. Consider informative = TRUE.", call. = FALSE)
+              "): the outcome model and means with imputed values are then biased for ",
+              "the population, the weighted mean is not. Consider informative = TRUE.",
+              call. = FALSE)
     }
   }
   if (isTRUE(d$el)) {

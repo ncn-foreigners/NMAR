@@ -839,7 +839,8 @@ run_engine.nmar_engine_method <- function(engine, formula, data, trace_level = 0
                        boundary = fit$boundary,
                        test = if (fit$converged && engine$method == "calib")
                          .calib_test(fit), roots = fit$roots,
-                       label = fit$label, option = opt, y_mean = fit$y_mean,
+                       label = fit$label, option = opt,
+                       y_mean = if (!is.null(fit$y_mean)) sub("^Y[123]: ", "", fit$y_mean),
                        models = fit$response, pairs = fit$pairs,
                        max_share = fit$max_share,
                        link = engine$args$link, instruments = fs$instruments),
