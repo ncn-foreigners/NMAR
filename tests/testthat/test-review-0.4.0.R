@@ -257,3 +257,21 @@ test_that("variable names that need backticks work", {
        `my y` ~ `my x` + `x 2`,
        multirobust_engine(model_pair(~ `my y` + `x 2`, ~ `my x` + `x 2`), bootstrap_reps = 3))
 })
+
+test_that("mbc_engine() refuses response models that are the same or have no covariates", {
+  s <- rev_names()
+  run <- function(resp, ...) {
+    nmar(y ~ x1 + x2, s$d, mbc_engine(resp, s$full, bootstrap_reps = 0, ...))
+  }
+  expect_error(run(list(~ y + x2, ~ x2 + y)), "Response models 1 and 2 are the same")
+  expect_error(run(list(a = ~ x1 + x2, b = ~ y + x2, c = ~ x2 + x1)),
+               "\"a\" and \"c\" are the same")
+  expect_error(run(list(~ y + x2, ~ 1)), "Response model 2 has no covariates")
+  expect_error(run(list(~ 1)), "no covariates")
+  # the same covariates with another link are another model
+  f <- run(list(~ y + x2, ~ y + x2), link = c("logit", "probit"))
+  expect_equal(f$y_hat, 0.9215134, tolerance = 1e-6)
+  # a bootstrap sample without a solution is counted, not an error
+  expect_null(NMAR:::.mbc_el(cbind(c(0.1, -0.2, 0.1), 0)))
+  expect_null(NMAR:::.mbc_el(cbind(c(0.1, -0.2, 0.1), NaN)))
+})

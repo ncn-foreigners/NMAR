@@ -60,6 +60,19 @@
     m
   })
   names(models) <- .model_names(response)
+  lab <- function(k) .model_label(names(models), k)
+  key <- vapply(models, function(m) paste(c(m$link$name, m$y, sort(colnames(m$V))),
+                                          collapse = "\r"), "")
+  for (k in seq_len(K)) {
+    if (!models[[k]]$y && ncol(models[[k]]$V) < 2L) {
+      stop("Response model ", lab(k), " has no covariates: response completely at ",
+           "random cannot be one of the models.", call. = FALSE)
+    }
+    if (k > match(key[k], key)) {
+      stop("Response models ", lab(match(key[k], key)), " and ", lab(k),
+           " are the same.", call. = FALSE)
+    }
+  }
   val <- .mbc_validation(x, validation)
   s <- list(models = models, C = x$C, X = x$X, R = x$R, val = val,
             y = replace(rep(NA_real_, x$n), x$R, x$y), gh = .gh_normal(control$n_gh))
@@ -250,6 +263,8 @@
 # lambda diverges and the weights vanish.
 .mbc_el <- function(G, lambda = NULL) {
   n <- nrow(G)
+  # a constant covariate in a bootstrap sample, or two equal response models
+  if (!all(is.finite(G)) || any(colSums(abs(G)) == 0)) return(NULL)
   f <- .el_inner(rep(1, n), G, numeric(ncol(G)), lambda, n0 = 0)
   if (!f$conv || abs(sum(f$k) / n - 1) > 1e-6) return(NULL)
   list(lambda = f$lambda, p = f$k / n)
