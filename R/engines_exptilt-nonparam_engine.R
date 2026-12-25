@@ -12,8 +12,9 @@
 #' @param max_iter integer; the maximum number of iterations for the EM algorithm.
 #' @param tol_value numeric; the convergence tolerance for the EM algorithm. The
 #'   loop stops when the sum of absolute changes in the odds matrix is
-#'   less than this value. EM can be slow: the \code{voting} data need about 3000
-#'   iterations. A warning is given when \code{max_iter} is reached first.
+#'   less than this value. EM can be slow: the \code{voting} data need up to 3000
+#'   iterations, tables with a weak instrument more. A warning is given when
+#'   \code{max_iter} is reached first.
 #'
 #' @details
 #' This engine is designed for cases where all variables (outcomes \eqn{Y},
@@ -64,7 +65,7 @@
 #' fit <- nmar(
 #'   Voted_A + Not_A ~ Age_group | Gender,
 #'   data = voting,
-#'   engine = exptilt_nonparam_engine(refusal_col = "Refusal", max_iter = 5000)
+#'   engine = exptilt_nonparam_engine(refusal_col = "Refusal")
 #' )
 #'
 #' # Respondents and expected nonrespondents
@@ -75,7 +76,7 @@
 #' @export
 exptilt_nonparam_engine <- function(
     refusal_col = '',
-    max_iter = 100,
+    max_iter = 20000,
     tol_value = 1e-6) {
 
   validator_assert_positive_integer(max_iter, name = "max_iter")
