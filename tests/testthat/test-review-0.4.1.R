@@ -176,3 +176,21 @@ test_that("25: `validation` with missing values or without a variable", {
   x2 <- rnorm(100)
   expect_error(fit(v["x1"]), "`validation` does not have the variables y, x2\\.")
 })
+
+test_that("26: an outcome that is not numeric is refused by all engines", {
+  d <- r41()
+  v <- transform(r41(100, 2), y = full)
+  bad <- list(difftime = transform(d, y = as.difftime(y, units = "days")),
+              Date = transform(d, y = as.Date("2020-01-01") + y),
+              complex = transform(d, y = complex(real = y, imaginary = 0)))
+  for (k in names(bad)) {
+    for (e in list(calib_engine(), tilt_engine(), selection_engine(),
+                   selection_engine("likelihood"))) {
+      expect_error(nmar(r41_f, bad[[k]], e), paste("The outcome is of class", k), info = k)
+    }
+    expect_error(nmar(y ~ x1 + x2, bad[[k]], mbc_engine(~ y + x1, v)), "The outcome is of class")
+    expect_error(nmar(r41_f, bad[[k]], el_engine()), "must be numeric")
+  }
+  a <- nmar(as.numeric(y, units = "days") ~ x1 + x2 | x2, bad$difftime, calib_engine())
+  expect_equal(a$y_hat, nmar(r41_f, d, calib_engine())$y_hat)
+})

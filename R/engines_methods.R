@@ -712,6 +712,11 @@ multirobust_engine <- function(pairs, link = c("logit", "probit", "cloglog"),
     stop("The outcome is a factor or text; this engine needs a numeric outcome. For the ",
          "shares of categories use categorical_engine().", call. = FALSE)
   }
+  # a mean of dates or time differences would lose its unit
+  if (!is.numeric(v) && !is.logical(v)) {
+    stop("The outcome is of class ", class(v)[1L], "; this engine needs a numeric outcome. ",
+         "Convert it first, for example with as.numeric().", call. = FALSE)
+  }
 }
 
 # Formulas of nmar_fit() for y ~ a | b.
