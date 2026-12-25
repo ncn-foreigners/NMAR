@@ -105,8 +105,10 @@
 .cat_u <- function(x, y, rows) {
   mf <- stats::model.frame(x$u_terms, x$data, na.action = stats::na.pass,
                            drop.unused.levels = TRUE)[rows, , drop = FALSE]
+  # column of the outcome; its name in the frame has no backticks
+  j <- match(x$y_name, vapply(attr(x$u_terms, "variables"), .dp, "")[-1L])
   lapply(levels(y), function(l) {
-    mf[[x$y_name]] <- y[rep(which(y == l)[1L], length(rows))]
+    mf[[j]] <- y[rep(which(y == l)[1L], length(rows))]
     U <- stats::model.matrix(x$u_terms, mf)
     if (!identical(colnames(U), x$u_names)) {
       stop("Categories of covariates without respondents must be merged.",

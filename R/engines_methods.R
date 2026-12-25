@@ -666,7 +666,7 @@ multirobust_engine <- function(pairs, link = c("logit", "probit", "cloglog"),
     o
   }
   out <- list(formula = f(call("!", call("is.na", y)), y), mean = f(NULL, y),
-              y = paste(deparse(y), collapse = ""), calib = f(NULL, formula[[3L]]))
+              y = .dp(y), calib = f(NULL, formula[[3L]]))
   out$outcome <- if (engine$method == "multirobust") f(y, 1) else    # models in `pairs`
     if (is.null(opts$outcome)) f(y, formula[[3L]]) else
       f(y, opts$outcome[[2L]], environment(opts$outcome))
@@ -709,7 +709,7 @@ multirobust_engine <- function(pairs, link = c("logit", "probit", "cloglog"),
   } else {
     .check_numeric_outcome(v)
   }
-  yn <- paste(deparse(y), collapse = "")
+  yn <- .dp(y)
   if (any(all.vars(y) %in% c(all.vars(a), all.vars(b)))) {
     stop("The outcome is always in the response model: do not repeat it on the right ",
          "side.", call. = FALSE)
@@ -774,8 +774,10 @@ run_engine.nmar_engine_method <- function(engine, formula, data, trace_level = 0
   rm <- if (cat) colSums(wr * outer(fit$input$y, fit$levels, `==`)) / sum(wr) else
     stats::weighted.mean(as.numeric(y), wr)
   fit$call <- NULL
+  # for results: a name without backticks, a transformation as it is written
+  name <- if (is.name(formula[[2L]])) as.character(formula[[2L]]) else .dp(formula[[2L]])
   new_nmar_result(
-    estimate = m$mean, se = m$se, estimate_name = if (cat) fit$levels else fs$y,
+    estimate = m$mean, se = m$se, estimate_name = if (cat) fit$levels else name,
     estimate_vcov = m$vcov,
     converged = isTRUE(fit$converged),
     model = list(coefficients = fit$coefficients, vcov = fit$vcov),
@@ -786,7 +788,7 @@ run_engine.nmar_engine_method <- function(engine, formula, data, trace_level = 0
     inference = list(variance_method = engine$variance_method,
                      df = if (is.null(x$des)) NA_real_ else .des_df(x$des)),
     diagnostics = list(respondents_mean = rm,
-                       outcome = if (cat) paste(deparse(formula[[2L]]), collapse = ""),
+                       outcome = if (cat) name,
                        boundary = fit$boundary,
                        test = if (fit$converged && engine$method == "calib")
                          .calib_test(fit), roots = fit$roots,

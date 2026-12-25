@@ -18,6 +18,10 @@
 #            means of the columns of Z (rows: respondents), as list(est, se).
 # Input that several methods share belongs to this file.
 
+# A part of a formula as text, as terms() labels it: names that are not syntactic are
+# in backticks.
+.dp <- function(e) paste(deparse(e, backtick = TRUE), collapse = "")
+
 .nmar_method <- function(method) {
   f <- get0(paste0(".method_", method), envir = environment(.nmar_method),
             mode = "function")
@@ -225,11 +229,11 @@ fit_mean <- function(fit, z) {
     stop("Linearly dependent terms in the outcome model among respondents: ",
          paste(al, collapse = ", "), ".", call. = FALSE)
   }
-  name <- paste(deparse(outcome[[2L]]), collapse = "")
+  name <- .dp(outcome[[2L]])
   lab <- attr(tu, "term.labels")
   has_y <- vapply(lab, function(l) any(all.vars(str2lang(l)) %in%
                                          all.vars(outcome[[2L]])), TRUE)
-  v <- vapply(attr(tu, "variables"), function(l) paste(deparse(l), collapse = ""), "")[-1L]
+  v <- vapply(attr(tu, "variables"), .dp, "")[-1L]
   v <- v[vapply(v, function(l) any(all.vars(str2lang(l)) %in% all.vars(outcome[[2L]])), TRUE)]
   ok <- if (is.numeric(y)) identical(lab[has_y], name) else    # interactions with factors
     name %in% lab && identical(unname(v), name)

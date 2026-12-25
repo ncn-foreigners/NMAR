@@ -205,3 +205,55 @@ test_that("the likelihood estimator does not depend on the origin of the outcome
   expect_equal(b$y_hat - 2020, a$y_hat, tolerance = 1e-6)
   expect_equal(se(b), se(a), tolerance = 1e-5)
 })
+
+rev_names <- function() {
+  set.seed(1)
+  n <- 600
+  x1 <- rnorm(n)
+  x2 <- rnorm(n)
+  y <- 1 + x1 + x2 + rnorm(n)
+  y[runif(n) > plogis(1.5 - 0.5 * y)] <- NA
+  d <- data.frame(y, x1, x2, g = factor(sample(c("u", "v w"), n, TRUE)),
+                  k = factor(ifelse(y > 1, "hi", "lo")), h = x2 > 0,
+                  a = cut(x1, c(-Inf, -0.5, 0.5, Inf)))
+  full <- data.frame(y = 1 + x1 + x2 + rnorm(n), x1, x2)[1:120, ]
+  list(d = d, full = full)
+}
+
+test_that("variable names that need backticks work", {
+  s <- rev_names()
+  d <- s$d
+  b <- setNames(d, c("my y", "my x", "x 2", "a g", "the k", "is h", "an a"))
+  same <- function(e, f, fb, eb = e) {
+    set.seed(3)
+    p <- suppressWarnings(nmar(f, d, e))
+    set.seed(3)
+    q <- suppressWarnings(nmar(fb, b, eb))
+    expect_true(all(is.finite(p$y_hat)))
+    expect_equal(q$y_hat, p$y_hat, tolerance = 1e-10)
+    expect_equal(se(q), se(p), tolerance = 1e-10)
+    expect_equal(unname(coef(q)), unname(coef(p)), tolerance = 1e-10)
+    q
+  }
+  fb <- `my y` ~ `my x` + `x 2` | `x 2`
+  q <- same(calib_engine(), y ~ x1 + x2 | x2, fb)
+  expect_identical(q$estimate_name, "my y")
+  expect_named(coef(q), c("(Intercept)", "`my y`", "`x 2`"))
+  expect_output(print(q), "Mean of my y: ")
+  same(tilt_engine(), y ~ x1 + x2 | x2, fb)
+  same(selection_engine(imputation = TRUE), y ~ x1 + x2 | x2, fb)
+  same(selection_engine("likelihood"), y ~ x1 + x2 | x2, fb)
+  same(selection_engine("heckman"), y ~ x1 | x1 + x2, `my y` ~ `my x` | `my x` + `x 2`)
+  same(calib_engine(), y ~ x1 + g | x2, `my y` ~ `my x` + `a g` | `x 2`)
+  same(categorical_engine(), k ~ a + h | h, `the k` ~ `an a` + `is h` | `is h`)
+  fullb <- setNames(s$full, c("my y", "my x", "x 2"))
+  set.seed(2)
+  p <- nmar(y ~ x1 + x2, d, mbc_engine(list(~ y + x2, ~ x1 + x2), s$full, bootstrap_reps = 3))
+  set.seed(2)
+  q <- nmar(`my y` ~ `my x` + `x 2`, b, mbc_engine(list(~ `my y` + `x 2`, ~ `my x` + `x 2`),
+                                                  fullb, bootstrap_reps = 3))
+  expect_equal(c(q$y_hat, se(q)), c(p$y_hat, se(p)), tolerance = 1e-10)
+  same(multirobust_engine(model_pair(~ y + x2, ~ x1 + x2), bootstrap_reps = 3), y ~ x1 + x2,
+       `my y` ~ `my x` + `x 2`,
+       multirobust_engine(model_pair(~ `my y` + `x 2`, ~ `my x` + `x 2`), bootstrap_reps = 3))
+})
