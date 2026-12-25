@@ -48,7 +48,7 @@ probability is its mean over the distribution of the outcome
 given their outcome as well.
 
 The expected values of nonrespondents rest on the outcome model and the response
-model. No data can show whether they are right. See \code{\link{ps_gof}} for the part
+model. No data can show whether they are right. See \code{\link{nmar_gof}} for the part
 that can be checked, the distribution among respondents.
 
 The outcome is on the scale of the model: if the formula has \code{log(y)}, these are
@@ -65,6 +65,6 @@ predict(fit, data.frame(x1 = 0:1, x2 = 0))
 hist(residuals(fit, "pit"))
 }
 \seealso{
-\code{\link{ps_impute}} for random values instead of expected values
+\code{\link{nmar_impute}} for random values instead of expected values
 }
 \keyword{result_param}

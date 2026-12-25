@@ -186,7 +186,7 @@
 #'
 #' \strong{Assumptions.} The response model is correct, including the link and the
 #' instruments. Weak instruments are covered, wrong ones are not: see
-#' \code{\link{ps_sensitivity}} for these.
+#' \code{\link{nmar_sensitivity}} for these.
 #'
 #' \strong{Other assumption, \code{assume = "shadow"}.} There is no model for the response
 #' probabilities. Instead the expected values of the instruments in the population are linear
@@ -212,7 +212,7 @@
 #' \strong{Several extra totals.} The test then also has power against a wrong response model.
 #' An empty set means that no value of \eqn{\gamma_y} fits the totals. A very short one can
 #' have the same reason, so read it together with the J test of
-#' \code{\link{ps_diagnostics}}.
+#' \code{\link{nmar_diagnostics}}.
 #'
 #' @param object Result of \code{\link{nmar}} with \code{\link{calib_engine}},
 #'   \code{\link{el_engine}}, \code{\link{tilt_engine}} or \code{\link{selection_engine}}
@@ -226,7 +226,7 @@
 #' @param assume \code{"response"}: the response model of the fit; \code{"shadow"}: see
 #'   Details. For the latter only \code{level} is used, and there is no set for
 #'   \eqn{\gamma_y}.
-#' @return Object of class \code{"ps_ar"}: \code{mean} and \code{gamma_y} (matrices with one
+#' @return Object of class \code{"nmar_weak_ci"}: \code{mean} and \code{gamma_y} (matrices with one
 #'   row per interval), \code{estimate} and \code{wald} (estimates and usual intervals of the
 #'   fit), \code{test0} (test that the outcome does not affect response), \code{min_AR},
 #'   \code{df}, \code{limits} (range searched), \code{curve} and \code{first_stage}. With
@@ -250,7 +250,7 @@
 #'
 #' Stock, J. H., and Wright, J. H. (2000). GMM with weak identification. Econometrica, 68(5),
 #' 1055--1096. \doi{10.1111/1468-0262.00151}
-#' @seealso \code{\link{ps_diagnostics}} for the strength of the instruments
+#' @seealso \code{\link{nmar_diagnostics}} for the strength of the instruments
 #' @examples
 #' # A weak instrument: age hardly predicts y
 #' set.seed(1)
@@ -258,14 +258,14 @@
 #' d$y <- 7 + 0.005 * d$age - 0.1 * d$size + rnorm(1000, 0, 0.4)
 #' d$y[runif(1000) > plogis(6.3 - 0.8 * d$y + 0.1 * d$size)] <- NA
 #' fit <- nmar(y ~ age + size | size, d, engine = calib_engine())
-#' s <- ps_ar(fit)
+#' s <- nmar_weak_ci(fit)
 #' s
 #' plot(s)
 #' @keywords tool
 #' @export
-ps_ar <- function(object, level = 0.95, type = c("projection", "subset"),
+nmar_weak_ci <- function(object, level = 0.95, type = c("projection", "subset"),
                   min_ess = 30, range = NULL, assume = c("response", "shadow")) {
-  object <- .as_ps(object, "ps_ar()", .tool_engines$first)
+  object <- .as_ps(object, "nmar_weak_ci()", .tool_engines$first)
   type <- match.arg(type)
   assume <- match.arg(assume)
   if (assume == "shadow") {
@@ -279,7 +279,7 @@ ps_ar <- function(object, level = 0.95, type = c("projection", "subset"),
                   fit = if (object$converged)
                     c(mean = object$estimates[[1L]], se = object$se[[1L]]),
                   ynm = object$ynm))
-    class(out) <- "ps_ar"
+    class(out) <- "nmar_weak_ci"
     return(out)
   }
   if (!is.null(range) && (!is.numeric(range) || length(range) != 2L ||
@@ -437,13 +437,13 @@ ps_ar <- function(object, level = 0.95, type = c("projection", "subset"),
               curve = curve, estimate = est, wald = wald,
               first_stage = if (object$converged) .first_stage(object),
               ynm = object$ynm)
-  class(out) <- "ps_ar"
+  class(out) <- "nmar_weak_ci"
   out
 }
 
 #' @exportS3Method
 #' @noRd
-print.ps_ar <- function(x, digits = 4L, ...) {
+print.nmar_weak_ci <- function(x, digits = 4L, ...) {
   int <- function(m) if (is.null(m)) "empty" else
     paste0("(", signif(m[, 1L], digits), ", ", signif(m[, 2L], digits), ")",
            collapse = " and ")
@@ -518,8 +518,8 @@ print.ps_ar <- function(x, digits = 4L, ...) {
   invisible(x)
 }
 
-#' @rdname ps_ar
-#' @param x Object made by \code{ps_ar()}.
+#' @rdname nmar_weak_ci
+#' @param x Object made by \code{nmar_weak_ci()}.
 #' @param xlab,ylab,ylim Labels and limits of the axes.
 #' @param col Color.
 #' @param ... Further arguments of \code{\link[graphics]{plot.default}}.
@@ -528,7 +528,7 @@ print.ps_ar <- function(x, digits = 4L, ...) {
 #' of the mean with \code{assume = "shadow"}, and the critical value (dashed). The set, drawn
 #' as a thick line, is where the curve is below the critical value.
 #' @export
-plot.ps_ar <- function(x, xlab = expression(gamma[y]), ylab = "AR statistic",
+plot.nmar_weak_ci <- function(x, xlab = expression(gamma[y]), ylab = "AR statistic",
                        ylim = NULL, col = "#1f5a99", ...) {
   x0 <- x
   k <- x$curve

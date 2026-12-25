@@ -108,9 +108,9 @@ Econometrica, 47(1), 153--161. \doi{10.2307/1912352}
 \seealso{
 \code{\link{calib_engine}}, \code{\link{tilt_engine}}
 
-Tools for the result: \code{\link{ps_diagnostics}}, \code{\link{ps_ar}},
-\code{\link{ps_sensitivity}}, \code{\link{ps_bias}}, \code{\link{ps_gof}},
-\code{\link{ps_select}}, \code{\link{ps_impute}}, \code{\link{ps_replicate}},
-\code{\link{ps_boot}}
+Tools for the result: \code{\link{nmar_diagnostics}}, \code{\link{nmar_weak_ci}},
+\code{\link{nmar_sensitivity}}, \code{\link{nmar_bias}}, \code{\link{nmar_gof}},
+\code{\link{nmar_select}}, \code{\link{nmar_impute}}, \code{\link{nmar_replicate}},
+\code{\link{nmar_boot}}
 }
 \keyword{engine}

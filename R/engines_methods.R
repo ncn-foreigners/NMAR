@@ -82,7 +82,7 @@
 #' @param totals Population totals as a named vector with the names of the model
 #'   matrix; \code{"(Intercept)"} is the population size. By default they are
 #'   estimated from the sample, which needs the covariates of nonrespondents. They can
-#'   also come from another survey, see \code{\link{ps_totals}}.
+#'   also come from another survey, see \code{\link{nmar_totals}}.
 #' @param reduce Version for more totals than parameters, see Details.
 #' @param variance For data frames: \code{"superpopulation"} (default) or
 #'   \code{"finite"}. Survey designs use the design.
@@ -102,8 +102,8 @@
 #'   \code{\link{mbc_engine}}, \code{\link{el_engine}},
 #'   \code{\link{categorical_engine}} for categorical outcomes
 #'
-#' Tools for the result: \code{\link{ps_diagnostics}}, \code{\link{ps_ar}},
-#' \code{\link{ps_sensitivity}}, \code{\link{ps_bias}}, \code{\link{ps_replicate}}
+#' Tools for the result: \code{\link{nmar_diagnostics}}, \code{\link{nmar_weak_ci}},
+#' \code{\link{nmar_sensitivity}}, \code{\link{nmar_bias}}, \code{\link{nmar_replicate}}
 #' @examples
 #' set.seed(1)
 #' x1 <- rnorm(1000)
@@ -183,7 +183,7 @@ calib_engine <- function(link = c("logit", "probit", "cloglog"), totals = NULL,
 #' @param score \code{"auto"}, \code{"morikawa"} or \code{"riddles"}, see Details.
 #' @param family Family of the outcome model, e.g. \code{gaussian()},
 #'   \code{binomial()}, \code{poisson()}, \code{Gamma("log")} or one made by
-#'   \code{\link{ps_family}}.
+#'   \code{\link{nmar_family}}.
 #'   For a Gamma outcome with strong skewness (shape about 1 or less) the coefficient of the
 #'   outcome in the response model is often poorly determined and confidence intervals
 #'   are too short.
@@ -202,10 +202,10 @@ calib_engine <- function(link = c("logit", "probit", "cloglog"), totals = NULL,
 #' @seealso \code{\link{calib_engine}}, \code{\link{selection_engine}}, and
 #'   \code{\link{exptilt_engine}} for the earlier implementation
 #'
-#' Tools for the result: \code{\link{ps_diagnostics}}, \code{\link{ps_ar}},
-#' \code{\link{ps_sensitivity}}, \code{\link{ps_bias}}, \code{\link{ps_gof}},
-#' \code{\link{ps_select}}, \code{\link{ps_impute}}, \code{\link{ps_replicate}},
-#' \code{\link{ps_boot}}
+#' Tools for the result: \code{\link{nmar_diagnostics}}, \code{\link{nmar_weak_ci}},
+#' \code{\link{nmar_sensitivity}}, \code{\link{nmar_bias}}, \code{\link{nmar_gof}},
+#' \code{\link{nmar_select}}, \code{\link{nmar_impute}}, \code{\link{nmar_replicate}},
+#' \code{\link{nmar_boot}}
 #' @examples
 #' set.seed(1)
 #' x1 <- rnorm(1000)
@@ -396,10 +396,10 @@ categorical_engine <- function(outcome_model = c("auto", "cells", "logit"),
 #' Econometrica, 47(1), 153--161. \doi{10.2307/1912352}
 #' @seealso \code{\link{calib_engine}}, \code{\link{tilt_engine}}
 #'
-#' Tools for the result: \code{\link{ps_diagnostics}}, \code{\link{ps_ar}},
-#' \code{\link{ps_sensitivity}}, \code{\link{ps_bias}}, \code{\link{ps_gof}},
-#' \code{\link{ps_select}}, \code{\link{ps_impute}}, \code{\link{ps_replicate}},
-#' \code{\link{ps_boot}}
+#' Tools for the result: \code{\link{nmar_diagnostics}}, \code{\link{nmar_weak_ci}},
+#' \code{\link{nmar_sensitivity}}, \code{\link{nmar_bias}}, \code{\link{nmar_gof}},
+#' \code{\link{nmar_select}}, \code{\link{nmar_impute}}, \code{\link{nmar_replicate}},
+#' \code{\link{nmar_boot}}
 #' @examples
 #' set.seed(1)
 #' x1 <- rnorm(1000)

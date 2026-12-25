@@ -319,7 +319,7 @@
 #' given their outcome as well.
 #'
 #' The expected values of nonrespondents rest on the outcome model and the response
-#' model. No data can show whether they are right. See \code{\link{ps_gof}} for the part
+#' model. No data can show whether they are right. See \code{\link{nmar_gof}} for the part
 #' that can be checked, the distribution among respondents.
 #'
 #' The outcome is on the scale of the model: if the formula has \code{log(y)}, these are
@@ -340,7 +340,7 @@
 #' @return A numeric vector. \code{predict()}: one value per row of the data, \code{NA}
 #'   if covariates are missing or the unit has weight zero. \code{residuals()}: one value
 #'   per respondent, named by the row of the data.
-#' @seealso \code{\link{ps_impute}} for random values instead of expected values
+#' @seealso \code{\link{nmar_impute}} for random values instead of expected values
 #' @examples
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(500), x2 = rnorm(500))

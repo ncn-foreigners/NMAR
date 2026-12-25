@@ -4,7 +4,7 @@ test_that("the AR curve agrees with the point estimates and the J test", {
   s <- sim_ps(1700, seed = 3)
   f <- ps_nmar(f_out, f_resp, s$data, s$totals, target = exp, imputation = "mean",
                method = "chang_kott")
-  a <- ps_ar(f)
+  a <- nmar_weak_ci(f)
   expect_equal(a$min_AR, ns(".j_test")(f)$J, tolerance = 1e-3)
   expect_equal(a$df, 2L)
   st <- ns(".ar_setup")(f)
@@ -16,7 +16,7 @@ test_that("the AR curve agrees with the point estimates and the J test", {
   expect_lt(p$AR, 1e-10)
   expect_equal(p$mean, g$estimates[["Y1"]], tolerance = 1e-8)
   expect_equal(unname(p$gv), unname(g$xi[7:10]), tolerance = 1e-6)
-  b <- ps_ar(g, type = "subset")
+  b <- nmar_weak_ci(g, type = "subset")
   # strong instrument: close to the Wald intervals
   expect_equal(unname(b$gamma_y[1, ]), unname(b$wald[1, ]), tolerance = 0.1)
   expect_equal(unname(b$mean[1, ]), unname(b$wald[2, ]), tolerance = 0.02)
@@ -24,7 +24,7 @@ test_that("the AR curve agrees with the point estimates and the J test", {
   e <- b$gamma_y[1, 1]
   expect_equal(sg$at(e, p$gv + (e - p$gy) * p$dgv)$AR, qchisq(0.95, 1), tolerance = 1e-4)
   # projection contains subset
-  pr <- ps_ar(g)
+  pr <- nmar_weak_ci(g)
   expect_true(pr$mean[1, 1] < b$mean[1, 1] && pr$mean[1, 2] > b$mean[1, 2])
   expect_equal(pr$gamma_y, b$gamma_y)
 })
@@ -58,8 +58,8 @@ test_that("the statistic does not depend on the coding of the covariates", {
   dat$z <- dat$age + 3 * dat$hhsize - 2 * dat$earners
   tot <- c(s$totals, z = s$totals[["age"]] + 3 * s$totals[["hhsize"]] -
              2 * s$totals[["earners"]])
-  a <- ps_ar(ps_nmar(f_out, f_resp, s$data, s$totals, imputation = "mean"))
-  b <- ps_ar(ps_nmar(ly ~ gender + z + earners + hhsize + distB, f_resp, dat, tot,
+  a <- nmar_weak_ci(ps_nmar(f_out, f_resp, s$data, s$totals, imputation = "mean"))
+  b <- nmar_weak_ci(ps_nmar(ly ~ gender + z + earners + hhsize + distB, f_resp, dat, tot,
                      imputation = "mean"))
   expect_equal(a$gamma_y, b$gamma_y, tolerance = 1e-5)
   expect_equal(a$mean, b$mean, tolerance = 1e-5)
@@ -90,12 +90,12 @@ test_that("sets are unbounded when nothing is learned, also without a fit", {
   tot <- c("(Intercept)" = n, colSums(d))[1:3]
   d$y[runif(n) > plogis(0.5 - 0.5 * d$y)] <- NA
   f <- quiet(ps_nmar(y ~ v + z, ~ v, d, tot, imputation = "mean"))
-  a <- ps_ar(f)
+  a <- nmar_weak_ci(f)
   expect_true(any(is.infinite(a$gamma_y)))
   expect_true(any(is.infinite(a$mean)))
   expect_output(print(a), "Infinite end point")
   f$converged <- FALSE
-  b <- ps_ar(f)
+  b <- nmar_weak_ci(f)
   expect_equal(b$gamma_y, a$gamma_y)
   expect_true(all(is.na(b$wald)))
   expect_output(print(b), "not available")
@@ -105,17 +105,17 @@ test_that("gamma_y can be restricted to a known range", {
   s <- sim_ps(1700, seed = 3)
   f <- ps_nmar(ly ~ gender + age + hhsize + distB, f_resp, s$data, s$totals,
                imputation = "mean")
-  a <- ps_ar(f)
-  b <- ps_ar(f, range = c(-3, 3))                  # contains the whole set
+  a <- nmar_weak_ci(f)
+  b <- nmar_weak_ci(f, range = c(-3, 3))                  # contains the whole set
   expect_equal(b$gamma_y, a$gamma_y, tolerance = 1e-6)
   expect_equal(b$mean, a$mean, tolerance = 1e-6)
-  k <- ps_ar(f, range = c(-0.5, -0.1))             # cuts it on both sides
+  k <- nmar_weak_ci(f, range = c(-0.5, -0.1))             # cuts it on both sides
   expect_equal(unname(k$gamma_y[1, ]), c(-0.5, -0.1))
   expect_true(k$mean[1, 1] > a$mean[1, 1] && k$mean[1, 2] < a$mean[1, 2])
-  expect_equal(ps_ar(f, range = c(-1e3, 1e3))$gamma_y, a$gamma_y, tolerance = 1e-6)
+  expect_equal(nmar_weak_ci(f, range = c(-1e3, 1e3))$gamma_y, a$gamma_y, tolerance = 1e-6)
   expect_output(print(k), "restricted")
-  expect_error(ps_ar(f, range = c(50, 60)), "Too few")
-  expect_error(ps_ar(f, range = c(1, -1)), "larger upper")
+  expect_error(nmar_weak_ci(f, range = c(50, 60)), "Too few")
+  expect_error(nmar_weak_ci(f, range = c(1, -1)), "larger upper")
 })
 
 test_that("designs, weights, direct effects and the mean-score route work", {
@@ -126,13 +126,13 @@ test_that("designs, weights, direct effects and the mean-score route work", {
                method = "mip", imputation = "mean", sampling = "fixed")
   k <- ps_nmar(y ~ v + z, ~ v, r$data, r$totals, model = "respondents", imputation = "mean",
                sampling = "fixed")
-  a <- ps_ar(m)
-  b <- ps_ar(k)
+  a <- nmar_weak_ci(m)
+  b <- nmar_weak_ci(k)
   expect_equal(a$gamma_y, b$gamma_y, tolerance = 1e-6)
   expect_equal(a$mean, b$mean, tolerance = 1e-6)
   # binary outcome: the mean stays in [0, 1]
   q <- sim_resp("binomial", 500)
-  z <- ps_ar(ps_nmar(y ~ v + z, ~ v, q$data, q$totals, model = "respondents",
+  z <- nmar_weak_ci(ps_nmar(y ~ v + z, ~ v, q$data, q$totals, model = "respondents",
                      family = binomial, imputation = "mean"))
   expect_true(all(z$mean >= 0 & z$mean <= 1))
   # clusters and unequal weights
@@ -148,44 +148,44 @@ test_that("designs, weights, direct effects and the mean-score route work", {
   f <- ps_nmar(f_out, f_resp, smp, s$totals, weights = "w", strata = "h",
                cluster = "psu", imputation = "mean")
   g <- ps_nmar(f_out, f_resp, smp, s$totals, weights = "w", imputation = "mean")
-  x <- ps_ar(f)
+  x <- nmar_weak_ci(f)
   expect_equal(x$crit[["gamma_y"]], 70 * 2 / 69 * qf(0.95, 2, 69))
-  expect_equal(x$gamma_y, ps_ar(g)$gamma_y, tolerance = 0.5)
+  expect_equal(x$gamma_y, nmar_weak_ci(g)$gamma_y, tolerance = 0.5)
   # mean-score route with a design and weights
   h <- quiet(ps_nmar(y ~ v + z, ~ v, cbind(r$data, w = 2, psu = rep(1:100, 15)),
                      c("(Intercept)" = 3000), weights = "w", cluster = "psu",
                      model = "respondents", method = "mip", imputation = "mean"))
-  expect_true(all(is.finite(ps_ar(h)$gamma_y)))
+  expect_true(all(is.finite(nmar_weak_ci(h)$gamma_y)))
   h1 <- quiet(ps_nmar(y ~ v + z, ~ v, cbind(r$data, w = 2), c("(Intercept)" = 3000),
                       weights = "w", model = "respondents", method = "mip",
                       imputation = "mean"))
-  expect_equal(ps_ar(h)$mean, ps_ar(h1)$mean, tolerance = 0.1)
+  expect_equal(nmar_weak_ci(h)$mean, nmar_weak_ci(h1)$mean, tolerance = 0.1)
   # direct effects shift gamma_y
   s <- sim_ps(1700, seed = 3)
   f0 <- ps_nmar(ly ~ gender + age + hhsize + distB, f_resp, s$data, s$totals,
                 imputation = "mean", delta = c(age = 0.01))
-  a0 <- ps_ar(f0)
+  a0 <- nmar_weak_ci(f0)
   i <- which.min(a0$curve$AR)
   expect_equal(a0$curve$gamma_y[i], f0$xi[["resp:ly"]], tolerance = 1e-3)
 })
 
-test_that("ps_ar checks its input, prints and plots", {
+test_that("nmar_weak_ci checks its input, prints and plots", {
   s <- sim_ps(900)
   f <- ps_nmar(f_out, f_resp, s$data, s$totals, imputation = "mean")
-  expect_error(ps_ar(1), "result of nmar")
-  expect_error(ps_ar(f, min_ess = 1e4), "min_ess")
-  a <- ps_ar(f, type = "subset")
+  expect_error(nmar_weak_ci(1), "result of nmar")
+  expect_error(nmar_weak_ci(f, min_ess = 1e4), "min_ess")
+  a <- nmar_weak_ci(f, type = "subset")
   expect_output(print(a), "subset critical value")
   pdf(NULL)
   on.exit(dev.off())
-  expect_s3_class(plot(a), "ps_ar")
+  expect_s3_class(plot(a), "nmar_weak_ci")
   e <- f
   e$cal$tot[colnames(e$cal$C) == "earners"] <- e$cal$tot[colnames(e$cal$C) == "earners"] * 1.2
-  b <- ps_ar(e)
+  b <- nmar_weak_ci(e)
   expect_null(b$gamma_y)
   expect_output(print(b), "Empty set")
   e <- f
   e$cal$C <- e$cal$C[, 1:2]
   e$cal$tot <- e$cal$tot[1:2]
-  expect_error(ps_ar(e), "must be known")
+  expect_error(nmar_weak_ci(e), "must be known")
 })

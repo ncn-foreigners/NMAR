@@ -20,10 +20,13 @@
 #'     population size and their covariance matrix are estimated from it;
 #'   \item the result of \code{survey::svytotal()} for another survey, together with the population
 #'     size;
-#'   \item the result of \code{ps_totals()};
+#'   \item the result of \code{nmar_totals()};
 #'   \item a list of these. If a total occurs twice, the first is used, for example
 #'     \code{list(c("(Intercept)" = 38e6), other_survey)}.
 #' }
+#' For \code{\link{el_engine}} the function describes means instead of totals:
+#' \code{auxiliary_means = nmar_totals(means, vcov = )}.
+#'
 #' Totals of another survey have sampling errors. If they are given as known, the standard errors are
 #' too small. As external totals they enter with their covariance matrix (Fuller, 1998; Opsomer and
 #' Erciulescu, 2021).
@@ -33,7 +36,7 @@
 #' @param vcov Covariance matrix of external totals, or a vector of variances if they are
 #'   uncorrelated.
 #' @param from Source of the totals. With \code{vcov} the default is \code{"external"}.
-#' @return Object of class \code{"ps_totals"}.
+#' @return Object of class \code{"nmar_totals"}.
 #' @references
 #' Fuller, W. A. (1998). Replication variance estimation for two-phase samples. Statistica Sinica,
 #' 8(4), 1153--1164.
@@ -46,11 +49,11 @@
 #' d$y <- 7 + 0.03 * d$age - 0.1 * d$size + rnorm(1000, 0, 0.4)
 #' d$y[runif(1000) > plogis(6.3 - 0.8 * d$y + 0.1 * d$size)] <- NA
 #' known <- c("(Intercept)" = 1e5, size = 2.5e5)
-#' age <- ps_totals(c(age = 44.5e5), vcov = 20000^2)       # estimate with standard error 20000
+#' age <- nmar_totals(c(age = 44.5e5), vcov = 20000^2)       # estimate with standard error 20000
 #' nmar(y ~ age + size | size, d, engine = calib_engine(totals = list(known, age)))
 #' @keywords engine
 #' @export
-ps_totals <- function(x, vcov = NULL, from = c("known", "sample", "external")) {
+nmar_totals <- function(x, vcov = NULL, from = c("known", "sample", "external")) {
   from <- if (missing(from) && !is.null(vcov)) "external" else match.arg(from)
   if (!is.numeric(x) || is.null(names(x)) || anyNA(x) || any(names(x) == "")) {
     stop("`x` must be a named numeric vector without NA.")
@@ -70,12 +73,12 @@ ps_totals <- function(x, vcov = NULL, from = c("known", "sample", "external")) {
         any(diag(vcov) < 0)) stop("`vcov` is not a covariance matrix.")
     dimnames(vcov) <- list(names(x), names(x))
   }
-  structure(list(total = x, vcov = vcov, from = from), class = "ps_totals")
+  structure(list(total = x, vcov = vcov, from = from), class = "nmar_totals")
 }
 
 #' @exportS3Method
 #' @noRd
-print.ps_totals <- function(x, digits = 5L, ...) {
+print.nmar_totals <- function(x, digits = 5L, ...) {
   cat("Totals (", x$from, ")\n", sep = "")
   tab <- data.frame(total = signif(x$total, digits), row.names = make.unique(names(x$total)))
   if (!is.null(x$vcov)) tab$se <- signif(sqrt(diag(x$vcov)), digits)
@@ -104,17 +107,17 @@ print.ps_totals <- function(x, digits = 5L, ...) {
          call. = FALSE)
   }
   q <- M * s$w
-  ps_totals(colSums(q), s$des$var(q), "external")
+  nmar_totals(colSums(q), s$des$var(q), "external")
 }
 
 # Combine all forms of `pop_totals`. `mats`: model matrices of the sample.
 .collect_totals <- function(x, forms, xlev, mats, w) {
   if (is.null(x)) return(NULL)
   one <- function(e) {
-    if (inherits(e, "ps_totals")) return(e)
+    if (inherits(e, "nmar_totals")) return(e)
     if (.is_design(e)) return(.ext_totals(e, forms, xlev))
     if (inherits(e, "svystat")) {
-      return(ps_totals(stats::coef(e), stats::vcov(e), "external"))
+      return(nmar_totals(stats::coef(e), stats::vcov(e), "external"))
     }
     if (is.character(e) && identical(unname(e), "sample")) return("sample")
     if (is.numeric(e)) {
@@ -128,12 +131,12 @@ print.ps_totals <- function(x, digits = 5L, ...) {
         stop("`totals` contains different totals under the same name.",
              call. = FALSE)
       }
-      return(ps_totals(e[!duplicated(names(e))]))
+      return(nmar_totals(e[!duplicated(names(e))]))
     }
     stop("`totals` must be a named vector, \"sample\", a survey design object, ",
          "a svytotal() result or a list of these.", call. = FALSE)
   }
-  plain <- !inherits(x, c("ps_totals", "svystat")) && !.is_design(x) && is.list(x)
+  plain <- !inherits(x, c("nmar_totals", "svystat")) && !.is_design(x) && is.list(x)
   parts <- lapply(if (plain) unname(x) else list(x), one)
   tot <- numeric(0)
   own <- character(0)

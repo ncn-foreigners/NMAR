@@ -189,7 +189,7 @@
 #' (Molenberghs et al., 2008). A better fit of a model with the outcome than of one with further
 #' covariates is therefore no evidence for NMAR. It rests on the instruments and on the form of
 #' the models. The comparison is useful for models with the same instruments, for example with
-#' and without a square or an interaction. See \code{\link{ps_sensitivity}} for the alternatives.
+#' and without a square or an interaction. See \code{\link{nmar_sensitivity}} for the alternatives.
 #'
 #' \strong{Survey designs and \code{informative = TRUE}.} The likelihood is then weighted or its
 #' variance is that of the design. AIC has the penalty of Lumley and Scott (2015), and the tests
@@ -206,7 +206,7 @@
 #'   with its square (not for binary outcomes).
 #' @param data Data frame with the rows of the data of the fit, if the candidates have
 #'   variables that are not in these data.
-#' @return Object of class \code{"ps_select"}: \code{table} (one row per model: parameters of the
+#' @return Object of class \code{"nmar_select"}: \code{table} (one row per model: parameters of the
 #'   response model, log-likelihood, AIC, BIC and the mean of the outcome with expected values for
 #'   nonrespondents), \code{tests} (nested models) and \code{fits} (coefficients).
 #' @references
@@ -230,19 +230,19 @@
 #' d$y <- 7 + 0.03 * d$age - 0.1 * d$size + rnorm(1000, 0, 0.4)
 #' d$y[runif(1000) > plogis(6.3 - 0.8 * d$y + 0.1 * d$size)] <- NA
 #' fit <- nmar(y ~ age + size | size, d, engine = tilt_engine())
-#' ps_select(fit, "without y" = ~ size, "with y" = ~ size + y, interaction = ~ size * y)
+#' nmar_select(fit, "without y" = ~ size, "with y" = ~ size + y, interaction = ~ size * y)
 #' @keywords tool
 #' @export
-ps_select <- function(object, ..., data = NULL) {
-  object <- .as_ps(object, "ps_select()", setdiff(.tool_engines$draws, "heckman"))
+nmar_select <- function(object, ..., data = NULL) {
+  object <- .as_ps(object, "nmar_select()", setdiff(.tool_engines$draws, "heckman"))
   if (is.null(data)) data <- object$data
   .need_converged(object)
   d <- object$d
   nr <- object$nr
   if (nr$n == 0L) stop("The data contain no rows for nonrespondents.")
   if (!nr$cov_obs) {
-    stop("ps_select() needs the covariates of all sampled units. With ",
-         "population totals only, see the J test in ps_diagnostics().")
+    stop("nmar_select() needs the covariates of all sampled units. With ",
+         "population totals only, see the J test in nmar_diagnostics().")
   }
   if (is.null(data)) {
     data <- if (!is.null(object$design$object)) object$design$object else
@@ -425,13 +425,13 @@ ps_select <- function(object, ..., data = NULL) {
   }
   if (any(!ok)) warning("No convergence: ", paste(lab[!ok], collapse = ", "), ".",
                         call. = FALSE)
-  class(out) <- "ps_select"
+  class(out) <- "nmar_select"
   out
 }
 
 #' @exportS3Method
 #' @noRd
-print.ps_select <- function(x, digits = 5L, ...) {
+print.nmar_select <- function(x, digits = 5L, ...) {
   cat("Response models compared on the observed ",
       if (x$pseudo) "pseudo-likelihood" else "likelihood", " (n = ", x$n,
       ", r = ", x$r, ")\n\n", sep = "")

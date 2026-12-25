@@ -237,7 +237,7 @@ test_that("the likelihood works for distribution objects", {
   y <- rnbinom(n, mu = exp(.6 + .2 * x1 + .4 * x2), size = 2)
   r <- as.numeric(runif(n) < plogis(1.2 + .3 * x1 - .4 * y))
   d <- data.frame(y = ifelse(r == 1, y, NA), x1, x2, r)
-  nb <- ps("ps_family")(function(mu, size)
+  nb <- ps("nmar_family")(function(mu, size)
     distributions3::NegativeBinomial(mu = mu, size = size), link = "log")
   D <- lik_design(r ~ x1 + y, d, y ~ x1 + x2, "logit", nb)
   z <- c(.5, .2, .3, .7, 1, .2, -.3)

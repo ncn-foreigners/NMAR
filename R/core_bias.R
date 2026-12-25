@@ -7,7 +7,7 @@
   nr <- object$nr
   if (ncol(object$cal$C) < 2L) {                 # no known totals: use the sample
     if (nr$n && !(nr$cov_obs && nr$w_obs)) {
-      stop("Without totals of covariates, ps_bias() needs the covariates and ",
+      stop("Without totals of covariates, nmar_bias() needs the covariates and ",
            "weights of all nonrespondents.")
     }
     U <- cbind(d$V, if (adjust == "all") d$X)
@@ -36,7 +36,7 @@
   }
   own <- .is_own(d, colnames(C))
   if (any(own) && nr$n && is.null(C0)) {
-    stop("With totals of the sample, ps_bias() needs the covariates of all ",
+    stop("With totals of the sample, nmar_bias() needs the covariates of all ",
          "sampled units.")
   }
   list(U = C, U0 = C0, tot = tot, own = own, sample = FALSE)
@@ -64,8 +64,8 @@
 #' a crude test. It is not one, because it leaves out the sampling error of the bias, which grows
 #' as the instruments weaken.
 #'
-#' With weak instruments (F below 10, see \code{\link{ps_diagnostics}}) the interval of the bias
-#' is unreliable; see \code{\link{ps_ar}}.
+#' With weak instruments (F below 10, see \code{\link{nmar_diagnostics}}) the interval of the bias
+#' is unreliable; see \code{\link{nmar_weak_ci}}.
 #'
 #' @param object Result of \code{\link{nmar}} with \code{\link{calib_engine}},
 #'   \code{\link{el_engine}}, \code{\link{tilt_engine}} or
@@ -74,24 +74,24 @@
 #'   of the \code{"response"} model. Totals are those of the engine, or of the sample if the
 #'   engine uses none.
 #' @param level Confidence level.
-#' @return Object of class \code{"ps_bias"}: \code{estimates} (both means and the difference with
+#' @return Object of class \code{"nmar_bias"}: \code{estimates} (both means and the difference with
 #'   standard errors), \code{test}, \code{confint} (interval of the bias), \code{bias_ratio},
 #'   \code{relative_bias}, \code{adjust} and \code{first_stage}.
 #' @references
 #' Sverchkov, M. (2024). Testing bias of mean estimates due to not missing at random nonresponse
 #' with application to the Consumer Expenditure Survey. BLS Statistical Survey Paper ST240120.
-#' @seealso \code{\link{ps_sensitivity}} for assumptions between both
+#' @seealso \code{\link{nmar_sensitivity}} for assumptions between both
 #' @examples
 #' set.seed(1)
 #' d <- data.frame(age = runif(1000, 25, 64), size = 1 + rpois(1000, 1.5))
 #' d$y <- 7 + 0.03 * d$age - 0.1 * d$size + rnorm(1000, 0, 0.4)
 #' d$y[runif(1000) > plogis(6.3 - 0.8 * d$y + 0.1 * d$size)] <- NA
-#' ps_bias(nmar(y ~ age + size | size, d, engine = calib_engine()))
+#' nmar_bias(nmar(y ~ age + size | size, d, engine = calib_engine()))
 #' @keywords tool
 #' @export
-ps_bias <- function(object, adjust = c("all", "response"), level = 0.95) {
+nmar_bias <- function(object, adjust = c("all", "response"), level = 0.95) {
   adjust <- match.arg(adjust)
-  object <- .as_ps(object, "ps_bias()", .tool_engines$response)
+  object <- .as_ps(object, "nmar_bias()", .tool_engines$response)
   .need_converged(object)
   d <- object$d
   nr <- object$nr
@@ -181,13 +181,13 @@ ps_bias <- function(object, adjust = c("all", "response"), level = 0.95) {
               bias_ratio = D / se[1L], relative_bias = D / nm,
               confint = c(D - tq * se[2L], D + tq * se[2L]), level = level,
               adjust = colnames(U), first_stage = fs)
-  class(out) <- "ps_bias"
+  class(out) <- "nmar_bias"
   out
 }
 
 #' @exportS3Method
 #' @noRd
-print.ps_bias <- function(x, digits = 4L, ...) {
+print.nmar_bias <- function(x, digits = 4L, ...) {
   cat("Bias of the estimate under response at random\n")
   cat("Covariates adjusted for: ",
       paste(setdiff(x$adjust, "(Intercept)"), collapse = ", "), "\n\n", sep = "")
@@ -199,7 +199,7 @@ print.ps_bias <- function(x, digits = 4L, ...) {
       "error of the first estimate: ", signif(x$bias_ratio, 3), "\n", sep = "")
   if (isTRUE(x$first_stage$F < 10)) {
     cat("Weak identification of gamma_y (F = ", signif(x$first_stage$F, 3),
-        "): the interval is unreliable, see ps_ar().\n", sep = "")
+        "): the interval is unreliable, see nmar_weak_ci().\n", sep = "")
   }
   invisible(x)
 }

@@ -86,26 +86,26 @@ test_that("other functions accept the new families", {
   h <- function(y) dgamma(y, nu, nu / mu) * plogis(sum(d$V[i, ] * sp$gV) + sp$gy * y)
   expect_equal(u[[i]], integrate(h, 0, d$y[i], rel.tol = 1e-10)$value /
                  integrate(h, 0, Inf, rel.tol = 1e-10)$value, tolerance = 1e-6)
-  g <- ps_gof(f, B = 15, seed = 1)
+  g <- nmar_gof(f, B = 15, seed = 1)
   expect_named(g$statistic, c("KS", "CM", "AD"))
-  q <- ps_select(f, data = s$d)
+  q <- nmar_select(f, data = s$d)
   expect_true(all(is.finite(q$table$logLik)))
-  b <- quiet(ps_boot(f, B = 10, type = "unconditional", seed = 1))
+  b <- quiet(nmar_boot(f, B = 10, type = "unconditional", seed = 1))
   expect_true(all(is.finite(b$se[c("Y1", "Y2", "Y3")])))
-  expect_s3_class(quiet(ps_sensitivity(f)), "ps_sensitivity")
-  expect_s3_class(ps_bias(f), "ps_bias")
-  expect_equal(nrow(ps_impute(f, M = 2, seed = 1)), 2 * f$nr$n)
+  expect_s3_class(quiet(nmar_sensitivity(f)), "nmar_sensitivity")
+  expect_s3_class(nmar_bias(f), "nmar_bias")
+  expect_equal(nrow(nmar_impute(f, M = 2, seed = 1)), 2 * f$nr$n)
   s <- sim_s(dr$binomial, -0.7, n = 900, seed = 6)
   f <- ps_nmar(y ~ x + v, ~ v, s$d, s$tot, family = binomial(), imputation = "mean")
-  expect_named(ps_gof(f, B = 15, seed = 1)$statistic, "HL")
-  expect_equal(nrow(ps_select(f, data = s$d)$table), 2)
+  expect_named(nmar_gof(f, B = 15, seed = 1)$statistic, "HL")
+  expect_equal(nrow(nmar_select(f, data = s$d)$table), 2)
   s$d$w <- 5
   s$d$cl <- rep(1:90, each = 10)
   f <- ps_nmar(y ~ x + v, ~ v, s$d, 5 * s$tot, family = binomial(), weights = "w",
                cluster = "cl", imputation = "mean", informative = TRUE)
-  expect_length(ps_gof(f)$statistic, 1)
+  expect_length(nmar_gof(f)$statistic, 1)
   skip_if_not_installed("survey")
-  r <- ps_replicate(f, data = s$d, seed = 1)
+  r <- nmar_replicate(f, data = s$d, seed = 1)
   expect_equal(unname(r$se[c("Y1", "Y2", "Y3")]), unname(f$se[1:3]), tolerance = 0.1)
 })
 
@@ -125,10 +125,10 @@ test_that("double-exponential rule", {
 test_that("distribution objects reproduce the built-in families", {
   skip_on_cran() # slow
   skip_if_not_installed("distributions3", "0.3.0")
-  N <- ps_family(function(mu, sigma) distributions3::Normal(mu = mu, sigma = sigma))
-  G <- ps_family(function(mu, shape) distributions3::Gamma(shape = shape, rate = shape / mu),
+  N <- nmar_family(function(mu, sigma) distributions3::Normal(mu = mu, sigma = sigma))
+  G <- nmar_family(function(mu, shape) distributions3::Gamma(shape = shape, rate = shape / mu),
                  link = "log")
-  P <- ps_family(function(mu) distributions3::Poisson(lambda = mu), link = "log")
+  P <- nmar_family(function(mu) distributions3::Poisson(lambda = mu), link = "log")
   cmp <- function(a, b, tol) {
     expect_equal(unname(a$xi), unname(b$xi), tolerance = tol)
     expect_equal(a$estimates, b$estimates, tolerance = tol)
@@ -150,11 +150,11 @@ test_that("distribution objects reproduce the built-in families", {
 test_that("further distributions: estimates, derivatives, output", {
   skip_on_cran() # slow
   skip_if_not_installed("distributions3", "0.3.0")
-  NB <- ps_family(function(mu, size) distributions3::NegativeBinomial(mu = mu, size = size),
+  NB <- nmar_family(function(mu, size) distributions3::NegativeBinomial(mu = mu, size = size),
                   link = "log")
-  B <- ps_family(function(mu, phi) distributions3::Beta(alpha = mu * phi, beta = (1 - mu) * phi),
+  B <- nmar_family(function(mu, phi) distributions3::Beta(alpha = mu * phi, beta = (1 - mu) * phi),
                  link = "logit")
-  Z <- ps_family(function(mu, pi) distributions3::ZIPoisson(lambda = mu, pi = pi),
+  Z <- nmar_family(function(mu, pi) distributions3::ZIPoisson(lambda = mu, pi = pi),
                  link = "log", aux = c(pi = "logit"), start = c(pi = 0.2))
   dr$zip <- function(e) rpois(length(e), exp(e / 2)) * (runif(length(e)) > 0.2)
   fam <- list(nb = NB, beta = B, zip = Z)
@@ -172,12 +172,12 @@ test_that("further distributions: estimates, derivatives, output", {
   expect_output(print(NB), "log link|link: log")
   z <- quiet(ps_nmar(y ~ x + v, ~ v, s$d, s$tot, family = Z, imputation = "draw", seed = 1))
   expect_true(all(is.finite(z$estimates)))
-  expect_length(quiet(ps_gof(f, B = 5, seed = 1))$statistic, 1)
+  expect_length(quiet(nmar_gof(f, B = 5, seed = 1))$statistic, 1)
 })
 
 test_that("fixed parameters, tails and errors", {
   skip_if_not_installed("distributions3", "0.3.0")
-  L <- ps_family(function(mu, sigma) distributions3::LogNormal(log_mu = mu, log_sigma = sigma),
+  L <- nmar_family(function(mu, sigma) distributions3::LogNormal(log_mu = mu, log_sigma = sigma),
                  fixed = list(sigma = 0.4))
   s <- sim_s(function(e) exp(rnorm(length(e), e / 3, 0.4)), -0.6, n = 600, seed = 1)
   expect_warning(f <- ps_nmar(y ~ x + v, ~ v, s$d, s$tot, family = L, imputation = "mean"),
@@ -185,16 +185,16 @@ test_that("fixed parameters, tails and errors", {
   expect_equal(f$d$D, 0)
   expect_warning(ps_nmar(y ~ x + v, ~ v, s$d, s$tot, family = L, model = "respondents",
                          imputation = "mean"), "infinite")
-  fam <- ns(".dist_family")(ps_family(function(mu, shape)
+  fam <- ns(".dist_family")(nmar_family(function(mu, shape)
     distributions3::Gamma(shape = shape, rate = shape / mu), "log"), 30L)
   bf <- ns(".resp_family")(Gamma("log"), 30L)
   for (g in c(-1.5, -1, -0.5, 0, 1)) for (k in 1:2)
     expect_equal(fam$finite_ip(c(1, 2), log(2), g, "logit", k),
                  bf$finite_ip(c(1, 2), log(2), g, "logit", k))
-  expect_error(ps_family("NBI"), "must be a function")
-  expect_error(ps_family(function(mu, s) NULL, aux = c(t = "log")), "Not among")
+  expect_error(nmar_family("NBI"), "must be a function")
+  expect_error(nmar_family(function(mu, s) NULL, aux = c(t = "log")), "Not among")
   expect_error(ps_nmar(y ~ x + v, ~ v, s$d, s$tot,
-                       family = ps_family(function(mu) mu)), "distribution object")
+                       family = nmar_family(function(mu) mu)), "distribution object")
 })
 
 test_that("expectations under a Gamma model are accurate for every shape", {

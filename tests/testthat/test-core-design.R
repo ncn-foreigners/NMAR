@@ -31,13 +31,13 @@ test_that("svydesign gives the results of strata, cluster and weights", {
     expect_equal(f1$vcov, f2$vcov, tolerance = 1e-10)
     expect_equal(f2$se, f3$se)
     expect_equal(confint(f1), confint(f2))
-    expect_equal(ps_bias(f1)$estimates, ps_bias(f2)$estimates, tolerance = 1e-10)
-    expect_equal(ps_diagnostics(f1)$first_stage, ps_diagnostics(f2)$first_stage,
+    expect_equal(nmar_bias(f1)$estimates, nmar_bias(f2)$estimates, tolerance = 1e-10)
+    expect_equal(nmar_diagnostics(f1)$first_stage, nmar_diagnostics(f2)$first_stage,
                  tolerance = 1e-10)
   }
   expect_equal(f2$design$df, 57)
-  expect_equal(ps_ar(f1)$mean, ps_ar(f2)$mean, tolerance = 1e-8)
-  expect_equal(quiet(ps_select(f1, data = d))$table, quiet(ps_select(f2))$table,
+  expect_equal(nmar_weak_ci(f1)$mean, nmar_weak_ci(f2)$mean, tolerance = 1e-8)
+  expect_equal(quiet(nmar_select(f1, data = d))$table, quiet(nmar_select(f2))$table,
                tolerance = 1e-5)
 })
 
@@ -169,10 +169,10 @@ test_that("totals of the sample: point estimates, two equivalent formulas", {
   d2 <- d
   d2$age[is.na(d$y)] <- NA
   a <- fit(d, "sample", weights = "w", method = "chang_kott")
-  b <- fit(d2, ps_totals(tot(d), from = "sample"), weights = "w", method = "chang_kott")
+  b <- fit(d2, nmar_totals(tot(d), from = "sample"), weights = "w", method = "chang_kott")
   expect_equal(a$se[["Y1_sandwich"]], b$se[["Y1_sandwich"]], tolerance = 0.02)
   D2 <- survey::svydesign(ids = ~1, weights = ~w, data = d2)
-  expect_error(fit(D2, ps_totals(tot(d), from = "sample")), "covariates of all")
+  expect_error(fit(D2, nmar_totals(tot(d), from = "sample")), "covariates of all")
 })
 
 test_that("with full response, totals of the sample give the design variance", {
@@ -218,7 +218,7 @@ test_that("external totals: all input forms, and the delta method", {
   Vt <- unname(as.matrix(vcov(survey::svytotal(M, E))))
   for (m in c("calibration", "chang_kott", "el")) {
     a <- fit(D, E, method = m)
-    b <- fit(D, ps_totals(To, Vt), method = m)
+    b <- fit(D, nmar_totals(To, Vt), method = m)
     k <- fit(D, To, method = m)
     expect_equal(a$estimates, k$estimates, tolerance = 1e-8)
     expect_equal(a$se, b$se, tolerance = 1e-8)
@@ -240,12 +240,12 @@ test_that("external totals: all input forms, and the delta method", {
   expect_output(print(summary(s)), "from another survey")
 })
 
-test_that("ps_totals checks its input", {
-  expect_error(ps_totals(1:2), "named")
-  expect_error(ps_totals(c(a = 1), from = "external"), "vcov")
-  expect_error(ps_totals(c(a = 1), 1, from = "sample"), "vcov")
-  expect_error(ps_totals(c(a = 1, b = 2), diag(3)), "match")
-  expect_equal(ps_totals(c(a = 1, b = 2), c(3, 4))$vcov, diag(3:4),
+test_that("nmar_totals checks its input", {
+  expect_error(nmar_totals(1:2), "named")
+  expect_error(nmar_totals(c(a = 1), from = "external"), "vcov")
+  expect_error(nmar_totals(c(a = 1), 1, from = "sample"), "vcov")
+  expect_error(nmar_totals(c(a = 1, b = 2), diag(3)), "match")
+  expect_equal(nmar_totals(c(a = 1, b = 2), c(3, 4))$vcov, diag(3:4),
                ignore_attr = TRUE)
   expect_error(ps_nmar(y ~ age + hh, ~ hh, design_data(), pop_totals = "smaple"), "`totals` must be a named vector")
 })
@@ -268,8 +268,8 @@ test_that("replicate estimates agree with the linearisation", {
   D <- survey::svydesign(ids = ~cl, strata = ~st, weights = ~w, data = d, nest = TRUE)
   for (z in list(tot(d), "sample")) for (m in c("calibration", "chang_kott")) {
     f <- fit(D, z, method = m)
-    r <- ps_replicate(f, seed = 1)
-    o <- ps_replicate(f, refit = FALSE, seed = 1)
+    r <- nmar_replicate(f, seed = 1)
+    o <- nmar_replicate(f, refit = FALSE, seed = 1)
     expect_equal(unname(r$se[c("Y1", "Y2", "Y3")]), unname(f$se[1:3]), tolerance = 0.05)
     expect_equal(unname(o$se[c("Y1", "Y2", "Y3")]), unname(f$se[1:3]), tolerance = 0.05)
     expect_equal(r$n_onestep, 0)
@@ -283,7 +283,7 @@ test_that("replicate estimates agree with the linearisation", {
   # respondents' route, mean-score equations
   g <- quiet(ps_nmar(b ~ age + hh, ~ hh, D, model = "respondents", method = "mip",
                      family = binomial(), imputation = "mean"))
-  r <- ps_replicate(g, refit = FALSE, seed = 1)
+  r <- nmar_replicate(g, refit = FALSE, seed = 1)
   expect_equal(r$se[["Y2"]], g$se[["Y2_sandwich"]], tolerance = 0.1)
 })
 
@@ -293,8 +293,8 @@ test_that("replicates: external totals follow the covariance matrix exactly", {
   D <- survey::svydesign(ids = ~cl, strata = ~st, weights = ~w, data = d, nest = TRUE)
   To <- tot(d)
   V <- diag(c(0, (0.02 * To[2:3])^2))
-  f <- fit(D, ps_totals(To, V), method = "chang_kott")
-  r <- ps_replicate(f, seed = 3)
+  f <- fit(D, nmar_totals(To, V), method = "chang_kott")
+  r <- nmar_replicate(f, seed = 3)
   w <- weights(r$design, "analysis")
   X <- model.matrix(~ age + hh, d)[!is.na(d$y), ]
   dT <- crossprod(w, X) - rep(To, each = ncol(w))
@@ -309,29 +309,29 @@ test_that("response phase in replicates with fpc", {
   d$N1 <- 40
   D <- survey::svydesign(ids = ~cl, strata = ~st, fpc = ~N1, data = d, nest = TRUE)
   f <- fit(D, tot(d, weights(D)), method = "chang_kott")
-  a <- ps_replicate(f, type = "JKn", seed = 1)
-  b <- ps_replicate(f, type = "JKn", seed = 1, response_phase = FALSE)
+  a <- nmar_replicate(f, type = "JKn", seed = 1)
+  b <- nmar_replicate(f, type = "JKn", seed = 1, response_phase = FALSE)
   expect_true(a$response_phase)
   expect_equal(a$se[["Y1"]], f$se[["Y1_sandwich"]], tolerance = 0.08)
   expect_lt(b$se[["Y1"]], 0.8 * f$se[["Y1_sandwich"]])
 })
 
-test_that("ps_replicate without a design object, and its refusals", {
+test_that("nmar_replicate without a design object, and its refusals", {
   skip_if_not_installed("survey")
   d <- design_data(2)
   f <- fit(d, tot(d), weights = "w", strata = "st", cluster = "cl", method = "chang_kott")
-  r <- ps_replicate(f, data = d, refit = FALSE)
+  r <- nmar_replicate(f, data = d, refit = FALSE)
   expect_equal(r$se[["Y1"]], f$se[["Y1_sandwich"]], tolerance = 0.05)
   g <- fit(transform(d, w = 1), tot(d, 1), sampling = "fixed")
-  expect_error(ps_replicate(g, data = d), "the sample is the population")
+  expect_error(nmar_replicate(g, data = d), "the sample is the population")
   D <- survey::svydesign(ids = ~cl, weights = ~w, data = d)
   J <- survey::as.svrepdesign(D)
   f <- fit(D, tot(d))
-  expect_error(ps_replicate(f, survey::as.svrepdesign(D[1:100, ])), "rows and weights")
-  expect_error(ps_replicate(f, D), "replicate design")
+  expect_error(nmar_replicate(f, survey::as.svrepdesign(D[1:100, ])), "rows and weights")
+  expect_error(nmar_replicate(f, D), "replicate design")
   J$repweights <- -as.matrix(weights(J, "analysis"))
   J$combined.weights <- TRUE
-  expect_error(ps_replicate(f, J), "Negative")
+  expect_error(nmar_replicate(f, J), "Negative")
 })
 
 test_that("designs of svrep", {
@@ -349,8 +349,8 @@ test_that("designs of svrep", {
   b <- fit(G, Tw)
   expect_equal(a$se[1:3], b$se[1:3], tolerance = 1e-6)
   expect_equal(a$design$miss, b$design$miss, tolerance = 1e-6)
-  # totals calibrated by svrep and by ps_replicate have the same variance
-  r <- quiet(ps_replicate(b, seed = 1))
+  # totals calibrated by svrep and by nmar_replicate have the same variance
+  r <- quiet(nmar_replicate(b, seed = 1))
   s <- svrep::summarize_rep_weights(r$design, type = "overall")
   expect_equal(s$avg_wgt_sum, Tw[["(Intercept)"]], tolerance = 1e-6)
 })
@@ -363,7 +363,7 @@ test_that("multistage corrections: default replicates and malformed designs", {
   d$N2 <- 20
   D <- survey::svydesign(ids = ~ cl + id, strata = ~st, fpc = ~ N1 + N2, data = d)
   f <- fit(D, tot(d, weights(D)), method = "chang_kott")
-  r <- ps_replicate(f, refit = FALSE, B = 400, seed = 1)
+  r <- nmar_replicate(f, refit = FALSE, B = 400, seed = 1)
   expect_match(r$label, "mrbbootstrap")
   expect_true(r$response_phase)
   expect_equal(r$se[["Y1"]], f$se[["Y1_sandwich"]], tolerance = 0.2)

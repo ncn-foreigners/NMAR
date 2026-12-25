@@ -4,7 +4,7 @@ test_that("likelihood agrees with direct maximisation in tractable cases", {
   d <- s$data
   R <- s$R
   f <- ps_nmar(y ~ v + z, ~ v, d, s$totals, model = "respondents", imputation = "mean")
-  q <- ps_select(f, mar = ~ v, y = ~ v + y, all = ~ v + z)
+  q <- nmar_select(f, mar = ~ v, y = ~ v + y, all = ~ v + z)
   lm1 <- as.numeric(logLik(lm(y ~ v + z, d)))
   ll <- function(m) as.numeric(logLik(glm(m, binomial, data.frame(d, R)))) + lm1
   expect_equal(q$table["mar", "logLik"], ll(R ~ v), tolerance = 1e-9)
@@ -51,26 +51,26 @@ test_that("defaults, transformed outcomes, designs and errors", {
   s <- sim_resp("gaussian", n = 800, gy = -.8, seed = 5)
   d <- s$data
   f <- ps_nmar(y ~ v + z, ~ v, d, s$totals, imputation = "mean")
-  q <- ps_select(f)
+  q <- nmar_select(f)
   expect_equal(rownames(q$table), c("without y", "with y", "with y, y^2"))
   expect_equal(nrow(q$tests), 3)
   expect_equal(which.min(q$table$BIC), 2)
   d$ey <- exp(d$y)
   g <- ps_nmar(log(ey) ~ v + z, ~ v, d, s$totals, imputation = "mean")
-  expect_equal(ps_select(g)$table$logLik, q$table$logLik, tolerance = 1e-8)
-  expect_equal(ps_select(g, ~ v + .y)$table$logLik, q$table$logLik[2], tolerance = 1e-8)
+  expect_equal(nmar_select(g)$table$logLik, q$table$logLik, tolerance = 1e-8)
+  expect_equal(nmar_select(g, ~ v + .y)$table$logLik, q$table$logLik[2], tolerance = 1e-8)
   # design: same likelihood, corrected tests, BIC relative to the largest model
   h <- ps_nmar(y ~ v + z, ~ v, d, s$totals, imputation = "mean", cluster = rep(1:80, 10))
-  k <- ps_select(h)
+  k <- nmar_select(h)
   expect_equal(k$table$logLik, q$table$logLik)
   expect_true(all(is.finite(k$table$BIC)) && k$table$BIC[3] == 0)
   expect_true(all(k$tests$scale > 0) && all(is.finite(k$tests$p.value)))
   # independent units: the correction is close to 1
   h$design <- NULL
   expect_equal(k$tests$scale[1], 1, tolerance = .5)
-  expect_error(ps_select(f, data = d[1:10, ]), "supply `data`")
-  expect_error(ps_select(f, ~ 0 + v), "intercept")
+  expect_error(nmar_select(f, data = d[1:10, ]), "supply `data`")
+  expect_error(nmar_select(f, ~ 0 + v), "intercept")
   d$z[is.na(d$y)] <- NA
-  expect_error(ps_select(ps_nmar(y ~ v + z, ~ v, d, s$totals, imputation = "mean")),
+  expect_error(nmar_select(ps_nmar(y ~ v + z, ~ v, d, s$totals, imputation = "mean")),
                "covariates of all sampled units")
 })

@@ -8,15 +8,15 @@ engines <- tools_engines()
 fits <- tools_fits(d)
 ps <- function(...) tools_ps(d, ...)
 
-test_that("ps_sensitivity() starts at the result of nmar() and follows ps_nmar()", {
+test_that("nmar_sensitivity() starts at the result of nmar() and follows ps_nmar()", {
   pairs <- list(calib = list("chang_kott", "respondents", "Y1"),
                 riddles = list("mip", "respondents", "Y2"),
                 selection = list("calibration", "sample", "Y1"),
                 imputation = list("calibration", "sample", "Y2"))
   for (n in names(pairs)) {
     p <- pairs[[n]]
-    r <- ps_sensitivity(ps(method = p[[1]], model = p[[2]]), phi = c(0, 0.5, 1))
-    o <- ps_sensitivity(fits[[n]], phi = c(0, 0.5, 1))
+    r <- nmar_sensitivity(ps(method = p[[1]], model = p[[2]]), phi = c(0, 0.5, 1))
+    o <- nmar_sensitivity(fits[[n]], phi = c(0, 0.5, 1))
     expect_equal(o$path$mean, r$path[[p[[3]]]], tolerance = 1e-5, label = n)
     expect_equal(o$path$se_mean, r$path[[paste0("se_", p[[3]])]], tolerance = 1e-3, label = n)
     expect_equal(o$path$kappa, r$path$kappa, tolerance = 1e-5, label = n)
@@ -26,14 +26,14 @@ test_that("ps_sensitivity() starts at the result of nmar() and follows ps_nmar()
                  tolerance = if (n == "calib") 0.1 else 1e-3)
   }
   for (n in c("regression", "el", "tilt", "probit")) {
-    o <- ps_sensitivity(fits[[n]], phi = c(0, 1))
+    o <- nmar_sensitivity(fits[[n]], phi = c(0, 1))
     k <- o$path$kappa == 0
     expect_equal(o$path$mean[k], fits[[n]]$y_hat, tolerance = 1e-7, label = n)
     expect_equal(o$path$se_mean[k], fits[[n]]$se, tolerance = 1e-5, label = n)
     expect_equal(o$path$gamma_y[!k], 0, tolerance = 1e-5, label = n)
     expect_true(all(o$path$converged))
   }
-  o <- ps_sensitivity(fits$calib, phi = c(0, 1))
+  o <- nmar_sensitivity(fits$calib, phi = c(0, 1))
   expect_false(any(grepl("Y1|Y2", capture.output(print(o)))))
   expect_silent(plot(o))
   expect_equal(o$ppma$mean[o$ppma$phi == 1], fits$calib$y_hat, tolerance = 1e-7)

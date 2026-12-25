@@ -181,7 +181,7 @@ fit_mean <- function(fit, z) {
 .input_size <- function(x, totals) {
   if (identical(unname(totals), "sample")) {
     if (anyNA(x$w)) stop("The population size is needed in `totals`.", call. = FALSE)
-    totals <- ps_totals(c("(Intercept)" = sum(x$w)), from = "sample")
+    totals <- nmar_totals(c("(Intercept)" = sum(x$w)), from = "sample")
   }
   tt <- .collect_totals(totals, list(~1), NULL, NULL, x$w)
   if (!"(Intercept)" %in% names(tt$tot)) {

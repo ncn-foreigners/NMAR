@@ -16,7 +16,7 @@
 #' as the log-normal distribution, if response falls with the outcome. With \code{selection_engine()}
 #' the distribution exists, but the weighted mean has no finite variance under the same condition. Both
 #' give a warning. For a skewed outcome it is often more plausible that response depends on its
-#' logarithm: write \code{log(y)} in the formula and use \code{\link{ps_replicate}} for the mean of
+#' logarithm: write \code{log(y)} in the formula and use \code{\link{nmar_replicate}} for the mean of
 #' \code{y}.
 #'
 #' @param dist Function that returns a distribution of \pkg{distributions3}. It must accept vectors.
@@ -25,13 +25,13 @@
 #' @param fixed Named list of parameters that are not estimated.
 #' @param start Named vector of starting values of the other parameters. Default: 1.
 #' @param name Name for the output.
-#' @return Object of class \code{"ps_family"}.
+#' @return Object of class \code{"nmar_family"}.
 #' @examplesIf requireNamespace("distributions3", quietly = TRUE)
 #' # negative binomial distribution with mean mu
-#' nb <- ps_family(function(mu, size) distributions3::NegativeBinomial(mu = mu, size = size),
+#' nb <- nmar_family(function(mu, size) distributions3::NegativeBinomial(mu = mu, size = size),
 #'                 link = "log")
 #' # beta distribution with mean mu and precision phi
-#' ps_family(function(mu, phi) distributions3::Beta(mu * phi, (1 - mu) * phi), link = "logit")
+#' nmar_family(function(mu, phi) distributions3::Beta(mu * phi, (1 - mu) * phi), link = "logit")
 #'
 #' set.seed(1)
 #' d <- data.frame(x = rnorm(800), v = rbinom(800, 1, 0.5))
@@ -40,10 +40,10 @@
 #' nmar(y ~ x + v | v, d, engine = tilt_engine(family = nb))
 #' @keywords engine
 #' @export
-ps_family <- function(dist, link = "identity", aux = NULL, fixed = NULL,
+nmar_family <- function(dist, link = "identity", aux = NULL, fixed = NULL,
                       start = NULL, name = NULL) {
   if (!requireNamespace("distributions3", quietly = TRUE)) {
-    stop("ps_family() needs the package distributions3.")
+    stop("nmar_family() needs the package distributions3.")
   }
   if (!is.function(dist)) stop("`dist` must be a function.")
   fo <- setdiff(names(formals(dist)), "...")
@@ -67,12 +67,12 @@ ps_family <- function(dist, link = "identity", aux = NULL, fixed = NULL,
     name <- e
   }
   structure(list(family = name, link = lk$name, dist = dist, lk = lk, la = la,
-                 aux = ax, fixed = fixed, start = st), class = "ps_family")
+                 aux = ax, fixed = fixed, start = st), class = "nmar_family")
 }
 
 #' @exportS3Method
 #' @noRd
-print.ps_family <- function(x, ...) {
+print.nmar_family <- function(x, ...) {
   cat("Family ", x$family, " (distribution object), link: ", x$link, "\n", sep = "")
   if (length(x$aux)) cat("Constant parameters: ", paste0(names(x$aux), " (", x$aux, ")",
                                                          collapse = ", "), "\n", sep = "")

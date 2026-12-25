@@ -107,7 +107,7 @@
 #' this among respondents, with weights \eqn{w F'/F^2}, \eqn{F} the response probability (for
 #' the logit link \eqn{w (1 - p) / p}). With F below 10, a rule of thumb for linear
 #' instrumental variables, the usual confidence intervals are unreliable. Use
-#' \code{\link{ps_ar}} then. With several covariates in the response model that have no
+#' \code{\link{nmar_weak_ci}} then. With several covariates in the response model that have no
 #' total, as \code{\link{el_engine}} allows, F for the outcome alone has no meaning and is
 #' \code{NA}.
 #'
@@ -127,7 +127,7 @@
 #' @param object Result of \code{\link{nmar}} with \code{\link{calib_engine}},
 #'   \code{\link{el_engine}}, \code{\link{tilt_engine}} or \code{\link{selection_engine}}
 #'   (not \code{"heckman"}).
-#' @return Object of class \code{"ps_diagnostics"}: lists \code{first_stage} and \code{J},
+#' @return Object of class \code{"nmar_diagnostics"}: lists \code{first_stage} and \code{J},
 #'   \code{weights} (smallest response probability, largest weight and its share, effective
 #'   sample size), \code{rcond} (condition of the equations of
 #'   \code{selection_engine()}) and, where available, \code{el_ratio} and
@@ -135,18 +135,18 @@
 #' @references
 #' Pfeffermann, D. (1993). The role of sampling weights when modeling survey data.
 #' International Statistical Review, 61(2), 317--337. \doi{10.2307/1403631}
-#' @seealso \code{\link{ps_ar}}, \code{\link{ps_sensitivity}}
+#' @seealso \code{\link{nmar_weak_ci}}, \code{\link{nmar_sensitivity}}
 #' @examples
 #' set.seed(1)
 #' d <- data.frame(age = runif(1000, 25, 64), size = 1 + rpois(1000, 1.5))
 #' d$y <- 7 + 0.03 * d$age - 0.1 * d$size + rnorm(1000, 0, 0.4)
 #' d$y[runif(1000) > plogis(6.3 - 0.8 * d$y + 0.1 * d$size)] <- NA
 #' fit <- nmar(y ~ age + size | size, d, engine = calib_engine())
-#' ps_diagnostics(fit)
+#' nmar_diagnostics(fit)
 #' @keywords tool
 #' @export
-ps_diagnostics <- function(object) {
-  object <- .as_ps(object, "ps_diagnostics()", .tool_engines$first)
+nmar_diagnostics <- function(object) {
+  object <- .as_ps(object, "nmar_diagnostics()", .tool_engines$first)
   .need_converged(object)
   d <- object$d
   x <- unname(object$xi)
@@ -164,13 +164,13 @@ ps_diagnostics <- function(object) {
               rcond = rc, r = object$r, el_ratio = object$el_ratio,
               informative = object$informative_test,
               calibrated = d$method != "mip")
-  class(out) <- "ps_diagnostics"
+  class(out) <- "nmar_diagnostics"
   out
 }
 
 #' @exportS3Method
 #' @noRd
-print.ps_diagnostics <- function(x, digits = 3L, ...) {
+print.nmar_diagnostics <- function(x, digits = 3L, ...) {
   f <- x$first_stage
   cat("Diagnostics for the response model\n\n")
   if (!is.null(f)) {
@@ -180,7 +180,7 @@ print.ps_diagnostics <- function(x, digits = 3L, ...) {
         signif(f$partial_r, digits), "\n", sep = "")
     if (!is.null(f$note)) cat("  no F: ", f$note, "\n", sep = "")
     if (isTRUE(f$F < 10)) cat("  Weak identification of gamma_y (F < 10): Wald ",
-                               "intervals are unreliable, see ps_ar().\n", sep = "")
+                               "intervals are unreliable, see nmar_weak_ci().\n", sep = "")
   }
   if (x$calibrated) {
     cat("Over-identification (", length(x$J$totals), " totals):\n", sep = "")

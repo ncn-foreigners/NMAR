@@ -123,7 +123,7 @@
 #' \strong{Not proper multiple imputation.} All draws use the same estimated coefficients. The
 #' variation between the \code{M} data sets does not contain the uncertainty of the coefficients,
 #' and Rubin's rules give standard errors that are too small. For the mean use the result of
-#' \code{\link{nmar}}, for other statistics \code{\link{ps_replicate}}.
+#' \code{\link{nmar}}, for other statistics \code{\link{nmar_replicate}}.
 #'
 #' The values are on the scale of the outcome in the formula: with \code{log(y)} apply
 #' \code{exp()} to them.
@@ -148,15 +148,15 @@
 #' d$y <- 1 + d$x1 + d$x2 + rnorm(500)
 #' d$y[runif(500) > plogis(1.5 - 0.5 * d$y)] <- NA
 #' fit <- nmar(y ~ x1 + x2 | x2, d, engine = tilt_engine())
-#' i <- ps_impute(fit, M = 1, seed = 1)
+#' i <- nmar_impute(fit, M = 1, seed = 1)
 #' d$y[i$row] <- i$y
 #' mean(d$y)
 #' @keywords tool
 #' @export
-ps_impute <- function(object, M = 5L, covariates = c("observed", "impute"),
+nmar_impute <- function(object, M = 5L, covariates = c("observed", "impute"),
                       seed = NULL) {
   covariates <- match.arg(covariates)
-  object <- .as_ps(object, "ps_impute()", .tool_engines$draws)
+  object <- .as_ps(object, "nmar_impute()", .tool_engines$draws)
   .need_converged(object)
   d <- object$d
   nr <- object$nr

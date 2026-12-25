@@ -84,7 +84,7 @@
 #' include the estimation of the response model.
 #'
 #' @details
-#' \strong{Use.} \code{ps_replicate(fit)$design} is a replicate design. For example,
+#' \strong{Use.} \code{nmar_replicate(fit)$design} is a replicate design. For example,
 #' \code{survey::svymean(~ z, design)} is the mean of any variable, and
 #' \code{subset(design, region == 1)} a domain. If the formula has \code{log(y)}, the mean of
 #' \code{y} itself is \code{survey::svymean(~ y, design)}.
@@ -98,7 +98,7 @@
 #' \strong{Replicates.} They come from \code{replicates}, from the design of the data if it has
 #' replicate weights, or from \code{survey::as.svrepdesign()}. For data frames units are
 #' resampled. Totals that come from the sample are computed again in every replicate. Totals of
-#' another survey (\code{\link{ps_totals}}) are changed at random according to their covariance
+#' another survey (\code{\link{nmar_totals}}) are changed at random according to their covariance
 #' matrix (Fuller, 1998). The package \pkg{svrep} has further methods for \code{replicates}, for
 #' example \code{as_bootstrap_design()} and \code{as_gen_boot_design()} (Beaumont and Patak, 2012).
 #'
@@ -126,7 +126,7 @@
 #' @param seed Seed of the random numbers. Results do not depend on \code{cores}.
 #' @param cores Number of processor cores (one on Windows).
 #' @param ... Further arguments of \code{survey::as.svrepdesign()}.
-#' @return Object of class \code{"ps_replicate"}: \code{design} (replicate design of the
+#' @return Object of class \code{"nmar_replicate"}: \code{design} (replicate design of the
 #'   respondents), \code{estimates}, \code{se} and \code{vcov} (mean and coefficients),
 #'   \code{linearisation} (standard error of \code{nmar()}), \code{replicates} (matrix) and
 #'   \code{n_onestep} (replicates without a solution, in which one Newton step was used).
@@ -145,21 +145,21 @@
 #' d$income[runif(1000) > plogis(6.3 - 0.8 * log(d$income) + 0.1 * d$size)] <- NA
 #' des <- survey::svydesign(ids = ~psu, weights = ~w, data = d)
 #' fit <- nmar(log(income) ~ age + size | size, des, engine = calib_engine())
-#' r <- ps_replicate(fit, refit = FALSE)
+#' r <- nmar_replicate(fit, refit = FALSE)
 #' r
 #' survey::svymean(~income, r$design)
 #' survey::svyby(~income, ~size > 2, r$design, survey::svymean)
 #' survey::svyglm(log(income) ~ age, r$design)
 #' @keywords tool
 #' @export
-ps_replicate <- function(object, replicates = NULL, refit = TRUE, type = NULL,
+nmar_replicate <- function(object, replicates = NULL, refit = TRUE, type = NULL,
                          B = 500L, response_phase = NULL, data = NULL, seed = NULL,
                          cores = 1L, ...) {
-  object <- .as_ps(object, "ps_replicate()", .tool_engines$response)
+  object <- .as_ps(object, "nmar_replicate()", .tool_engines$response)
   .need_converged(object)
   if (is.null(data)) data <- object$data
   if (!requireNamespace("survey", quietly = TRUE)) {
-    stop("ps_replicate() needs the package survey.")
+    stop("nmar_replicate() needs the package survey.")
   }
   d <- object$d
   nr <- object$nr
@@ -299,13 +299,13 @@ ps_replicate <- function(object, replicates = NULL, refit = TRUE, type = NULL,
               n_onestep = if (refit) ns else nR, response_phase = response_phase,
               df = rd$df, label = rd$label, scale = rd$scale, rscales = rd$rscales,
               seed = seed, design = dr)
-  class(out) <- "ps_replicate"
+  class(out) <- "nmar_replicate"
   out
 }
 
 #' @exportS3Method
 #' @noRd
-print.ps_replicate <- function(x, digits = 5L, ...) {
+print.nmar_replicate <- function(x, digits = 5L, ...) {
   cat("Replicate estimates under NMAR nonresponse: ", x$label, "\n",
       if (x$refit) "All steps repeated in every replicate" else
         "One Newton step per replicate",

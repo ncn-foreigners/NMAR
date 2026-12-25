@@ -117,7 +117,7 @@ print.summary.ps_nmar <- function(x, digits = 4L, ...) {
         " (randomisation)", if (!is.na(x$lin[2L]))
           paste0(", ", signif(x$lin[2L], digits), " (model)"), ".\n", sep = "")
   }
-  cat("See ps_diagnostics() for identification and the J test.\n")
+  cat("See nmar_diagnostics() for identification and the J test.\n")
   invisible(x)
 }
 
@@ -275,7 +275,7 @@ residuals.ps_nmar <- function(object, type = c("response", "pit"), ...) {
 
 #' @exportS3Method
 #' @noRd
-print.ps_boot <- function(x, digits = 6L, ...) {
+print.nmar_boot <- function(x, digits = 6L, ...) {
   cat("Parametric bootstrap (", x$type, "), B = ", x$B, " (", x$n_failed,
       " failed)\n\n", sep = "")
   tab <- rbind(Original = c(x$original, if ("Y1_PK" %in% names(x$mean)) c(Y1_PK = NA)),
@@ -287,7 +287,7 @@ print.ps_boot <- function(x, digits = 6L, ...) {
 
 #' @exportS3Method
 #' @noRd
-print.ps_gof <- function(x, digits = 4L, ...) {
+print.nmar_gof <- function(x, digits = 4L, ...) {
   if (!is.null(x$df)) {
     cat("Goodness of fit of the respondents' model: residual totals in ", x$G,
         " groups\nof fitted values, design-based variance\n\n  Wald = ",

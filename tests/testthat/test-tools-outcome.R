@@ -11,19 +11,19 @@ ps <- function(...) tools_ps(d, ...)
 test_that("tools for the outcome model agree with ps_nmar()", {
   r <- ps(model = "respondents", method = "mip")
   p <- ps(method = "calibration")
-  expect_equal(ps_gof(fits$riddles, B = 20, seed = 1)$p.value,
-               ps_gof(r, B = 20, seed = 1)$p.value)
-  expect_equal(ps_gof(fits$selection, B = 5, seed = 1)$statistic,
-               ps_gof(p, B = 5, seed = 1)$statistic, tolerance = 1e-6)
-  a <- ps_select(fits$riddles)
-  b <- ps_select(r)
+  expect_equal(nmar_gof(fits$riddles, B = 20, seed = 1)$p.value,
+               nmar_gof(r, B = 20, seed = 1)$p.value)
+  expect_equal(nmar_gof(fits$selection, B = 5, seed = 1)$statistic,
+               nmar_gof(p, B = 5, seed = 1)$statistic, tolerance = 1e-6)
+  a <- nmar_select(fits$riddles)
+  b <- nmar_select(r)
   expect_equal(a$table, b$table, tolerance = 1e-5)
-  a <- ps_select(fits$selection, ~ gender, ~ gender + ly)
-  b <- ps_select(p, ~ gender, ~ gender + ly)
+  a <- nmar_select(fits$selection, ~ gender, ~ gender + ly)
+  b <- nmar_select(p, ~ gender, ~ gender + ly)
   expect_equal(a$table, b$table, tolerance = 1e-4)
-  expect_equal(ps_impute(fits$riddles, M = 2, seed = 5), ps_impute(r, M = 2, seed = 5),
+  expect_equal(nmar_impute(fits$riddles, M = 2, seed = 5), nmar_impute(r, M = 2, seed = 5),
                tolerance = 1e-5)
-  i <- ps_impute(fits$riddles, M = 50, seed = 1)
+  i <- nmar_impute(fits$riddles, M = 50, seed = 1)
   expect_setequal(i$row, which(is.na(d$ly)))
   m <- (sum(d$ly, na.rm = TRUE) + sum(i$y) / 50) / nrow(d)
   expect_equal(m, fits$riddles$y_hat, tolerance = 2e-3)
@@ -46,14 +46,14 @@ test_that("likelihood and Heckman fits can be used for imputation and prediction
                ns(".pi_marg")(x$extra$fit$xi, x$extra$fit$d, x$extra$fit$nr$X,
                               x$extra$fit$nr$V), tolerance = 1e-8)
   expect_equal(predict(x, d[3:9, ]), predict(x)[3:9], tolerance = 1e-10)
-  expect_s3_class(ps_select(x), "ps_select")
+  expect_s3_class(nmar_select(x), "nmar_select")
   h <- quiet(nmar(ly ~ gender + age + distB | gender + age + distB + earners, d,
                   selection_engine(estimator = "heckman", link = "probit")))
   o <- as_ps(h)
   expect_equal(ns(".estimators")(unname(o$xi), o$d, o$nr, "mean")[["Y2"]], h$y_hat,
                tolerance = 1e-8)
-  expect_equal(nrow(ps_impute(h, M = 2, seed = 1)), 2 * sum(is.na(d$ly)))
-  expect_error(ps_ar(h), "selection_engine")
+  expect_equal(nrow(nmar_impute(h, M = 2, seed = 1)), 2 * sum(is.na(d$ly)))
+  expect_error(nmar_weak_ci(h), "selection_engine")
 })
 
 test_that("rows refer to the data, also for a domain of a design", {
@@ -62,7 +62,7 @@ test_that("rows refer to the data, also for a domain of a design", {
   dom$prob[d$gender == 1] <- Inf                 # weight zero, rows kept
   x <- quiet(nmar(ly ~ age + earners + hhsize + distB | hhsize + distB, dom,
                   tilt_engine(score = "riddles")))
-  i <- ps_impute(x, M = 1, seed = 1)
+  i <- nmar_impute(x, M = 1, seed = 1)
   expect_setequal(i$row, which(is.na(d$ly) & d$gender == 0))
   p <- predict(x)
   expect_length(p, nrow(d))
@@ -70,13 +70,13 @@ test_that("rows refer to the data, also for a domain of a design", {
   expect_equal(as.integer(names(residuals(x))), which(!is.na(d$ly) & d$gender == 0))
 })
 
-test_that("ps_boot() repeats the fit of the engine", {
-  b <- quiet(ps_boot(fits$selection, B = 20, seed = 1))
+test_that("nmar_boot() repeats the fit of the engine", {
+  b <- quiet(nmar_boot(fits$selection, B = 20, seed = 1))
   expect_equal(b$original[["mean"]], fits$selection$y_hat)
   expect_equal(b$type, "conditional")
-  t <- quiet(ps_boot(fits$tilt, B = 20, seed = 1))
+  t <- quiet(nmar_boot(fits$tilt, B = 20, seed = 1))
   expect_equal(t$type, "unconditional")
   expect_equal(t$se[["mean"]], fits$tilt$se, tolerance = 0.6)
-  expect_error(ps_boot(fits$tilt, type = "conditional"), "conditional")
+  expect_error(nmar_boot(fits$tilt, type = "conditional"), "conditional")
   expect_false(any(grepl("Y1", capture.output(print(t)))))
 })

@@ -43,7 +43,7 @@
 #' \strong{Not the same variance as in \code{\link{nmar}}.} The covariates of the sample are fixed,
 #' and clusters and strata are ignored. The bootstrap leaves out the variation between samples, so
 #' its standard errors are usually smaller than those of \code{nmar()}. For the full variance with
-#' resampling use \code{\link{ps_replicate}}. The samples come from the fitted models, so the results
+#' resampling use \code{\link{nmar_replicate}}. The samples come from the fitted models, so the results
 #' do not show what happens if these are wrong.
 #'
 #' @param object Result of \code{\link{nmar}} with \code{\link{tilt_engine}} or
@@ -53,7 +53,7 @@
 #'   it only \code{"unconditional"} is available, which is then the default.
 #' @param seed Seed of the random numbers. Results do not depend on \code{cores}.
 #' @param cores Number of processor cores (one on Windows).
-#' @return Object of class \code{"ps_boot"}: \code{original} (estimate of \code{nmar()}),
+#' @return Object of class \code{"nmar_boot"}: \code{original} (estimate of \code{nmar()}),
 #'   \code{mean} and \code{se} of the bootstrap estimates, \code{se_err} (for
 #'   \code{"unconditional"}, standard deviation of the estimate minus the mean of the generated
 #'   sample), \code{se_par} (coefficients), \code{replicates} (matrix) and \code{n_failed} (samples
@@ -68,12 +68,12 @@
 #' d$y <- 1 + d$x1 + d$x2 + rnorm(300)
 #' d$y[runif(300) > plogis(1.5 - 0.5 * d$y)] <- NA
 #' fit <- nmar(y ~ x1 + x2 | x2, d, engine = tilt_engine())
-#' ps_boot(fit, B = 50, seed = 1)
+#' nmar_boot(fit, B = 50, seed = 1)
 #' @keywords tool
 #' @export
-ps_boot <- function(object, B = 500L, type = c("conditional", "unconditional"),
+nmar_boot <- function(object, B = 500L, type = c("conditional", "unconditional"),
                     seed = NULL, cores = 1L) {
-  object <- .as_ps(object, "ps_boot()", .tool_engines$outcome)
+  object <- .as_ps(object, "nmar_boot()", .tool_engines$outcome)
   type <- if (missing(type) && identical(object$engine, "tilt")) "unconditional" else
     match.arg(type)
   E <- .est_names(object)
@@ -82,7 +82,7 @@ ps_boot <- function(object, B = 500L, type = c("conditional", "unconditional"),
   d <- object$d
   if (!is.null(d$TV)) {
     warning("The parametric bootstrap treats totals from another survey as ",
-            "known; see ps_replicate().", call. = FALSE)
+            "known; see nmar_replicate().", call. = FALSE)
   }
   nr <- object$nr
   xi <- unname(object$xi)
@@ -180,6 +180,6 @@ ps_boot <- function(object, B = 500L, type = c("conditional", "unconditional"),
     },
     se_par = apply(res[, names(object$xi), drop = FALSE], 2L, sdB),
     replicates = res)
-  class(out) <- "ps_boot"
+  class(out) <- "nmar_boot"
   out
 }

@@ -145,7 +145,7 @@
 #' clusters.
 #'
 #' \strong{What the tests cannot show.} They have no power against an instrument that affects
-#' response directly. See \code{\link{ps_diagnostics}} and \code{\link{ps_sensitivity}}.
+#' response directly. See \code{\link{nmar_diagnostics}} and \code{\link{nmar_sensitivity}}.
 #'
 #' @param object Result of \code{\link{nmar}} with \code{\link{tilt_engine}} or
 #'   \code{\link{selection_engine}(estimator = "calibration")}.
@@ -153,7 +153,7 @@
 #' @param seed Seed of the random numbers. Results do not depend on \code{cores}.
 #' @param cores Number of processor cores (one on Windows).
 #' @param G Number of groups.
-#' @return Object of class \code{"ps_gof"} with \code{statistic}, \code{p.value}, the number
+#' @return Object of class \code{"nmar_gof"} with \code{statistic}, \code{p.value}, the number
 #'   \code{B} of bootstrap samples with a solution and their statistics \code{boot}.
 #' @references
 #' Archer, K. J., and Lemeshow, S. (2006). Goodness-of-fit test for a logistic regression model
@@ -174,11 +174,11 @@
 #' d$y <- 1 + d$x1 + d$x2 + rnorm(500)
 #' d$y[runif(500) > plogis(1.5 - 0.5 * d$y)] <- NA
 #' fit <- nmar(y ~ x1 + x2 | x2, d, engine = tilt_engine())
-#' ps_gof(fit, B = 100, seed = 1)
+#' nmar_gof(fit, B = 100, seed = 1)
 #' @keywords tool
 #' @export
-ps_gof <- function(object, B = 500L, seed = NULL, cores = 1L, G = 10L) {
-  object <- .as_ps(object, "ps_gof()", .tool_engines$outcome)
+nmar_gof <- function(object, B = 500L, seed = NULL, cores = 1L, G = 10L) {
+  object <- .as_ps(object, "nmar_gof()", .tool_engines$outcome)
   .need_converged(object)
   d <- object$d
   discrete <- !is.null(d$fam) && d$fam$discrete
@@ -188,7 +188,7 @@ ps_gof <- function(object, B = 500L, seed = NULL, cores = 1L, G = 10L) {
     out <- list(statistic = c(Wald = w[["statistic"]]),
                 p.value = c(Wald = w[["p.value"]]), df = w[["df"]], B = 0L,
                 boot = NULL, G = G)
-    class(out) <- "ps_gof"
+    class(out) <- "nmar_gof"
     return(out)
   }
   stat <- if (discrete) function(x, db) .gof_discrete(x, db, G) else .gof_stats
@@ -232,6 +232,6 @@ ps_gof <- function(object, B = 500L, seed = NULL, cores = 1L, G = 10L) {
                      p.value = stats::pchisq(t0[["HL"]], ng - 2, lower.tail = FALSE))
     }
   }
-  class(out) <- "ps_gof"
+  class(out) <- "nmar_gof"
   out
 }

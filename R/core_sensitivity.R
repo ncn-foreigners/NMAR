@@ -63,7 +63,7 @@
 #'   at which the estimate and its interval reach it.
 #' @param level Confidence level.
 #' @param phi Values of \eqn{\phi} between 0 and 1. Default: 0, 0.25, 0.5, 0.75 and 1.
-#' @return Object of class \code{"ps_sensitivity"}: \code{path} (one row per \eqn{\kappa}:
+#' @return Object of class \code{"nmar_sensitivity"}: \code{path} (one row per \eqn{\kappa}:
 #'   \code{phi}, \code{gamma_y}, \code{mean}, standard errors, J test, \code{strength}),
 #'   \code{ppma} (results at \eqn{\phi} = 0, 0.5 and 1), \code{union} (union of the intervals),
 #'   \code{mar} (results at \eqn{\gamma_y = 0}), \code{reference}, \code{benchmark} (strength
@@ -75,23 +75,23 @@
 #'
 #' Conley, T. G., Hansen, C. B., and Rossi, P. E. (2012). Plausibly exogenous. The Review of
 #' Economics and Statistics, 94(1), 260--272. \doi{10.1162/REST_a_00139}
-#' @seealso \code{\link{ps_bias}} for the difference to response at random with a test
+#' @seealso \code{\link{nmar_bias}} for the difference to response at random with a test
 #' @examples
 #' set.seed(1)
 #' d <- data.frame(age = runif(1000, 25, 64), size = 1 + rpois(1000, 1.5))
 #' d$y <- 7 + 0.03 * d$age - 0.1 * d$size + rnorm(1000, 0, 0.4)
 #' d$y[runif(1000) > plogis(6.3 - 0.8 * d$y + 0.1 * d$size)] <- NA
 #' fit <- nmar(y ~ age + size | size, d, engine = calib_engine())
-#' s <- ps_sensitivity(fit)
+#' s <- nmar_sensitivity(fit)
 #' s
 #' plot(s)
-#' ps_sensitivity(fit, kappa = c(-0.2, 0.2))
+#' nmar_sensitivity(fit, kappa = c(-0.2, 0.2))
 #' @keywords tool
 #' @export
-ps_sensitivity <- function(object, kappa = NULL, covariates = NULL,
+nmar_sensitivity <- function(object, kappa = NULL, covariates = NULL,
                            direction = NULL, reference = NULL, level = 0.95,
                            phi = NULL) {
-  object <- .as_ps(object, "ps_sensitivity()", .tool_engines$response)
+  object <- .as_ps(object, "nmar_sensitivity()", .tool_engines$response)
   .need_converged(object)
   E <- .est_names(object)
   sE <- paste0("se_", E)
@@ -339,13 +339,13 @@ ps_sensitivity <- function(object, kappa = NULL, covariates = NULL,
               strength_unit = unit, benchmark = bm,
               local = cbind(b = b, partial_sd = sdj, loc), level = level,
               ynm = object$ynm, estimates = object$estimates)
-  class(out) <- "ps_sensitivity"
+  class(out) <- "nmar_sensitivity"
   out
 }
 
 #' @exportS3Method
 #' @noRd
-print.ps_sensitivity <- function(x, digits = 4L, ...) {
+print.nmar_sensitivity <- function(x, digits = 4L, ...) {
   cat("Sensitivity to the exclusion restriction\n\n")
   cat("Direct effects on response: delta = kappa * (",
       paste0(names(x$direction), " = ", signif(x$direction, 3L), collapse = ", "),
@@ -411,8 +411,8 @@ print.ps_sensitivity <- function(x, digits = 4L, ...) {
   invisible(x)
 }
 
-#' @rdname ps_sensitivity
-#' @param x Object made by \code{ps_sensitivity()}.
+#' @rdname nmar_sensitivity
+#' @param x Object made by \code{nmar_sensitivity()}.
 #' @param estimator Column of \code{x$path} to draw, for results of \code{nmar()} only
 #'   \code{"mean"}.
 #' @param xlab,ylab Labels of the axes.
@@ -423,7 +423,7 @@ print.ps_sensitivity <- function(x, digits = 4L, ...) {
 #' The circle is the result of \code{nmar()}, the triangle response at random. The upper axis
 #' shows \eqn{\phi}.
 #' @export
-plot.ps_sensitivity <- function(x, estimator = rownames(x$union),
+plot.nmar_sensitivity <- function(x, estimator = rownames(x$union),
                                 xlab = expression(kappa), ylab = NULL,
                                 col = "#1f5a99", ...) {
   estimator <- match.arg(estimator, rownames(x$union))
