@@ -300,3 +300,28 @@ test_that("formulas may use objects that are not columns of the data", {
   expect_error(nmar(y ~ x1 + t | t, d, calib_engine()), "not found in `data`: t")
   expect_error(mbc(list(~ y + zz, ~ x1 + x2)), "not found in `data`: zz")
 })
+
+test_that("the outcome can be a long expression", {
+  s <- rev_names()
+  d <- s$d
+  d$a_long_name_of_the_outcome <- d$y
+  d$another_long_name_of_a_shift <- 0
+  d$yy <- d$y / 2
+  f <- I((a_long_name_of_the_outcome + another_long_name_of_a_shift + 0) / (1 + 1)) ~ x1 + x2 | x2
+  expect_gt(nchar(paste(deparse(f[[2]]), collapse = "")), 70)
+  for (e in list(calib_engine(), tilt_engine(), selection_engine("likelihood"),
+                 selection_engine(imputation = TRUE))) {
+    a <- nmar(yy ~ x1 + x2 | x2, d, e)
+    b <- nmar(f, d, e)
+    expect_equal(c(b$y_hat, se(b)), c(a$y_hat, se(a)), tolerance = 1e-8)
+  }
+  g <- I((a_long_name_of_the_outcome + another_long_name_of_a_shift + 0) / (1 + 1)) ~ x1 + x2
+  m <- list(~ I((a_long_name_of_the_outcome + another_long_name_of_a_shift + 0) / (1 + 1)) + x2)
+  full <- s$full
+  full$a_long_name_of_the_outcome <- full$yy <- full$y
+  full$yy <- full$y / 2
+  full$another_long_name_of_a_shift <- 0
+  a <- nmar(yy ~ x1 + x2, d, mbc_engine(list(~ yy + x2), full, bootstrap_reps = 0))
+  b <- nmar(g, d, mbc_engine(m, full, bootstrap_reps = 0))
+  expect_equal(b$y_hat, a$y_hat, tolerance = 1e-8)
+})

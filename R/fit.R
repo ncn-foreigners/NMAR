@@ -19,8 +19,9 @@
 # Input that several methods share belongs to this file.
 
 # A part of a formula as text, as terms() labels it: names that are not syntactic are
-# in backticks.
-.dp <- function(e) paste(deparse(e, backtick = TRUE), collapse = "")
+# in backticks, and the text is one line (deparse() breaks lines after 60 characters and
+# indents the next one).
+.dp <- function(e) paste(deparse(e, width.cutoff = 500L, backtick = TRUE), collapse = "")
 
 .nmar_method <- function(method) {
   f <- get0(paste0(".method_", method), envir = environment(.nmar_method),
