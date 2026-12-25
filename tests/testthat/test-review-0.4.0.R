@@ -1,0 +1,43 @@
+# Defects found in the review of 0.4.0 (stability and edge cases).
+
+rev_binary <- function(n = 800, seed = 3) {
+  set.seed(seed)
+  x1 <- rnorm(n)
+  x2 <- rnorm(n)
+  y <- as.numeric(runif(n) < plogis(0.3 + x1 + 0.5 * x2))
+  r <- runif(n) < plogis(1 - 0.8 * y + 0.3 * x2)
+  d <- data.frame(y = ifelse(r, y, NA), x1, x2)
+  d$yl <- d$y == 1
+  d$yf <- factor(ifelse(d$y == 1, "yes", "no"))
+  d
+}
+
+test_that("a logical outcome gives the share of TRUE", {
+  d <- rev_binary()
+  full <- d[1:100, ]
+  full$y <- as.numeric(full$x1 > 0)
+  full$yl <- full$y == 1
+  for (e in list(calib_engine(), selection_engine(), selection_engine(imputation = TRUE))) {
+    a <- nmar(y ~ x1 + x2 | x2, d, e)
+    b <- nmar(yl ~ x1 + x2 | x2, d, e)
+    expect_equal(b$y_hat, a$y_hat, tolerance = 1e-10)
+    expect_equal(se(b), se(a), tolerance = 1e-10)
+  }
+  expect_equal(nmar(y ~ x1 + x2 | x2, d, calib_engine())$y_hat, 0.609272, tolerance = 1e-6)
+  set.seed(1)
+  a <- nmar(y ~ x1 + x2, d, mbc_engine(list(~ y + x2, ~ x1 + x2), full, bootstrap_reps = 5))
+  set.seed(1)
+  b <- nmar(yl ~ x1 + x2, d, mbc_engine(list(~ yl + x2, ~ x1 + x2), full, bootstrap_reps = 5))
+  expect_equal(b$y_hat, a$y_hat, tolerance = 1e-10)
+  expect_equal(se(b), se(a), tolerance = 1e-10)
+})
+
+test_that("a factor outcome is refused by the engines for numeric outcomes", {
+  d <- rev_binary()
+  full <- d[!is.na(d$y), ][1:100, ]
+  msg <- "categorical_engine"
+  expect_error(nmar(yf ~ x1 + x2 | x2, d, calib_engine()), msg)
+  expect_error(nmar(as.character(yf) ~ x1 + x2 | x2, d, calib_engine()), msg)
+  expect_error(nmar(yf ~ x1 + x2, d, mbc_engine(list(~ yf + x2, ~ x1 + x2), full,
+                                                bootstrap_reps = 0)), msg)
+})

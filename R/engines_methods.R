@@ -644,6 +644,7 @@ multirobust_engine <- function(pairs, link = c("logit", "probit", "cloglog"),
                            paste(miss, collapse = ", "), ".", call. = FALSE)
     all.vars(f)
   })))
+  .check_numeric_outcome(eval(y, data, environment(formula)))
   v <- setdiff(intersect(v, names(data)), all.vars(y))
   na <- vapply(v, function(j) anyNA(data[[j]]), TRUE)
   if (any(na)) {
@@ -661,6 +662,14 @@ multirobust_engine <- function(pairs, link = c("logit", "probit", "cloglog"),
     if (is.null(opts$outcome)) f(y, formula[[3L]]) else
       f(y, opts$outcome[[2L]], environment(opts$outcome))
   out
+}
+
+# The engines report one mean. A factor would give one column for each level.
+.check_numeric_outcome <- function(v) {
+  if (is.factor(v) || is.character(v)) {
+    stop("The outcome is a factor or text; this engine needs a numeric outcome. For the ",
+         "shares of categories use categorical_engine().", call. = FALSE)
+  }
 }
 
 # Formulas of nmar_fit() for y ~ a | b.
@@ -682,12 +691,14 @@ multirobust_engine <- function(pairs, link = c("logit", "probit", "cloglog"),
   la <- lab(a)
   lb <- lab(b)
   cat <- engine$method == "categorical"
+  v <- eval(y, if (.is_design(data)) data$variables else data, environment(formula))
   if (cat) {
-    v <- eval(y, if (.is_design(data)) data$variables else data, environment(formula))
     if (length(unique(v[!is.na(v)])) < 2L) {
       stop("The outcome is constant among respondents.", call. = FALSE)
     }
     if (!is.factor(v) && !is.character(v)) y <- call("factor", y)
+  } else {
+    .check_numeric_outcome(v)
   }
   yn <- paste(deparse(y), collapse = "")
   if (any(all.vars(y) %in% c(all.vars(a), all.vars(b)))) {

@@ -63,6 +63,8 @@ fit_mean <- function(fit, z) {
   mf <- stats::model.frame(z, x$data[x$R, , drop = FALSE], na.action = stats::na.pass)
   tm <- stats::terms(mf)
   attr(tm, "intercept") <- 0L
+  # the mean of a logical variable is the share of TRUE, under the name of the variable
+  for (j in which(vapply(mf, is.logical, TRUE))) mf[[j]] <- as.numeric(mf[[j]])
   Z <- stats::model.matrix(tm, mf)
   if (anyNA(Z)) stop("Missing values among respondents.", call. = FALSE)
   o <- if (fit$converged) .nmar_method(fit$method)$mean(fit, Z) else
