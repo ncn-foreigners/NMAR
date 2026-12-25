@@ -111,7 +111,7 @@ test_that("bootstrap, imputation and goodness of fit", {
   im <- ps_impute(fit, M = 2, seed = 1)
   expect_equal(nrow(im), 2 * sum(!s$R))
   expect_true(all(im$row %in% which(!s$R)))
-  i2 <- ps_impute(fit, M = 2, covariates = "impute", scale = "target", seed = 1)
+  i2 <- ps_impute(fit, M = 2, covariates = "impute", seed = 1)
   expect_true(all(i2$donor_row %in% which(s$R)) && all(i2$y > 0))
   for (f in c("gaussian", "Gamma", "poisson")) {
     r <- sim_resp(f, 1200)

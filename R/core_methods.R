@@ -234,7 +234,8 @@ predict.ps_nmar <- function(object, newdata = NULL,
     mm <- function(t, xl) stats::model.matrix(t, stats::model.frame(
       t, newdata, na.action = stats::na.pass, xlev = xl))
     X <- mm(tt$outcome, tt$xlev_o)[, colnames(object$full$X), drop = FALSE]
-    V <- mm(tt$response, tt$xlev_v)[, colnames(object$full$V), drop = FALSE]
+    V <- mm(tt$response, tt$xlev_v)
+    V <- if (isTRUE(object$heckman)) cbind(V, X) else V[, colnames(object$full$V), drop = FALSE]
   }
   out <- rep(NA_real_, nrow(X))
   ok <- stats::complete.cases(X, V)
@@ -277,7 +278,7 @@ residuals.ps_nmar <- function(object, type = c("response", "pit"), ...) {
 print.ps_boot <- function(x, digits = 6L, ...) {
   cat("Parametric bootstrap (", x$type, "), B = ", x$B, " (", x$n_failed,
       " failed)\n\n", sep = "")
-  tab <- rbind(Original = c(x$original, Y1_PK = NA),
+  tab <- rbind(Original = c(x$original, if ("Y1_PK" %in% names(x$mean)) c(Y1_PK = NA)),
                `Bootstrap mean` = x$mean, `Bootstrap SE` = x$se)
   if (!is.null(x$se_err)) tab <- rbind(tab, `SE of (Y - Ybar)` = x$se_err)
   print(signif(tab, digits))

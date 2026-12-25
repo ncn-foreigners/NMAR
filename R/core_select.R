@@ -175,85 +175,67 @@
   max(abs(r)) < 1e-7 * max(abs(A))
 }
 
-#' Compare response models on the observed likelihood
+#' Compare response models by their likelihood
 #'
-#' Fits candidate response models by maximum likelihood, jointly with the
-#' outcome model of \code{object}, and reports AIC, BIC and likelihood ratio
-#' tests of nested candidates. The covariates of all sampled units must be
-#' observed.
+#' Fits several response models by maximum likelihood, together with the outcome model of the
+#' fit, and reports AIC, BIC and likelihood ratio tests.
 #'
 #' @details
-#' \strong{Likelihood.} The criterion is the likelihood of what is observed: the
-#' response indicators of all sampled units and the outcomes of respondents,
-#' given the covariates. Sverchkov and Pfeffermann (2023) use the
-#' expectation of the complete-data log-likelihood given the nonrespondents'
-#' distribution instead. This is the objective of an EM step; it is not a
-#' likelihood, and differences of its maxima are not chi-squared.
+#' \strong{Likelihood.} It is that of all observed data: who responded, and the outcomes of
+#' respondents, given the covariates of all sampled units.
 #'
-#' \strong{What cannot be compared.} Every model in which response depends on
-#' \eqn{y} has a counterpart with the same likelihood in which it depends only
-#' on covariates (Molenberghs et al., 2008). For a Gaussian respondents' model
-#' and a logit link, the model with \eqn{y} and without the excluded covariates
-#' is a special case of the response-at-random model with all covariates of the
-#' outcome model; with a single excluded covariate the two fit equally well.
-#' Differences between a model with \eqn{y} and one with additional covariates
-#' therefore rest on the exclusion restriction and on functional form, not on
-#' evidence about \eqn{y}. \code{\link{ps_sensitivity}} shows what follows from
-#' the alternatives.
+#' \strong{What cannot be compared.} For every model in which response depends on the outcome,
+#' there is one in which it depends on covariates only and that fits the data equally well
+#' (Molenberghs et al., 2008). A better fit of a model with the outcome than of one with further
+#' covariates is therefore no evidence for NMAR. It rests on the instruments and on the form of
+#' the models. The comparison is useful for models with the same instruments, for example with
+#' and without a square or an interaction. See \code{\link{ps_sensitivity}} for the alternatives.
 #'
-#' \strong{Weights and clusters.} With \code{informative = TRUE}, strata or
-#' clusters, the log-likelihood is a weighted pseudo-likelihood. AIC is then
-#' replaced by the design-based criterion of Lumley and Scott (2015), whose
-#' penalty is twice the trace of the estimated design effect matrix, and the
-#' test compares the likelihood ratio with a scaled chi-squared distribution (Rao
-#' and Scott, 1984; Satterthwaite approximation). Their design-based BIC is
-#' \eqn{W_m - (p_M - p_m) \log n_m}, where \eqn{W_m} is the design-based Wald
-#' statistic of the parameters that candidate \eqn{m} omits from the largest
-#' model \eqn{M}, and \eqn{n_m} the sample size divided by the geometric mean of
-#' their design effects (column \code{n_eff}). It is zero for \eqn{M}, and is
+#' \strong{Survey designs and \code{informative = TRUE}.} The likelihood is then weighted or its
+#' variance is that of the design. AIC has the penalty of Lumley and Scott (2015), and the tests
+#' are corrected for the design (Rao and Scott, 1984). BIC, also after Lumley and Scott, is
 #' reported only if one candidate contains all others.
 #'
-#' @param object A \code{ps_nmar} fit. It supplies the data, the outcome model,
-#'   the route (\code{model}), the link and the starting values.
-#' @param ... Candidate response models as one-sided formulas, which must
-#'   contain the outcome explicitly if response depends on it, e.g.
-#'   \code{~ v + y + I(y^2)}. If the outcome is a transformation such as
-#'   \code{log(inc)}, write \code{.y} for it. Named arguments give labels.
-#'   Default: the covariates of \code{response} without the outcome, with the
-#'   outcome, and (unless the outcome is binary) with its square.
-#' @param data The data of the fit; by default taken from the call.
-#' @return Object of class \code{"ps_select"}: \code{table} (one row per
-#'   candidate: number of parameters of the response model, log-likelihood,
-#'   AIC, BIC, implied mean of the target variable), \code{tests} (likelihood
-#'   ratio tests of nested pairs) and \code{fits} (coefficients). The means are
-#'   imputation estimates with observed covariates under each candidate.
+#' @param object Result of \code{\link{nmar}} with \code{\link{tilt_engine}} or
+#'   \code{\link{selection_engine}} (not \code{"heckman"}). It supplies the data, the outcome
+#'   model and the link. The covariates of all nonrespondents must be observed.
+#' @param ... Response models as one-sided formulas. Unlike in \code{\link{nmar}}, the outcome
+#'   must be written if response depends on it, for example \code{~ x + y + I(y^2)}. If the
+#'   outcome is a transformation such as \code{log(y)}, write \code{.y} for it. Names of the
+#'   arguments are labels. By default the response covariates without the outcome, with it, and
+#'   with its square (not for binary outcomes).
+#' @param data Data frame with the rows of the data of the fit, if the candidates have
+#'   variables that are not in these data.
+#' @return Object of class \code{"ps_select"}: \code{table} (one row per model: parameters of the
+#'   response model, log-likelihood, AIC, BIC and the mean of the outcome with expected values for
+#'   nonrespondents), \code{tests} (nested models) and \code{fits} (coefficients).
 #' @references
-#' Lumley, T. and Scott, A. (2015). AIC and BIC for modeling with complex survey
-#' data. \emph{Journal of Survey Statistics and Methodology}, 3(1), 1-18.
+#' Lumley, T., and Scott, A. (2015). AIC and BIC for modeling with complex survey data. Journal of
+#' Survey Statistics and Methodology, 3(1), 1--18. \doi{10.1093/jssam/smu021}
 #'
-#' Molenberghs, G., Beunckens, C., Sotto, C. and Kenward, M. G. (2008). Every
-#' missingness not at random model has a missingness at random counterpart with
-#' equal fit. \emph{Journal of the Royal Statistical Society B}, 70(2), 371-388.
+#' Molenberghs, G., Beunckens, C., Sotto, C., and Kenward, M. G. (2008). Every missingness not at
+#' random model has a missingness at random counterpart with equal fit. Journal of the Royal
+#' Statistical Society, Series B, 70(2), 371--388. \doi{10.1111/j.1467-9868.2007.00640.x}
 #'
-#' Rao, J. N. K. and Scott, A. J. (1984). On chi-squared tests for multiway
-#' contingency tables with cell proportions estimated from survey data.
-#' \emph{Annals of Statistics}, 12(1), 46-60.
+#' Rao, J. N. K., and Scott, A. J. (1984). On chi-squared tests for multiway contingency tables
+#' with cell proportions estimated from survey data. The Annals of Statistics, 12(1), 46--60.
+#' \doi{10.1214/aos/1176346391}
 #'
-#' Sverchkov, M. and Pfeffermann, D. (2023). Response model selection in small
-#' area estimation under not missing at random nonresponse. \emph{Calcutta
-#' Statistical Association Bulletin}, 75(2), 173-183.
+#' Sverchkov, M., and Pfeffermann, D. (2023). Response model selection in small area estimation
+#' under not missing at random nonresponse. Calcutta Statistical Association Bulletin, 75(2),
+#' 173--183. \doi{10.1177/00080683231197291}
 #' @examples
 #' set.seed(1)
-#' n <- 1000
-#' d <- data.frame(age = runif(n, 25, 64), hh = 1 + rpois(n, 1.5))
-#' d$y <- 7 + 0.03 * d$age - 0.1 * d$hh + rnorm(n, 0, 0.4)
-#' totals <- colSums(model.matrix(~ age + hh, d))
-#' d$y[runif(n) > plogis(6.3 - 0.8 * d$y + 0.1 * d$hh)] <- NA
-#' fit <- ps_nmar(y ~ age + hh, ~ hh, data = d, pop_totals = totals,
-#'                imputation = "mean")
-#' ps_select(fit, MAR = ~ hh, linear = ~ hh + y, "all, MAR" = ~ hh + age)
-#' @noRd
+#' d <- data.frame(age = runif(1000, 25, 64), size = 1 + rpois(1000, 1.5))
+#' d$y <- 7 + 0.03 * d$age - 0.1 * d$size + rnorm(1000, 0, 0.4)
+#' d$y[runif(1000) > plogis(6.3 - 0.8 * d$y + 0.1 * d$size)] <- NA
+#' fit <- nmar(y ~ age + size | size, d, engine = tilt_engine())
+#' ps_select(fit, "without y" = ~ size, "with y" = ~ size + y, interaction = ~ size * y)
+#' @keywords tool
+#' @export
 ps_select <- function(object, ..., data = NULL) {
+  object <- .as_ps(object, "ps_select()", setdiff(.tool_engines$draws, "heckman"))
+  if (is.null(data)) data <- object$data
   .need_converged(object)
   d <- object$d
   nr <- object$nr

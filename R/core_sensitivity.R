@@ -14,103 +14,87 @@
   o$imputation <- "mean"
   o$delta <- delta
   o$d$dX <- .delta_x(delta, o$d)
+  if (!is.null(o$engine)) return(.tool_finish(o, .tool_solve(o, o$d, unname(start))))
   fit <- tryCatch(.fit_core(o$d, o$control, unname(start)),
                   error = function(e) list(xi = unname(start), converged = FALSE))
   suppressWarnings(.finish_fit(o, fit))
 }
 
-#' Sensitivity to violations of the exclusion restriction
+#' Sensitivity to instruments that affect response directly
 #'
-#' The effect of the outcome on response, \eqn{\gamma_y}, is identified by the
-#' assumption that some covariates of the outcome model have no direct effect
-#' on response. This function replaces the assumption by fixed direct effects
-#' \eqn{\delta = \kappa b}, re-estimates the model for a range of
-#' \eqn{\kappa}, and reports how the estimates change.
+#' All engines assume that the instruments do not affect response given the outcome and the
+#' response covariates. The data cannot prove this. This function replaces the assumption by
+#' fixed direct effects of the instruments, repeats the estimation and shows how the mean
+#' changes.
 #'
-#' \strong{Direction.} By default \eqn{b} contains the coefficients of the
-#' excluded covariates \eqn{x_e} in the regression of \eqn{y} on \eqn{v} and
-#' \eqn{x_e} with the weights of the calibration Jacobian. The direct effect
-#' \eqn{\delta' x_e} is then \eqn{\kappa} per unit of \eqn{y} predicted by
-#' \eqn{x_e}, so \eqn{\kappa} has the scale of \eqn{\gamma_y}. This is the
-#' only direction in which the J test has no power, so the data do not help to
-#' choose \eqn{\kappa}. To first order \eqn{\hat\gamma_y} changes by
-#' \eqn{-\kappa}. At the value where it is zero, response depends on
-#' covariates only (missing at random). Hence \eqn{\kappa} between 0 and the
-#' original \eqn{\hat\gamma_y} attributes part of the outcome effect to the
-#' covariates; values of the opposite sign mean that it was understated.
+#' @details
+#' \strong{Direct effects.} They are \eqn{\kappa b}, where \eqn{b} are the coefficients of
+#' the instruments in a regression of the outcome. So \eqn{\kappa} is the direct effect per
+#' unit of the outcome that the instruments predict, and it can be compared with
+#' \eqn{\gamma_y}, the coefficient of the outcome in the response model. This is the
+#' direction in which the totals say nothing about the true value.
 #'
-#' \strong{Scale of proxy pattern-mixture analysis.} Along the default direction,
-#' the response model depends on \eqn{y} and on its best predictor \eqn{b'x_e}
-#' only, given \eqn{v}. This is the assumption of proxy pattern-mixture analysis
-#' (PPMA; Andridge and Little, 2011), whose sensitivity parameter is
-#' \eqn{\phi = \gamma_y / (\gamma_y + \kappa \rho)}, where \eqn{\rho} is the
-#' ratio of the standard deviations of \eqn{b'x_e} and \eqn{y} among
-#' respondents, given \eqn{v}. \eqn{\phi = 1} is the exclusion restriction
-#' (\eqn{\kappa = 0}) and \eqn{\phi = 0} is response at random. PPMA reports the
-#' estimates over this range with \eqn{\phi = 0.5} as a compromise; this is the
-#' default here. The range does not cover an understated outcome effect
-#' (\eqn{\kappa} of the opposite sign); use \code{kappa} for that. It is narrow
-#' when \eqn{\hat\gamma_y} is close to zero, whatever its standard error.
+#' \strong{From NMAR to response at random.} \eqn{\kappa = 0} is the assumption of the engine.
+#' With growing \eqn{\kappa} (of the sign of \eqn{\gamma_y}) the covariates take over the
+#' effect of the outcome, until \eqn{\gamma_y = 0}: response at random. Results are shown on
+#' the scale of proxy pattern-mixture analysis (Andridge and Little, 2011),
+#' \eqn{\phi = \gamma_y / (\gamma_y + \kappa \rho)}, \eqn{\rho} the ratio of the standard
+#' deviations of \eqn{b'x} and \eqn{y} among respondents given the response covariates.
+#' \eqn{\phi = 1} is the result of \code{\link{nmar}}, \eqn{\phi = 0} response at random. This
+#' range does not contain an effect of the outcome that the engine understates; give values of
+#' \code{kappa} with the opposite sign for that. It is narrow if \eqn{\gamma_y} is close to
+#' zero, whatever its standard error.
 #'
-#' \strong{Inference.} The standard errors treat \eqn{\delta} as known. If the
-#' true value lies in the range of \code{kappa}, the union of the intervals has
-#' at least the nominal coverage asymptotically (Conley, Hansen and Rossi,
-#' 2012). The range must come from subject knowledge. As an aid, the strength
-#' of the direct effect (standard deviation in the linear predictor, given
-#' \eqn{v}) is reported next to that of the terms of the response model.
+#' \strong{Intervals.} The standard errors treat the direct effects as known. If the true value
+#' lies in the range of \code{kappa}, the union of the intervals covers the mean with at least
+#' the nominal probability in large samples (Conley, Hansen and Rossi, 2012). The range must
+#' come from subject knowledge. As an aid, \code{strength} compares the direct effects with the
+#' effects of the outcome and of the response covariates.
 #'
-#' @param object A \code{ps_nmar} fit without \code{delta}; not available for
-#'   \code{method = "mle"}.
-#' @param kappa Values of \eqn{\kappa}, in place of \code{phi}. Zero is always
-#'   included. With \code{covariates}, the default is a grid of nine values
-#'   between \eqn{-K} and \eqn{K}, where \eqn{K} is the larger of
-#'   \eqn{|\kappa_0|}, the value at which \eqn{\hat\gamma_y = 0}, and
-#'   \eqn{2 se(\hat\gamma_y)}.
-#' @param covariates Names of the excluded covariates (columns of the model
-#'   matrix) allowed to have a direct effect; the others keep
-#'   \eqn{\delta_j = 0}. Default: all.
-#' @param direction Optional named vector used in place of \eqn{b}, for example
-#'   \code{c(age = 0.01)}; \code{kappa} must then be given.
-#' @param reference Optional value of the population mean. The values of
-#'   \eqn{\kappa} closest to zero at which the estimate and its confidence
-#'   interval reach it are reported (by interpolation).
+#' @param object Result of \code{\link{nmar}} with \code{\link{calib_engine}},
+#'   \code{\link{el_engine}}, \code{\link{tilt_engine}} or
+#'   \code{\link{selection_engine}(estimator = "calibration")}.
+#' @param kappa Values of \eqn{\kappa}, instead of \code{phi}. Zero is always included.
+#' @param covariates Names of the instruments (columns of the model matrix) that may have a
+#'   direct effect. Default: all.
+#' @param direction Named vector used instead of \eqn{b}, for example \code{c(age = 0.01)}.
+#'   Needs \code{kappa}.
+#' @param reference A value of the mean. The function reports the \eqn{\kappa} closest to zero
+#'   at which the estimate and its interval reach it.
 #' @param level Confidence level.
-#' @param phi Values of \eqn{\phi} in [0, 1]; the default is
-#'   \code{c(0, 0.25, 0.5, 0.75, 1)}. Only for the default direction.
-#' @return Object of class \code{"ps_sensitivity"}: \code{path} (one row per
-#'   \eqn{\kappa}: \code{phi} (\code{NA} outside [0, 1]), estimates, standard
-#'   errors, \eqn{\hat\gamma_y}, J test, \code{strength}), \code{ppma} (results
-#'   at \eqn{\phi = 0, 0.5, 1}), \code{rho}, \code{direction}, \code{union} (union of the
-#'   intervals), \code{mar} (results at \eqn{\hat\gamma_y = 0}),
-#'   \code{reference}, \code{benchmark} (strength of the terms of the response
-#'   model) and \code{local} (derivatives of the estimates with respect to each
-#'   \eqn{\delta_j} at zero).
+#' @param phi Values of \eqn{\phi} between 0 and 1. Default: 0, 0.25, 0.5, 0.75 and 1.
+#' @return Object of class \code{"ps_sensitivity"}: \code{path} (one row per \eqn{\kappa}:
+#'   \code{phi}, \code{gamma_y}, \code{mean}, standard errors, J test, \code{strength}),
+#'   \code{ppma} (results at \eqn{\phi} = 0, 0.5 and 1), \code{union} (union of the intervals),
+#'   \code{mar} (results at \eqn{\gamma_y = 0}), \code{reference}, \code{benchmark} (strength
+#'   of the terms of the response model) and \code{local} (derivatives of the mean with respect
+#'   to each direct effect).
 #' @references
-#' Andridge, R. R. and Little, R. J. A. (2011). Proxy pattern-mixture analysis
-#' for survey nonresponse. \emph{Journal of Official Statistics}, 27, 153-180.
+#' Andridge, R. R., and Little, R. J. A. (2011). Proxy pattern-mixture analysis for survey
+#' nonresponse. Journal of Official Statistics, 27(2), 153--180.
 #'
-#' Conley, T. G., Hansen, C. B. and Rossi, P. E. (2012). Plausibly exogenous.
-#' \emph{Review of Economics and Statistics}, 94(1), 260-272.
-#' @seealso \code{\link{ps_diagnostics}}; argument \code{delta} of
-#'   \code{\link{ps_nmar}} for a single value.
+#' Conley, T. G., Hansen, C. B., and Rossi, P. E. (2012). Plausibly exogenous. The Review of
+#' Economics and Statistics, 94(1), 260--272. \doi{10.1162/REST_a_00139}
+#' @seealso \code{\link{ps_bias}} for the difference to response at random with a test
 #' @examples
 #' set.seed(1)
-#' n <- 1000
-#' d <- data.frame(age = runif(n, 25, 64), hh = 1 + rpois(n, 1.5))
-#' d$y <- 7 + 0.03 * d$age - 0.1 * d$hh + rnorm(n, 0, 0.4)
-#' totals <- colSums(model.matrix(~ age + hh, d))
-#' d$y[runif(n) > plogis(6.3 - 0.8 * d$y + 0.1 * d$hh)] <- NA
-#' fit <- ps_nmar(y ~ age + hh, ~ hh, data = d, pop_totals = totals)
+#' d <- data.frame(age = runif(1000, 25, 64), size = 1 + rpois(1000, 1.5))
+#' d$y <- 7 + 0.03 * d$age - 0.1 * d$size + rnorm(1000, 0, 0.4)
+#' d$y[runif(1000) > plogis(6.3 - 0.8 * d$y + 0.1 * d$size)] <- NA
+#' fit <- nmar(y ~ age + size | size, d, engine = calib_engine())
 #' s <- ps_sensitivity(fit)
 #' s
 #' plot(s)
 #' ps_sensitivity(fit, kappa = c(-0.2, 0.2))
-#' @noRd
+#' @keywords tool
+#' @export
 ps_sensitivity <- function(object, kappa = NULL, covariates = NULL,
                            direction = NULL, reference = NULL, level = 0.95,
                            phi = NULL) {
-  if (!inherits(object, "ps_nmar")) stop("`object` must be a ps_nmar fit.")
+  object <- .as_ps(object, "ps_sensitivity()", .tool_engines$response)
   .need_converged(object)
+  E <- .est_names(object)
+  sE <- paste0("se_", E)
   d <- object$d
   if (d$method == "mle") stop("Not available for method = \"mle\".")
   if (!is.null(object$delta)) stop("Use a fit without `delta`.")
@@ -154,11 +138,11 @@ ps_sensitivity <- function(object, kappa = NULL, covariates = NULL,
   has_J <- d$method != "mip" && ncol(object$cal$C) > d$Q + 1L
   row <- function(o, k) {
     J <- if (has_J && o$converged) .j_test(o) else list(J = NA_real_, p.value = NA_real_)
-    e <- o$estimates[1:3]
-    s <- unname(o$se[1:3])
+    e <- o$estimates[seq_along(E)]
+    s <- stats::setNames(unname(o$se[seq_along(E)]), sE)
     c(kappa = k, gamma_y = o$xi[[nx]],
       se_gamma_y = if (is.null(o$vcov)) NA_real_ else sqrt(o$vcov[nx, nx]),
-      e, se_Y1 = s[1L], se_Y2 = s[2L], se_Y3 = s[3L], J = J$J, p_J = J$p.value,
+      e, s, J = J$J, p_J = J$p.value,
       converged = o$converged)
   }
   o0 <- .refit_delta(object, 0 * dir, object$xi)
@@ -295,12 +279,11 @@ ps_sensitivity <- function(object, kappa = NULL, covariates = NULL,
     half <- if (is.na(kh)) NULL else .refit_delta(object, kh * dir, o0$xi)
     ppma <- as.data.frame(rbind(mar, if (!is.null(half)) row(half, kh), row(o0, 0)))
     ppma <- cbind(phi = c(0, if (!is.null(half)) 0.5, 1),
-                  ppma[c("kappa", "gamma_y", "Y1", "Y2", "Y3", "se_Y1", "se_Y2", "se_Y3")])
+                  ppma[c("kappa", "gamma_y", E, sE)])
     rownames(ppma) <- NULL
   }
 
   # ---- union of the intervals ----
-  E <- c("Y1", "Y2", "Y3")
   un <- t(vapply(E, function(e) {
     v <- path[[e]]
     u <- path[[paste0("se_", e)]]
@@ -342,9 +325,11 @@ ps_sensitivity <- function(object, kappa = NULL, covariates = NULL,
   sdj <- .partial_sd(d$X[, nb, drop = FALSE], d$V, a)
   loc <- t(vapply(nb, function(j) {
     h <- 1e-3 / sdj[[j]]
-    f <- function(e) .refit_delta(object, stats::setNames(e, j), object$xi)$estimates[1:3]
+    f <- function(e)
+      .refit_delta(object, stats::setNames(e, j), object$xi)$estimates[seq_along(E)]
     (f(h) - f(-h)) / (2 * h)
-  }, numeric(3L)))
+  }, numeric(length(E))))
+  if (length(E) == 1L) loc <- t(loc)
   dimnames(loc) <- list(nb, E)
 
   out <- list(path = path, ppma = ppma, rho = rho, direction = dir,
@@ -372,19 +357,20 @@ print.ps_sensitivity <- function(x, digits = 4L, ...) {
   }
   p <- x$path
   z <- stats::qnorm((1 + x$level) / 2)
-  has <- vapply(c("Y1", "Y2", "Y3"), function(e) any(is.finite(p[[e]])), TRUE)
+  E <- rownames(x$union)
+  has <- vapply(E, function(e) any(is.finite(p[[e]])), TRUE)
   if (any(p$kappa != 0 & is.finite(p$phi))) {
     cat("phi is the scale of proxy pattern-mixture analysis: 1 = no direct effect ",
         "(exclusion\nrestriction), 0 = no effect of ", x$ynm, " (response at random); ",
         "NA outside [0, 1].\n", sep = "")
   } else p$phi <- NA
   tab <- data.frame(kappa = signif(p$kappa, 3L), phi = round(p$phi, 2L),
-                    gamma_y = signif(zapsmall(p$gamma_y, 7L), 3L),
-                    Y1 = signif(p$Y1, digits + 1L),
-                    lower = signif(p$Y1 - z * p$se_Y1, digits + 1L),
-                    upper = signif(p$Y1 + z * p$se_Y1, digits + 1L))
-  if (has[["Y2"]]) tab$Y2 <- signif(p$Y2, digits + 1L)
-  if (has[["Y3"]]) tab$Y3 <- signif(p$Y3, digits + 1L)
+                    gamma_y = signif(zapsmall(p$gamma_y, 7L), 3L))
+  s1 <- p[[paste0("se_", E[1L])]]
+  tab[[E[1L]]] <- signif(p[[E[1L]]], digits + 1L)
+  tab$lower <- signif(p[[E[1L]]] - z * s1, digits + 1L)
+  tab$upper <- signif(p[[E[1L]]] + z * s1, digits + 1L)
+  for (e in E[-1L]) if (has[[e]]) tab[[e]] <- signif(p[[e]], digits + 1L)
   if (any(is.finite(p$J))) {
     tab$J <- signif(p$J, 3L)
     tab$p_J <- signif(p$p_J, 2L)
@@ -420,36 +406,34 @@ print.ps_sensitivity <- function(x, digits = 4L, ...) {
       ".\n", sep = "")
   cat("\nChange of the estimates if one covariate has a direct effect of ",
       "strength 0.1:\n", sep = "")
-  l <- x$local[, c("Y1", "Y2", "Y3"), drop = FALSE] * 0.1 / x$local[, "partial_sd"]
+  l <- x$local[, E, drop = FALSE] * 0.1 / x$local[, "partial_sd"]
   print(signif(l[, has, drop = FALSE], 3L))
   invisible(x)
 }
 
-#' Plot a sensitivity analysis
-#'
-#' Estimate and pointwise confidence band as a function of \eqn{\kappa}. The
-#' circle marks the original assumption (\eqn{\kappa = 0}), the triangle the
-#' value at which response is at random (\eqn{\hat\gamma_y = 0}), if it lies in
-#' the range. For the default direction the upper axis shows \eqn{\phi}.
-#'
-#' @param x A \code{ps_sensitivity} object.
-#' @param estimator \code{"Y1"}, \code{"Y2"} or \code{"Y3"}.
-#' @param xlab,ylab Axis labels.
-#' @param col Colour of the line; the band uses a lighter shade.
+#' @rdname ps_sensitivity
+#' @param x Object made by \code{ps_sensitivity()}.
+#' @param estimator Column of \code{x$path} to draw, for results of \code{nmar()} only
+#'   \code{"mean"}.
+#' @param xlab,ylab Labels of the axes.
+#' @param col Color of the line; the band has a lighter shade.
 #' @param ... Further arguments of \code{\link[graphics]{plot.default}}.
-#' @return \code{x}, invisibly.
-#' @exportS3Method
-#' @noRd
-plot.ps_sensitivity <- function(x, estimator = c("Y1", "Y2", "Y3"),
+#' @details
+#' \strong{Plot.} \code{plot()} shows the mean with a confidence band for each \eqn{\kappa}.
+#' The circle is the result of \code{nmar()}, the triangle response at random. The upper axis
+#' shows \eqn{\phi}.
+#' @export
+plot.ps_sensitivity <- function(x, estimator = rownames(x$union),
                                 xlab = expression(kappa), ylab = NULL,
                                 col = "#1f5a99", ...) {
-  estimator <- match.arg(estimator)
+  estimator <- match.arg(estimator, rownames(x$union))
   p <- x$path[is.finite(x$path[[estimator]]), ]
   if (!nrow(p)) stop(estimator, " is not available.")
   z <- stats::qnorm((1 + x$level) / 2)
   y <- p[[estimator]]
   u <- z * p[[paste0("se_", estimator)]]
-  if (is.null(ylab)) ylab <- paste("Population mean,", estimator)
+  if (is.null(ylab)) ylab <- if (estimator == "mean") paste("Mean of", x$ynm) else
+    paste("Population mean,", estimator)
   yl <- range(y - u, y + u, x$reference_value, na.rm = TRUE)
   graphics::plot(p$kappa, y, type = "n", ylim = yl, xlab = xlab, ylab = ylab, ...)
   graphics::polygon(c(p$kappa, rev(p$kappa)), c(y - u, rev(y + u)), border = NA,

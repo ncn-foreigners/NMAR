@@ -172,7 +172,7 @@ test_that("designs, weights, direct effects and the mean-score route work", {
 test_that("ps_ar checks its input, prints and plots", {
   s <- sim_ps(900)
   f <- ps_nmar(f_out, f_resp, s$data, s$totals, imputation = "mean")
-  expect_error(ps_ar(1), "ps_nmar")
+  expect_error(ps_ar(1), "result of nmar")
   expect_error(ps_ar(f, min_ess = 1e4), "min_ess")
   a <- ps_ar(f, type = "subset")
   expect_output(print(a), "subset critical value")

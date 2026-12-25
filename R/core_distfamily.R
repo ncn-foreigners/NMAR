@@ -1,64 +1,45 @@
 # Families from distribution objects of the package distributions3 -----------
 
-#' Outcome families from distribution objects
+#' Further distributions for the outcome model
 #'
-#' Turns a distribution of the package \pkg{distributions3} into a family for
-#' \code{\link{ps_nmar}}. One parameter depends on the covariates through a
-#' linear predictor; the others are constants.
+#' Turns a distribution of the package \pkg{distributions3} into a family for \code{family} of
+#' \code{\link{tilt_engine}} and \code{\link{selection_engine}}, for example the negative binomial or
+#' the beta distribution.
 #'
 #' @details
-#' \code{dist} is a function that returns a distribution object. Its first
-#' argument is the parameter that depends on the covariates; all further
-#' arguments are estimated as constants on the scale of the links in \code{aux},
-#' unless they are given in \code{fixed}. The function must accept vectors. The
-#' first parameter need not be the mean: \code{Y1} is not affected, \code{Y2},
-#' \code{Y3} and \code{predict()} use the mean of the distribution.
+#' The first argument of \code{dist} is the parameter that depends on the covariates. All others are
+#' constants that are estimated, unless they are given in \code{fixed}.
 #'
-#' The package needs \code{log_pdf()}, \code{score()}, \code{cdf()},
-#' \code{quantile()} and \code{random()} for the distribution. The fallback of
-#' \pkg{distributions3} for \code{score()} differentiates \code{log_pdf()}
-#' numerically and is sufficient. Expectations of continuous variables are
-#' computed with a double-exponential rule on the probability scale, those of
-#' discrete variables by summation.
+#' \strong{Heavy tails.} With \code{tilt_engine()} the distribution of nonrespondents exists only if
+#' the mean of \eqn{1/p} is finite for given covariates. For the logit link \eqn{\exp(-\gamma_y Y)} must
+#' have a finite mean, \eqn{\gamma_y} the coefficient of the outcome. This fails for heavy tails, such
+#' as the log-normal distribution, if response falls with the outcome. With \code{selection_engine()}
+#' the distribution exists, but the weighted mean has no finite variance under the same condition. Both
+#' give a warning. For a skewed outcome it is often more plausible that response depends on its
+#' logarithm: write \code{log(y)} in the formula and use \code{\link{ps_replicate}} for the mean of
+#' \code{y}.
 #'
-#' \strong{Tails.} With \code{model = "respondents"} the distribution of
-#' nonrespondents exists only if \eqn{E_R(1/p)} is finite. For the logit link
-#' this requires that \eqn{\exp(-\gamma_y Y)} has a finite mean, which fails for
-#' heavy-tailed distributions (e.g. log-normal) and for others if \eqn{\gamma_y} is too
-#' negative. With \code{model = "sample"} the distributions of respondents and
-#' nonrespondents always exist, but the calibration equations and \code{Y1} have a
-#' finite variance only under the same type of condition for the distribution in
-#' the sample. A warning is given in both cases. Often it is more plausible that
-#' response depends on the logarithm of a skewed outcome; then model
-#' \code{log(y)} and use \code{target = exp}.
-#'
-#' @param dist Function returning a distribution object, see Details.
-#' @param link Link of the first parameter: name or \code{"link-glm"} object, see
-#'   \code{\link[stats]{make.link}}.
-#' @param aux Named character vector with the links of the other parameters.
-#'   Default \code{"log"}.
+#' @param dist Function that returns a distribution of \pkg{distributions3}. It must accept vectors.
+#' @param link Link of the first parameter: a name or the result of \code{\link[stats]{make.link}}.
+#' @param aux Named vector with the links of the other parameters. Default: \code{"log"}.
 #' @param fixed Named list of parameters that are not estimated.
-#' @param start Optional named vector of starting values of the other parameters
-#'   on their original scale. Default 1.
-#' @param name Name used in the output.
+#' @param start Named vector of starting values of the other parameters. Default: 1.
+#' @param name Name for the output.
 #' @return Object of class \code{"ps_family"}.
-#' @examples
-#' if (requireNamespace("distributions3", quietly = TRUE)) {
-#'   # negative binomial with mean mu
-#'   nb <- ps_family(function(mu, size) distributions3::NegativeBinomial(mu = mu, size = size),
-#'                   link = "log")
-#'   # beta with mean mu and precision phi
-#'   ps_family(function(mu, phi) distributions3::Beta(mu * phi, (1 - mu) * phi),
-#'             link = "logit")
-#'   set.seed(1)
-#'   n <- 800
-#'   d <- data.frame(x = rnorm(n), v = rbinom(n, 1, 0.5))
-#'   d$y <- rnbinom(n, mu = exp(1 + 0.4 * d$x + 0.1 * d$v), size = 2)
-#'   totals <- c("(Intercept)" = n, x = sum(d$x), v = sum(d$v))
-#'   d$y[runif(n) > plogis(1.2 - 0.2 * d$y)] <- NA
-#'   ps_nmar(y ~ x + v, ~ v, d, totals, family = nb, imputation = "mean")
-#' }
-#' @noRd
+#' @examplesIf requireNamespace("distributions3", quietly = TRUE)
+#' # negative binomial distribution with mean mu
+#' nb <- ps_family(function(mu, size) distributions3::NegativeBinomial(mu = mu, size = size),
+#'                 link = "log")
+#' # beta distribution with mean mu and precision phi
+#' ps_family(function(mu, phi) distributions3::Beta(mu * phi, (1 - mu) * phi), link = "logit")
+#'
+#' set.seed(1)
+#' d <- data.frame(x = rnorm(800), v = rbinom(800, 1, 0.5))
+#' d$y <- rnbinom(800, mu = exp(1 + 0.4 * d$x + 0.1 * d$v), size = 2)
+#' d$y[runif(800) > plogis(1.2 - 0.2 * d$y)] <- NA
+#' nmar(y ~ x + v | v, d, engine = tilt_engine(family = nb))
+#' @keywords engine
+#' @export
 ps_family <- function(dist, link = "identity", aux = NULL, fixed = NULL,
                       start = NULL, name = NULL) {
   if (!requireNamespace("distributions3", quietly = TRUE)) {

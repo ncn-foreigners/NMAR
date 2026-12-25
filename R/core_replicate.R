@@ -13,8 +13,10 @@
   if (inherits(x, "svyrep.design")) return(x)
   if (is.null(x)) {
     if (is.null(des) && .u(object$d) == 1 && all(object$full$w == 1)) {
-      stop("All weights are 1 and no design is given: the sample is the ",
-           "population. Use sampling = \"wr\", weights or a design in ps_nmar().")
+      stop("All weights are 1 and no design is given: with ", if (is.null(object$engine))
+        "sampling = \"fixed\"" else "variance = \"finite\"", " the sample is the population. ",
+        "Use ", if (is.null(object$engine)) "sampling = \"wr\"" else
+          "variance = \"superpopulation\"", ", weights or a survey design.", call. = FALSE)
     }
     s <- data.frame(psu = if (is.null(des)) seq_len(object$n) else des$psu,
                     st = if (is.null(des)) 1L else
@@ -48,6 +50,10 @@
   d$m <- (if (is.null(d$m)) fR else d$m * fR)[ok]
   d$w <- (d$w * fR)[ok]
   d$N <- tot[["(Intercept)"]]
+  if (!is.null(d$el_n0)) {
+    nR <- length(d$y)
+    d$el_n0 <- max(d$N * nR / sum(d$w) - nR, 0)
+  }
   if (d$method == "chang_kott") d$Ctot <- unname(tot[d$c_names])
   if (d$method == "calibration") {
     d$Vtot <- unname(tot[colnames(d$V)])
@@ -58,7 +64,7 @@
     f0 <- f[nr$rows]
     k0 <- which(f0 > 0)
     nr$X <- nr$X[k0, , drop = FALSE]
-    nr$V <- nr$V[k0, , drop = FALSE]
+    if (!is.null(nr$V)) nr$V <- nr$V[k0, , drop = FALSE]
     nr$w <- (nr$w * f0)[k0]
     nr$n <- length(k0)
     if (d$method == "mip") {
@@ -70,103 +76,88 @@
   list(d = d, nr = nr, ok = ok, e = e[ok], fw = (object$d$w * f[object$d$rows])[ok])
 }
 
-#' Replicate estimates and a design object with nonresponse-adjusted weights
+#' Survey design with NMAR weights, for any statistic of the survey package
 #'
-#' Repeats the estimation for every set of replicate weights of the survey
-#' design. The result contains replicate standard errors and a replicate design
-#' object for the respondents whose weights \eqn{w_i / \hat p_i} include the
-#' adjustment for nonignorable nonresponse, for use with any function of the
-#' \pkg{survey} package.
+#' Repeats the estimation for replicate weights. The result has a replicate design of the
+#' respondents with the weights of the fit, so that functions of the package \pkg{survey} give
+#' domain means, quantiles or regressions corrected for nonresponse, with standard errors that
+#' include the estimation of the response model.
 #'
 #' @details
-#' \strong{Replicates.} The replicate weights come from \code{replicates}, from
-#' the design of the fit if it has any, or from
-#' \code{survey::as.svrepdesign()}. The package \pkg{svrep} offers further
-#' methods for \code{replicates}, e.g. \code{as_bootstrap_design()} (Rao-Wu-Yue-
-#' Beaumont bootstrap for multistage and unequal probability designs),
-#' \code{as_gen_boot_design()} and \code{as_fays_gen_rep_design()} (generalised
-#' replication for any quadratic variance estimator, e.g. for systematic
-#' samples) and \code{as_sdr_design()}. In every replicate all steps are
-#' repeated: outcome model, response model, totals of the sample and
-#' calibration factors. Negative replicate weights are not allowed; see
-#' \code{svrep::rescale_replicates()}.
+#' \strong{Use.} \code{ps_replicate(fit)$design} is a replicate design. For example,
+#' \code{survey::svymean(~ z, design)} is the mean of any variable, and
+#' \code{subset(design, region == 1)} a domain. If the formula has \code{log(y)}, the mean of
+#' \code{y} itself is \code{survey::svymean(~ y, design)}.
 #'
-#' \strong{Estimated totals.} Totals of the sample are recomputed with the
-#' replicate weights. Totals from another survey are perturbed in \eqn{K}
-#' randomly chosen replicates by the scaled eigenvectors of their covariance
-#' matrix (Fuller, 1998), as in \code{svrep::calibrate_to_estimate()}.
+#' The weights need only the response model, not the outcome model. The mean of the outcome with
+#' these weights is that of \code{\link{nmar}} for \code{\link{calib_engine}},
+#' \code{\link{el_engine}} and \code{\link{selection_engine}} without imputation.
+#' \code{\link{tilt_engine}} and imputation use expected values for nonrespondents, so there both
+#' means differ slightly; \code{estimates} and \code{se} then have those of \code{nmar()}.
 #'
-#' \strong{Finite population correction.} Replicate weights that contain a
-#' finite population correction miss a part of the response variance (see
-#' \code{\link{ps_nmar}}). With \code{response_phase = TRUE} (the default if
-#' this part is not zero) the factor \eqn{R_i / \hat p_i} of every respondent is
-#' multiplied by \eqn{1 \pm e_i} with random signs, where \eqn{e_i} is chosen so
-#' that the missing part is added to the replicate variance. This is not
-#' available for \code{method = "mip"}.
+#' \strong{Replicates.} They come from \code{replicates}, from the design of the data if it has
+#' replicate weights, or from \code{survey::as.svrepdesign()}. For data frames units are
+#' resampled. Totals that come from the sample are computed again in every replicate. Totals of
+#' another survey (\code{\link{ps_totals}}) are changed at random according to their covariance
+#' matrix (Fuller, 1998). The package \pkg{svrep} has further methods for \code{replicates}, for
+#' example \code{as_bootstrap_design()} and \code{as_gen_boot_design()} (Beaumont and Patak, 2012).
 #'
-#' \strong{Standard errors outside this package.} Functions such as
-#' \code{survey::svymean()} or \code{survey::svyglm()} applied to the component
-#' \code{design} take the estimation of the response probabilities into account.
-#' \code{svymean()} divides by the sum of the final weights and \code{Y1} by
-#' \eqn{N}; the two agree if there are as many totals as response parameters, or
-#' with \code{method = "el"}.
+#' \strong{Finite population correction.} Replicate weights with such a correction miss a part of
+#' the variance that comes from response. With \code{response_phase = TRUE}, the default if this
+#' part is not zero, it is added with random signs. This is not available for
+#' \code{tilt_engine()}.
 #'
-#' @param object A \code{ps_nmar} fit.
-#' @param replicates Optional replicate design (class \code{svyrep.design}) with
-#'   the rows and weights of the fit.
-#' @param refit If FALSE, the parameters of each replicate are obtained by one
-#'   Newton step from the full-sample estimates. This is fast and never fails;
-#'   the variance agrees with the full refit to first order.
-#' @param type Type of replicates for \code{survey::as.svrepdesign()}. The default
-#'   is \code{"mrbbootstrap"} (Preston's multistage rescaled bootstrap) for
-#'   designs with finite population corrections at several stages, otherwise
-#'   \code{"auto"} (a jackknife) for up to 200 PSUs and \code{"subbootstrap"}
-#'   for more. The jackknife drops corrections after the first stage and then
-#'   understates the variance.
-#' @param B Number of bootstrap replicates if \code{type} is a bootstrap.
+#' @param object Result of \code{\link{nmar}} with \code{\link{calib_engine}},
+#'   \code{\link{el_engine}}, \code{\link{tilt_engine}} or
+#'   \code{\link{selection_engine}(estimator = "calibration")}. Weights of all sampled units are
+#'   needed.
+#' @param replicates A replicate design (class \code{svyrep.design}) with the rows and weights of
+#'   the data.
+#' @param refit If \code{FALSE}, one Newton step replaces the full estimation in each replicate.
+#'   This is faster and never fails.
+#' @param type Type of the replicates for \code{survey::as.svrepdesign()}. Default:
+#'   \code{"mrbbootstrap"} for designs with finite population corrections at several stages,
+#'   otherwise \code{"auto"} (a jackknife) for up to 200 clusters and \code{"subbootstrap"} for
+#'   more. The standard error of a median needs a bootstrap, not a jackknife.
+#' @param B Number of bootstrap samples.
 #' @param response_phase See Details.
-#' @param data The data of the fit; by default taken from the design or the call.
-#' @param seed Seed for the bootstrap, the choice of replicates for external
-#'   totals and the random signs.
-#' @param cores Number of cores (Unix only).
+#' @param data Data frame with the rows of the data of the fit, for statistics of variables that
+#'   are not in these data.
+#' @param seed Seed of the random numbers. Results do not depend on \code{cores}.
+#' @param cores Number of processor cores (one on Windows).
 #' @param ... Further arguments of \code{survey::as.svrepdesign()}.
-#' @return Object of class \code{"ps_replicate"}: \code{estimates}, \code{se} and
-#'   \code{vcov} (parameters and Y1, Y2, Y3; imputation by conditional
-#'   expectations), \code{replicates} (matrix), \code{n_onestep} (number of
-#'   replicates in which the solver failed and the Newton step was used) and
-#'   \code{design} (replicate design of the respondents).
+#' @return Object of class \code{"ps_replicate"}: \code{design} (replicate design of the
+#'   respondents), \code{estimates}, \code{se} and \code{vcov} (mean and coefficients),
+#'   \code{linearisation} (standard error of \code{nmar()}), \code{replicates} (matrix) and
+#'   \code{n_onestep} (replicates without a solution, in which one Newton step was used).
 #' @references
-#' Beaumont, J.-F. and Patak, Z. (2012). On the generalized bootstrap for sample
-#' surveys with special attention to Poisson sampling. \emph{International
-#' Statistical Review}, 80(1), 127-148.
+#' Beaumont, J.-F., and Patak, Z. (2012). On the generalized bootstrap for sample surveys with
+#' special attention to Poisson sampling. International Statistical Review, 80(1), 127--148.
+#' \doi{10.1111/j.1751-5823.2011.00166.x}
 #'
-#' Fuller, W. A. (1998). Replication variance estimation for two-phase samples.
-#' \emph{Statistica Sinica}, 8, 1153-1164.
-#'
-#' Schneider, B. (2026). svrep: Tools for creating, updating, and analyzing survey
-#' replicate weights. R package.
-#' @examples
-#' if (requireNamespace("survey", quietly = TRUE)) {
-#'   set.seed(1)
-#'   n <- 1000
-#'   d <- data.frame(age = runif(n, 25, 64), hh = 1 + rpois(n, 1.5), w = 20,
-#'                   psu = rep(1:50, each = 20))
-#'   d$y <- 7 + 0.03 * d$age - 0.1 * d$hh + rnorm(n, 0, 0.4)
-#'   d$y[runif(n) > plogis(6.3 - 0.8 * d$y + 0.1 * d$hh)] <- NA
-#'   des <- survey::svydesign(ids = ~psu, weights = ~w, data = d)
-#'   fit <- ps_nmar(y ~ age + hh, ~ hh, des, pop_totals = "sample",
-#'                  method = "chang_kott", imputation = "mean")
-#'   r <- ps_replicate(fit, refit = FALSE)
-#'   r
-#'   survey::svymean(~y, r$design)
-#'   survey::svyglm(y ~ age, r$design)
-#' }
-#' @noRd
+#' Fuller, W. A. (1998). Replication variance estimation for two-phase samples. Statistica Sinica,
+#' 8(4), 1153--1164.
+#' @examplesIf requireNamespace("survey", quietly = TRUE)
+#' set.seed(1)
+#' d <- data.frame(age = runif(1000, 25, 64), size = 1 + rpois(1000, 1.5), w = 20,
+#'                 psu = rep(1:50, each = 20))
+#' d$income <- exp(7 + 0.03 * d$age - 0.1 * d$size + rnorm(1000, 0, 0.4))
+#' d$income[runif(1000) > plogis(6.3 - 0.8 * log(d$income) + 0.1 * d$size)] <- NA
+#' des <- survey::svydesign(ids = ~psu, weights = ~w, data = d)
+#' fit <- nmar(log(income) ~ age + size | size, des, engine = calib_engine())
+#' r <- ps_replicate(fit, refit = FALSE)
+#' r
+#' survey::svymean(~income, r$design)
+#' survey::svyby(~income, ~size > 2, r$design, survey::svymean)
+#' survey::svyglm(log(income) ~ age, r$design)
+#' @keywords tool
+#' @export
 ps_replicate <- function(object, replicates = NULL, refit = TRUE, type = NULL,
                          B = 500L, response_phase = NULL, data = NULL, seed = NULL,
                          cores = 1L, ...) {
-  if (!inherits(object, "ps_nmar")) stop("`object` must be a ps_nmar fit.")
+  object <- .as_ps(object, "ps_replicate()", .tool_engines$response)
   .need_converged(object)
+  if (is.null(data)) data <- object$data
   if (!requireNamespace("survey", quietly = TRUE)) {
     stop("ps_replicate() needs the package survey.")
   }
@@ -247,6 +238,8 @@ ps_replicate <- function(object, replicates = NULL, refit = TRUE, type = NULL,
     list(dT = dT, sg = sg)
   })
 
+  E <- .est_names(object)
+
   # ---- one Newton step ----
   P <- .sand_parts(xi, d, nr, NULL, FALSE)
   if (is.null(P)) stop("Singular Jacobian: gamma is not identified.")
@@ -264,11 +257,13 @@ ps_replicate <- function(object, replicates = NULL, refit = TRUE, type = NULL,
     }
     step <- !refit
     if (refit) {
-      fit <- tryCatch(.fit_core(s$d, object$control, xi), error = function(e) NULL)
-      if (is.null(fit) || !fit$converged) step <- TRUE else x1 <- fit$xi
+      fit <- .tool_solve(object, s$d, xi)
+      if (!fit$converged) step <- TRUE else x1 <- fit$xi
     }
-    est <- .estimators(x1, s$d, s$nr, "mean")[1:3]
-    if (any(s$e != 0) && nr$n && nr$w_obs) {     # respondents as nonrespondents
+    k <- if (is.null(object$which)) E else object$which
+    est <- if (length(k) == 3L || k != "mean") .estimators(x1, s$d, s$nr, "mean")[1:3] else
+      .tool_means(object, x1, s$d, s$nr)
+    if (any(s$e != 0) && nr$n && nr$w_obs && length(est) == 3L) {   # respondents as nonrespondents
       m <- .mom_Rc(x1, s$d, s$d$X, s$d$V)$m0
       pz <- .p_z0(x1, s$d)
       Nh <- .N_hat(s$d, s$nr)
@@ -277,15 +272,15 @@ ps_replicate <- function(object, replicates = NULL, refit = TRUE, type = NULL,
     }
     wt <- numeric(length(a))
     wt[s$ok] <- .a_obs(x1, s$d) * .el_k(x1, s$d)
-    list(x = c(x1, est), w = wt, step = step)
+    list(x = c(x1, est[k]), w = wt, step = step)
   }
   res <- .replicate_streams(nR, one, seed, cores)
   bad <- !vapply(res, is.list, TRUE)
   if (any(bad)) stop("Replicate ", which(bad)[1L], " failed: ", res[[which(bad)[1L]]])
   th <- do.call(rbind, lapply(res, `[[`, "x"))
-  est0 <- .estimators(xi, d, nr, "mean")[1:3]
+  est0 <- .tool_means(object, xi, d, nr)
   full <- c(xi, est0)
-  colnames(th) <- names(full) <- c(names(object$xi), "Y1", "Y2", "Y3")
+  colnames(th) <- names(full) <- c(names(object$xi), E)
   dv <- t(t(th) - full)
   V <- crossprod(dv * sc, dv)
   ns <- sum(vapply(res, `[[`, TRUE, "step"))
@@ -295,12 +290,12 @@ ps_replicate <- function(object, replicates = NULL, refit = TRUE, type = NULL,
   }
   w1 <- a * .el_k(xi, d)
   W <- do.call(cbind, lapply(res, `[[`, "w"))
-  dr <- survey::svrepdesign(data = data[d$rows, , drop = FALSE], weights = w1,
+  dr <- survey::svrepdesign(data = data[d$rows, , drop = FALSE], weights = unname(w1),
                             repweights = W, type = "other", scale = rd$scale,
                             rscales = rd$rscales, combined.weights = TRUE,
                             mse = TRUE, degf = rd$df)
   out <- list(estimates = full, se = sqrt(diag(V)), vcov = V, replicates = th,
-              linearisation = object$se[1:3], refit = refit,
+              linearisation = object$se[seq_along(E)], refit = refit,
               n_onestep = if (refit) ns else nR, response_phase = response_phase,
               df = rd$df, label = rd$label, scale = rd$scale, rscales = rd$rscales,
               seed = seed, design = dr)
@@ -317,7 +312,7 @@ print.ps_replicate <- function(x, digits = 5L, ...) {
       if (x$refit && x$n_onestep) paste0(" (", x$n_onestep, " by one Newton step)"),
       if (x$response_phase) "; response variance added for the sampling fraction",
       ".\n\n", sep = "")
-  i <- c("Y1", "Y2", "Y3")
+  i <- intersect(c("Y1", "Y2", "Y3", "mean"), names(x$estimates))
   print(signif(rbind(Estimate = x$estimates[i], `Replicate SE` = x$se[i],
                      `Linearised SE` = unname(x$linearisation)), digits))
   cat("\nResponse model:\n")
