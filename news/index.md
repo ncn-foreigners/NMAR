@@ -1,5 +1,27 @@
 # Changelog
 
+## NMAR 0.4.2
+
+- [`nmar()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md)
+  has the argument `weights` for the sampling weights of a data frame:
+  `nmar(y ~ x1 | x2, data, calib_engine(), weights = w)`. The result is
+  the same as with
+  `data = survey::svydesign(ids = ~1, weights = ~w, data = data)`.
+  [`mbc_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/mbc_engine.md)
+  and
+  [`multirobust_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/multirobust_engine.md)
+  do not support weights.
+- `polish_households`: the help page describes the variables, the source
+  and which households the data contain. It named the package `RClas` as
+  the source, which was wrong.
+- [`exptilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_engine.md)
+  and
+  [`exptilt_nonparam_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_nonparam_engine.md):
+  messages about unusable data name the variables, for example “Missing
+  values in: x1.” instead of “Validation Error (4): X contains NA
+  values.”
+- Slow tests are skipped on CRAN.
+
 ## NMAR 0.4.1
 
 Fixes from a review of 0.4.0 with unusual data and arguments. Other

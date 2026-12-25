@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -48,6 +48,16 @@
       <small>Source: <a href="https://github.com/ncn-foreigners/NMAR/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.4.2" id="nmar-042">NMAR 0.4.2<a class="anchor" aria-label="anchor" href="#nmar-042"></a></h2>
+<ul><li>
+<code><a href="../reference/nmar.html">nmar()</a></code> has the argument <code>weights</code> for the sampling weights of a data frame: <code>nmar(y ~ x1 | x2, data, calib_engine(), weights = w)</code>. The result is the same as with <code>data = survey::svydesign(ids = ~1, weights = ~w, data = data)</code>. <code><a href="../reference/mbc_engine.html">mbc_engine()</a></code> and <code><a href="../reference/multirobust_engine.html">multirobust_engine()</a></code> do not support weights.</li>
+<li>
+<code>polish_households</code>: the help page describes the variables, the source and which households the data contain. It named the package <code>RClas</code> as the source, which was wrong.</li>
+<li>
+<code><a href="../reference/exptilt_engine.html">exptilt_engine()</a></code> and <code><a href="../reference/exptilt_nonparam_engine.html">exptilt_nonparam_engine()</a></code>: messages about unusable data name the variables, for example “Missing values in: x1.” instead of “Validation Error (4): X contains NA values.”</li>
+<li>Slow tests are skipped on CRAN.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.4.1" id="nmar-041">NMAR 0.4.1<a class="anchor" aria-label="anchor" href="#nmar-041"></a></h2>
 <p>Fixes from a review of 0.4.0 with unusual data and arguments. Other results change only in the cases listed here.</p>

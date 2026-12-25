@@ -9,7 +9,7 @@ the engine documentation for model-specific requirements.
 ## Usage
 
 ``` r
-nmar(formula, data, engine, trace_level = 0)
+nmar(formula, data, engine, trace_level = 0, weights = NULL)
 ```
 
 ## Arguments
@@ -25,7 +25,8 @@ nmar(formula, data, engine, trace_level = 0)
 - data:
 
   A `data.frame` or a `survey.design` containing the variables
-  referenced by `formula`.
+  referenced by `formula`. Sampling weights of a `data.frame` are given
+  in `weights`.
 
 - engine:
 
@@ -52,6 +53,22 @@ nmar(formula, data, engine, trace_level = 0)
 
   [`induced_logit_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/induced_logit_engine.md)
   prints nothing.
+
+- weights:
+
+  Sampling weights for a `data.frame`: a column of `data`
+  (`weights = w`), a formula (`weights = ~w`) or a numeric vector. They
+  are looked up first in `data`, as in
+  [`lm`](https://rdrr.io/r/stats/lm.html). The result is that of
+  `data = survey::svydesign(ids = ~1, weights = ~w, data = data)`: units
+  are taken as sampled independently, and standard errors refer to the
+  finite population. If the sample has strata, clusters or a finite
+  population correction, give a `survey.design` in `data` instead. Needs
+  the package survey.
+  [`mbc_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/mbc_engine.md)
+  and
+  [`multirobust_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/multirobust_engine.md)
+  do not support weights.
 
 ## Value
 
@@ -136,7 +153,11 @@ if (requireNamespace("survey", quietly = TRUE)) {
   eng_svy <- el_engine(variance_method = "none")
   fit_svy <- nmar(Y_miss ~ X + X2 | Z, data = des, engine = eng_svy)
   summary(fit_svy)
+
+  # The same with the argument `weights`
+  nmar(Y_miss ~ X + X2 | Z, data = df_el, engine = eng_svy, weights = w)
 }
+#> Warning: No empirical likelihood estimate: the equations have no solution, or more iterations are needed: control = list(maxit = 500)
 #> Warning: No empirical likelihood estimate: the equations have no solution, or more iterations are needed: control = list(maxit = 500)
 #> NMAR Result
 #> ------------
