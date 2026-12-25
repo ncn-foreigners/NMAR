@@ -304,3 +304,15 @@ test_that("35: exptilt_engine() refuses outcomes that are not numbers", {
                fit(transform(d, y = as.numeric(y > 1)), y_dens = "binomial")$y_hat)
   expect_error(fit(transform(d, y = full)), "^There are no nonrespondents")
 })
+
+test_that("35: exptilt_engine() does not depend on the origin of the variables", {
+  d <- r41()
+  fit <- function(d) nmar(r41_f, d, exptilt_engine(variance_method = "none"))
+  ref <- fit(d)
+  for (k in c(1e3, 1e5, 1e6)) {
+    a <- fit(transform(d, y = y + k))
+    expect_lt(abs(a$y_hat - k - ref$y_hat), 1e-4)
+    expect_lt(abs(coef(a)[["y"]] - coef(ref)[["y"]]), 1e-4)
+  }
+  expect_lt(abs(fit(transform(d, x2 = x2 - 1e5))$y_hat - ref$y_hat), 1e-4)
+})

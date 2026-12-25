@@ -26,8 +26,8 @@
 #'   }
 #'   See \code{?nleqslv::nleqslv} for full details.
 #' @param stopping_threshold Numeric; tolerance for the largest component of the
-#'   score, divided by the sum of weights and by the root mean square of its
-#'   covariate (default \code{1e-6}). Values above \code{1e-4} are reduced to it
+#'   score for centred covariates, divided by the sum of weights and by the standard
+#'   deviation of the covariate (default \code{1e-6}). Values above \code{1e-4} are reduced to it
 #'   with a warning.
 #' @param family character; response model family, either \code{"logit"} or \code{"probit"},
 #'   or a family object created by \code{logit_family()} / \code{probit_family()}.

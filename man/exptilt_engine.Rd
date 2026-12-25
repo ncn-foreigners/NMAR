@@ -51,8 +51,8 @@ or a family object created by \code{logit_family()} / \code{probit_family()}.}
 \item{y_dens}{Outcome density model (\code{"auto"}, \code{"normal"}, \code{"lognormal"}, \code{"exponential"}, or \code{"binomial"}).}
 
 \item{stopping_threshold}{Numeric; tolerance for the largest component of the
-score, divided by the sum of weights and by the root mean square of its
-covariate (default \code{1e-6}). Values above \code{1e-4} are reduced to it
+score for centred covariates, divided by the sum of weights and by the standard
+deviation of the covariate (default \code{1e-6}). Values above \code{1e-4} are reduced to it
 with a warning.}
 
 \item{sample_size}{Integer; maximum sample size for stratified random sampling (default: 2000).
