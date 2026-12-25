@@ -78,8 +78,9 @@
 #' @param reduce Version for more totals than parameters, see Details.
 #' @param variance For data frames: \code{"superpopulation"} (default) or
 #'   \code{"finite"}. Survey designs use the design.
-#' @param control List with any of \code{maxit} (iterations), \code{tol} (tolerance)
-#'   and \code{n_gh}, \code{n_gl} (points of the numerical integration).
+#' @param control List with any of \code{maxit} (iterations, default 100), \code{tol}
+#'   (tolerance, default 1e-10, at most 1e-8) and \code{n_gh}, \code{n_gl} (points of the
+#'   numerical integration).
 #' @return An engine object for \code{\link{nmar}}.
 #' @references
 #' Chang, T., and Kott, P. S. (2008). Using calibration weighting to adjust for

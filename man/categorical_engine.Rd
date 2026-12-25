@@ -25,8 +25,9 @@ needs more categories of the instruments.}
 \item{variance}{For data frames: \code{"superpopulation"} (default) or
 \code{"finite"}. Survey designs use the design.}
 
-\item{control}{List with any of \code{maxit} (iterations), \code{tol} (tolerance)
-and \code{n_gh}, \code{n_gl} (points of the numerical integration).}
+\item{control}{List with any of \code{maxit} (iterations, default 100), \code{tol}
+(tolerance, default 1e-10, at most 1e-8) and \code{n_gh}, \code{n_gl} (points of the
+numerical integration).}
 }
 \value{
 An engine object for \code{\link{nmar}}. The fitted object has one estimate

@@ -153,6 +153,8 @@ el_engine <- function(
     family = family
   )
   validate_nmar_engine_el(engine)
+  k <- intersect(names(control), names(formals(ps_control)))
+  engine$control[k] <- el_control(control)[k]
   new_nmar_engine_el(engine)
 }
 

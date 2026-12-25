@@ -1,0 +1,35 @@
+# Items 17 to 35 of the review of 0.4.0. Every block fails in 0.4.0.
+
+r41 <- function(n = 600, seed = 1) {
+  set.seed(seed)
+  d <- data.frame(x1 = rnorm(n), x2 = rnorm(n))
+  d$full <- 1 + d$x1 + d$x2 + rnorm(n)
+  d$y <- ifelse(runif(n) < plogis(1 + 0.3 * d$full + 0.3 * d$x2), d$full, NA)
+  d
+}
+r41_f <- y ~ x1 + x2 | x2
+r41_engines <- list(calib = calib_engine, tilt = tilt_engine, selection = selection_engine,
+                    el = el_engine)
+
+test_that("17: a loose tolerance is reduced, and wrong control values are errors", {
+  d <- r41()
+  for (e in names(r41_engines)) {
+    f <- r41_engines[[e]]
+    ref <- nmar(r41_f, d, f())
+    expect_warning(eng <- f(control = list(tol = 1)), "tol = 1 is too large", info = e)
+    # with tol = 1 the starts were taken for solutions, "5 solutions" and a wrong mean
+    expect_no_warning(a <- nmar(r41_f, d, eng))
+    expect_equal(a$y_hat, ref$y_hat, tolerance = 1e-7, info = e)
+    expect_equal(a$se, ref$se, tolerance = 1e-6, info = e)
+    for (tol in list("a", 0, -1, NA, c(1e-9, 1e-10), Inf, NULL, TRUE)) {
+      expect_error(f(control = list(tol = tol)), "`control`: tol must be", info = e)
+    }
+    for (m in list("a", 0, 2.5, NA, c(5, 6), Inf)) {
+      expect_error(f(control = list(maxit = m)), "`control`: maxit must be a whole number",
+                   info = e)
+    }
+    expect_error(f(control = list(n_gh = 3)), "n_gh must be a whole number of at least 5")
+    expect_error(f(control = list(multistart = NA)), "multistart must be TRUE or FALSE")
+  }
+  expect_no_warning(calib_engine(control = list(tol = 1e-8, maxit = 200)))
+})

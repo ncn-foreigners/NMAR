@@ -276,14 +276,36 @@
 #'   (goodness-of-fit tests).
 #' @param maxit Maximum number of iterations of each solver.
 #' @param tol Convergence tolerance: estimating equations relative to the sum
-#'   of the absolute values of their summands.
+#'   of the absolute values of their summands. At most 1e-8.
 #' @param multistart If TRUE, further starting values of \eqn{\gamma_y} are
 #'   tried when the solver fails from the default start.
 #' @return A list.
 #' @noRd
 ps_control <- function(n_gh = 30L, n_gl = 80L, maxit = 100L, tol = 1e-10,
                        multistart = TRUE) {
-  stopifnot(n_gh >= 5L, n_gl >= 5L, maxit >= 1L, tol > 0)
-  list(n_gh = as.integer(n_gh), n_gl = as.integer(n_gl),
-       maxit = as.integer(maxit), tol = tol, multistart = isTRUE(multistart))
+  whole <- function(v, name, min) {
+    if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v != round(v) || v < min ||
+        v > .Machine$integer.max) {
+      stop("`control`: ", name, " must be a whole number of at least ", min, ".",
+           call. = FALSE)
+    }
+    as.integer(v)
+  }
+  if (!is.numeric(tol) || length(tol) != 1L || !is.finite(tol) || tol <= 0) {
+    stop("`control`: tol must be a positive number.", call. = FALSE)
+  }
+  if (tol > .max_tol) {
+    warning("`control`: tol = ", format(tol), " is too large, points that are not ",
+            "solutions would be accepted. ", format(.max_tol), " is used.", call. = FALSE)
+    tol <- .max_tol
+  }
+  if (!is.logical(multistart) || length(multistart) != 1L || is.na(multistart)) {
+    stop("`control`: multistart must be TRUE or FALSE.", call. = FALSE)
+  }
+  list(n_gh = whole(n_gh, "n_gh", 5L), n_gl = whole(n_gl, "n_gl", 5L),
+       maxit = whole(maxit, "maxit", 1L), tol = tol, multistart = multistart)
 }
+
+# With 1e-6 some starts ended close to the solution and counted as a second one, with
+# 0.01 the mean was off in the third digit, with 1 the starts themselves were accepted.
+.max_tol <- 1e-8
