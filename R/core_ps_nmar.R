@@ -503,16 +503,16 @@ ps_nmar <- function(outcome, response = ~1, data, pop_totals = NULL,
   own <- tt$own
   if (is.null(tt)) {
     if (method %in% c("calibration", "chang_kott")) {
-      stop("pop_totals are required for method = \"", method, "\".")
+      stop("`totals` are required for method = \"", method, "\".")
     }
-    if (anyNA(w_all)) stop("Provide pop_totals = c(\"(Intercept)\" = N).")
+    if (anyNA(w_all)) stop("Provide totals = c(\"(Intercept)\" = N).")
     tt <- list(tot = c("(Intercept)" = sum(w_all)))
     own <- "(Intercept)"
     message("N taken as the sum of sampling weights.")
   }
   pop_totals <- tt$tot
   if (!"(Intercept)" %in% names(pop_totals)) {
-    stop("pop_totals must contain \"(Intercept)\" = N.")
+    stop("`totals` must contain \"(Intercept)\" = N.")
   }
   if (length(own) && anyNA(w_all)) {
     stop("Totals of the sample need the weights of all units.")

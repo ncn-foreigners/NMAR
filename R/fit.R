@@ -184,7 +184,7 @@ fit_mean <- function(fit, z) {
   if (!"(Intercept)" %in% names(tt$tot)) {
     stop("`totals` must contain \"(Intercept)\", the population size.", call. = FALSE)
   }
-  x$N <- unname(tt$tot["(Intercept)"])
+  x$N <- .check_size(unname(tt$tot["(Intercept)"]))
   x$own <- intersect(tt$own, "(Intercept)")
   x$TV <- tt$V
   x
@@ -212,6 +212,7 @@ fit_mean <- function(fit, z) {
          "needed.", call. = FALSE)
   }
   tot <- tt$tot[colnames(C)]
+  .check_size(tot[[1L]])
   dep <- .aliased(C[R, , drop = FALSE])
   keep <- setdiff(colnames(C), dep)
   .check_dependent(C[R, , drop = FALSE], tot, keep, dep)

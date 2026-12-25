@@ -47,3 +47,21 @@ test_that("18: options that must be TRUE or FALSE are checked", {
   expect_identical(selection_engine(informative = TRUE)$options$informative, TRUE)
   expect_null(selection_engine()$options$informative)
 })
+
+test_that("19: totals that are not finite or a population size that is not positive", {
+  d <- r41()
+  tot <- function(N = 1000, x1 = 0, x2 = 0) c("(Intercept)" = N, x1 = x1, x2 = x2)
+  for (f in list(calib_engine, selection_engine)) {
+    fit <- function(t) nmar(r41_f, d, f(totals = t))
+    expect_error(fit(tot(x1 = Inf)), "`totals` must be finite: x1")
+    expect_error(fit(tot(x2 = NA)), "`totals` must be finite: x2")
+    expect_error(fit(tot(Inf)), "`totals` must be finite: (Intercept)", fixed = TRUE)
+    for (N in c(0, -5)) expect_error(fit(tot(N)), "population size in `totals` must be positive")
+    expect_error(fit(unname(tot())), "`totals` must be named")
+    expect_error(fit("a"), "`totals` must be a named vector")
+  }
+  expect_error(nmar(r41_f, d, el_engine(auxiliary_means = c(x1 = Inf, x2 = 0))),
+               "`auxiliary_means` must be finite: x1")
+  expect_error(nmar(r41_f, d, el_engine(auxiliary_means = c(x1 = 0, x2 = NA))),
+               "`auxiliary_means` must be finite: x2")
+})

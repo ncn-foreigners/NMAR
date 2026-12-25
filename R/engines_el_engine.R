@@ -178,6 +178,11 @@ validate_nmar_engine_el <- function(engine) {
   validator_assert_choice(engine$variance_method, choices = c("linearization", "bootstrap", "none"), name = "variance_method")
 
   validator_assert_named_numeric(engine$auxiliary_means, name = "auxiliary_means", allow_null = TRUE)
+  bad <- !is.finite(engine$auxiliary_means)
+  if (any(bad)) {
+    stop("`auxiliary_means` must be finite: ",
+         paste(names(engine$auxiliary_means)[bad], collapse = ", "), ".", call. = FALSE)
+  }
   validator_assert_list(engine$control, name = "control")
   old <- setdiff(names(engine$control), names(formals(ps_control)))
   if (length(old)) {
