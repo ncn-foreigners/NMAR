@@ -792,10 +792,18 @@ run_engine.nmar_engine_method <- function(engine, formula, data, trace_level = 0
     opts$interactions <- NULL
     if (opts$outcome_model == "auto") opts$outcome_model <- if (fs$cells) "cells" else "logit"
   }
+  say <- create_verboser(trace_level)
+  v <- is.na(eval(formula[[2L]], if (svy) data$variables else data, environment(formula)))
+  say(sprintf("%s: %d respondents of %d units", engine_name(engine), sum(!v), length(v)),
+      level = 1, type = "step")
   fit <- do.call(nmar_fit, c(
     list(formula = fs$formula, data = data, calib = fs$calib, outcome = fs$outcome,
          method = engine$method, control = engine$control),
     engine$args[!vapply(engine$args, is.null, TRUE)], opts))
+  .trace_fit(say, fit)
+  if (boot && fit$converged) {
+    say(sprintf("Standard error: %d bootstrap samples", fit$B), level = 1, type = "step")
+  }
   m <- if (cat) .cat_estimates(fit) else as.list(fit_mean(fit, fs$mean)[1L, ])
   x <- fit$input
   wr <- x$w[x$R]
@@ -807,6 +815,9 @@ run_engine.nmar_engine_method <- function(engine, formula, data, trace_level = 0
   fit$call <- NULL
   # for results: a name without backticks, a transformation as it is written
   name <- if (is.name(formula[[2L]])) as.character(formula[[2L]]) else .dp(formula[[2L]])
+  say(paste0(if (cat) "Share of " else "Mean of ", if (cat) fit$levels else name, ": ",
+             nmar_fmt_num(m$mean), " (se ", nmar_fmt_num(m$se), ")", collapse = ", "),
+      level = 1, type = "result")
   new_nmar_result(
     estimate = m$mean, se = m$se, estimate_name = if (cat) fit$levels else name,
     estimate_vcov = m$vcov,
@@ -831,6 +842,33 @@ run_engine.nmar_engine_method <- function(engine, formula, data, trace_level = 0
     extra = list(fit = fit, fitted_values = if (fit$converged &&
       !boot) wr / fit$weights),
     class = "nmar_result_method")
+}
+
+# Progress messages, `say` from create_verboser(). 1: solved or not; 2: response model
+# and weights; 3: settings of the solver and totals.
+.trace_fit <- function(say, fit) {
+  num <- function(v) trimws(format(signif(unname(v), 4L)))
+  if (!isTRUE(fit$converged)) {
+    say("No solution", level = 1, type = "result")
+  } else {
+    it <- fit$iterations
+    say(paste0("Solved", if (length(it)) paste(" after", it, "iterations"),
+               if (NROW(fit$roots) > 1L) paste0(", ", NROW(fit$roots), " solutions")),
+        level = 1, type = "result")
+    b <- fit$coefficients
+    say(paste0("Response coefficients: ", paste(names(b), num(b), collapse = ", ")),
+        level = 2, type = "detail")
+    a <- fit$weights
+    say(paste0("Largest weight of a respondent: ", num(100 * max(a) / sum(a)),
+               "% of the total"), level = 2, type = "detail")
+  }
+  o <- fit$control
+  say(sprintf("Solver: maxit = %d, tol = %g", o$maxit, o$tol), level = 3, type = "detail")
+  x <- fit$input
+  if (!is.null(x$tot)) {
+    say(paste0("Totals: ", paste(colnames(x$C), num(x$tot), collapse = ", ")),
+        level = 3, type = "detail")
+  }
 }
 
 #' @keywords engine_view

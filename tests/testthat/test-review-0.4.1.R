@@ -129,3 +129,37 @@ test_that("23: fractions of bootstrap samples and starting values of the wrong f
   expect_equal(nmar(r41_f, d, el_engine(start = list(beta = c(y = 0.1))))$y_hat,
                nmar(r41_f, d, el_engine())$y_hat, tolerance = 1e-8)
 })
+
+test_that("24: trace_level prints the steps of the new engines", {
+  d <- r41()
+  v <- transform(r41(100, 2), y = full)
+  y3 <- transform(d, y = cut(y, c(-Inf, 0, 2, Inf), labels = c("a", "b", "c")))
+  run <- list(
+    list(r41_f, d, calib_engine()), list(r41_f, d, tilt_engine()),
+    list(r41_f, d, selection_engine()), list(r41_f, d, selection_engine("likelihood")),
+    list(r41_f, d, el_engine()), list(r41_f, y3, categorical_engine()),
+    list(y ~ x1 + x2, d, mbc_engine(~ y + x2, v, bootstrap_reps = 3)),
+    list(y ~ x1 + x2, d, multirobust_engine(list(model_pair(~ y + x2, ~ x1 + x2)),
+                                            bootstrap_reps = 3)))
+  for (r in run) {
+    lab <- class(r[[3L]])[1L]
+    fit <- function(l) {
+      set.seed(3)
+      out <- capture.output(a <- suppressWarnings(nmar(r[[1L]], r[[2L]], r[[3L]], trace_level = l)))
+      list(out = out, a = a)
+    }
+    o <- lapply(0:3, fit)
+    expect_length(o[[1L]]$out, 0L)
+    expect_match(o[[2L]]$out, paste(sum(!is.na(d$y)), "respondents of 600"), all = FALSE,
+                 info = lab)
+    expect_match(o[[2L]]$out, "Solved", all = FALSE, info = lab)
+    n <- lengths(lapply(o, `[[`, "out"))
+    expect_true(all(diff(n) > 0), info = paste(lab, paste(n, collapse = " ")))
+    expect_match(o[[3L]]$out, "Response coefficients", all = FALSE, info = lab)
+    for (k in 2:4) expect_equal(o[[k]]$a$y_hat, o[[1L]]$a$y_hat, info = lab)
+  }
+  out <- capture.output(suppressWarnings(
+    nmar(r41_f, transform(d, y = ifelse(is.na(y), NA, ifelse(x2 > 0, 100, 0) + 1e-9 * x1)),
+         calib_engine(control = list(maxit = 1)), trace_level = 1)))
+  expect_match(out, "No solution", all = FALSE)
+})

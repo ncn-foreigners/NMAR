@@ -41,8 +41,7 @@ el_estimator_core <- function(inputs, means, own, weights, args) {
   ctl <- el_control(args$control)
   ctl$start <- el_start(args$start, x$u_names)
   f <- .fit_el(x, ctl)
-  say(sprintf("Solved: %s after %d iterations", f$converged, f$iterations %||% 0L),
-      level = 1, type = "result")
+  .trace_fit(say, c(list(input = x, control = ctl), f))
   if (!f$converged) return(fail(paste0("the equations have no ",
     "solution, or more iterations are needed: control = list(maxit = 500)")))
   fit <- c(list(input = x, control = ctl), f)
