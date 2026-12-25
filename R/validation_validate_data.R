@@ -6,6 +6,10 @@
 #' @return Returns `invisible(NULL)` on success, stopping with a descriptive error on failure.
 #' @keywords internal
 validate_data <- function(data) {
+  if (inherits(data, c("twophase", "twophase2"))) {
+    stop("Two-phase designs are not supported: response is the second phase here. Use ",
+         "the design of the first phase.", call. = FALSE)
+  }
   if (!inherits(data, c("data.frame", "survey.design"))) {
     stop("'data' must be a data.frame or survey.design object. Received: ", class(data)[1], call. = FALSE)
   }

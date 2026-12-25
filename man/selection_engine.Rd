@@ -6,7 +6,7 @@
 \usage{
 selection_engine(
   estimator = c("calibration", "likelihood", "heckman"),
-  imputation = FALSE,
+  imputation = estimator == "heckman",
   link = c("logit", "probit", "cloglog"),
   family = stats::gaussian(),
   totals = NULL,
@@ -18,7 +18,8 @@ selection_engine(
 \arguments{
 \item{estimator}{\code{"calibration"}, \code{"likelihood"} or \code{"heckman"}.}
 
-\item{imputation}{Mean with imputed values for nonrespondents? See Details.}
+\item{imputation}{Mean with imputed values for nonrespondents? By default only for
+\code{estimator = "heckman"}. See Details.}
 
 \item{link}{Link of the response model; always \code{"probit"} for
 \code{estimator = "heckman"}.}
@@ -70,6 +71,13 @@ and nonrespondents get a prediction from the outcome model. Imputation relies mo
 on that model: with skewed errors (n = 2000, logit link) its intervals covered the
 true mean in 38--51\% of simulated samples, those of the weighted mean in
 90--95\%. With normal errors both were equally precise.
+
+For \code{"heckman"} imputation is the default. With its probit link the inverse
+response probabilities have heavy tails, and the weighted mean is imprecise with
+standard errors that are too small: in data from Heckman's model (n = 1000,
+correlation 0.5, 1000 samples) its standard deviation was 0.111, the mean standard
+error 0.085 and the coverage of 95\% intervals 91\%; with imputation 0.070, 0.071
+and 96\%.
 
 \strong{Assumptions:}
 \itemize{

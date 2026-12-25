@@ -59,11 +59,13 @@
 #              mean weighted by w / p. It relies on
 #              the distribution of the outcome: with exponential instead of normal
 #              errors (sd 1, logit, n = 2000) its bias was -0.07 for "calibration"
-#              and -0.08 for "likelihood", that of the weighted mean 0 and -0.02
+#              and -0.08 for "likelihood", that of the weighted mean 0 and -0.02.
+#              Default for "heckman": there the weights w / p have heavy tails, and in
+#              data from the model the weighted mean had standard errors 23% too small
 .fit_selection <- function(x, control,
                            estimator = c("calibration", "likelihood", "heckman"),
                            informative = estimator != "calibration",
-                           imputation = FALSE) {
+                           imputation = estimator == "heckman") {
   estimator <- match.arg(estimator)
   f <- if (estimator == "calibration") .sel_calibration(x, control, informative) else
     .sel_likelihood(x, control, informative, estimator == "heckman")
@@ -325,11 +327,23 @@
   H
 }
 
-# "heckman": parameters of the model with (v, x) in the response model, and the
-# derivative of these with respect to the free parameters.
+# Parameters of the model as the functions of this file and of the core use them, and
+# their derivative J with respect to the free parameters `xi` of the search.
+# "heckman": the model with (v, x) in the response model.
+# Otherwise, with d$tc: the search uses the response predictor v'g + gamma_y (y - c), c
+# the mean of y among respondents, and v'tc = c. This is the same model. With
+# v'g + gamma_y y the intercept and gamma_y are almost collinear if y is far from zero
+# compared with its spread, and the search failed for a mean of 100 standard deviations.
 .sel_expand <- function(xi, d) {
-  if (!d$heckman) return(list(xi = xi))
   p <- length(xi)
+  if (!d$heckman) {
+    if (is.null(d$tc)) return(list(xi = xi))
+    j <- d$P + d$D + seq_along(d$tc)
+    J <- diag(p)
+    J[j, p] <- -d$tc
+    xi[j] <- xi[j] - xi[p] * d$tc
+    return(list(xi = xi, J = J))
+  }
   b <- xi[seq_len(d$P)]
   gx <- p - 1L + seq_len(d$P)
   J <- matrix(0, p + d$P, p)
@@ -363,12 +377,14 @@
   S <- .sel_scores(o, d$X, d$V, .mw(d))
   S0 <- .sel_scores(u, d$X0, d$V0, d$m0)
   H <- .sel_hess(o, d$X, d$V, .mw(d)) + .sel_hess(u, d$X0, d$V0, d$m0)
-  if (d$heckman) {
-    gx <- colSums(S[, e$gx, drop = FALSE]) + colSums(S0[, e$gx, drop = FALSE])
+  if (!is.null(e$J)) {
     H <- crossprod(e$J, H %*% e$J)
-    p <- length(xi)
-    H[seq_len(d$P), p] <- H[seq_len(d$P), p] - gx
-    H[p, seq_len(d$P)] <- H[seq_len(d$P), p]
+    if (d$heckman) {                             # J depends on xi
+      gx <- colSums(S[, e$gx, drop = FALSE]) + colSums(S0[, e$gx, drop = FALSE])
+      p <- length(xi)
+      H[seq_len(d$P), p] <- H[seq_len(d$P), p] - gx
+      H[p, seq_len(d$P)] <- H[seq_len(d$P), p]
+    }
     S <- S %*% e$J
     S0 <- S0 %*% e$J
   }
@@ -400,6 +416,7 @@
     }
     ev <- pmax(abs(e$values), 1e-6 * max(abs(e$values)))
     st <- drop(e$vectors %*% (crossprod(e$vectors, cur$g * e$sc) / ev)) * e$sc
+    if (!all(is.finite(st))) return(out(FALSE, it))
     st <- st / max(1, abs(st[d$P + seq_len(d$D)]), abs(st[p]) * .sel_sd(xi, d))
     dec <- sum(st * cur$g)
     low <- cur$ll - 1e-13 * abs(cur$ll)
@@ -430,6 +447,7 @@
   th <- f$phi
   hat <- function(X) d$fam$linkinv(drop(X %*% th[seq_len(d$P)]))
   y <- if (d$heckman) c(d$y - hat(d$X), numeric(nrow(d$X0))) else c(d$y, hat(d$X0))
+  if (!is.null(d$tc)) y <- y - mean(d$y)         # the predictor of the search
   q <- if (d$heckman) d$Q - d$P else d$Q
   V <- rbind(d$V, d$V0)[, seq_len(q), drop = FALSE]
   R <- rep(1:0, c(nrow(d$X), nrow(d$X0)))
@@ -439,15 +457,24 @@
   glm1 <- function(g) {
     f <- suppressWarnings(stats::glm.fit(V, R, m / mean(m), offset = g * y,
                                          family = stats::quasibinomial(d$link$name)))
-    if (f$converged && max(abs(f$linear.predictors - g * y)) < 30) f$coefficients
+    if (f$converged && max(abs(f$linear.predictors)) < 30) f$coefficients
   }
   lapply(k / .sel_sd(th, d), function(g) {
     b <- tryCatch(glm1(g), error = function(e) NULL)
     if (is.null(b) || anyNA(b)) {
-      b <- c(d$link$linkfun(mean(R)) - g * mean(y), numeric(q - 1L))
+      # the mean response rate at the mean of y; the columns of V are not the covariates
+      # themselves (.sel_ortho), so the constant is projected on them
+      b <- qr.coef(qr(V), rep(d$link$linkfun(mean(R)) - g * mean(y), nrow(V)))
+      b[is.na(b)] <- 0
     }
     unname(c(th, b, g))
   })
+}
+
+# The coefficients tc with v'tc = c for all units; v contains the intercept.
+.sel_centre <- function(d) {
+  V <- rbind(d$V, d$V0)
+  unname(qr.coef(qr(V), rep(mean(d$y), nrow(V))))
 }
 
 .sel_lik_check <- function(x) {
@@ -547,6 +574,7 @@
   o <- .sel_lik_design(x, control, informative, heckman)
   d <- o$d
   nr <- o$nr
+  if (!heckman) d$tc <- .sel_centre(d)
   f <- lapply(.sel_starts(d, control$multistart), .sel_newton, d = d, ctl = control)
   ll <- vapply(f, `[[`, 0, "ll")
   ok <- vapply(f, `[[`, TRUE, "ok")
@@ -559,6 +587,7 @@
   back[seq_len(d$P), seq_len(d$P)] <- ox$T
   j <- d$P + d$D + seq_len(q - 1L)
   back[j, j] <- ov$T
+  if (!heckman) back <- back %*% .sel_expand(xi, d)$J    # and to gamma_y times y
   par <- drop(back %*% xi)
   out <- list(coefficients = stats::setNames(par[ig], x$u_names), converged = FALSE,
               iterations = best$iter, instruments = ins, logLik = best$ll)
@@ -635,7 +664,7 @@
   qR <- .sel_scores(.sel_obs(e$xi, d), d$X, d$V, m)
   qRc <- .sel_scores(.sel_mis(e$xi, d, d$X0, d$V0), d$X0, d$V0, d$m0)
   qN <- .sel_scores(.sel_mis(e$xi, d, d$X, d$V), d$X, d$V, m)
-  Ai <- if (d$heckman) e$J %*% A %*% t(e$J) else A
+  Ai <- if (is.null(e$J)) A else e$J %*% A %*% t(e$J)
   a <- .a_obs(e$xi, d)
   bR <- .bfac(d$w, d)
   bRc <- .bfac(nr$w, d)
@@ -646,7 +675,7 @@
     numeric(ncol(qR))
   B <- if (!is.null(des)) .des_var(qR, qRc, qR - qN, d$w / a, d, nr, des) else
     crossprod(qR) + crossprod(qRc) - if (fixed) tcrossprod(bx) / Bbb else 0
-  Bx <- if (d$heckman) crossprod(e$J, B %*% e$J) else B
+  Bx <- if (is.null(e$J)) B else crossprod(e$J, B %*% e$J)
   # Variance of the free parameters: A J'B J A'
   list(Ai = Ai, qR = qR, qRc = qRc, qD = qR - qN, qN = qN, B = B, a = a, u = .u(d),
        ht = FALSE, it = .idx_theta(d), ig = .idx_gamma(d), bR = bR, bRc = bRc,

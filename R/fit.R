@@ -18,6 +18,18 @@
 #            means of the columns of Z (rows: respondents), as list(est, se).
 # Input that several methods share belongs to this file.
 
+# A part of a formula as text, as terms() labels it: names that are not syntactic are
+# in backticks, and the text is one line (deparse() breaks lines after 60 characters and
+# indents the next one).
+.dp <- function(e) paste(deparse(e, width.cutoff = 500L, backtick = TRUE), collapse = "")
+
+# Infinite values would end in "NA/NaN/Inf in foreign function call".
+.check_finite <- function(M, where = "") {
+  bad <- colnames(M)[colSums(is.infinite(M)) > 0]
+  if (length(bad)) stop("Infinite values in", where, ": ",
+                        paste(unique(bad), collapse = ", "), ".", call. = FALSE)
+}
+
 .nmar_method <- function(method) {
   f <- get0(paste0(".method_", method), envir = environment(.nmar_method),
             mode = "function")
@@ -63,6 +75,8 @@ fit_mean <- function(fit, z) {
   mf <- stats::model.frame(z, x$data[x$R, , drop = FALSE], na.action = stats::na.pass)
   tm <- stats::terms(mf)
   attr(tm, "intercept") <- 0L
+  # the mean of a logical variable is the share of TRUE, under the name of the variable
+  for (j in which(vapply(mf, is.logical, TRUE))) mf[[j]] <- as.numeric(mf[[j]])
   Z <- stats::model.matrix(tm, mf)
   if (anyNA(Z)) stop("Missing values among respondents.", call. = FALSE)
   o <- if (fit$converged) .nmar_method(fit$method)$mean(fit, Z) else
@@ -127,11 +141,19 @@ fit_mean <- function(fit, z) {
   if (!any(R)) stop("No respondents.", call. = FALSE)
   mu <- stats::model.frame(tu, data[R, , drop = FALSE], na.action = stats::na.pass,
                            drop.unused.levels = TRUE)
+  one <- vapply(mu, function(v) (is.factor(v) || is.character(v) || is.logical(v)) &&
+                  length(unique(v[!is.na(v)])) < 2L, TRUE)
+  if (any(one)) {                                # model.matrix(): "contrasts can be applied only to ..."
+    stop(paste(names(mu)[one], collapse = ", "), " has one category among respondents, ",
+         "so its effect on response cannot be estimated. Merge categories without ",
+         "respondents or leave the variable out.", call. = FALSE)
+  }
   U <- stats::model.matrix(tu, mu)
   if (ncol(U) < 2L) stop("The response model needs at least one variable.",
                          call. = FALSE)
   if (anyNA(U)) stop("Missing values among respondents in the response model.",
                      call. = FALSE)
+  .check_finite(U)
   if (anyNA(w[R]) || any(w <= 0 | is.infinite(w), na.rm = TRUE)) {
     stop("Weights must be positive and finite.", call. = FALSE)
   }
@@ -180,6 +202,7 @@ fit_mean <- function(fit, z) {
   C <- stats::model.matrix(tc, mc)
   if (anyNA(C[R, ])) stop("Missing calibration variables among respondents.",
                           call. = FALSE)
+  .check_finite(C)
   tt <- .collect_totals(totals, list(tc), stats::.getXlevels(tc, mc), C, x$w)
   miss <- setdiff(colnames(C), names(tt$tot))
   if (length(miss)) stop("Missing totals: ", paste(miss, collapse = ", "), ".",
@@ -212,22 +235,25 @@ fit_mean <- function(fit, z) {
   R <- x$R
   if (length(outcome) != 3L) stop("`outcome` must be two-sided.", call. = FALSE)
   to <- stats::terms(outcome, data = x$data)
-  mo <- stats::model.frame(to, x$data, na.action = stats::na.pass)
+  # levels that the data do not have would be columns of zeros
+  mo <- stats::model.frame(to, x$data, na.action = stats::na.pass,
+                           drop.unused.levels = TRUE)
   y <- stats::model.response(mo)[R]
   tx <- stats::delete.response(to)
   X <- stats::model.matrix(tx, mo)
   if (anyNA(X[R, ]) || anyNA(y)) {
     stop("Missing values among respondents in the outcome model.", call. = FALSE)
   }
+  .check_finite(X)
   if (length(al <- .aliased(X[R, , drop = FALSE]))) {
     stop("Linearly dependent terms in the outcome model among respondents: ",
          paste(al, collapse = ", "), ".", call. = FALSE)
   }
-  name <- paste(deparse(outcome[[2L]]), collapse = "")
+  name <- .dp(outcome[[2L]])
   lab <- attr(tu, "term.labels")
   has_y <- vapply(lab, function(l) any(all.vars(str2lang(l)) %in%
                                          all.vars(outcome[[2L]])), TRUE)
-  v <- vapply(attr(tu, "variables"), function(l) paste(deparse(l), collapse = ""), "")[-1L]
+  v <- vapply(attr(tu, "variables"), .dp, "")[-1L]
   v <- v[vapply(v, function(l) any(all.vars(str2lang(l)) %in% all.vars(outcome[[2L]])), TRUE)]
   ok <- if (is.numeric(y)) identical(lab[has_y], name) else    # interactions with factors
     name %in% lab && identical(unname(v), name)
@@ -237,12 +263,17 @@ fit_mean <- function(fit, z) {
   }
   tv <- stats::terms(stats::reformulate(c("1", lab[!has_y])), data = x$data)
   environment(tv) <- environment(tu)
-  mv <- stats::model.frame(tv, x$data, na.action = stats::na.pass)
+  mv <- stats::model.frame(tv, x$data, na.action = stats::na.pass,
+                           drop.unused.levels = TRUE)
   x$X <- X
   x$y <- y
   x$y_name <- name
   x$outcome <- outcome
+  # to build the same matrix from other data
+  x$o_frame <- list(terms = stats::terms(mo), xlev = stats::.getXlevels(to, mo),
+                    contrasts = attr(X, "contrasts"))
   x$V <- stats::model.matrix(tv, mv)
+  .check_finite(x$V)
   x
 }
 

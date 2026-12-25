@@ -60,9 +60,20 @@
     m
   })
   names(models) <- .model_names(response)
-  mf <- stats::model.frame(x$outcome, validation, na.action = stats::na.fail)
-  val <- list(X = stats::model.matrix(x$outcome, mf), y = stats::model.response(mf))
-  if (nrow(val$X) <= ncol(val$X)) stop("`validation` is too small.", call. = FALSE)
+  lab <- function(k) .model_label(names(models), k)
+  key <- vapply(models, function(m) paste(c(m$link$name, m$y, sort(colnames(m$V))),
+                                          collapse = "\r"), "")
+  for (k in seq_len(K)) {
+    if (!models[[k]]$y && ncol(models[[k]]$V) < 2L) {
+      stop("Response model ", lab(k), " has no covariates: response completely at ",
+           "random cannot be one of the models.", call. = FALSE)
+    }
+    if (k > match(key[k], key)) {
+      stop("Response models ", lab(match(key[k], key)), " and ", lab(k),
+           " are the same.", call. = FALSE)
+    }
+  }
+  val <- .mbc_validation(x, validation)
   s <- list(models = models, C = x$C, X = x$X, R = x$R, val = val,
             y = replace(rep(NA_real_, x$n), x$R, x$y), gh = .gh_normal(control$n_gh))
   f <- .mbc_solve(s, control)
@@ -84,6 +95,34 @@
     out$rate <- f$W
   }
   out
+}
+
+# Outcome and model matrix of the validation sample, with the levels, contrasts and
+# transformations (scale(), poly(), ...) of the data: the coefficients estimated here
+# are applied to the columns of x$X.
+.mbc_validation <- function(x, validation) {
+  o <- x$o_frame
+  mf <- tryCatch(stats::model.frame(o$terms, validation, na.action = stats::na.fail,
+                                    xlev = o$xlev),
+                 error = function(e) stop("`validation`: ", conditionMessage(e),
+                                          call. = FALSE))
+  y <- stats::model.response(mf)
+  if (!is.numeric(y) && !is.logical(y)) {
+    stop("The outcome in `validation` must be numeric.", call. = FALSE)
+  }
+  X <- stats::model.matrix(o$terms, mf, contrasts.arg = o$contrasts)
+  .check_finite(cbind(X, matrix(as.numeric(y), dimnames = list(NULL, x$y_name))),
+                " `validation`")
+  if (!identical(colnames(X), colnames(x$X))) {
+    stop("`validation` gives other columns of the outcome model than the data.",
+         call. = FALSE)
+  }
+  if (nrow(X) <= ncol(X)) stop("`validation` is too small.", call. = FALSE)
+  if (length(al <- .aliased(X))) {
+    stop("The outcome model cannot be estimated from `validation`; linearly dependent ",
+         "there: ", paste(al, collapse = ", "), ".", call. = FALSE)
+  }
+  list(X = X, y = as.numeric(y))
 }
 
 # ---- Lists of models, also for method "multirobust" ----
@@ -108,9 +147,11 @@
   }
   tv <- stats::terms(stats::reformulate(c("1", lab[!y])))
   environment(tv) <- environment(f)
-  V <- stats::model.matrix(tv, stats::model.frame(tv, x$data, na.action = stats::na.pass))
+  V <- stats::model.matrix(tv, stats::model.frame(tv, x$data, na.action = stats::na.pass,
+                                                  drop.unused.levels = TRUE))
   if (anyNA(V)) stop("The covariates of the response models must be observed for all ",
                      "units.", call. = FALSE)
+  .check_finite(V)
   list(V = V, y = any(y))
 }
 
@@ -226,6 +267,8 @@
 # lambda diverges and the weights vanish.
 .mbc_el <- function(G, lambda = NULL) {
   n <- nrow(G)
+  # a constant covariate in a bootstrap sample, or two equal response models
+  if (!all(is.finite(G)) || any(colSums(abs(G)) == 0)) return(NULL)
   f <- .el_inner(rep(1, n), G, numeric(ncol(G)), lambda, n0 = 0)
   if (!f$conv || abs(sum(f$k) / n - 1) > 1e-6) return(NULL)
   list(lambda = f$lambda, p = f$k / n)

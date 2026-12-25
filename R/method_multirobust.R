@@ -168,8 +168,10 @@
          call. = FALSE)
   }
   tt <- stats::terms(f, data = x$data)
-  X <- stats::model.matrix(tt, stats::model.frame(tt, x$data, na.action = stats::na.pass))
+  X <- stats::model.matrix(tt, stats::model.frame(tt, x$data, na.action = stats::na.pass,
+                                                  drop.unused.levels = TRUE))
   if (anyNA(X)) stop("The covariates of all sampled units are needed.", call. = FALSE)
+  .check_finite(X)
   if (length(al <- .aliased(X[x$R, , drop = FALSE]))) {
     stop("Linearly dependent terms in an outcome model among respondents: ",
          paste(al, collapse = ", "), ".", call. = FALSE)

@@ -32,10 +32,14 @@ test_that("engines equal nmar_fit() with the formulas written out", {
        nf(outcome = o, calib = k, method = "selection", imputation = TRUE))
   same(run(selection_engine("likelihood")),
        nf(outcome = o, method = "selection", estimator = "likelihood"))
-  h <- suppressWarnings(nmar(y ~ x1 | x1 + x2, d, selection_engine("heckman")))
-  g <- suppressWarnings(NMAR:::nmar_fit(r ~ y + x1 + x2, d, outcome = y ~ x1,
-    link = "probit", method = "selection", estimator = "heckman"))
-  expect_warning(same(h, g), "no finite variance.*imputation = TRUE")
+  heck <- function(...) NMAR:::nmar_fit(r ~ y + x1 + x2, d, outcome = y ~ x1,
+    link = "probit", method = "selection", estimator = "heckman", ...)
+  same(suppressWarnings(nmar(y ~ x1 | x1 + x2, d, selection_engine("heckman"))),
+       suppressWarnings(heck()))
+  h <- suppressWarnings(nmar(y ~ x1 | x1 + x2, d,
+                             selection_engine("heckman", imputation = FALSE)))
+  expect_warning(same(h, suppressWarnings(heck(imputation = FALSE))),
+                 "no finite variance.*imputation = TRUE")
 })
 
 test_that("a covariate may stand in both blocks", {

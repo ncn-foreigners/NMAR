@@ -243,15 +243,16 @@ tilt_engine <- function(score = c("auto", "morikawa", "riddles"),
 #'
 #' \strong{Boundary solutions.} With weak instruments or few nonrespondents the
 #' solution often has response probability 1 for a category: its coefficient is
-#' \code{Inf}, and a warning is given. The shares can still be used. Their standard
-#' errors do not use this bound, so intervals are mostly too wide rather than too
-#' short.
+#' \code{Inf}, and a warning is given. The shares can still be used. Standard errors
+#' are then \code{NA}: at the bound the estimates are not approximately normal.
 #'
 #' \strong{Sample size.} The method needs large samples. In simulations with three
 #' categories (four settings, 1500 units) the bias of a share was up to 0.03, against
-#' 0.07 among respondents, and 21--55\% of the samples had a boundary solution. 95\%
-#' intervals covered the true shares in 94--99\% of the samples. With 12,000 units the
-#' bias was below 0.005 and the coverage 92--98\%.
+#' 0.07 among respondents, and 21--55\% of the samples had a boundary solution, so no
+#' standard errors. With 12,000 units the bias was below 0.005. In other simulations
+#' (five settings, 1000 and 3000 units) the 95\% intervals of solutions that were not
+#' at the boundary covered the true shares in 96--99\% of the samples: they are too
+#' wide rather than too short.
 #'
 #' Standard errors are analytic and include the estimation of both models. Survey
 #' weights enter all equations. Shares are divided by the sum of the weights.
@@ -328,6 +329,13 @@ categorical_engine <- function(outcome_model = c("auto", "cells", "logit"),
 #' true mean in 38--51\% of simulated samples, those of the weighted mean in
 #' 90--95\%. With normal errors both were equally precise.
 #'
+#' For \code{"heckman"} imputation is the default. With its probit link the inverse
+#' response probabilities have heavy tails, and the weighted mean is imprecise with
+#' standard errors that are too small: in data from Heckman's model (n = 1000,
+#' correlation 0.5, 1000 samples) its standard deviation was 0.111, the mean standard
+#' error 0.085 and the coverage of 95\% intervals 91\%; with imputation 0.070, 0.071
+#' and 96\%.
+#'
 #' \strong{Assumptions:}
 #' \itemize{
 #' \item The response model is correct.
@@ -339,7 +347,8 @@ categorical_engine <- function(outcome_model = c("auto", "cells", "logit"),
 #'
 #' @inheritParams calib_engine
 #' @param estimator \code{"calibration"}, \code{"likelihood"} or \code{"heckman"}.
-#' @param imputation Mean with imputed values for nonrespondents? See Details.
+#' @param imputation Mean with imputed values for nonrespondents? By default only for
+#'   \code{estimator = "heckman"}. See Details.
 #' @param link Link of the response model; always \code{"probit"} for
 #'   \code{estimator = "heckman"}.
 #' @param family Family of the outcome model, as in \code{\link{tilt_engine}}.
@@ -366,7 +375,7 @@ categorical_engine <- function(outcome_model = c("auto", "cells", "logit"),
 #' @keywords engine
 #' @export
 selection_engine <- function(estimator = c("calibration", "likelihood", "heckman"),
-                             imputation = FALSE,
+                             imputation = estimator == "heckman",
                              link = c("logit", "probit", "cloglog"),
                              family = stats::gaussian(), totals = NULL,
                              informative = NULL, variance = NULL, control = list()) {
@@ -639,11 +648,10 @@ multirobust_engine <- function(pairs, link = c("logit", "probit", "cloglog"),
          call. = FALSE)
   }
   v <- unique(unlist(lapply(c(list(formula), models), function(f) {
-    miss <- setdiff(all.vars(f), c(names(data), ls(environment(f))))
-    if (length(miss)) stop("Variables not found in `data`: ",
-                           paste(miss, collapse = ", "), ".", call. = FALSE)
+    .check_vars(f, names(data))
     all.vars(f)
   })))
+  .check_numeric_outcome(eval(y, data, environment(formula)))
   v <- setdiff(intersect(v, names(data)), all.vars(y))
   na <- vapply(v, function(j) anyNA(data[[j]]), TRUE)
   if (any(na)) {
@@ -656,11 +664,34 @@ multirobust_engine <- function(pairs, link = c("logit", "probit", "cloglog"),
     o
   }
   out <- list(formula = f(call("!", call("is.na", y)), y), mean = f(NULL, y),
-              y = paste(deparse(y), collapse = ""), calib = f(NULL, formula[[3L]]))
+              y = .dp(y), calib = f(NULL, formula[[3L]]))
   out$outcome <- if (engine$method == "multirobust") f(y, 1) else    # models in `pairs`
     if (is.null(opts$outcome)) f(y, formula[[3L]]) else
       f(y, opts$outcome[[2L]], environment(opts$outcome))
   out
+}
+
+# Variables of a formula must be columns of the data or objects that the formula sees,
+# such as `pi` or a constant of the user. Functions do not count: a misspelt name that a
+# function has too, such as `t`, is reported here and not by model.frame().
+.check_vars <- function(f, cols) {
+  v <- setdiff(all.vars(f), cols)
+  env <- environment(f)
+  if (is.null(env)) env <- globalenv()
+  miss <- v[!vapply(v, function(n) {
+    o <- get0(n, envir = env)
+    !is.null(o) && !is.function(o)
+  }, TRUE)]
+  if (length(miss)) stop("Variables not found in `data`: ", paste(miss, collapse = ", "),
+                         ".", call. = FALSE)
+}
+
+# The engines report one mean. A factor would give one column for each level.
+.check_numeric_outcome <- function(v) {
+  if (is.factor(v) || is.character(v)) {
+    stop("The outcome is a factor or text; this engine needs a numeric outcome. For the ",
+         "shares of categories use categorical_engine().", call. = FALSE)
+  }
 }
 
 # Formulas of nmar_fit() for y ~ a | b.
@@ -674,22 +705,21 @@ multirobust_engine <- function(pairs, link = c("logit", "probit", "cloglog"),
     stop("Write the formula as y ~ a | b, with one `|` and without `.` and offsets.",
          call. = FALSE)
   }
-  vars <- if (.is_design(data)) names(data$variables) else names(data)
-  miss <- setdiff(all.vars(formula), c(vars, ls(environment(formula))))
-  if (length(miss)) stop("Variables not found in `data`: ", paste(miss, collapse = ", "),
-                         ".", call. = FALSE)
+  .check_vars(formula, if (.is_design(data)) names(data$variables) else names(data))
   lab <- function(e) attr(stats::terms(stats::as.formula(call("~", e))), "term.labels")
   la <- lab(a)
   lb <- lab(b)
   cat <- engine$method == "categorical"
+  v <- eval(y, if (.is_design(data)) data$variables else data, environment(formula))
   if (cat) {
-    v <- eval(y, if (.is_design(data)) data$variables else data, environment(formula))
     if (length(unique(v[!is.na(v)])) < 2L) {
       stop("The outcome is constant among respondents.", call. = FALSE)
     }
     if (!is.factor(v) && !is.character(v)) y <- call("factor", y)
+  } else {
+    .check_numeric_outcome(v)
   }
-  yn <- paste(deparse(y), collapse = "")
+  yn <- .dp(y)
   if (any(all.vars(y) %in% c(all.vars(a), all.vars(b)))) {
     stop("The outcome is always in the response model: do not repeat it on the right ",
          "side.", call. = FALSE)
@@ -754,8 +784,10 @@ run_engine.nmar_engine_method <- function(engine, formula, data, trace_level = 0
   rm <- if (cat) colSums(wr * outer(fit$input$y, fit$levels, `==`)) / sum(wr) else
     stats::weighted.mean(as.numeric(y), wr)
   fit$call <- NULL
+  # for results: a name without backticks, a transformation as it is written
+  name <- if (is.name(formula[[2L]])) as.character(formula[[2L]]) else .dp(formula[[2L]])
   new_nmar_result(
-    estimate = m$mean, se = m$se, estimate_name = if (cat) fit$levels else fs$y,
+    estimate = m$mean, se = m$se, estimate_name = if (cat) fit$levels else name,
     estimate_vcov = m$vcov,
     converged = isTRUE(fit$converged),
     model = list(coefficients = fit$coefficients, vcov = fit$vcov),
@@ -766,7 +798,7 @@ run_engine.nmar_engine_method <- function(engine, formula, data, trace_level = 0
     inference = list(variance_method = engine$variance_method,
                      df = if (is.null(x$des)) NA_real_ else .des_df(x$des)),
     diagnostics = list(respondents_mean = rm,
-                       outcome = if (cat) paste(deparse(formula[[2L]]), collapse = ""),
+                       outcome = if (cat) name,
                        boundary = fit$boundary,
                        test = if (fit$converged && engine$method == "calib")
                          .calib_test(fit), roots = fit$roots,
@@ -823,7 +855,7 @@ engine_name.nmar_engine_method <- function(x) {
     if (!all(is.finite(est))) cat("The equations have no solution\n")
     if (length(d$boundary)) {
       cat("Boundary solution: response probability 1 for ",
-          paste(d$boundary, collapse = ", "), "\n", sep = "")
+          paste(d$boundary, collapse = ", "), "; no standard errors\n", sep = "")
     }
   } else {
     cat("Mean of respondents: ", f(d$respondents_mean), "\n", sep = "")

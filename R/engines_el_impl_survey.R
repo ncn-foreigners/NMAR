@@ -162,14 +162,18 @@ el_validate_survey_weights <- function(weights, n_obs) {
 #' Looks for strata already materialized in the \code{survey.design} object.
 #' When unavailable, attempts to reconstruct strata from the original
 #' \code{svydesign()} call. When multiple stratification variables are supplied,
-#' their interaction is used.
+#' their interaction is used. A design without strata has none, and of a design
+#' with several stages the strata of the first stage are used: for later stages
+#' \code{survey} stores the clusters of the stage before as strata.
 #'
 #' @keywords internal
 el_extract_strata_factor <- function(design) {
   if (!inherits(design, "survey.design")) return(NULL)
+  if (isFALSE(design$has.strata)) return(NULL)
 
   strata_df <- design$strata
   if (is.data.frame(strata_df) && nrow(strata_df) == nrow(design$variables) && ncol(strata_df) >= 1L) {
+    if (NCOL(design$cluster) > 1L) strata_df <- strata_df[1L]
     norm_col <- function(x) {
       if (is.factor(x) || is.ordered(x)) return(droplevels(x))
       as.factor(x)
@@ -202,6 +206,7 @@ el_extract_strata_factor <- function(design) {
     error = function(e) NULL
   )
   if (is.null(mf) || nrow(mf) != nrow(vars)) return(NULL)
+  if (NCOL(design$cluster) > 1L) mf <- mf[1L]
   if (ncol(mf) == 1L) {
     x <- mf[[1L]]
     if (is.factor(x) || is.ordered(x)) droplevels(x) else as.factor(x)

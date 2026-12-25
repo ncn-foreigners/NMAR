@@ -200,7 +200,7 @@
     ig <- P$ig
     Bxk[ig] <- crossprod(P$qR[, ig], AR) - P$u * crossprod(P$Ck * P$a, GR)
     if (!is.null(P$Co) && nr$n) {
-      Bxk[ig] <- Bxk[ig] + (if (!is.null(P$C0)) crossprod(P$qRc[, ig], ARc) else
+      Bxk[ig] <- Bxk[ig] + (if (!is.null(P$C0)) crossprod(P$qRc[, ig, drop = FALSE], ARc) else
         -crossprod(P$Co * (P$a - d$w), AR - r$Dl))
     }
   } else if (d$method == "mip" && nr$n) {
