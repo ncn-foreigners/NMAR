@@ -60,6 +60,7 @@ exptilt.data.frame <- function(data, formula,
   cols_delta <- as.vector(colnames(Z))
 
   et_validate_df(X, Y, Z)
+  et_check_instrument(X, Z)
 
   data <- cbind(
     as.data.frame(Y),
@@ -587,6 +588,7 @@ exptilt_estimator_core <- function(data, model, ...) {
 
 # Final result assembly
   mean_estimate <- estim_mean(model)
+  if (!isTRUE(model$is_bootstrap_running)) et_check_solution(model)
 
   verboser("", level = 1)
   verboser("============================================================", level = 1, type = "result")

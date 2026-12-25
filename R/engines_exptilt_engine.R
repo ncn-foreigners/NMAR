@@ -43,7 +43,8 @@
 #' covariate may stand in both. At least one covariate should stand only left of
 #' \code{|}: it is the instrument (nonresponse instrumental variable), related to
 #' \code{y} but not to response given \code{y} and the response covariates. Without
-#' it the model is identified only by the assumed form of the density.
+#' it the model is identified only by the assumed form of the density, and a warning
+#' is given.
 #'
 #' The method is a propensity score adjustment for nonresponse that is not missing at random (NMAR).
 #' It uses Maximum Likelihood Estimation (MLE), basing the likelihood on the observed part of the sample (\eqn{f(\boldsymbol{Y}_i | \delta_i = 1, \boldsymbol{X}_i)}). This model can be checked with the data of

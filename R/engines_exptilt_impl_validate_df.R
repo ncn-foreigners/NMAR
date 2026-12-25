@@ -1,5 +1,15 @@
 #' @exportS3Method NULL
 
+# An instrument adds a dimension to the response covariates.
+et_check_instrument <- function(X, Z) {
+  D <- cbind(rep(1, nrow(Z)), Z)
+  if (length(nmar_independent_columns(cbind(D, X))) <= length(nmar_independent_columns(D))) {
+    warning("There is no instrument, a covariate that varies and stands only left of `|`. ",
+            "The model is identified only by the assumed form of the outcome density, and ",
+            "the estimate can be far off.", call. = FALSE)
+  }
+}
+
 et_validate_df <- function(X, Y, Z) {
 
 

@@ -334,3 +334,13 @@ test_that("35: exptilt_engine() does not run into extreme solutions with few res
   expect_true(all(is.finite(dif)))
   expect_lt(max(abs(dif)), 1)
 })
+
+test_that("35: exptilt_engine() warns when its estimate is not reliable", {
+  d <- r41()
+  fit <- function(d, f = r41_f) nmar(f, d, exptilt_engine(variance_method = "none"))
+  expect_no_warning(fit(d))
+  expect_warning(fit(d, y ~ x1 | x1), "There is no instrument")
+  expect_warning(fit(transform(d, x1 = 3)), "There is no instrument")
+  exact <- transform(d, y = ifelse(is.na(y), NA, 1 + x1 + x2 + 1e-4 * (y - 1 - x1 - x2)))
+  expect_warning(fit(exact), "fewer than 3 respondents")
+})
