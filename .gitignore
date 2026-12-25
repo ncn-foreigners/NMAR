@@ -20,3 +20,5 @@ docs/
 quadro.html
 quadro_files/
 .idea/
+tests/testthat/testthat-problems.rds
+tests/testthat/_problems/
