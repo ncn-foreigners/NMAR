@@ -280,3 +280,16 @@ test_that("33: intervals of shares stay between 0 and 1", {
   b <- nmar(r41_f, r41(), calib_engine())
   expect_equal(unname(confint(b)[1, ]), b$y_hat + c(-1, 1) * qnorm(0.975) * b$se)
 })
+
+test_that("34: induced logit without an estimate gives a warning with the reason", {
+  d <- r41()
+  e <- induced_logit_engine()
+  expect_warning(a <- nmar(y ~ nothere | x2, d, e), "No induced logit estimate: .*nothere")
+  expect_true(is.na(a$y_hat))
+  expect_warning(nmar(log(y + 10) ~ x1 | x2, d, e), "No induced logit estimate: .*single variable")
+  expect_warning(nmar(y ~ x1 | x2, transform(d, y = full), e), "No nonrespondents")
+  expect_warning(nmar(y ~ x1 | x2, transform(d, x1 = replace(x1, 1, NA)), e), "fully observed")
+  expect_error(nmar(y ~ nothere | x2, d, induced_logit_engine(on_failure = "error")), "nothere")
+  expect_no_warning(b <- nmar(r41_f, d, e))
+  expect_true(b$converged)
+})

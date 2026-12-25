@@ -99,8 +99,8 @@
 #' This is forwarded to \code{stats::glm.control()}. Common entries include
 #' \code{maxit} and \code{epsilon}. This affects only the missingness-model
 #' estimation step.
-#' @param on_failure Character; \code{"return"} (default) returns a non-converged
-#' result object on error, \code{"error"} rethrows the error.
+#' @param on_failure Character; \code{"return"} (default) gives a warning with the reason
+#' and a result object with \code{NA} on error, \code{"error"} stops.
 #' @param survey_design_policy Character; one of \code{"strict"} or \code{"warn"}.
 #' Controls how the survey path handles design features that are outside the
 #' paper and beyond the weight-only pseudo-likelihood extension used by this

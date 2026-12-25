@@ -87,7 +87,7 @@ test_that("induced-logit control can force nonconvergence and is surfaced", {
     control = list(maxit = 1)
   )
 
-  res <- nmar(y_miss ~ x1 + x2 | x1, data = df, engine = eng)
+  expect_warning(res <- nmar(y_miss ~ x1 + x2 | x1, data = df, engine = eng), "did not converge")
   expect_s3_class(res, "nmar_result_induced_logit")
   expect_false(res$converged)
   expect_true(grepl("did not converge", res$diagnostics$message))
@@ -108,7 +108,7 @@ test_that("induced-logit invalid control list is surfaced as a user-facing failu
     on_failure = "return",
     control = list(maxit = "not-an-integer")
   )
-  res <- nmar(y_miss ~ x1 + x2 | x1, data = df, engine = eng)
+  expect_warning(res <- nmar(y_miss ~ x1 + x2 | x1, data = df, engine = eng), "Invalid `control`")
   expect_false(res$converged)
   expect_match(res$diagnostics$message, "Invalid `control` for glm\\.control\\(\\)")
 })
