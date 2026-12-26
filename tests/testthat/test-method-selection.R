@@ -224,6 +224,7 @@ test_that("gradient and Hessian equal numerical derivatives", {
     expect_equal(v$g, drop(num("ll")), tolerance = 1e-6)
     expect_equal(v$H, num("g"), tolerance = 1e-6)
     expect_equal(v$g, colSums(v$S) + colSums(v$S0), tolerance = 1e-10)
+    expect_equal(ps(".sel_lik")(k[[2L]], k[[1L]], deriv = FALSE), v["ll"])
   }
 })
 
