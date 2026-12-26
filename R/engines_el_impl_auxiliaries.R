@@ -34,7 +34,7 @@ el_resolve_auxiliaries <- function(aux_design_full,
       )
     }
     extra <- setdiff(provided_names, colnames(aux_resp))
-    if (length(extra) > 0) {
+    if (length(extra) > 0 && is.null(attr(auxiliary_means, "vcov"))) {
       warning(
         sprintf(
           "Ignoring unused names in 'auxiliary_means': %s",
@@ -110,7 +110,7 @@ el_augment_strata_aux <- function(aux_design_full,
     W_h <- vapply(strata_levels, function(lev) sum(weights_full[strata_factor == lev]), numeric(1))
     strata_means <- (W_h / sum(weights_full))[dummy_levels]
     names(strata_means) <- colnames(strata_mat)
-    means_aug <- c(means_aug, strata_means)
+    means_aug <- structure(c(means_aug, strata_means), vcov = attr(auxiliary_means, "vcov"))
   }
 
   list(mat = mat_aug, means = means_aug)

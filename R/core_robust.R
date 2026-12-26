@@ -76,7 +76,7 @@
 
   at <- function(gy, gv) {
     eta <- function(v) drop(V %*% v) + off + gy * y
-    fn <- function(v) colSums(V * (w * d$link$ip(eta(v)))) - Vtot
+    fn <- function(v) drop(crossprod(V, w * d$link$ip(eta(v)))) - Vtot
     jac <- function(v) {
       e <- eta(v)
       -crossprod(V * (w * d$link$ip(e) * d$link$r1(e)), V)
@@ -121,7 +121,7 @@
       if (!z$own_N) S[1L, L + 1L] <- -ng / d$N
       W <- W + t(S) %*% z$Vt %*% S
     }
-    h <- colSums(E * a) - Etot
+    h <- drop(crossprod(E, a)) - Etot
     q <- .solve_eq(W[ie, ie, drop = FALSE], cbind(h, W[ie, L + 1L]))
     if (is.null(q)) return(NULL)
     list(gy = gy, gv = s$par, dgv = -B[, L + 2L], AR = sum(h * q[, 1L]),
@@ -163,115 +163,109 @@
   out
 }
 
-#' Confidence sets that are valid under weak identification
+#' Confidence intervals that are valid with weak instruments
 #'
-#' Wald intervals for \eqn{\gamma_y} and for the population mean rely on
-#' excluded covariates that predict the outcome well. This function inverts an
-#' Anderson-Rubin type test instead, whose level does not depend on their
-#' strength. The sets are wide or unbounded when the covariates are weak, which
-#' is the correct answer in that case.
+#' The usual intervals of the mean and of the effect of the outcome on response need
+#' instruments that predict the outcome well. The sets of this function are valid whatever
+#' their strength (test of Anderson and Rubin, 1949). With weak instruments they are wide or
+#' unbounded, which is the correct answer then.
 #'
-#' \strong{Set for \eqn{\gamma_y}.} For each value of \eqn{\gamma_y} the other
-#' response parameters are solved from the totals of the response-model
-#' covariates. The \eqn{L} remaining known totals are then compared with their
-#' estimates. The statistic is asymptotically \eqn{\chi^2_L} at the true value
-#' whether or not the totals are informative about \eqn{\gamma_y}. The set
-#' contains the values that are not rejected. It uses all known totals, and
-#' neither the outcome model nor the point estimate, and is available if the
-#' solver of \code{\link{ps_nmar}} did not converge.
+#' @details
+#' \strong{Set for the effect of the outcome.} For each value of the coefficient
+#' \eqn{\gamma_y} of the outcome in the response model, the other coefficients are solved
+#' from the totals of the response covariates. The \eqn{L} other totals are then compared
+#' with their estimates. The set contains the values that this test does not reject. It uses
+#' no outcome model and no point estimate, so it is available also if \code{\link{nmar}} found
+#' no solution.
 #'
-#' \strong{Set for the mean.} The mean of the target is added as one more
-#' moment, and \eqn{\gamma_y} is removed by minimisation.
-#' \code{type = "projection"} compares with \eqn{\chi^2_{L+1}}, which is valid
-#' whatever the strength, but conservative. \code{type = "subset"} compares with
-#' \eqn{\chi^2_L}. This is asymptotically exact under strong identification.
-#' For the linear homoskedastic model Guggenberger et al. (2012) prove that it
-#' is also valid under weak identification; here there is only simulation
-#' evidence for it.
+#' \strong{Set for the mean.} \code{type = "projection"} uses the critical value of
+#' \eqn{\chi^2_{L+1}}. It is always valid but conservative. \code{type = "subset"} uses
+#' \eqn{\chi^2_L}, which is exact for large samples and strong instruments. For weak ones it
+#' is proved for linear models only (Guggenberger et al., 2012), here there is only evidence
+#' from simulations.
 #'
-#' \strong{Linear shadow model.} \code{assume = "shadow"} replaces the model for
-#' the response probabilities by the assumption that the population means of the
-#' excluded covariates are linear in the response-model covariates and the target
-#' variable. This regression can be estimated from the respondents for any
-#' response mechanism that satisfies the exclusion restriction. The mean follows
-#' by inverting it (Nakano and Hoshino, 2026, with one excluded covariate and
-#' none in the response model). The set is unbounded if and only if the
-#' excluded covariates are not significantly related to the target. It is
-#' often much shorter than the other set if they are weak, because the linear
-#' relation is extrapolated to all values of the outcome. Linearity can be
-#' tested among respondents (\code{reset}: squares of the target and products
-#' with the response-model covariates are added). For a binary target only the
-#' products matter.
+#' \strong{Assumptions.} The response model is correct, including the link and the
+#' instruments. Weak instruments are covered, wrong ones are not: see
+#' \code{\link{nmar_sensitivity}} for these.
 #'
-#' \strong{Range.} For large \eqn{|\gamma_y|} a few respondents carry all the
-#' weight and no large-sample test is reliable. The search stops where the
-#' effective number of respondents \eqn{(\sum a_i)^2/\sum a_i^2} falls below
-#' \code{min_ess}. If the set reaches this limit, the end point is reported as
-#' infinite. With weak covariates the set can also consist of separate pieces,
-#' some far from the estimate. If such values can be ruled out on substantive
-#' grounds, give \code{range}; \eqn{\gamma_y} times the standard deviation of
-#' \eqn{y} is the change of the linear predictor per standard deviation.
+#' \strong{Other assumption, \code{assume = "shadow"}.} There is no model for the response
+#' probabilities. Instead the expected values of the instruments in the population are linear
+#' in the outcome and the response covariates (Nakano and Hoshino, 2026, for one instrument
+#' and no covariates). Instruments must still not affect response given the outcome and these
+#' covariates. The set is often shorter, because the linear relation is extrapolated to all
+#' values of the outcome. The linear relation is tested among respondents
+#' (\code{reset}).
 #'
-#' \strong{Several totals.} With \eqn{L > 1} the test also has power against an
-#' incorrect response model. An empty set means that the known totals are
-#' incompatible with the response model for every \eqn{\gamma_y}. A set can also
-#' be small for this reason, so read it together with the J test. When
-#' identification is strong, the sets are wider than Wald intervals, the more so
-#' the larger \eqn{L}.
+#' \strong{Simulations.} With 1000 units, 60\% response and 400 samples for each case, the 95\%
+#' sets covered the true mean and the true coefficient in 94--99\% of the samples, for strong,
+#' weak and useless instruments. The usual interval of the mean covered it in 94\% with strong or
+#' weak instruments, but in 76\% if the instrument was not related to the outcome (samples without
+#' a solution left out).
 #'
-#' @param object A \code{ps_nmar} fit, converged or not. For
-#'   \code{method = "mip"} the totals of the sample are used.
+#' \strong{Range.} With a very strong effect of the outcome a few respondents carry all the
+#' weight, and no large-sample test is reliable. The search ends where the effective number of
+#' respondents falls below \code{min_ess}. If the set reaches this limit, its end is reported
+#' as infinite. If the set has separate pieces and some values can be excluded from subject
+#' knowledge, give \code{range}. \eqn{\gamma_y} times the standard deviation of the outcome is
+#' the change of the linear predictor per standard deviation.
+#'
+#' \strong{Several extra totals.} The test then also has power against a wrong response model.
+#' An empty set means that no value of \eqn{\gamma_y} fits the totals. A very short one can
+#' have the same reason, so read it together with the J test of
+#' \code{\link{nmar_diagnostics}}.
+#'
+#' @param object Result of \code{\link{nmar}} with \code{\link{calib_engine}},
+#'   \code{\link{el_engine}}, \code{\link{tilt_engine}} or \code{\link{selection_engine}}
+#'   (not \code{"heckman"}), with or without a solution. If the engine uses no totals, those
+#'   of the sample are taken.
 #' @param level Confidence level.
 #' @param type Critical value for the mean, see Details.
 #' @param min_ess Smallest effective number of respondents.
-#' @param range Optional lower and upper bound for \eqn{\gamma_y}, assumed
-#'   known. The level then holds if the true value lies between them.
-#' @param assume \code{"response"}: the response model of \code{object} holds;
-#'   \code{"shadow"}: the linear shadow model holds, see Details. The other
-#'   arguments except \code{level} are then not used, and there is no set for
+#' @param range Optional lower and upper bound of \eqn{\gamma_y}. The level then holds if the
+#'   true value lies between them.
+#' @param assume \code{"response"}: the response model of the fit; \code{"shadow"}: see
+#'   Details. For the latter only \code{level} is used, and there is no set for
 #'   \eqn{\gamma_y}.
-#' @return Object of class \code{"ps_ar"}: \code{gamma_y} and \code{mean}
-#'   (matrices with one row per interval), \code{test0} (test of
-#'   \eqn{\gamma_y = 0}), \code{min_AR}, \code{df}, \code{limits} (range
-#'   searched), \code{curve} (statistic, mean and effective size by
-#'   \eqn{\gamma_y}), \code{wald} (for comparison) and \code{first_stage}. With
-#'   \code{assume = "shadow"}: \code{mean}, \code{estimate}, \code{se},
-#'   \code{relevance} (test that the excluded covariates are unrelated to the
-#'   target), \code{reset}, \code{curve}.
+#' @return Object of class \code{"nmar_weak_ci"}: \code{mean} and \code{gamma_y} (matrices with one
+#'   row per interval), \code{estimate} and \code{wald} (estimates and usual intervals of the
+#'   fit), \code{test0} (test that the outcome does not affect response), \code{min_AR},
+#'   \code{df}, \code{limits} (range searched), \code{curve} and \code{first_stage}. With
+#'   \code{assume = "shadow"}: \code{mean}, \code{estimate}, \code{se}, \code{relevance} (test
+#'   that the instruments are unrelated to the outcome), \code{reset} and \code{curve}.
 #' @references
-#' Anderson, T. W. and Rubin, H. (1949). Estimation of the parameters of a
-#' single equation in a complete system of stochastic equations. \emph{Annals of
-#' Mathematical Statistics}, 20, 46-63.
+#' Anderson, T. W., and Rubin, H. (1949). Estimation of the parameters of a single equation in
+#' a complete system of stochastic equations. The Annals of Mathematical Statistics, 20(1),
+#' 46--63. \doi{10.1214/aoms/1177730090}
 #'
-#' Bucker, M. (2026). The price of a weak shadow variable: inference under
+#' \enc{Bücker}{Buecker}, M. (2026). The price of a weak shadow variable: inference under
 #' nonignorable missingness as relevance vanishes. arXiv:2610.14695.
 #'
-#' Nakano, R. and Hoshino, T. (2026). Identification-robust inference for a
-#' propensity-free mean under nonignorable nonresponse. Manuscript; replication
-#' code \doi{10.5281/zenodo.21448636}.
+#' Guggenberger, P., Kleibergen, F., Mavroeidis, S., and Chen, L. (2012). On the asymptotic
+#' sizes of subset Anderson-Rubin and Lagrange multiplier tests in linear instrumental
+#' variables regression. Econometrica, 80(6), 2649--2666. \doi{10.3982/ECTA8953}
 #'
-#' Stock, J. H. and Wright, J. H. (2000). GMM with weak identification.
-#' \emph{Econometrica}, 68, 1055-1096.
+#' Nakano, R., and Hoshino, T. (2026). Identification-robust inference for a propensity-free
+#' mean under nonignorable nonresponse. Manuscript, replication code
+#' \doi{10.5281/zenodo.21448636}.
 #'
-#' Guggenberger, P., Kleibergen, F., Mavroeidis, S. and Chen, L. (2012). On the
-#' asymptotic sizes of subset Anderson-Rubin and Lagrange multiplier tests in
-#' linear instrumental variables regression. \emph{Econometrica}, 80, 2649-2666.
-#' @seealso \code{\link{ps_diagnostics}} for the first-stage F and the J test.
+#' Stock, J. H., and Wright, J. H. (2000). GMM with weak identification. Econometrica, 68(5),
+#' 1055--1096. \doi{10.1111/1468-0262.00151}
+#' @seealso \code{\link{nmar_diagnostics}} for the strength of the instruments
 #' @examples
+#' # A weak instrument: age hardly predicts y
 #' set.seed(1)
-#' n <- 1000
-#' d <- data.frame(age = runif(n, 25, 64), hh = 1 + rpois(n, 1.5))
-#' d$y <- 7 + 0.01 * d$age - 0.1 * d$hh + rnorm(n, 0, 0.4)
-#' totals <- colSums(model.matrix(~ age + hh, d))
-#' d$y[runif(n) > plogis(6.3 - 0.8 * d$y + 0.1 * d$hh)] <- NA
-#' fit <- ps_nmar(y ~ age + hh, ~ hh, data = d, pop_totals = totals)
-#' s <- ps_ar(fit)
+#' d <- data.frame(age = runif(1000, 25, 64), size = 1 + rpois(1000, 1.5))
+#' d$y <- 7 + 0.005 * d$age - 0.1 * d$size + rnorm(1000, 0, 0.4)
+#' d$y[runif(1000) > plogis(6.3 - 0.8 * d$y + 0.1 * d$size)] <- NA
+#' fit <- nmar(y ~ age + size | size, d, engine = calib_engine())
+#' s <- nmar_weak_ci(fit)
 #' s
 #' plot(s)
-#' @noRd
-ps_ar <- function(object, level = 0.95, type = c("projection", "subset"),
+#' @keywords tool
+#' @export
+nmar_weak_ci <- function(object, level = 0.95, type = c("projection", "subset"),
                   min_ess = 30, range = NULL, assume = c("response", "shadow")) {
-  if (!inherits(object, "ps_nmar")) stop("`object` must be a ps_nmar fit.")
+  object <- .as_ps(object, "nmar_weak_ci()", .tool_engines$first)
   type <- match.arg(type)
   assume <- match.arg(assume)
   if (assume == "shadow") {
@@ -283,9 +277,9 @@ ps_ar <- function(object, level = 0.95, type = c("projection", "subset"),
              list(assume = assume, level = level, df = s$L,
                   crit = c(gamma_y = NA_real_, mean = s$crit), estimate = est,
                   fit = if (object$converged)
-                    c(Y1 = object$estimates[["Y1"]], se = object$se[["Y1_sandwich"]]),
+                    c(mean = object$estimates[[1L]], se = object$se[[1L]]),
                   ynm = object$ynm))
-    class(out) <- "ps_ar"
+    class(out) <- "nmar_weak_ci"
     return(out)
   }
   if (!is.null(range) && (!is.numeric(range) || length(range) != 2L ||
@@ -429,10 +423,10 @@ ps_ar <- function(object, level = 0.95, type = c("projection", "subset"),
   est <- c(gamma_y = NA_real_, mean = NA_real_)
   if (object$converged) {
     nx <- length(object$xi)
-    est[] <- c(object$xi[[nx]], object$estimates[["Y1"]])
+    est[] <- c(object$xi[[nx]], object$estimates[[1L]])
     if (!is.null(object$vcov)) {
       wald[1L, ] <- est[[1L]] + c(-z, z) * sqrt(object$vcov[nx, nx])
-      wald[2L, ] <- est[[2L]] + c(-z, z) * object$se[["Y1_sandwich"]]
+      wald[2L, ] <- est[[2L]] + c(-z, z) * object$se[[1L]]
     }
   }
   out <- list(gamma_y = set_g, mean = set_m, assume = assume, type = type, level = level,
@@ -443,13 +437,13 @@ ps_ar <- function(object, level = 0.95, type = c("projection", "subset"),
               curve = curve, estimate = est, wald = wald,
               first_stage = if (object$converged) .first_stage(object),
               ynm = object$ynm)
-  class(out) <- "ps_ar"
+  class(out) <- "nmar_weak_ci"
   out
 }
 
 #' @exportS3Method
 #' @noRd
-print.ps_ar <- function(x, digits = 4L, ...) {
+print.nmar_weak_ci <- function(x, digits = 4L, ...) {
   int <- function(m) if (is.null(m)) "empty" else
     paste0("(", signif(m[, 1L], digits), ", ", signif(m[, 2L], digits), ")",
            collapse = " and ")
@@ -459,7 +453,9 @@ print.ps_ar <- function(x, digits = 4L, ...) {
   cat("Known totals outside the response model (", x$df, "): ",
       paste(x$instruments, collapse = ", "), "\n", sep = "")
   if (!is.null(x$first_stage)) {
-    cat("First-stage F = ", signif(x$first_stage$F, 3L), "\n", sep = "")
+    if (!is.na(x$first_stage$F)) {
+      cat("First-stage F = ", signif(x$first_stage$F, 3L), "\n", sep = "")
+    }
   }
   w <- function(i) if (anyNA(x$wald[i, ])) "not available" else int(x$wald[i, , drop = FALSE])
   cat("\n                     robust                     Wald\n")
@@ -500,7 +496,7 @@ print.ps_ar <- function(x, digits = 4L, ...) {
   cat("mean        ", int(x$mean), "\nestimate    ", signif(x$estimate[["mean"]], digits + 1L),
       if (!is.na(x$se)) paste0("  (s.e. ", signif(x$se, digits), ")"), "\n", sep = "")
   if (!is.null(x$fit)) {
-    cat("Y1 of the response model: ", signif(x$fit[["Y1"]], digits + 1L), "  (s.e. ",
+    cat("nmar(), with the response model: ", signif(x$fit[["mean"]], digits + 1L), "  (s.e. ",
         signif(x$fit[["se"]], digits), ")\n", sep = "")
   }
   r <- x$relevance
@@ -522,21 +518,17 @@ print.ps_ar <- function(x, digits = 4L, ...) {
   invisible(x)
 }
 
-#' Plot the Anderson-Rubin statistic
-#'
-#' The statistic as a function of \eqn{\gamma_y} (or, with
-#' \code{assume = "shadow"}, of the mean), with the critical value
-#' (dashed). The confidence set is the part of the axis where the curve lies
-#' below the line, drawn as a thick segment.
-#'
-#' @param x A \code{ps_ar} object.
-#' @param xlab,ylab,ylim Axis labels and limits.
-#' @param col Colour.
+#' @rdname nmar_weak_ci
+#' @param x Object made by \code{nmar_weak_ci()}.
+#' @param xlab,ylab,ylim Labels and limits of the axes.
+#' @param col Color.
 #' @param ... Further arguments of \code{\link[graphics]{plot.default}}.
-#' @return \code{x}, invisibly.
-#' @exportS3Method
-#' @noRd
-plot.ps_ar <- function(x, xlab = expression(gamma[y]), ylab = "AR statistic",
+#' @details
+#' \strong{Plot.} \code{plot()} shows the test statistic for each value of \eqn{\gamma_y}, or
+#' of the mean with \code{assume = "shadow"}, and the critical value (dashed). The set, drawn
+#' as a thick line, is where the curve is below the critical value.
+#' @export
+plot.nmar_weak_ci <- function(x, xlab = expression(gamma[y]), ylab = "AR statistic",
                        ylim = NULL, col = "#1f5a99", ...) {
   x0 <- x
   k <- x$curve

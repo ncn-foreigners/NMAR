@@ -3,7 +3,7 @@
 # A family describes f(y | z; phi) with phi = (beta, disp) and is used for f_R
 # (model = "respondents") and f_S (model = "sample"). disp is a vector of D
 # dispersion or shape parameters: log(sigma) (gaussian), log(shape) (Gamma), or
-# those of a distributions3 object (see ps_family()). A family supplies
+# those of a distributions3 object (see nmar_family()). A family supplies
 #   fit      ML fit,
 #   logf     log density,
 #   nodes    nodes Y (n x K) and weights om (rows summing to 1) for expectations
@@ -15,16 +15,16 @@
 #   finite_ip  is E(1 / p^k) finite?
 
 .resp_family <- function(family, n_gh) {
-  if (inherits(family, "ps_family")) return(.dist_family(family, n_gh))
+  if (inherits(family, "nmar_family")) return(.dist_family(family, n_gh))
   if (is.character(family)) family <- get(family, mode = "function")
   if (is.function(family)) family <- family()
   if (!inherits(family, "family")) {
-    stop("`family` must be a family object or made by ps_family().")
+    stop("`family` must be a family object or made by nmar_family().")
   }
   nm <- family$family
   if (!nm %in% c("gaussian", "binomial", "poisson", "Gamma")) {
     stop("Supported families: gaussian, binomial, poisson, Gamma; for other ",
-         "distributions see ps_family().")
+         "distributions see nmar_family().")
   }
   gh <- .gh_normal(n_gh)
   linkinv <- family$linkinv

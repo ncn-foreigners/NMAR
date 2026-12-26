@@ -117,7 +117,7 @@ print.summary.ps_nmar <- function(x, digits = 4L, ...) {
         " (randomisation)", if (!is.na(x$lin[2L]))
           paste0(", ", signif(x$lin[2L], digits), " (model)"), ".\n", sep = "")
   }
-  cat("See ps_diagnostics() for identification and the J test.\n")
+  cat("See nmar_diagnostics() for identification and the J test.\n")
   invisible(x)
 }
 
@@ -234,7 +234,8 @@ predict.ps_nmar <- function(object, newdata = NULL,
     mm <- function(t, xl) stats::model.matrix(t, stats::model.frame(
       t, newdata, na.action = stats::na.pass, xlev = xl))
     X <- mm(tt$outcome, tt$xlev_o)[, colnames(object$full$X), drop = FALSE]
-    V <- mm(tt$response, tt$xlev_v)[, colnames(object$full$V), drop = FALSE]
+    V <- mm(tt$response, tt$xlev_v)
+    V <- if (isTRUE(object$heckman)) cbind(V, X) else V[, colnames(object$full$V), drop = FALSE]
   }
   out <- rep(NA_real_, nrow(X))
   ok <- stats::complete.cases(X, V)
@@ -274,10 +275,10 @@ residuals.ps_nmar <- function(object, type = c("response", "pit"), ...) {
 
 #' @exportS3Method
 #' @noRd
-print.ps_boot <- function(x, digits = 6L, ...) {
+print.nmar_boot <- function(x, digits = 6L, ...) {
   cat("Parametric bootstrap (", x$type, "), B = ", x$B, " (", x$n_failed,
       " failed)\n\n", sep = "")
-  tab <- rbind(Original = c(x$original, Y1_PK = NA),
+  tab <- rbind(Original = c(x$original, if ("Y1_PK" %in% names(x$mean)) c(Y1_PK = NA)),
                `Bootstrap mean` = x$mean, `Bootstrap SE` = x$se)
   if (!is.null(x$se_err)) tab <- rbind(tab, `SE of (Y - Ybar)` = x$se_err)
   print(signif(tab, digits))
@@ -286,7 +287,7 @@ print.ps_boot <- function(x, digits = 6L, ...) {
 
 #' @exportS3Method
 #' @noRd
-print.ps_gof <- function(x, digits = 4L, ...) {
+print.nmar_gof <- function(x, digits = 4L, ...) {
   if (!is.null(x$df)) {
     cat("Goodness of fit of the respondents' model: residual totals in ", x$G,
         " groups\nof fitted values, design-based variance\n\n  Wald = ",

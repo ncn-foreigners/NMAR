@@ -4,49 +4,56 @@
 # covariance matrix of totals estimated from other sources (NULL if none);
 # "(Intercept)" stands for N.
 
-#' Totals and their source
+#' Population totals and their source
 #'
-#' Marks totals as known, as estimated from the sample itself, or as estimated
-#' from another survey, for the argument \code{pop_totals} of
-#' \code{\link{ps_nmar}}. The source determines the standard errors.
+#' Marks totals as known, as estimated from the sample, or as estimated from another survey, for
+#' \code{totals} of \code{\link{calib_engine}} and \code{\link{selection_engine}}. The source matters
+#' for the standard errors.
 #'
 #' @details
-#' \code{pop_totals} accepts
+#' \code{totals} can be
 #' \itemize{
-#'   \item a named numeric vector: known totals;
-#'   \item \code{"sample"}: the weighted totals of the sample, for all columns of
-#'     the model matrices that are observed for every sampled unit;
-#'   \item a design object of the \pkg{survey} package for another, independent
-#'     survey that contains the covariates: totals (including \eqn{N}) and their
-#'     covariance matrix are estimated from it;
-#'   \item the result of \code{survey::svytotal()} for another survey (add
-#'     \eqn{N}, see below);
-#'   \item an object made by \code{ps_totals()};
-#'   \item a list of these. If a total occurs more than once, the first one is
-#'     used, e.g. \code{list(c("(Intercept)" = N), other_survey)}.
+#'   \item a named vector: known totals;
+#'   \item \code{"sample"}: the weighted totals of the sample (the default of the engines), which need
+#'     the covariates of nonrespondents;
+#'   \item a survey design of another, independent survey that has the covariates: the totals, the
+#'     population size and their covariance matrix are estimated from it;
+#'   \item the result of \code{survey::svytotal()} for another survey, together with the population
+#'     size;
+#'   \item the result of \code{nmar_totals()};
+#'   \item a list of these. If a total occurs twice, the first is used, for example
+#'     \code{list(c("(Intercept)" = 38e6), other_survey)}.
 #' }
-#' Totals from the sample itself vary with the sample. Treating them as known
-#' gives standard errors for the mean of the sample if all weights are 1, and
-#' otherwise standard errors that are too small or too large. Totals from another survey
-#' enter through their covariance matrix, as in calibration to estimated
-#' controls (Fuller, 1998; Opsomer and Erciulescu, 2021).
+#' For \code{\link{el_engine}} the function describes means instead of totals:
+#' \code{auxiliary_means = nmar_totals(means, vcov = )}.
 #'
-#' @param x Named numeric vector of totals, \code{"(Intercept)"} for \eqn{N}.
-#' @param vcov Covariance matrix of the totals, for \code{from = "external"}; a
-#'   vector of variances if they are uncorrelated.
-#' @param from Source of the totals.
-#' @return Object of class \code{"ps_totals"}.
+#' Totals of another survey have sampling errors. If they are given as known, the standard errors are
+#' too small. As external totals they enter with their covariance matrix (Fuller, 1998; Opsomer and
+#' Erciulescu, 2021).
+#'
+#' @param x Named vector of totals with the names of the model matrix. \code{"(Intercept)"} is the
+#'   population size.
+#' @param vcov Covariance matrix of external totals, or a vector of variances if they are
+#'   uncorrelated.
+#' @param from Source of the totals. With \code{vcov} the default is \code{"external"}.
+#' @return Object of class \code{"nmar_totals"}.
 #' @references
-#' Fuller, W. A. (1998). Replication variance estimation for two-phase samples.
-#' \emph{Statistica Sinica}, 8, 1153-1164.
+#' Fuller, W. A. (1998). Replication variance estimation for two-phase samples. Statistica Sinica,
+#' 8(4), 1153--1164.
 #'
-#' Opsomer, J. D. and Erciulescu, A. L. (2021). Replication variance estimation
-#' after sample-based calibration. \emph{Survey Methodology}, 47(2), 265-277.
+#' Opsomer, J. D., and Erciulescu, A. L. (2021). Replication variance estimation after sample-based
+#' calibration. Survey Methodology, 47(2), 265--277.
 #' @examples
-#' ps_totals(c("(Intercept)" = 1000, age = 45000), vcov = c(0, 250^2),
-#'           from = "external")
-#' @noRd
-ps_totals <- function(x, vcov = NULL, from = c("known", "sample", "external")) {
+#' set.seed(1)
+#' d <- data.frame(age = runif(1000, 25, 64), size = 1 + rpois(1000, 1.5))
+#' d$y <- 7 + 0.03 * d$age - 0.1 * d$size + rnorm(1000, 0, 0.4)
+#' d$y[runif(1000) > plogis(6.3 - 0.8 * d$y + 0.1 * d$size)] <- NA
+#' known <- c("(Intercept)" = 1e5, size = 2.5e5)
+#' age <- nmar_totals(c(age = 44.5e5), vcov = 20000^2)       # estimate with standard error 20000
+#' nmar(y ~ age + size | size, d, engine = calib_engine(totals = list(known, age)))
+#' @keywords engine
+#' @export
+nmar_totals <- function(x, vcov = NULL, from = c("known", "sample", "external")) {
   from <- if (missing(from) && !is.null(vcov)) "external" else match.arg(from)
   if (!is.numeric(x) || is.null(names(x)) || anyNA(x) || any(names(x) == "")) {
     stop("`x` must be a named numeric vector without NA.")
@@ -66,12 +73,12 @@ ps_totals <- function(x, vcov = NULL, from = c("known", "sample", "external")) {
         any(diag(vcov) < 0)) stop("`vcov` is not a covariance matrix.")
     dimnames(vcov) <- list(names(x), names(x))
   }
-  structure(list(total = x, vcov = vcov, from = from), class = "ps_totals")
+  structure(list(total = x, vcov = vcov, from = from), class = "nmar_totals")
 }
 
 #' @exportS3Method
 #' @noRd
-print.ps_totals <- function(x, digits = 5L, ...) {
+print.nmar_totals <- function(x, digits = 5L, ...) {
   cat("Totals (", x$from, ")\n", sep = "")
   tab <- data.frame(total = signif(x$total, digits), row.names = make.unique(names(x$total)))
   if (!is.null(x$vcov)) tab$se <- signif(sqrt(diag(x$vcov)), digits)
@@ -100,17 +107,17 @@ print.ps_totals <- function(x, digits = 5L, ...) {
          call. = FALSE)
   }
   q <- M * s$w
-  ps_totals(colSums(q), s$des$var(q), "external")
+  nmar_totals(colSums(q), s$des$var(q), "external")
 }
 
 # Combine all forms of `pop_totals`. `mats`: model matrices of the sample.
 .collect_totals <- function(x, forms, xlev, mats, w) {
   if (is.null(x)) return(NULL)
   one <- function(e) {
-    if (inherits(e, "ps_totals")) return(e)
+    if (inherits(e, "nmar_totals")) return(e)
     if (.is_design(e)) return(.ext_totals(e, forms, xlev))
     if (inherits(e, "svystat")) {
-      return(ps_totals(stats::coef(e), stats::vcov(e), "external"))
+      return(nmar_totals(stats::coef(e), stats::vcov(e), "external"))
     }
     if (is.character(e) && identical(unname(e), "sample")) return("sample")
     if (is.numeric(e)) {
@@ -124,12 +131,12 @@ print.ps_totals <- function(x, digits = 5L, ...) {
         stop("`totals` contains different totals under the same name.",
              call. = FALSE)
       }
-      return(ps_totals(e[!duplicated(names(e))]))
+      return(nmar_totals(e[!duplicated(names(e))]))
     }
     stop("`totals` must be a named vector, \"sample\", a survey design object, ",
          "a svytotal() result or a list of these.", call. = FALSE)
   }
-  plain <- !inherits(x, c("ps_totals", "svystat")) && !.is_design(x) && is.list(x)
+  plain <- !inherits(x, c("nmar_totals", "svystat")) && !.is_design(x) && is.list(x)
   parts <- lapply(if (plain) unname(x) else list(x), one)
   tot <- numeric(0)
   own <- character(0)

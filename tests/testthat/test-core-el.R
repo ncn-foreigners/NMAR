@@ -30,7 +30,7 @@ test_that("weights reproduce all totals and the ratio statistic is close to J", 
   expect_true(all(w > 0))
   expect_equal(colSums(b$cal$C * w), s$tot, tolerance = 1e-9, ignore_attr = TRUE)
   expect_equal(sum(w * b$d$y) / b$N, unname(b$estimates["Y1"]))
-  J <- ps_diagnostics(b)$J
+  J <- nmar_diagnostics(b)$J
   expect_equal(b$el_ratio[["df"]], 3)
   expect_equal(b$el_ratio[["statistic"]], J$J, tolerance = .1)
   expect_output(print(summary(b)), "Empirical likelihood ratio for the 3")
@@ -69,7 +69,7 @@ test_that("both routes, a design, sensitivity and impossible totals", {
                cluster = rep(1:100, 15))
   expect_true(is.na(k$el_ratio[["p.value"]]))
   expect_equal(k$estimates, a$estimates)
-  expect_s3_class(ps_sensitivity(a), "ps_sensitivity")
+  expect_s3_class(nmar_sensitivity(a), "nmar_sensitivity")
   # each mean is inside the range, but the combination is not attainable
   d <- a$d
   C <- cbind(1, c(0, 0, 1), c(0, 1, 0))

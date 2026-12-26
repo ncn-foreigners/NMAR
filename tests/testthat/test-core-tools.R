@@ -1,7 +1,7 @@
 test_that("diagnostics: F, J and its degrees of freedom", {
   s <- sim_ps(3000, seed = 4)
   fit <- ps_nmar(f_out, f_resp, s$data, s$totals)
-  dg <- ps_diagnostics(fit)
+  dg <- nmar_diagnostics(fit)
   expect_equal(dg$J$df, 1)
   expect_gt(dg$first_stage$F, 10)
   expect_setequal(dg$first_stage$instruments, c("age", "earners"))
@@ -11,10 +11,10 @@ test_that("diagnostics: F, J and its degrees of freedom", {
   d2 <- transform(s$data, earners = 10 * earners - age)
   t2 <- s$totals
   t2["earners"] <- 10 * t2["earners"] - t2["age"]
-  dg2 <- ps_diagnostics(ps_nmar(f_out, f_resp, d2, t2))
+  dg2 <- nmar_diagnostics(ps_nmar(f_out, f_resp, d2, t2))
   expect_equal(dg2$J$J, dg$J$J, tolerance = 1e-5)
   # just identified: nothing to test
-  j <- ps_diagnostics(ps_nmar(ly ~ gender + age + hhsize + distB, f_resp, s$data,
+  j <- nmar_diagnostics(ps_nmar(ly ~ gender + age + hhsize + distB, f_resp, s$data,
                               s$totals))$J
   expect_true(is.na(j$J) && j$df == 0)
 })
@@ -24,7 +24,7 @@ test_that("J detects a covariate wrongly excluded from the response model", {
   p <- plogis(1.2 - 0.8 * (s$ly - 7.9) + 1.2 * (s$data$earners - 1.8))
   set.seed(1)
   s$data$ly <- ifelse(runif(6000) < p, s$ly, NA)
-  expect_lt(ps_diagnostics(ps_nmar(f_out, f_resp, s$data, s$totals))$J$p.value, 0.01)
+  expect_lt(nmar_diagnostics(ps_nmar(f_out, f_resp, s$data, s$totals))$J$p.value, 0.01)
 })
 
 test_that("design-based standard errors", {
@@ -48,7 +48,7 @@ test_that("design-based standard errors", {
   expect_true(all(abs(log(e$se[1:3] / b$se[1:3])) < 0.1))
   expect_warning(ps_nmar(f_out, f_resp, d, tot, weights = "w", cluster = "psu",
                          strata = ifelse(d$psu == 1, 99, d$str)), "single PSU")
-  j <- ps_diagnostics(a)$J
+  j <- nmar_diagnostics(a)$J
   expect_equal(j$p.value, pf(j$J * 54 / (54 * 1), 1, 54, lower.tail = FALSE))
 })
 
@@ -98,31 +98,31 @@ test_that("bootstrap, imputation and goodness of fit", {
   s <- sim_ps(700)
   fit <- ps_nmar(f_out, f_resp, s$data, s$totals, target = exp, seed = 1)
   for (ty in c("conditional", "unconditional")) {
-    b <- ps_boot(fit, B = 6, type = ty, seed = 1)
+    b <- nmar_boot(fit, B = 6, type = ty, seed = 1)
     expect_equal(b$n_ok + b$n_failed, 6)
     expect_true(all(is.finite(b$se)))
     expect_output(print(b), "Parametric bootstrap")
   }
   expect_named(b$se_err, c("Y1", "Y2", "Y3", "Y1_PK"))
-  g <- ps_gof(fit, B = 6, seed = 1)
+  g <- nmar_gof(fit, B = 6, seed = 1)
   expect_named(g$p.value, c("KS", "CM", "AD", "C3", "C4"))
   expect_true(all(g$p.value > 0 & g$p.value <= 1))
   expect_output(print(g), "Goodness")
-  im <- ps_impute(fit, M = 2, seed = 1)
+  im <- nmar_impute(fit, M = 2, seed = 1)
   expect_equal(nrow(im), 2 * sum(!s$R))
   expect_true(all(im$row %in% which(!s$R)))
-  i2 <- ps_impute(fit, M = 2, covariates = "impute", scale = "target", seed = 1)
+  i2 <- nmar_impute(fit, M = 2, covariates = "impute", seed = 1)
   expect_true(all(i2$donor_row %in% which(s$R)) && all(i2$y > 0))
   for (f in c("gaussian", "Gamma", "poisson")) {
     r <- sim_resp(f, 1200)
     ft <- ps_nmar(y ~ v + z, ~ v, r$data, r$totals, model = "respondents",
                   family = if (f == "Gamma") Gamma("log") else f, seed = 1)
-    expect_true(all(is.finite(ps_boot(ft, B = 4, type = "unconditional", seed = 1)$se)))
-    if (f != "poisson") expect_named(ps_gof(ft, B = 4, seed = 1)$p.value, c("KS", "CM", "AD"))
+    expect_true(all(is.finite(nmar_boot(ft, B = 4, type = "unconditional", seed = 1)$se)))
+    if (f != "poisson") expect_named(nmar_gof(ft, B = 4, seed = 1)$p.value, c("KS", "CM", "AD"))
   }
   m <- ps_nmar(y ~ v + z, ~ v, r$data, r$totals[1], model = "respondents",
                family = poisson, seed = 1)
   expect_identical(m$method, "mip")
-  expect_true(all(is.finite(ps_boot(m, B = 4, type = "unconditional", seed = 1)$se)))
-  expect_error(ps_boot(m, B = 4), "not available")
+  expect_true(all(is.finite(nmar_boot(m, B = 4, type = "unconditional", seed = 1)$se)))
+  expect_error(nmar_boot(m, B = 4), "not available")
 })

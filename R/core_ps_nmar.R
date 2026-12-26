@@ -81,7 +81,7 @@
             if (!is.null(fit$reason)) paste0(" (", fit$reason, ")"),
             "; all estimates are set to NA. The last iterate is in ",
             "`$last_iterate`. Check the totals, the excluded covariates and ",
-            "the scale of the outcome. ps_ar() does not need the point ",
+            "the scale of the outcome. nmar_weak_ci() does not need the point ",
             "estimate.", call. = FALSE)
     out$last_iterate <- stats::setNames(xi, nm)
     xi[] <- NA_real_
@@ -216,7 +216,7 @@
 #' At least one covariate with a known total (or, for \code{method = "mip"},
 #' one covariate in \code{outcome}) must be excluded from \code{response}.
 #' This exclusion restriction identifies \eqn{\gamma_y}; it can be tested in
-#' part with \code{\link{ps_diagnostics}}.
+#' part with \code{\link{nmar_diagnostics}}.
 #'
 #' \strong{Survey designs.} With \code{design}, the variance of every
 #' estimator is that of the total of its linearised contributions, computed by the
@@ -228,7 +228,7 @@
 #' If the design object is already calibrated, its weights should not have been
 #' adjusted for nonresponse. Intervals use \eqn{t} quantiles with
 #' \code{survey::degf()} degrees of freedom. For replicate estimates and a
-#' design object with the final weights see \code{\link{ps_replicate}}.
+#' design object with the final weights see \code{\link{nmar_replicate}}.
 #'
 #' @param outcome Two-sided formula of the outcome model: for the outcome
 #'   before nonresponse (\code{model = "sample"}) or among respondents
@@ -248,7 +248,7 @@
 #'   \code{method = "calibration"} needs totals of all response-model columns
 #'   and of at least one outcome-model column outside the response model.
 #'   Totals that are estimated from the sample itself or from another survey can
-#'   be given in the forms described in \code{\link{ps_totals}}; the standard
+#'   be given in the forms described in \code{\link{nmar_totals}}; the standard
 #'   errors then include their sampling error.
 #' @param weights Sampling weights \eqn{w_i = 1/\pi_i}: column name or numeric
 #'   vector. Default 1. Must be positive.
@@ -281,7 +281,7 @@
 #' @param family Family of the outcome model: \code{gaussian}, \code{binomial}
 #'   (0/1 outcome), \code{poisson} or \code{Gamma}, with any link, or a
 #'   distribution of the package \pkg{distributions3} made by
-#'   \code{\link{ps_family}}.
+#'   \code{\link{nmar_family}}.
 #' @param strata,cluster Optional first-stage strata and primary sampling
 #'   units: column names or vectors. If given, standard errors use the
 #'   between-PSU variance of the linearised estimator (with-replacement
@@ -307,7 +307,7 @@
 #'   covariates (columns of the outcome model that are not in
 #'   \code{response}) on the linear predictor of the response model. The
 #'   default, no direct effects, is the exclusion restriction. See
-#'   \code{\link{ps_sensitivity}}.
+#'   \code{\link{nmar_sensitivity}}.
 #' @param design Design object of the \pkg{survey} package (from
 #'   \code{svydesign()}, \code{svrepdesign()} or \code{as.svrepdesign()}, also
 #'   via \pkg{srvyr} or \pkg{svrep}) with all sampled units. It supplies the
@@ -349,11 +349,11 @@
 #' Sverchkov, M. (2008). A new approach to estimation of response probabilities
 #' when missing data are not missing at random. \emph{Proceedings of the Survey
 #' Research Methods Section, ASA}, 867-874.
-#' @seealso \code{\link{ps_diagnostics}}, \code{\link{ps_sensitivity}},
-#'   \code{\link{ps_ar}}, \code{\link{ps_select}}, \code{\link{ps_bias}},
-#'   \code{\link{ps_replicate}}, \code{\link{ps_totals}},
-#'   \code{\link{ps_family}},
-#'   \code{\link{ps_boot}}, \code{\link{ps_gof}}, \code{\link{ps_impute}}
+#' @seealso \code{\link{nmar_diagnostics}}, \code{\link{nmar_sensitivity}},
+#'   \code{\link{nmar_weak_ci}}, \code{\link{nmar_select}}, \code{\link{nmar_bias}},
+#'   \code{\link{nmar_replicate}}, \code{\link{nmar_totals}},
+#'   \code{\link{nmar_family}},
+#'   \code{\link{nmar_boot}}, \code{\link{nmar_gof}}, \code{\link{nmar_impute}}
 #' @examples
 #' set.seed(1)
 #' n <- 1000

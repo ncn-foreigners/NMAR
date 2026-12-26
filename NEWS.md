@@ -1,3 +1,24 @@
+# NMAR 0.5.0
+
+Tools for the results of `nmar()`. They work with `calib_engine()`, `el_engine()`, `tilt_engine()` and `selection_engine()`; the help pages list exceptions.
+
+- `nmar_diagnostics()`: strength of the instruments (F statistic), test of extra totals, distribution of the weights.
+- `nmar_weak_ci()`: confidence sets that are valid with weak instruments (Anderson and Rubin, 1949). In simulations 95% sets covered the true mean in 94% to 99% of samples also with an instrument that is not related to the outcome; the usual interval in 76%.
+- `nmar_sensitivity()`: the mean if the instruments affect response directly, from the assumption of the engine to response at random.
+- `nmar_bias()`: difference between the mean under response at random and the mean of `nmar()`, with a standard error and a test.
+- `nmar_replicate()`: a replicate design of the `survey` package with the final weights, for domain means, quantiles, regressions and the mean of `y` if the formula has `log(y)`. Standard errors include the estimation of the response model.
+- `nmar_gof()`, `nmar_select()`, `nmar_impute()`, `nmar_boot()`: goodness of fit of the outcome model, comparison of response models, imputed values for nonrespondents, and a parametric bootstrap. For `tilt_engine()` and `selection_engine()`.
+- `nmar_impute(covariates = "impute")` imputes the covariates of nonrespondents too, if only population totals are known (Pfeffermann and Sikov, 2011). For `selection_engine(totals = )`.
+- `predict()` and `residuals()` for results of `tilt_engine()` and `selection_engine()`.
+
+Changes in the engines:
+
+- `calib_engine(totals = )` and `selection_engine(totals = )`: totals can come from another survey, as its design, as the result of `survey::svytotal()` or from `nmar_totals()`. Standard errors include the sampling error of these totals.
+- `el_engine(auxiliary_means = )`: means can come from another survey, as the result of `survey::svymean()` or from `nmar_totals()`, with the same effect on the standard error. In 1000 simulated samples 95% intervals covered the true mean in 94% of samples; with the means taken as known in 72%.
+- `el_engine(family = "cloglog")`: complementary log-log link, as in the other engines.
+- Shorter computing time of `exptilt_engine()`, `tilt_engine()`, `selection_engine(estimator = "likelihood")`, `el_engine()`, `nmar_select()`, `nmar_sensitivity()` and `nmar_weak_ci()`, with the same results.
+- `tilt_engine(family = )` and `selection_engine(family = )`: `nmar_family()` makes a family from a distribution of the package `distributions3`, for example the negative binomial.
+
 # NMAR 0.4.2
 
 - `nmar()` has the argument `weights` for the sampling weights of a data frame: `nmar(y ~ x1 | x2, data, calib_engine(), weights = w)`. The result is the same as with `data = survey::svydesign(ids = ~1, weights = ~w, data = data)`. `mbc_engine()` and `multirobust_engine()` do not support weights.

@@ -102,9 +102,9 @@ take them as a list, and the formula is `y ~ x1 + x2`.
 |----|----|----|----|
 | `calib_engine()` | nothing | any | analytic |
 | `el_engine()` | nothing | any | analytic |
-| `tilt_engine()` | model of $Y$ among respondents | normal, binary, count, gamma | analytic |
+| `tilt_engine()` | model of $Y$ among respondents | normal, binary, count, gamma, others with `nmar_family()` | analytic |
 | `exptilt_engine()` | model of $Y$ among respondents | normal, log-normal, exponential, binary | bootstrap |
-| `selection_engine()` | model of $Y$ in the full sample | normal, binary, count, gamma | analytic |
+| `selection_engine()` | model of $Y$ in the full sample | normal, binary, count, gamma, others with `nmar_family()` | analytic |
 | `mbc_engine()` | several response models, normal model of $Y$, validation sample | continuous | bootstrap |
 | `multirobust_engine()` | several pairs of a response model and a model of $Y$ among respondents | normal, binary, count, gamma | bootstrap |
 | `induced_logit_engine()` | linear model of $Y$ among respondents, errors independent of $\boldsymbol{X}$ | continuous | bootstrap |
@@ -484,6 +484,11 @@ nmar(
 
 </table>
 
+Totals can also come from another survey: give its `survey` design, or
+estimates with their variances in `nmar_totals()`. For `el_engine()`
+give the result of `survey::svymean()`. The standard errors then include
+the sampling error of the other survey.
+
 Sampling weights of a data frame are given in `weights`. A complex
 sample (strata, clusters, finite population correction) is given as a
 `survey` design in `data`:
@@ -711,6 +716,137 @@ nmar(vote ~ Age_group | Gender, data = polls, engine = categorical_engine())
 
 Results support `summary()`, `coef()`, `confint()`, `se()`, `weights()`,
 `fitted()`, `tidy()` and `glance()`.
+
+## Checking a result and using it for other statistics
+
+| Question | Function | `calib` | `el` | `tilt` | `selection` |
+|----|----|:--:|:--:|:--:|:--:|
+| Is the instrument strong enough? Do extra totals agree with the model? | `nmar_diagnostics()` | x | x | x | x |
+| Which interval is valid with a weak instrument? | `nmar_weak_ci()` | x | x | x | x |
+| What if the instrument affects response directly? | `nmar_sensitivity()` | x | x | x | x |
+| How large is the bias of assuming response at random? | `nmar_bias()` | x | x | x | x |
+| Other statistics: domains, quantiles, regressions | `nmar_replicate()` | x | x | x | x |
+| Does the outcome model fit? | `nmar_gof()` |  |  | x | x |
+| Which response model fits better? | `nmar_select()` |  |  | x | x |
+| Imputed outcomes and covariates of nonrespondents | `nmar_impute()` |  |  | x | x |
+| Bootstrap from the fitted model | `nmar_boot()` |  |  | x | x |
+
+For `selection_engine()` some of them need `estimator = "calibration"`,
+the default.
+
+The instrument is strong (F well above 10):
+
+``` r
+nmar_diagnostics(result_calib)
+#> Diagnostics for the response model
+#> 
+#> First-stage F for the excluded covariates (x1):
+#>   F(1, 999) = 187, partial correlation with y 0.663
+#> Over-identification (3 totals):
+#>   not available: as many known totals as response parameters: nothing to test 
+#> Weights w/p: smallest p 0.15, largest share of the total 0.00665, effective sample size 582 of 657
+```
+
+The mean if `x1` had a direct effect on response, up to the point where
+response does not depend on `y1` (`phi = 0`):
+
+``` r
+nmar_sensitivity(result_calib)
+#> Sensitivity to the exclusion restriction
+#> 
+#> Direct effects on response: delta = kappa * (x1 = 0.924)
+#> kappa is the direct effect per unit of y1 predicted by these covariates;
+#> compare gamma_y = -0.61 (SE 0.093) at kappa = 0.
+#> phi is the scale of proxy pattern-mixture analysis: 1 = no direct effect (exclusion
+#> restriction), 0 = no effect of y1 (response at random); NA outside [0, 1].
+#> 
+#>   kappa  phi gamma_y   mean  lower  upper strength
+#>  -0.615 0.00   0.000 2.9352 2.8112 3.0593     0.56
+#>  -0.502 0.25  -0.111 2.9714 2.8467 3.0960     0.46
+#>  -0.368 0.50  -0.245 3.0154 2.8897 3.1411     0.34
+#>  -0.204 0.75  -0.407 3.0701 2.9426 3.1975     0.19
+#>   0.000 1.00  -0.610 3.1395 3.0089 3.2700     0.00
+#> 
+#> Union of the 95% intervals over this range:
+#>      lower  upper
+#> mean 2.811 3.2702
+#> 
+#> strength: SD of the direct effect in the linear predictor, given the response-model
+#> covariates. For comparison: x2 1.1, y1 0.87.
+#> 
+#> Change of the estimates if one covariate has a direct effect of strength 0.1:
+#>      mean
+#> x1 0.0375
+```
+
+A replicate design with the final weights gives other statistics with
+functions of the `survey` package. Their standard errors include the
+estimation of the response model.
+
+``` r
+result_rep <- nmar_replicate(result_calib, refit = FALSE, seed = 1)
+svymean(~ y1 + I(y1 > 3), result_rep$design)
+#>                   mean     SE
+#> y1             3.13947 0.0615
+#> I(y1 > 3)FALSE 0.48294 0.0197
+#> I(y1 > 3)TRUE  0.51706 0.0197
+svyby(~ y1, ~ x1 > 1, result_rep$design, svymean)
+#>       x1 > 1       y1         se
+#> FALSE  FALSE 2.308274 0.08043168
+#> TRUE    TRUE 3.933032 0.08782208
+```
+
+### Nothing is known about nonrespondents
+
+Pfeffermann and Sikov (2011) impute the outcome and the covariates of
+nonrespondents. They need population totals and, in the data, a row for
+each nonrespondent. Here we delete the covariates of nonrespondents:
+
+``` r
+nonrespondent <- is.na(sample_srs$y1)
+sample_missing <- sample_srs
+sample_missing[nonrespondent, c("x1", "x2")] <- NA
+design_missing <- svydesign(ids = ~1, weights = ~base_w_srs, data = sample_missing,
+                            fpc = ~pop_size)
+
+result_selection <- nmar(y1 ~ x1 + x2 | x2, data = design_missing,
+                         engine = selection_engine(imputation = TRUE, totals = totals))
+result_selection
+#> NMAR Result
+#> ------------
+#> Estimator: selection model, calibration
+#> Response model: logit, y1 + x2
+#> Instruments: x1
+#> Respondents: 657 of 1000
+#> Population size: 1000000 (given), sum of weights: 1000000
+#> Mean of respondents: 2.894125
+#> Mean of y1: 3.062949 (se 0.058210, 95% CI: 2.948721, 3.177177)
+
+imputed <- nmar_impute(result_selection, M = 5, covariates = "impute", seed = 1)
+head(imputed)
+#>   row imp        y        x1         x2 donor_row
+#> 1   6   1 1.539649 0.8265005 0.06101658       199
+#> 2  10   1 3.495973 1.9858472 0.73265411       313
+#> 3  14   1 4.044622 1.5376907 0.51981873       158
+#> 4  18   1 6.748174 1.7254621 2.95748557       291
+#> 5  19   1 4.288473 1.1705525 0.91651719       916
+#> 6  22   1 2.361896 1.3160144 0.56067701       759
+```
+
+Means of nonrespondents, true and imputed, and of respondents:
+
+``` r
+true <- cbind(y1 = full_sample$y1, sample_srs[, c("x1", "x2")])
+round(rbind(
+  nonrespondents = colMeans(true[nonrespondent, ]),
+  imputed = colMeans(imputed[, c("y", "x1", "x2")]),
+  respondents = colMeans(true[!nonrespondent, ])
+), 3)
+#>                   y1    x1    x2
+#> nonrespondents 3.437 1.358 0.789
+#> imputed        3.456 1.326 0.781
+#> respondents    2.894 0.853 1.126
+```
 
 ## References
 

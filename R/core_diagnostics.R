@@ -20,6 +20,12 @@
   M <- t(t(M) / sc)
   Bi <- .solve_eq(crossprod(M * om, M), diag(ncol(M)))
   if (is.null(Bi)) return(NULL)
+  # Without a total of every response-model covariate the instruments must also identify
+  # the coefficients of these covariates: F for the outcome alone says nothing.
+  no_total <- d$method != "mip" && !is.null(object$engine) && {
+    r <- stats::lm.fit(Z, d$V)$residuals
+    max(abs(r)) > 1e-7 * max(abs(d$V))
+  }
   b <- drop(Bi %*% crossprod(M, om * d$y))
   e <- d$y - drop(M %*% b)
   q <- M * (om * e)
@@ -32,11 +38,12 @@
   rss1 <- sum(om * e^2)
   e0 <- stats::lm.wfit(d$V, d$y, om)$residuals
   df2 <- if (is.null(des)) r - ncol(M) else des$df
-  Fv <- if (is.null(W)) NA_real_ else sum(b[ix] * W) / length(ix)
+  Fv <- if (is.null(W) || no_total) NA_real_ else sum(b[ix] * W) / length(ix)
   list(F = Fv, df1 = length(ix), df2 = df2,
        p.value = stats::pf(Fv, length(ix), df2, lower.tail = FALSE),
        partial_r = sqrt(max(0, 1 - rss1 / sum(om * e0^2))),
        instruments = colnames(M)[ix],
+       note = if (no_total) "a covariate of the response model is without a total",
        coef = stats::setNames(b[ix] / sc[ix], colnames(M)[ix]))
 }
 
@@ -88,50 +95,62 @@
   out
 }
 
-#' Diagnostics for the response model
+#' Checks of an NMAR result: instruments, extra totals and weights
 #'
-#' Reports (i) a first-stage F statistic for the covariates excluded from the
-#' response model, (ii) Hansen's J test of over-identifying restrictions using
-#' all known totals, (iii) the conditioning of the calibration equations and
-#' (iv) the distribution of the estimated weights. With unequal weights it also
-#' shows the test of noninformative sampling described below.
+#' Shows how well the data identify the effect of the outcome on response, whether extra
+#' totals agree with the response model, and how unequal the weights are.
 #'
-#' \strong{First-stage F.} \eqn{\gamma_y} is locally identified only if the
-#' excluded covariates predict \eqn{y} given \eqn{v} among nonrespondents. This
-#' is assessed among respondents with weights \eqn{w F'/F^2} (for the logit
-#' link \eqn{w (1 - p) / p}). Small values (the usual rule of thumb is below
-#' 10, borrowed from linear instrumental variables) indicate weak
-#' identification; \code{\link{ps_ar}} gives confidence sets that remain valid.
+#' @details
+#' \strong{Strength of the instruments.} The effect of the outcome on response is
+#' identified only if the instruments (covariates that are not in the response model)
+#' predict \code{y} given the covariates of the response model. The F statistic measures
+#' this among respondents, with weights \eqn{w F'/F^2}, \eqn{F} the response probability (for
+#' the logit link \eqn{w (1 - p) / p}). With F below 10, a rule of thumb for linear
+#' instrumental variables, the usual confidence intervals are unreliable. Use
+#' \code{\link{nmar_weak_ci}} then. With several covariates in the response model that have no
+#' total, as \code{\link{el_engine}} allows, F for the outcome alone has no meaning and is
+#' \code{NA}.
 #'
-#' \strong{J test.} With \eqn{K} known totals and \eqn{Q + 1} response
-#' parameters, \eqn{J} is asymptotically \eqn{\chi^2_{K-Q-1}} if the response
-#' model is correct. It has power against covariates wrongly excluded from the
-#' response model, which \code{\link{ps_gof}} does not detect, but not against
-#' violations that a change in \eqn{\gamma} can absorb. A large p-value
-#' therefore does not prove the exclusion restriction. With strata or clusters
-#' the p-value uses the F approximation for a variance estimated on
-#' (number of PSUs - number of strata) degrees of freedom.
+#' \strong{Extra totals.} With more totals than response parameters, the J test checks
+#' whether one response model can reproduce all of them. A small p-value speaks against the
+#' response model, for example because an instrument affects response directly. A large one
+#' does not prove the model: the test cannot detect errors that other values of the
+#' coefficients make up for. With a survey design the p-value uses the F distribution.
+#' \code{\link{tilt_engine}} uses no totals, so there is no such test.
 #'
-#' \strong{Noninformative sampling.} If the sampling weights are unrelated to
-#' the outcome given the covariates, the weighted scores of the outcome model
-#' have mean zero at the unweighted estimates. The Wald test of this condition
-#' compares, in score form, weighted and unweighted estimates (Pfeffermann,
-#' 1993). A small p-value calls for \code{informative = TRUE} in
-#' \code{\link{ps_nmar}}; it can also indicate a misspecified outcome model.
+#' \strong{Sampling weights.} If the weights are unequal and the outcome model is fitted
+#' without them, a test shows whether the weights are related to the outcome given the
+#' covariates (Pfeffermann, 1993). A small p-value calls for \code{informative = TRUE} in
+#' \code{\link{tilt_engine}} or \code{\link{selection_engine}}, or shows a wrong outcome
+#' model.
 #'
-#' @param object A \code{ps_nmar} fit.
-#' @return Object of class \code{"ps_diagnostics"}: lists \code{first_stage},
-#'   \code{J}, \code{weights}, the scalar \code{rcond}, and, where available,
-#'   \code{el_ratio} and \code{informative} (statistic, df, p-value).
+#' @param object Result of \code{\link{nmar}} with \code{\link{calib_engine}},
+#'   \code{\link{el_engine}}, \code{\link{tilt_engine}} or \code{\link{selection_engine}}
+#'   (not \code{"heckman"}).
+#' @return Object of class \code{"nmar_diagnostics"}: lists \code{first_stage} and \code{J},
+#'   \code{weights} (smallest response probability, largest weight and its share, effective
+#'   sample size), \code{rcond} (condition of the equations of
+#'   \code{selection_engine()}) and, where available, \code{el_ratio} and
+#'   \code{informative} (statistic, degrees of freedom, p-value).
 #' @references
-#' Pfeffermann, D. (1993). The role of sampling weights when modeling survey
-#' data. \emph{International Statistical Review}, 61(2), 317-337.
-#' @noRd
-ps_diagnostics <- function(object) {
+#' Pfeffermann, D. (1993). The role of sampling weights when modeling survey data.
+#' International Statistical Review, 61(2), 317--337. \doi{10.2307/1403631}
+#' @seealso \code{\link{nmar_weak_ci}}, \code{\link{nmar_sensitivity}}
+#' @examples
+#' set.seed(1)
+#' d <- data.frame(age = runif(1000, 25, 64), size = 1 + rpois(1000, 1.5))
+#' d$y <- 7 + 0.03 * d$age - 0.1 * d$size + rnorm(1000, 0, 0.4)
+#' d$y[runif(1000) > plogis(6.3 - 0.8 * d$y + 0.1 * d$size)] <- NA
+#' fit <- nmar(y ~ age + size | size, d, engine = calib_engine())
+#' nmar_diagnostics(fit)
+#' @keywords tool
+#' @export
+nmar_diagnostics <- function(object) {
+  object <- .as_ps(object, "nmar_diagnostics()", .tool_engines$first)
   .need_converged(object)
   d <- object$d
   x <- unname(object$xi)
-  a <- .a_obs(x, d)
+  a <- .a_obs(x, d) * (if (is.null(object$engine)) 1 else object$cal_factor %||% 1)
   rc <- NA_real_
   if (d$method == "calibration") {
     J <- .h_jac_gamma(x, d)
@@ -143,14 +162,15 @@ ps_diagnostics <- function(object) {
                           max_share = max(a) / sum(a),
                           n_eff = sum(a)^2 / sum(a^2)),
               rcond = rc, r = object$r, el_ratio = object$el_ratio,
-              informative = object$informative_test)
-  class(out) <- "ps_diagnostics"
+              informative = object$informative_test,
+              calibrated = d$method != "mip")
+  class(out) <- "nmar_diagnostics"
   out
 }
 
 #' @exportS3Method
 #' @noRd
-print.ps_diagnostics <- function(x, digits = 3L, ...) {
+print.nmar_diagnostics <- function(x, digits = 3L, ...) {
   f <- x$first_stage
   cat("Diagnostics for the response model\n\n")
   if (!is.null(f)) {
@@ -158,13 +178,15 @@ print.ps_diagnostics <- function(x, digits = 3L, ...) {
         paste(f$instruments, collapse = ", "), "):\n  F(", f$df1, ", ", f$df2,
         ") = ", signif(f$F, digits), ", partial correlation with y ",
         signif(f$partial_r, digits), "\n", sep = "")
+    if (!is.null(f$note)) cat("  no F: ", f$note, "\n", sep = "")
     if (isTRUE(f$F < 10)) cat("  Weak identification of gamma_y (F < 10): Wald ",
-                               "intervals are unreliable, see ps_ar().\n", sep = "")
+                               "intervals are unreliable, see nmar_weak_ci().\n", sep = "")
   }
-  cat("Over-identification (", length(x$J$totals), " known totals):\n", sep = "")
-  if (is.na(x$J$J)) cat("  not available:", x$J$note, "\n") else
-    cat("  J = ", signif(x$J$J, digits), ", df = ", x$J$df, ", p = ",
+  if (x$calibrated) {
+    cat("Over-identification (", length(x$J$totals), " totals):\n", sep = "")
+    if (is.na(x$J$J)) cat("  not available:", x$J$note, "\n") else cat("  J = ", signif(x$J$J, digits), ", df = ", x$J$df, ", p = ",
         format.pval(x$J$p.value, digits), "\n", sep = "")
+  }
   if (isTRUE(x$el_ratio[["df"]] > 0) && !is.na(x$el_ratio[["p.value"]])) {
     cat("  Empirical likelihood ratio = ", signif(x$el_ratio[["statistic"]], digits),
         ", p = ", format.pval(x$el_ratio[["p.value"]], digits), "\n", sep = "")
@@ -178,7 +200,7 @@ print.ps_diagnostics <- function(x, digits = 3L, ...) {
   if (!is.na(x$rcond)) cat("Calibration Jacobian, reciprocal condition number:",
                            signif(x$rcond, digits), "\n")
   w <- signif(x$weights, digits)
-  cat("Weights w/p: smallest p ", w[["min_p"]], ", largest share of N ",
+  cat("Weights w/p: smallest p ", w[["min_p"]], ", largest share of the total ",
       w[["max_share"]], ", effective sample size ", round(x$weights[["n_eff"]]),
       " of ", x$r, "\n", sep = "")
   invisible(x)

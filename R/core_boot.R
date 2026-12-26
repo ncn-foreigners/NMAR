@@ -30,46 +30,59 @@
   list(X = X, V = V, C = C)
 }
 
-#' Parametric bootstrap variance of the mean estimators
+#' Parametric bootstrap of the mean
 #'
-#' Implements the bootstrap of Section 5 of Pfeffermann and Sikov (2011).
-#' \code{type = "conditional"} regenerates the respondents' outcomes from
-#' \eqn{\hat f_R(y \mid z_i)} with their covariates held fixed.
-#' \code{type = "unconditional"} imputes missing nonrespondent covariates (one
-#' draw, kept fixed), then regenerates outcomes and response for the whole
-#' sample; the number of respondents varies. The calibration totals are then
-#' the weighted totals of the completed sample, so the bootstrap is conditional
-#' on the first-phase sample: it does not measure first-phase sampling
-#' variance. Use the sandwich standard errors or \code{\link{ps_replicate}} for
-#' that.
+#' Generates new samples from the fitted models and repeats the estimation (Pfeffermann and Sikov,
+#' 2011, Section 5). Use it to check the analytic standard errors in small samples.
 #'
-#' @param object A \code{ps_nmar} fit.
-#' @param B Number of bootstrap replicates.
-#' @param type \code{"conditional"} or \code{"unconditional"}.
-#' @param imputation,M Imputation settings for Y(2), Y(3).
-#' @param seed Optional seed. Every replicate has its own random number stream,
-#'   so results do not depend on \code{cores}; the caller's random number state
-#'   is preserved.
-#' @param cores Number of cores (\code{parallel::mclapply}, Unix only).
-#' @return Object of class \code{"ps_boot"}: replicate matrix, bootstrap
-#'   means and standard errors (eq. 27, divisor B). For the unconditional
-#'   bootstrap, \code{se_err} is the standard deviation of
-#'   \eqn{\hat Y_b - \bar Y_b}, where \eqn{\bar Y_b} is the weighted mean of
-#'   the target over the completed bootstrap sample. \code{Y1_PK} is the
-#'   estimator with the response probabilities held at the original estimates
-#'   (no recalibration). Replicates that do not converge are discarded and
-#'   counted in \code{n_failed}.
-#' @noRd
-ps_boot <- function(object, B = 500L, type = c("conditional", "unconditional"),
-                    imputation = object$imputation, M = object$M, seed = NULL,
-                    cores = 1L) {
-  type <- match.arg(type)
+#' @details
+#' \code{"conditional"} draws new outcomes of the respondents and keeps everything else.
+#' \code{"unconditional"} draws new outcomes and new response indicators for the whole sample, so
+#' the number of respondents varies.
+#'
+#' \strong{Not the same variance as in \code{\link{nmar}}.} The covariates of the sample are fixed,
+#' and clusters and strata are ignored. The bootstrap leaves out the variation between samples, so
+#' its standard errors are usually smaller than those of \code{nmar()}. For the full variance with
+#' resampling use \code{\link{nmar_replicate}}. The samples come from the fitted models, so the results
+#' do not show what happens if these are wrong.
+#'
+#' @param object Result of \code{\link{nmar}} with \code{\link{tilt_engine}} or
+#'   \code{\link{selection_engine}(estimator = "calibration")}, without \code{informative = TRUE}.
+#' @param B Number of bootstrap samples.
+#' @param type See Details. The equations of \code{tilt_engine()} contain the nonrespondents, so for
+#'   it only \code{"unconditional"} is available, which is then the default.
+#' @param seed Seed of the random numbers. Results do not depend on \code{cores}.
+#' @param cores Number of processor cores (one on Windows).
+#' @return Object of class \code{"nmar_boot"}: \code{original} (estimate of \code{nmar()}),
+#'   \code{mean} and \code{se} of the bootstrap estimates, \code{se_err} (for
+#'   \code{"unconditional"}, standard deviation of the estimate minus the mean of the generated
+#'   sample), \code{se_par} (coefficients), \code{replicates} (matrix) and \code{n_failed} (samples
+#'   without a solution, which are left out).
+#' @references
+#' Pfeffermann, D., and Sikov, A. (2011). Imputation and estimation under nonignorable
+#' nonresponse in household surveys with missing covariate information. Journal of Official
+#' Statistics, 27(2), 181--209.
+#' @examples
+#' set.seed(1)
+#' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
+#' d$y <- 1 + d$x1 + d$x2 + rnorm(300)
+#' d$y[runif(300) > plogis(1.5 - 0.5 * d$y)] <- NA
+#' fit <- nmar(y ~ x1 + x2 | x2, d, engine = tilt_engine())
+#' nmar_boot(fit, B = 50, seed = 1)
+#' @keywords tool
+#' @export
+nmar_boot <- function(object, B = 500L, type = c("conditional", "unconditional"),
+                    seed = NULL, cores = 1L) {
+  object <- .as_ps(object, "nmar_boot()", .tool_engines$outcome)
+  type <- if (missing(type) && identical(object$engine, "tilt")) "unconditional" else
+    match.arg(type)
+  E <- .est_names(object)
   .need_converged(object)
   .need_noninformative(object, "The parametric bootstrap")
   d <- object$d
   if (!is.null(d$TV)) {
     warning("The parametric bootstrap treats totals from another survey as ",
-            "known; see ps_replicate().", call. = FALSE)
+            "known; see nmar_replicate().", call. = FALSE)
   }
   nr <- object$nr
   xi <- unname(object$xi)
@@ -79,15 +92,18 @@ ps_boot <- function(object, B = 500L, type = c("conditional", "unconditional"),
          "nonrespondents.")
   }
   if (type == "conditional" && d$method == "mip") {
-    stop("The conditional bootstrap is not available for method = \"mip\".")
+    stop("type = \"conditional\" keeps the nonrespondents fixed; it is not available for ",
+         if (is.null(object$engine)) "method = \"mip\"" else "tilt_engine()",
+         ", whose equations contain them.", call. = FALSE)
   }
   if (is.null(seed)) seed <- sample.int(.Machine$integer.max, 1L)
   one_est <- function(db, nrb, truth) {
-    fit <- tryCatch(.fit_core(db, ctl, xi), error = function(e) NULL)
-    if (is.null(fit) || !fit$converged) return(NULL)
-    est <- .estimators(fit$xi, db, nrb, imputation, M)
+    fit <- .tool_solve(object, db, xi)
+    if (!fit$converged) return(NULL)
+    est <- if (is.null(object$engine)) .estimators(fit$xi, db, nrb, object$imputation, object$M)[E] else
+      .tool_means(object, fit$xi, db, nrb)
     pk <- sum(.a_obs(xi, db) * db$g(db$y)) / db$N
-    c(est[c("Y1", "Y2", "Y3")], pk, est["naive"], truth, nrow(db$X), fit$xi)
+    c(est, pk, sum(db$w * db$g(db$y)) / sum(db$w), truth, nrow(db$X), fit$xi)
   }
   if (type == "conditional") {
     one <- function(b) {
@@ -150,12 +166,13 @@ ps_boot <- function(object, B = 500L, type = c("conditional", "unconditional"),
             call. = FALSE)
   }
   res <- do.call(rbind, res[ok])
-  ec <- c("Y1", "Y2", "Y3", "Y1_PK")
+  ec <- c(E, "Y1_PK")
   colnames(res) <- c(ec, "naive", "truth", "r", names(object$xi))
+  if (!is.null(object$engine)) ec <- E
   sdB <- function(x) sqrt(mean((x - mean(x))^2))
   out <- list(
     type = type, B = B, n_ok = sum(ok), n_failed = sum(!ok), seed = seed,
-    original = object$estimates[c("Y1", "Y2", "Y3")],
+    original = object$estimates[E],
     mean = colMeans(res[, ec, drop = FALSE]),
     se = apply(res[, ec, drop = FALSE], 2L, sdB),
     se_err = if (type == "unconditional") {
@@ -163,6 +180,6 @@ ps_boot <- function(object, B = 500L, type = c("conditional", "unconditional"),
     },
     se_par = apply(res[, names(object$xi), drop = FALSE], 2L, sdB),
     replicates = res)
-  class(out) <- "ps_boot"
+  class(out) <- "nmar_boot"
   out
 }

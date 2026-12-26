@@ -74,7 +74,7 @@ $$
 
 Stacking the non-respondent expectations across all non-respondents gives a single matrix operation. Let
 
--   For each pair $(i,j)$ evaluate the vector-valued score s at $(\delta=0, x^{\text{miss}}_i, x^{\text{out}}_i, y_j)$. Collect these quickly by exploiting the algebraic factorization of the score (see the `s_function` implementation): many parameter-specific components are separable in $i$ and $j$ which allows creation of low-memory representations.
+-   For each pair $(i,j)$ evaluate the vector-valued score s at $(\delta=0, x^{\text{miss}}_i, x^{\text{out}}_i, y_j)$. Collect these quickly by exploiting the algebraic factorization of the score (see the `step_func` implementation): many parameter-specific components are separable in $i$ and $j$ which allows creation of low-memory representations.
 
 -   Denote by $S^{(0)}_{ij}$ the p-dimensional score vector at $(i,j)$. Organize these so that for each parameter index $m$ we have an $n_0\times n_1$ matrix of values $[S^{(0)}_{\bullet\bullet}]_{m}$ (parameter-wise maps). Then the non-respondent contribution to the overall score vector is $$
     \sum_{i=1}^{n_0} \sum_{j=1}^{n_1} W_{ij}(\phi)\, S^{(0)}_{ij} = \left[ \,\text{vec}
@@ -156,7 +156,7 @@ This choice matches the intuition that the root-finder should stop when the esti
 
 4.  For each trial value $\phi$ of the response-model parameters, compute the odds matrix $O(\phi)$ using the separable linear predictor and link function (implemented efficiently via `outer()` in code). Combine $O$ with $F$ and normalize columns by $C$ to obtain $W(\phi)$.
 
-5.  Use the vectorized `s_function` to obtain parameter-specific factor matrices for the non-respondent-imputed scores; multiply (elementwise) by $W(\phi)$ and reduce (row/column sums) to compute the non-respondent contribution to $S_2(\phi)$.
+5.  `step_func` obtains parameter-specific factor matrices for the non-respondent-imputed scores, multiplies them (elementwise) by $W(\phi)$ and reduces them (row/column sums) to compute the non-respondent contribution to $S_2(\phi)$.
 
 6.  Add the observed-respondent score and use a root-finder (e.g. `nleqslv`) to find $\phi$ with $S_2(\phi)=0$. The solver may use the maximum-norm stopping threshold described above to exit early.
 

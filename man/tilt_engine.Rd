@@ -20,7 +20,8 @@ tilt_engine(
 \code{"cloglog"}.}
 
 \item{family}{Family of the outcome model, e.g. \code{gaussian()},
-\code{binomial()}, \code{poisson()} or \code{Gamma("log")}.
+\code{binomial()}, \code{poisson()}, \code{Gamma("log")} or one made by
+\code{\link{nmar_family}}.
 For a Gamma outcome with strong skewness (shape about 1 or less) the coefficient of the
 outcome in the response model is often poorly determined and confidence intervals
 are too short.}
@@ -117,5 +118,10 @@ for nonignorable nonresponse. Journal of Survey Statistics and Methodology, 4(2)
 \seealso{
 \code{\link{calib_engine}}, \code{\link{selection_engine}}, and
   \code{\link{exptilt_engine}} for the earlier implementation
+
+Tools for the result: \code{\link{nmar_diagnostics}}, \code{\link{nmar_weak_ci}},
+\code{\link{nmar_sensitivity}}, \code{\link{nmar_bias}}, \code{\link{nmar_gof}},
+\code{\link{nmar_select}}, \code{\link{nmar_impute}}, \code{\link{nmar_replicate}},
+\code{\link{nmar_boot}}
 }
 \keyword{engine}

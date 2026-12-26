@@ -42,9 +42,10 @@ el_estimator_core <- function(inputs, means, own, weights, args) {
   ctl$start <- el_start(args$start, x$u_names)
   f <- .fit_el(x, ctl)
   .trace_fit(say, c(list(input = x, control = ctl), f))
+  out$fit <- c(list(input = x, control = ctl), f)    # nmar_weak_ci() needs no solution
   if (!f$converged) return(fail(paste0("the equations have no ",
     "solution, or more iterations are needed: control = list(maxit = 500)")))
-  fit <- c(list(input = x, control = ctl), f)
+  fit <- out$fit
 
   # Trimming acts on weights that sum to the respondents' sampling weights.
   wr <- x$w[x$R]
@@ -65,7 +66,6 @@ el_estimator_core <- function(inputs, means, own, weights, args) {
   out$coefficients <- fit$coefficients
   out$nuisance <- list(W_hat = sum(mass * p) / sum(mass))
   out$fitted_values <- p
-  out$fit <- fit
   out$diagnostics <- c(diag, list(
     identified = TRUE, message = NA_character_, solver_iterations = fit$iterations,
     max_equation_residual = max(abs(h) / pmax(size, 1e-300)),
@@ -74,6 +74,10 @@ el_estimator_core <- function(inputs, means, own, weights, args) {
     weight_ess = sum(tr$weights)^2 / sum(tr$weights^2), roots = fit$roots,
     test = if (ncol(x$C) > ncol(x$U)) .calib_test(fit)))
   if (args$variance_method == "bootstrap") {
+    if (!is.null(x$TV)) {
+      warning("The bootstrap takes the auxiliary means of the other survey as known. ",
+              "Use variance_method = \"linearization\".", call. = FALSE)
+    }
     b <- el_bootstrap(out$y_hat, inputs$analysis_data, args)
     out$se <- b$se
     out$se_message <- b$message
@@ -115,13 +119,17 @@ el_model_input <- function(inputs, means, own, weights, args) {
   x <- list(R = R, w = w, n = length(R), des = des, se = se,
             variance = if (is.null(weights)) "superpopulation" else "design",
             link = el_link(args$family), U = U, u_names = colnames(U),
-            y = U[, inputs$outcome_expr], N = inputs$N_pop, short = FALSE)
+            y = U[, inputs$outcome_expr], y_name = inputs$outcome_expr,
+            N = inputs$N_pop, short = FALSE, data = el_data(inputs$analysis_data, keep))
   CR <- C[R, , drop = FALSE]
   dep <- .aliased(CR)
   k <- setdiff(colnames(C), dep)
   x$C <- C[, k, drop = FALSE]
   x$tot <- tot[k]
   x$own <- intersect(own, k)
+  V <- attr(args$auxiliary_means, "vcov")
+  i <- setdiff(intersect(k, rownames(V)), own)
+  if (length(i)) x$TV <- x$N^2 * V[i, i, drop = FALSE]
   x$short <- length(k) < ncol(U)
   x$problem <- if (length(a <- .aliased(U))) {
     paste0("linearly dependent terms in the response model: ", paste(a, collapse = ", "))
@@ -143,6 +151,12 @@ el_model_input <- function(inputs, means, own, weights, args) {
   x
 }
 
+# The data without the response indicator that el_prepare_inputs() adds.
+el_data <- function(data, keep) {
+  if (inherits(data, "survey.design")) data <- data$variables
+  data[keep, !grepl("^\\.\\.nmar_delta\\.\\.", names(data)), drop = FALSE]
+}
+
 el_control <- function(control) {
   do.call(ps_control, control[intersect(names(control), names(formals(ps_control)))])
 }
@@ -160,11 +174,11 @@ el_start <- function(start, names) {
   unname(out)
 }
 
-# Link functions of the core for a family object. Families other than logit and
-# probit need `linkinv` and `mu.eta`; `d2mu.deta2` is computed numerically if missing.
+# Link functions of the core for a family object. Families other than logit, probit
+# and cloglog need `linkinv` and `mu.eta`; `d2mu.deta2` is computed numerically if missing.
 el_link <- function(family) {
   e <- c(-2, 0.3, 1)
-  for (nm in c("logit", "probit")) {
+  for (nm in c("logit", "probit", "cloglog")) {
     l <- .make_link(nm)
     if (identical(family$name, nm) && isTRUE(all.equal(family$linkinv(e), l$p(e)))) return(l)
   }

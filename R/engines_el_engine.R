@@ -55,8 +55,8 @@
 #' is set and \pkg{future.apply} is installed; the option \code{nmar.bootstrap_apply}
 #' (\code{"auto"}, \code{"base"} or \code{"future"}) controls this.
 #'
-#' @param family Response model: \code{"logit"} (default), \code{"probit"} or a list with
-#'   \code{name}, \code{linkinv}, \code{mu.eta}, \code{score_eta} and optionally
+#' @param family Response model: \code{"logit"} (default), \code{"probit"},
+#'   \code{"cloglog"} or a list with \code{name}, \code{linkinv}, \code{mu.eta}, \code{score_eta} and optionally
 #'   \code{d2mu.deta2}.
 #' @param standardize Not used any more; results do not depend on the units.
 #' @param trim_cap Largest weight (\code{Inf}: no trimming), on the scale where the
@@ -68,7 +68,10 @@
 #' @param bootstrap_reps Number of bootstrap replicates.
 #' @param auxiliary_means Known population means of the auxiliary variables as a named
 #'   vector with the names of the model matrix, e.g. \code{sexF} for level \code{F} of
-#'   the factor \code{sex} or \code{I(x^2)}, without the intercept.
+#'   the factor \code{sex} or \code{I(x^2)}, without the intercept. Means estimated from
+#'   another, independent survey: the result of \code{survey::svymean()} or
+#'   \code{\link{nmar_totals}(means, vcov = )}. The analytic standard error then includes
+#'   their sampling error; the bootstrap takes them as known.
 #' @param control List with any of \code{maxit} (iterations) and \code{tol} (tolerance).
 #'   Parameters of the solver used until version 0.3.0 are ignored with a warning.
 #' @param strata_augmentation Reproduce also the shares of the strata of a survey design
@@ -127,7 +130,7 @@ el_engine <- function(
     strata_augmentation = TRUE,
     n_total = NULL,
     start = NULL,
-    family = c("logit", "probit")) {
+    family = c("logit", "probit", "cloglog")) {
   on_failure <- match.arg(on_failure)
   if (is.null(variance_method)) variance_method <- "none"
   variance_method <- match.arg(variance_method)
@@ -135,9 +138,12 @@ el_engine <- function(
   if (is.character(family)) {
     family <- switch(family,
       logit = logit_family(),
-      probit = probit_family()
+      probit = probit_family(),
+      cloglog = cloglog_family()
     )
   }
+
+  auxiliary_means <- el_external_means(auxiliary_means)
 
   engine <- list(
     standardize = standardize,
@@ -156,6 +162,14 @@ el_engine <- function(
   k <- intersect(names(control), names(formals(ps_control)))
   engine$control[k] <- el_control(control)[k]
   new_nmar_engine_el(engine)
+}
+
+# Means of another survey become a named vector with their covariance matrix as an
+# attribute; el_model_input() adds it to the variance.
+el_external_means <- function(x) {
+  if (inherits(x, "svystat")) x <- nmar_totals(stats::coef(x), stats::vcov(x), "external")
+  if (!inherits(x, "nmar_totals")) return(x)
+  structure(x$total, vcov = x$vcov)
 }
 
 #' Construct EL Engine Object
@@ -199,7 +213,7 @@ validate_nmar_engine_el <- function(engine) {
 
   fam <- engine$family
   if (!is.list(fam) || is.null(fam$name) || !is.function(fam$linkinv) || !is.function(fam$mu.eta) || !is.function(fam$score_eta)) {
-    stop("family must be 'logit'/'probit' or a valid family object with linkinv, mu.eta, score_eta")
+    stop("family must be 'logit', 'probit', 'cloglog' or a valid family object with linkinv, mu.eta, score_eta")
   }
 
   engine

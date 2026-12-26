@@ -181,7 +181,7 @@ fit_mean <- function(fit, z) {
 .input_size <- function(x, totals) {
   if (identical(unname(totals), "sample")) {
     if (anyNA(x$w)) stop("The population size is needed in `totals`.", call. = FALSE)
-    totals <- ps_totals(c("(Intercept)" = sum(x$w)), from = "sample")
+    totals <- nmar_totals(c("(Intercept)" = sum(x$w)), from = "sample")
   }
   tt <- .collect_totals(totals, list(~1), NULL, NULL, x$w)
   if (!"(Intercept)" %in% names(tt$tot)) {
@@ -277,6 +277,7 @@ fit_mean <- function(fit, z) {
   x$o_frame <- list(terms = stats::terms(mo), xlev = stats::.getXlevels(to, mo),
                     contrasts = attr(X, "contrasts"))
   x$V <- stats::model.matrix(tv, mv)
+  x$v_frame <- list(terms = stats::terms(mv), xlev = stats::.getXlevels(tv, mv))
   .check_finite(x$V)
   x
 }

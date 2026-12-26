@@ -1,7 +1,7 @@
 Package: NMAR
 Type: Package
 Title: Estimation under not Missing at Random Nonresponse
-Version: 0.4.2
+Version: 0.5.0
 Authors@R: 
     c(person(given = "Maciej",
              family = "Beresewicz",

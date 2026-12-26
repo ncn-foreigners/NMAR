@@ -333,8 +333,6 @@ exptilt_fit_model <- function(data, model, ...) {
     }
   }
 
-# model$O_matrix_nieobs <- generate_Odds(model, model$theta)
-
   verboser("  Computing density matrices...", level = 2)
   model$f_matrix_nieobs <- generate_conditional_density_matrix(model)
   model$C_matrix_nieobs <- generate_C_matrix(model)
@@ -368,7 +366,7 @@ exptilt_estimator_core <- function(data, model, ...) {
   z <- rbind(model$data_1, model$data_0)[, model$cols_delta, drop = FALSE]
   w_z <- c(w[model$respondent_mask], w[!model$respondent_mask])
   solution <- et_solve(
-    score = function(theta) step_func(model, theta, generate_Odds(model, theta)),
+    score = function(theta) step_func(model, theta),
     names = names(model$theta),
     center = c(0, vapply(z, stats::weighted.mean, numeric(1), w = w_z),
                stats::weighted.mean(model$y_1, w[model$respondent_mask])),

@@ -33,7 +33,7 @@ estim_var <- function(model) {
 generate_Odds <- function(model, theta) {
   UseMethod("generate_Odds", model)
 }
-s_function <- function(model, delta, x, theta) {
+s_function <- function(model, x, theta) {
   UseMethod("s_function", model)
 }
 # validate_df <- function(model, covariate_outcome, covariates_aux, covariates_missingness,X,Y,Z) {
