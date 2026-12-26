@@ -76,7 +76,7 @@
 
   at <- function(gy, gv) {
     eta <- function(v) drop(V %*% v) + off + gy * y
-    fn <- function(v) colSums(V * (w * d$link$ip(eta(v)))) - Vtot
+    fn <- function(v) drop(crossprod(V, w * d$link$ip(eta(v)))) - Vtot
     jac <- function(v) {
       e <- eta(v)
       -crossprod(V * (w * d$link$ip(e) * d$link$r1(e)), V)
@@ -121,7 +121,7 @@
       if (!z$own_N) S[1L, L + 1L] <- -ng / d$N
       W <- W + t(S) %*% z$Vt %*% S
     }
-    h <- colSums(E * a) - Etot
+    h <- drop(crossprod(E, a)) - Etot
     q <- .solve_eq(W[ie, ie, drop = FALSE], cbind(h, W[ie, L + 1L]))
     if (is.null(q)) return(NULL)
     list(gy = gy, gv = s$par, dgv = -B[, L + 2L], AR = sum(h * q[, 1L]),
