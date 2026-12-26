@@ -8,13 +8,24 @@
   stats::setNames(sqrt(colSums(w * e^2) / sum(w)), colnames(M))
 }
 
-# Refit with direct effects `delta`; imputation expectations by quadrature.
-.refit_delta <- function(object, delta, start) {
+# Refit with direct effects `delta`; imputation expectations by quadrature. For engines
+# `only` limits the result to the solution ("xi") or adds the mean ("mean"), both without
+# standard errors.
+.refit_delta <- function(object, delta, start, only = NULL) {
   o <- object
   o$imputation <- "mean"
   o$delta <- delta
   o$d$dX <- .delta_x(delta, o$d)
-  if (!is.null(o$engine)) return(.tool_finish(o, .tool_solve(o, o$d, unname(start))))
+  if (!is.null(o$engine)) {
+    s <- .tool_solve(o, o$d, unname(start))
+    if (is.null(only)) return(.tool_finish(o, s))
+    s$converged <- isTRUE(s$converged)
+    s$xi <- stats::setNames(if (s$converged) s$xi else rep(NA_real_, length(s$xi)), o$names$xi)
+    if (only == "mean") {
+      s$estimates <- if (s$converged) .tool_means(o, unname(s$xi), o$d, o$nr) else c(mean = NA_real_)
+    }
+    return(s)
+  }
   fit <- tryCatch(.fit_core(o$d, o$control, unname(start)),
                   error = function(e) list(xi = unname(start), converged = FALSE))
   suppressWarnings(.finish_fit(o, fit))
@@ -189,7 +200,7 @@ nmar_sensitivity <- function(object, kappa = NULL, covariates = NULL,
     if (f == 1) return(0)
     if (f == 0) return(mar[["kappa"]])
     gap <- function(k) {
-      o <- .refit_delta(object, k * dir, o0$xi)
+      o <- .refit_delta(object, k * dir, o0$xi, "xi")
       if (!o$converged) return(NA_real_)
       (1 - f) * o$xi[[nx]] - f * k * rho
     }
@@ -326,7 +337,7 @@ nmar_sensitivity <- function(object, kappa = NULL, covariates = NULL,
   loc <- t(vapply(nb, function(j) {
     h <- 1e-3 / sdj[[j]]
     f <- function(e)
-      .refit_delta(object, stats::setNames(e, j), object$xi)$estimates[seq_along(E)]
+      .refit_delta(object, stats::setNames(e, j), object$xi, "mean")$estimates[seq_along(E)]
     (f(h) - f(-h)) / (2 * h)
   }, numeric(length(E))))
   if (length(E) == 1L) loc <- t(loc)

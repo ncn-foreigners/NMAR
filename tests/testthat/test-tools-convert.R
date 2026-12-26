@@ -31,6 +31,19 @@ test_that("the converted fit has the mean and standard error of nmar()", {
                                     variance_method = "linearization"))), "el, means")
 })
 
+test_that("a refit without standard errors has the same solution and mean", {
+  dl <- c(age = 0.01)
+  for (n in c("calib", "el", "tilt", "riddles", "selection", "imputation")) {
+    o <- as_ps(fits[[n]])
+    r <- ns(".refit_delta")(o, dl, o$xi)
+    m <- ns(".refit_delta")(o, dl, o$xi, "mean")
+    expect_true(r$converged, label = n)
+    expect_identical(ns(".refit_delta")(o, dl, o$xi, "xi")$xi, r$xi, label = n)
+    expect_equal(m$xi, r$xi, tolerance = 1e-14, label = n)
+    expect_equal(m$estimates[[1L]], r$estimates[[1L]], tolerance = 1e-12, label = n)
+  }
+})
+
 test_that("direct effects are part of the equations of Morikawa and Kim", {
   o <- as_ps(fits$tilt)
   dl <- c(age = 0.01)
