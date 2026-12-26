@@ -173,7 +173,7 @@
 # solution, whatever the quadrature gives.
 .tilt_loglik <- function(xi, d) {
   r <- .tilt_resp(d)
-  l <- -c(.kernel(xi, d)$lodds, .kernel(xi, d, d$X0, d$V0)$lodds)
+  l <- -c(.kernel(xi, d)$lodds, .kernel_Rc(xi, d)$lodds)
   if (!all(is.finite(l))) return(NA_real_)
   a <- stats::uniroot(function(a) sum(r$m * (r$R - stats::plogis(a + l))),
                       c(-40 - max(l), 40 - min(l)), tol = 1e-8)$root
@@ -186,6 +186,7 @@
 # small although there is no solution nearby. There the next Newton step is about 1
 # on the scale of the linear predictor, while at a solution it is about 0.
 .tilt_roots <- function(starts, xi, d, control, solve) {
+  d$memo <- new.env(parent = emptyenv())
   ig <- .idx_gamma(d)
   q <- length(ig)
   out <- matrix(0, 0L, q + 2L)
@@ -316,13 +317,20 @@
 # the same solutions and does not vanish.
 .mk_equations <- function(xi, d) {
   m0 <- if (is.null(d$m0)) 1 else d$m0
+  last <- NULL                                   # f and its Jacobian are needed at the same g
   ev <- function(g, jac) {
-    x <- .with_gamma(xi, d, g)
-    k <- .mk_both(x, d)
-    q <- .q_mk(x, d, k)
-    K <- sum(k$R$k * .mw(d)) + sum(k$Rc$k * m0)
-    f <- (colSums(q$R) + colSums(q$Rc)) / K
+    if (!identical(last$g, g)) {
+      x <- .with_gamma(xi, d, g)
+      k <- .mk_both(x, d)
+      q <- .q_mk(x, d, k)
+      K <- sum(k$R$k * .mw(d)) + sum(k$Rc$k * m0)
+      last <<- list(g = g, x = x, k = k, K = K, f = (colSums(q$R) + colSums(q$Rc)) / K)
+    }
+    f <- last$f
     if (!jac) return(unname(f))
+    x <- last$x
+    k <- last$k
+    K <- last$K
     kR <- k$R$k * k$R$k0 * .mw(d)
     kRc <- k$Rc$k * k$Rc$k0 * m0
     dK <- c(crossprod(d$V, kR) + crossprod(d$V0, kRc),
