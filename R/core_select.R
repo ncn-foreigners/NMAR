@@ -144,20 +144,31 @@
   out
 }
 
+# diag(sc) if the information cannot be inverted.
+.sel_scale <- function(S, sc) {
+  D <- diag(sc, length(sc))
+  if (is.null(S) || !all(is.finite(S))) return(D)
+  R <- tryCatch(chol(crossprod(S %*% D)), error = function(e) NULL)
+  if (is.null(R) || rcond(R) < 1e-7) D else D %*% backsolve(R, diag(length(sc)))
+}
+
 .sel_fit <- function(b, Bo, Bn, m, start) {
   sc <- c(b$d$typ[seq_len(b$d$P + b$d$D)],
           1 / pmax(sqrt(colMeans(Bo^2)), 1e-300))
+  # The search uses z with x = A z, A'IA = 1 for the information I at the start, estimated
+  # from the unit scores. BFGS then starts with a good approximation of the Hessian.
+  A <- .sel_scale(.sel_eval(start, b, Bo, Bn, m)$S, sc)
   last <- NULL                                   # optim() needs fn and gr at the same z
   fn <- function(z) {
-    v <- .sel_eval(z * sc, b, Bo, Bn, m, FALSE)
+    v <- .sel_eval(drop(A %*% z), b, Bo, Bn, m, FALSE)
     last <<- list(z = z, v = v)
     if (is.null(v)) 1e300 else -sum(v$l)
   }
   gr <- function(z) {
-    v <- .sel_eval(z * sc, b, Bo, Bn, m, "sum", if (identical(last$z, z)) last$v)
-    if (is.null(v)) numeric(length(z)) else -v$g * sc
+    v <- .sel_eval(drop(A %*% z), b, Bo, Bn, m, "sum", if (identical(last$z, z)) last$v)
+    if (is.null(v)) numeric(length(z)) else -drop(crossprod(A, v$g))
   }
-  o <- tryCatch(stats::optim(start / sc, fn, gr, method = "BFGS",
+  o <- tryCatch(stats::optim(solve(A, start), fn, gr, method = "BFGS",
                              control = list(maxit = 1000L, reltol = 1e-13)),
                 error = function(e) NULL)
   if (is.null(o)) return(NULL)
@@ -165,7 +176,7 @@
     v <- .sel_eval(x, b, Bo, Bn, m, "sum")
     if (is.null(v)) rep(NaN, length(x)) else v$g
   }
-  x <- o$par * sc
+  x <- drop(A %*% o$par)
   H <- NULL
   gs <- NULL
   for (it in 1:20) {                              # Newton polishing
