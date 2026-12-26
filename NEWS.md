@@ -16,6 +16,7 @@ Changes in the engines:
 - `calib_engine(totals = )` and `selection_engine(totals = )`: totals can come from another survey, as its design, as the result of `survey::svytotal()` or from `nmar_totals()`. Standard errors include the sampling error of these totals.
 - `el_engine(auxiliary_means = )`: means can come from another survey, as the result of `survey::svymean()` or from `nmar_totals()`, with the same effect on the standard error. In 1000 simulated samples 95% intervals covered the true mean in 94% of samples; with the means taken as known in 72%.
 - `el_engine(family = "cloglog")`: complementary log-log link, as in the other engines.
+- Shorter computing time of `tilt_engine()`, `selection_engine(estimator = "likelihood")`, `el_engine()`, `nmar_select()`, `nmar_sensitivity()` and `nmar_weak_ci()`, with the same results.
 - `tilt_engine(family = )` and `selection_engine(family = )`: `nmar_family()` makes a family from a distribution of the package `distributions3`, for example the negative binomial.
 
 # NMAR 0.4.2

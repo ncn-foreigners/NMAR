@@ -42,14 +42,22 @@
 }
 
 # Unit-level log-likelihood and scores at x = (theta, gamma); Bo: b(y, v) for
-# respondents (rows of the full sample), Bn: list over nodes.
-.sel_eval <- function(x, b, Bo, Bn, m, scores = TRUE) {
+# respondents (rows of the full sample), Bn: matrices for all nodes, one below the other.
+# scores = "sum": the sums of the scores only. `last`: result for the same x without
+# scores, to which they are added.
+.sel_eval <- function(x, b, Bo, Bn, m, scores = TRUE, last = NULL) {
+  if (is.null(last)) last <- .sel_eval_l(x, b, Bo, Bn, m)
+  if (is.null(last) || isFALSE(scores)) return(last)
+  .sel_eval_S(x, b, Bo, Bn, m, last, sums = identical(scores, "sum"))
+}
+
+.sel_eval_l <- function(x, b, Bo, Bn, m) {
   d <- b$d
   nt <- d$P + d$D
   th <- x[seq_len(nt)]
   g <- x[-seq_len(nt)]
   f <- b$lf(b$Y, th)
-  E <- vapply(Bn, function(B) drop(B %*% g), numeric(b$n)) + b$off
+  E <- drop(Bn %*% g) + b$off
   dim(E) <- dim(b$Y)
   lw <- b$lom + f$l - b$l0
   R <- b$R
@@ -82,8 +90,19 @@
     l[R] <- l[R] + fo$l[R]
   }
   if (!is.finite(sum(l))) return(NULL)
-  out <- list(l = l * m, lodds = lodds, W0 = k0$W)
-  if (!scores) return(out)
+  list(l = l * m, lodds = lodds, W0 = k0$W, E = E, eo = eo, f = f)
+}
+
+.sel_eval_S <- function(x, b, Bo, Bn, m, out, sums) {
+  d <- b$d
+  nt <- d$P + d$D
+  g <- x[-seq_len(nt)]
+  R <- b$R
+  f <- out$f
+  E <- out$E
+  eo <- out$eo
+  samp <- d$model == "sample"
+  out[c("E", "eo", "f")] <- NULL
   kb <- b$fam$kb(b$Y, f$mu, f$eta, f$disp)
   kd <- b$fam$kd(b$Y, f$mu, f$eta, f$disp)
   o <- d$rows[R[d$rows]]                         # rows with an observed outcome
@@ -91,21 +110,36 @@
   if (length(o)) kbo[o] <- b$fam$kb(b$y[o], f$mu[o], f$eta[o], f$disp)
   kdo <- matrix(0, b$n, d$D)
   if (d$D && length(o)) kdo[o, ] <- .cb(b$fam$kd(b$y[o], f$mu[o], f$eta[o], f$disp))
-  S <- matrix(0, b$n, length(x))
   # A: weights of the node scores with respect to theta, G: to gamma
   if (samp) {
-    A <- k0$W * (!R)
+    A <- out$W0 * (!R)
     G <- -A * d$link$r0(E)
   } else {
-    u <- stats::plogis(-lodds) - R                      # d l / d lodds
-    A <- k0$W * u
+    u <- stats::plogis(-out$lodds) - R                  # d l / d lodds
+    A <- out$W0 * u
     G <- -A * (d$link$r0(E) + d$link$r1(E))
   }
-  S[, seq_len(d$P)] <- b$X * (kbo + rowSums(A * kb))
-  for (j in seq_len(d$D)) S[, d$P + j] <- kdo[, j] + rowSums(A * kd[[j]])
+  sb <- kbo + rowSums(A * kb)
+  for (j in seq_len(d$D)) kdo[, j] <- kdo[, j] + rowSums(A * kd[[j]])
+  if (samp) ro <- d$link$r1(eo)
+  if (sums) {
+    # over the nodes first: one sum over all nodes and units has a larger rounding error,
+    # which the numerical Hessian of .sel_fit() magnifies
+    sg <- vapply(seq_along(g), function(j) {
+      u <- rowSums(G * Bn[, j])
+      if (samp) u[R] <- u[R] + Bo[, j] * ro
+      sum(u * m)
+    }, 0)
+    out$g <- c(crossprod(b$X, sb * m), colSums(kdo * m), sg)
+    return(out)
+  }
+  S <- matrix(0, b$n, length(x))
+  S[, seq_len(d$P)] <- b$X * sb
+  S[, d$P + seq_len(d$D)] <- kdo
   ig <- nt + seq_along(g)
-  for (k in seq_along(Bn)) S[, ig] <- S[, ig] + Bn[[k]] * G[, k]
-  if (samp) S[R, ig] <- S[R, ig] + Bo * d$link$r1(eo)
+  at <- seq_len(b$n)
+  for (k in seq_len(ncol(G))) S[, ig] <- S[, ig] + Bn[at + (k - 1L) * b$n, ] * G[, k]
+  if (samp) S[R, ig] <- S[R, ig] + Bo * ro
   out$S <- S * m
   out
 }
@@ -113,21 +147,23 @@
 .sel_fit <- function(b, Bo, Bn, m, start) {
   sc <- c(b$d$typ[seq_len(b$d$P + b$d$D)],
           1 / pmax(sqrt(colMeans(Bo^2)), 1e-300))
+  last <- NULL                                   # optim() needs fn and gr at the same z
   fn <- function(z) {
     v <- .sel_eval(z * sc, b, Bo, Bn, m, FALSE)
+    last <<- list(z = z, v = v)
     if (is.null(v)) 1e300 else -sum(v$l)
   }
   gr <- function(z) {
-    v <- .sel_eval(z * sc, b, Bo, Bn, m)
-    if (is.null(v)) numeric(length(z)) else -colSums(v$S) * sc
+    v <- .sel_eval(z * sc, b, Bo, Bn, m, "sum", if (identical(last$z, z)) last$v)
+    if (is.null(v)) numeric(length(z)) else -v$g * sc
   }
   o <- tryCatch(stats::optim(start / sc, fn, gr, method = "BFGS",
                              control = list(maxit = 1000L, reltol = 1e-13)),
                 error = function(e) NULL)
   if (is.null(o)) return(NULL)
   sg <- function(x) {
-    v <- .sel_eval(x, b, Bo, Bn, m)
-    if (is.null(v)) rep(NaN, length(x)) else colSums(v$S)
+    v <- .sel_eval(x, b, Bo, Bn, m, "sum")
+    if (is.null(v)) rep(NaN, length(x)) else v$g
   }
   x <- o$par * sc
   H <- NULL
@@ -293,9 +329,9 @@ nmar_select <- function(object, ..., data = NULL) {
     Bo <- mm(b$y[b$R], b$R)
     al <- .aliased(Bo)
     Bo <- Bo[, setdiff(colnames(Bo), al), drop = FALSE]
-    Bn <- lapply(seq_len(b$K), function(k)
-      mm(b$Y[, k], seq_len(b$n))[, colnames(Bo), drop = FALSE])
-    if (anyNA(Bn[[1L]])) stop("Covariates of the candidate models must be ",
+    Bn <- do.call(rbind, lapply(seq_len(b$K), function(k)
+      unname(mm(b$Y[, k], seq_len(b$n))[, colnames(Bo), drop = FALSE])))
+    if (anyNA(Bn[seq_len(b$n), ])) stop("Covariates of the candidate models must be ",
                               "observed for all sampled units.")
     if (!"(Intercept)" %in% colnames(Bo)) stop("Candidates need an intercept.")
     list(Bo = Bo, Bn = Bn, aliased = al)
@@ -340,8 +376,8 @@ nmar_select <- function(object, ..., data = NULL) {
         r$tr <- sum(diag(Hi %*% Vs))
       }
     }
-    r$span <- rbind(M$Bo, do.call(rbind, M$Bn[unique(round(
-      seq(1, b$K, length.out = min(b$K, 5L))))]))
+    k <- unique(round(seq(1, b$K, length.out = min(b$K, 5L))))
+    r$span <- rbind(M$Bo, M$Bn[rep((k - 1) * b$n, each = b$n) + seq_len(b$n), , drop = FALSE])
     r
   })
   names(fits) <- lab

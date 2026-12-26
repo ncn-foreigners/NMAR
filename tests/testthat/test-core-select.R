@@ -27,12 +27,17 @@ test_that("scores of the observed likelihood", {
     b <- ns(".sel_base")(f, 40L)
     n <- b$n
     B <- function(y) cbind(1, dat$v, y, y^2)
-    Bn <- lapply(seq_len(b$K), function(k) B(b$Y[, k]))
+    Bn <- do.call(rbind, lapply(seq_len(b$K), function(k) B(b$Y[, k])))
     m <- seq(.5, 1.5, length.out = n)
     x <- c(b$th0, .3, .2, -.3, .02) + .01
     ev <- function(z) ns(".sel_eval")(z, b, B(b$y)[b$R, ], Bn, m)
     g <- drop(num(function(z) sum(ev(z)$l), x))
     expect_lt(max(abs(g - colSums(ev(x)$S)) / (1 + abs(g))), 1e-6)
+    l <- ns(".sel_eval")(x, b, B(b$y)[b$R, ], Bn, m, FALSE)
+    for (last in list(NULL, l)) {
+      expect_equal(ns(".sel_eval")(x, b, B(b$y)[b$R, ], Bn, m, "sum", last)$g,
+                   colSums(ev(x)$S), tolerance = 1e-12)
+    }
   }
   for (fam in c("gaussian", "binomial", "poisson", "Gamma")) {
     s <- sim_resp(fam, n = 400, seed = 1)
