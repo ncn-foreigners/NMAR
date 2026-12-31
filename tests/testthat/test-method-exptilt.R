@@ -442,3 +442,14 @@ test_that("morikawa is the default for a normal outcome with a logit link only",
   expect_identical(f(tilt_data("binomial"), family = binomial())$options$score, "riddles")
   expect_error(f(d, link = "probit", score = "morikawa"), "logit link")
 })
+
+test_that("a solved outcome model with many equal rows counts as solved", {
+  # rounding errors of the deviance are larger than the limit of glm.fit()
+  p <- data.frame(voting[rep(1:8, 2), c("Gender", "Age_group")], A = rep(1:0, each = 8),
+                  n = c(voting$Voted_A, voting$Voted_B + voting$Other))
+  v <- p[rep(1:16, p$n), ]
+  X <- model.matrix(~ Age_group + Gender, v)
+  f <- .resp_family(binomial(), 30L)$fit(X, v$A)
+  expect_true(f$conv)
+  expect_equal(f$phi, unname(coef(glm(A ~ Age_group + Gender, binomial, v))), tolerance = 1e-8)
+})

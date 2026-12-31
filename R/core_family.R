@@ -47,11 +47,16 @@
   }
   out$fit <- function(X, y, m = NULL, start = NULL) {
     m <- if (is.null(m)) rep(1, length(y)) else m / mean(m)
-    one <- function(...) suppressWarnings(stats::glm.fit(
+    one <- function(..., eps = 1e-14) suppressWarnings(stats::glm.fit(
       X, y, weights = m, family = family,
-      control = stats::glm.control(epsilon = 1e-14, maxit = 200L), ...))
+      control = stats::glm.control(epsilon = eps, maxit = 200L), ...))
     f <- tryCatch(one(start = start), error = function(e)
       one(etastart = rep(linkfun(sum(m * y) / sum(m)), length(y))))
+    # the deviance can change by more than 1e-14 because of rounding only
+    if (!f$converged) {
+      f$converged <- tryCatch(one(start = f$coefficients, eps = 1e-11)$iter <= 2L,
+                              error = function(e) FALSE)
+    }
     mu <- f$fitted.values
     disp <- switch(nm,
       gaussian = log(mean(m * (y - mu)^2)) / 2,
