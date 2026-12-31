@@ -12,7 +12,7 @@ test_that("weights give the results of a design with independent units", {
   skip_if_not_installed("survey")
   d <- w42()
   des <- survey::svydesign(ids = ~1, weights = ~w, data = d)
-  engines <- list(method_calib(), method_el(), method_tilt(), method_selection(),
+  engines <- list(method_calib(), method_el(), method_exptilt(), method_selection(),
                   method_induced_logit())
   for (e in engines) {
     a <- nmar(y ~ x1 + x2 | x2, d, e, weights = w)
@@ -23,7 +23,7 @@ test_that("weights give the results of a design with independent units", {
     expect_false(isTRUE(all.equal(a$y_hat, nmar(y ~ x1 + x2 | x2, d, e)$y_hat)))
   }
   d$g <- cut(d$y, c(-Inf, 0.5, 2, Inf))
-  e <- method_categorical()
+  e <- method_exptilt_categorical()
   expect_equal(nmar(g ~ x1 | x2, d, e, weights = w)$y_hat,
                nmar(g ~ x1 | x2, survey::svydesign(ids = ~1, weights = ~w, data = d), e)$y_hat)
 })
@@ -60,8 +60,8 @@ test_that("weights that cannot be used are refused", {
   des <- survey::svydesign(ids = ~1, weights = ~w, data = d)
   expect_error(nmar(y ~ x1 | x2, des, method_calib(), weights = w), "already in the design")
   val <- transform(d[1:100, ], y = full)
-  expect_error(nmar(y ~ x1 + x2, d, method_mbc(~ y + x1, val), weights = w),
-               "method_mbc\\(\\) does not support")
+  expect_error(nmar(y ~ x1 + x2, d, method_multibc(~ y + x1, val), weights = w),
+               "method_multibc\\(\\) does not support")
 })
 
 test_that("the printed call shows the weights", {

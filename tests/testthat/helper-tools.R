@@ -22,7 +22,7 @@ f_tools <- ly ~ gender + age + earners + hhsize + distB | gender + hhsize + dist
 tools_engines <- function() list(
   calib = method_calib(), regression = method_calib(reduce = "regression"),
   probit = method_calib(link = "probit"), el = method_el(variance_method = "linearization"),
-  tilt = method_tilt(), riddles = method_tilt(score = "riddles"),
+  exptilt = method_exptilt(), riddles = method_exptilt(score = "riddles"),
   selection = method_selection(estimator = "calibration"),
   imputation = method_selection(estimator = "calibration", imputation = TRUE))
 tools_fits <- function(d) lapply(tools_engines(), function(e) quiet(nmar(f_tools, d, e)))

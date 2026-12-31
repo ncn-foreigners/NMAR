@@ -28,7 +28,7 @@ test_that("nmar_select() with a finite population correction", {
   p <- lapply(list(none = NULL, huge = ~huge, half = ~half), function(fpc) {
     s <- if (is.null(fpc)) survey::svydesign(ids = ~1, weights = ~one, data = d) else
       survey::svydesign(ids = ~1, fpc = fpc, data = d)
-    f <- nmar(y ~ x + z | x, s, method = method_tilt())
+    f <- nmar(y ~ x + z | x, s, method = method_exptilt())
     list(se = se(f), tests = nmar_select(f, ~ y + x + g, ~x)$tests)
   })
   # a tiny sampling fraction is no correction

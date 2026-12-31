@@ -25,7 +25,7 @@ nmar_weak_ci(
 }
 \arguments{
 \item{object}{Result of \code{\link{nmar}} with \code{\link{method_calib}},
-\code{\link{method_el}}, \code{\link{method_tilt}} or \code{\link{method_selection}}
+\code{\link{method_el}}, \code{\link{method_exptilt}} or \code{\link{method_selection}}
 (not \code{"heckman"}), with or without a solution. If the method uses no totals, those
 of the sample are taken.}
 

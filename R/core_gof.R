@@ -135,7 +135,7 @@
 #'
 #' \strong{Binary outcomes and counts.} Respondents are grouped by fitted value, and observed and
 #' expected totals are compared (HL; Hosmer and Lemeshow, 1980). For counts and
-#' \code{method_tilt()}, \code{Dispersion} tests the variance of the Poisson model.
+#' \code{method_exptilt()}, \code{Dispersion} tests the variance of the Poisson model.
 #'
 #' \strong{Clusters and \code{informative = TRUE}.} The bootstrap needs independent respondents
 #' who follow the outcome model in the sample. Otherwise, for \code{informative = TRUE} and for
@@ -147,7 +147,7 @@
 #' \strong{What the tests cannot show.} They have no power against an instrument that affects
 #' response directly. See \code{\link{nmar_diagnostics}} and \code{\link{nmar_sensitivity}}.
 #'
-#' @param object Result of \code{\link{nmar}} with \code{\link{method_tilt}} or
+#' @param object Result of \code{\link{nmar}} with \code{\link{method_exptilt}} or
 #'   \code{\link{method_selection}(estimator = "calibration")}.
 #' @param B Number of bootstrap samples.
 #' @param seed Seed of the random numbers. Results do not depend on \code{cores}.
@@ -173,7 +173,7 @@
 #' d <- data.frame(x1 = rnorm(500), x2 = rnorm(500))
 #' d$y <- 1 + d$x1 + d$x2 + rnorm(500)
 #' d$y[runif(500) > plogis(1.5 - 0.5 * d$y)] <- NA
-#' fit <- nmar(y ~ x1 + x2 | x2, d, method = method_tilt())
+#' fit <- nmar(y ~ x1 + x2 | x2, d, method = method_exptilt())
 #' nmar_gof(fit, B = 100, seed = 1)
 #' @keywords tool
 #' @export

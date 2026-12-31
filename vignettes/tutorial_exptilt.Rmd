@@ -1,102 +1,61 @@
 ---
 title: "Exponential Tilting"
-description: |
-  Minsun Kim Riddles, Jae Kwang Kim, Jongho Im <br>
-  A Propensity-score-adjustment Method for Nonignorable Nonresponse <br>
-  https://doi.org/10.1093/jssam/smv047
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{tutorial_exptilt}
+  %\VignetteIndexEntry{Exponential Tilting}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 
 ```{r, include = FALSE}
-knitr::opts_chunk$set(
-  collapse = TRUE,
-  comment = "#>"
-)
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 ```
 
 ```{r setup}
 library(NMAR)
 ```
 
-# Overview
-This vignette demonstrates the Parametric Exponential Tilting estimator for handling Not Missing at Random (NMAR). This method implements the maximum likelihood approach described in Riddles, Kim, and Im (2016)
+`method = "exptilt"` estimates a mean when response depends on the outcome itself. It combines
 
+- a **response model**: the probability of response depends on the outcome and on some covariates,
+- an **outcome model** for the respondents, for example a normal linear regression.
 
+Together they give the distribution of the outcome for nonrespondents: it is the respondents'
+distribution, tilted by the response model. The equations are in the vignette *Exponential
+Tilting Theory*.
 
-# Input data
-This method is applicable when:
-- Data is individual-level with both the outcome variable and auxiliary covariates.
-- The outcome variable follows a known distribution (e.g., normal).
+The covariates must be known for all nonrespondents. If only totals are known, use
+`method = "calib"`.
 
-## Required Structure
-- **Outcome Variable**: A continuous variable subject to nonresponse (e.g., `y`).
-- **Outcome covariates**: Variables related to the outcome (e.g., `x`).
-- **Response covariates**: (optional) Variables that affect response directly, besides the outcome.
-- **Instrument**: At least one outcome covariate that is not a response covariate. It is related to the outcome, but not to response given the outcome and the response covariates.
+## Formula
+
+`y ~ a | b`
+
+- `y` is the outcome, `NA` for nonrespondents.
+- `a`, left of `|`: covariates of the outcome model.
+- `b`, right of `|`: covariates of the response model. They enter the outcome model too. The
+  outcome is always in the response model; you can write it, `y ~ a | y + b`.
+- **Instrument**: at least one covariate must stand only left of `|`. It is related to `y`, but
+  does not affect response given `y` and `b`. Without it the effect of `y` on response cannot be
+  estimated.
+
+## First example
+
+The data `riddles_case1` are simulated as in Riddles, Kim and Im (2016). Response depends only
+on the outcome, and `x` is the instrument. The column `y_true` has the values of all units.
 
 ```{r}
-set.seed(1108)
 head(riddles_case1)
+
+fit <- nmar(y ~ x, data = riddles_case1, method = "exptilt")
+summary(fit)
+
+c(all_units = mean(riddles_case1$y_true),
+  respondents = mean(riddles_case1$y, na.rm = TRUE),
+  exptilt = fit$y_hat)
 ```
 
-
-```{r}
-y_original <- riddles_case1$y_true # to compare with true values
-```
-
-# Options
-The estimation is configured using `method_exptilt`. Critical parameters include the assumed outcome density for respondents and the variance estimation method
-
-The model is specified via a formula: `Outcome ~ Outcome_Covariates | Response_Covariates`.
-
-- **LHS**: The outcome variable (`Y`) containing missing values. It always enters the response model.
-- **RHS, left of `|`**: Covariates of the outcome model. Those that are not repeated right of `|` are the instruments.
-- **RHS, right of `|`**: Covariates of the response model. They also enter the outcome model. Without `|`, response depends on the outcome only.
-
-```{r}
-# Options of the method
-exptilt_config <- method_exptilt(
-  y_dens = 'normal', # Assume f(y|x, delta=1) is Normal
-  family = 'logit', # Logit link for response probability
-  variance_method = 'bootstrap', # 50 replicates, see bootstrap_reps
-  standardize = FALSE
-)
-
-formula = y ~x
-res <- nmar(formula = formula, data = riddles_case1, method = exptilt_config, trace_level = 0)
-```
-
-
-# Results
-
-The function returns an object containing the estimated coefficients for the response model and the adjusted mean estimate for the outcome.
-
-The adjusted mean is calculated using propensity score weighting, where the weights are derived from the fitted nonignorable response model
-```{r}
-print(res)
-```
-
-```{r}
-coef(res)
-```
-
-Comparing the results to the true population mean (known from the synthetic generation) demonstrates the bias correction.
-```{r}
-y_true_mean <- mean(riddles_case1$y_true)
-est_mean <- as.numeric(res$y_hat)
-se <- res$se
-
-cat('Estimated (NMAR) Mean:', sprintf('%.4f', est_mean),
-    ' (SE:', sprintf('%.4f', se), ')\n')
-cat('True Y Mean:          ', sprintf('%.4f', y_true_mean), '\n')
-cat('Naive (MCAR) Mean:     ', sprintf('%.4f', mean(riddles_case1$y, na.rm = TRUE)), '\n')
-```
-
-# Response covariates
+## Covariates in the response model
 
 Here response depends on the outcome and on `x1`, and `x2` is the instrument. The true mean is 1.
 
@@ -107,38 +66,75 @@ x1 <- rnorm(n)
 x2 <- rnorm(n)
 y <- 1 + 0.5 * x1 + 0.8 * x2 + rnorm(n, sd = 0.8)
 observed <- runif(n) < plogis(0.9 + 0.3 * x1 - 0.5 * y)
-dat <- data.frame(y = ifelse(observed, y, NA), x1, x2)
+dat <- data.frame(y = ifelse(observed, y, NA), x1, x2, w = runif(n, 1, 3))
 
-fit <- nmar(y ~ x2 | x1, data = dat, method = method_exptilt(variance_method = "none"))
-c(respondents = mean(dat$y, na.rm = TRUE), tilting = as.numeric(fit$y_hat))
+fit <- nmar(y ~ x2 | x1, data = dat, method = "exptilt")
+fit
+coef(fit)
+confint(fit)
 ```
 
-# Survey designs
+`nmar_diagnostics()` shows whether the instrument is strong enough, `nmar_gof()` whether the
+outcome model fits the respondents:
 
-The method supports survey.design objects. When provided, the algorithm incorporates sampling weights into the likelihood estimation and the final propensity score weighting.
-
-The weights affect both the estimation of the respondent density f(y∣x) and the solution to the mean score equation, ensuring population-level inference
 ```{r}
-# if survey is installed
-if (requireNamespace("survey", quietly = TRUE)) {
-
-  library('survey')
-  surv_test_weights <- runif(length(riddles_case1$y), 0.9, 1.1)
-  surv_test_data <- svydesign(ids = ~1, data = riddles_case1, weights = ~surv_test_weights)
-
-  exptilt_config <- method_exptilt(
-     standardize = FALSE,
-     on_failure = "error",
-     supress_warnings = FALSE,
-     family = "logit",
-     y_dens = "normal",
-     variance_method = "bootstrap"
-)
-
-
-  formula = y ~ x
-  res <- nmar(formula = formula, data = surv_test_data, method = exptilt_config, trace_level = 3)
-  print(res)
-
-}
+nmar_diagnostics(fit)
+nmar_gof(fit)
 ```
+
+## Options
+
+Options are given with `method_exptilt()`.
+
+**Score.** `"morikawa"` (Morikawa and Kim, 2021) is the default for a normal outcome and a logit
+link. The response model must be correct, but a wrong outcome model only costs precision.
+`"riddles"` (Riddles, Kim and Im, 2016) is used for other outcomes and links and needs both
+models to be correct.
+
+```{r}
+nmar(y ~ x2 | x1, data = dat, method = method_exptilt(score = "riddles"))
+```
+
+**Other outcomes.** `family` gives the outcome model: `binomial()`, `poisson()`, `Gamma("log")` or
+a distribution made with `nmar_family()`.
+
+```{r}
+dat$high <- as.numeric(dat$y > 1)
+nmar(high ~ x2 | x1, data = dat, method = method_exptilt(family = binomial()))
+```
+
+For an outcome with several categories use `method = "exptilt_categorical"`.
+
+## Sampling weights and survey designs
+
+Weights are given in `weights`, a complex sample as a design of the `survey` package. The standard
+errors then refer to the finite population.
+
+```{r}
+nmar(y ~ x2 | x1, data = dat, method = "exptilt", weights = w)
+```
+
+```{r, eval = requireNamespace("survey", quietly = TRUE)}
+design <- survey::svydesign(ids = ~1, weights = ~w, data = dat)
+nmar(y ~ x2 | x1, data = design, method = "exptilt")
+```
+
+## Weights and imputed values
+
+`weights()` gives the respondents' weights, corrected for nonresponse. Use them for other
+variables; the reported mean of `y` also uses expected values for nonrespondents and differs
+slightly from the weighted mean. `nmar_impute()` draws values for the nonrespondents.
+
+```{r}
+w <- weights(fit, scale = "population")
+c(reported = fit$y_hat, weighted = weighted.mean(dat$y[observed], w))
+head(nmar_impute(fit, M = 2, seed = 1))
+```
+
+## References
+
+- Morikawa, K., and Kim, J. K. (2021). Semiparametric optimal estimation with nonignorable
+  nonresponse data. The Annals of Statistics, 49(5), 2991-3014. <https://doi.org/10.1214/21-AOS2070>
+- Riddles, M. K., Kim, J. K., and Im, J. (2016). A propensity-score-adjustment method for
+  nonignorable nonresponse. Journal of Survey Statistics and Methodology, 4(2), 215-245.
+  <https://doi.org/10.1093/jssam/smv047>

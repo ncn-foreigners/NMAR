@@ -15,7 +15,7 @@
 \method{residuals}{nmar_result_method}(object, type = c("response", "pit"), ...)
 }
 \arguments{
-\item{object}{Result of \code{\link{nmar}} with \code{method_tilt()} or
+\item{object}{Result of \code{\link{nmar}} with \code{method_exptilt()} or
 \code{method_selection()}.}
 
 \item{newdata}{Data frame with the covariates of both models. By default the data of
@@ -39,7 +39,7 @@ A numeric vector. \code{predict()}: one value per row of the data, \code{NA}
 \description{
 Expected values of the outcome and response probabilities given the covariates, and
 residuals of respondents, for methods with an outcome model:
-\code{\link{method_tilt}} and \code{\link{method_selection}}.
+\code{\link{method_exptilt}} and \code{\link{method_selection}}.
 }
 \details{
 The response model contains the outcome. Given the covariates only, the response
@@ -59,7 +59,7 @@ set.seed(1)
 d <- data.frame(x1 = rnorm(500), x2 = rnorm(500))
 d$y <- 1 + d$x1 + d$x2 + rnorm(500)
 d$y[runif(500) > plogis(1.5 - 0.5 * d$y)] <- NA
-fit <- nmar(y ~ x1 + x2 | x2, d, method = method_tilt())
+fit <- nmar(y ~ x1 + x2 | x2, d, method = method_exptilt())
 head(cbind(d, predicted = predict(fit), p = predict(fit, type = "response")))
 predict(fit, data.frame(x1 = 0:1, x2 = 0))
 hist(residuals(fit, "pit"))

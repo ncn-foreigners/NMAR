@@ -34,7 +34,7 @@ looked up first in \code{data}, as in \code{\link[stats]{lm}}. The result is tha
 as sampled independently, and standard errors refer to the finite population. If the
 sample has strata, clusters or a finite population correction, give a
 \code{survey.design} in \code{data} instead. Needs the package \pkg{survey}.
-\code{\link{method_mbc}} and \code{\link{method_multirobust}} do not support weights.}
+\code{\link{method_multibc}} and \code{\link{method_multirobust}} do not support weights.}
 }
 \value{
 An object of class \code{"nmar_result"} with a subclass for the method
@@ -61,21 +61,21 @@ Without it the formula does \emph{not} mean response at random. Interactions wit
 \item An instrument, a covariate that stands only left of \code{|}, is needed to identify
 the effect of \code{y} (in Heckman's model only right of it).
 }
-\code{method_mbc()} and \code{method_multirobust()} combine several models: their formula
+\code{method_multibc()} and \code{method_multirobust()} combine several models: their formula
 is \code{y ~ a}, and the models are given in lists.
 
 \strong{Methods:} the name, if the defaults are fine, or the function with options:
-\code{method = "tilt"} or \code{method = method_tilt(score = "riddles")}.
+\code{method = "exptilt"} or \code{method = method_exptilt(score = "riddles")}.
 \tabular{lll}{
 \code{method} \tab Function \tab Method \cr
 \code{"calib"} \tab \code{\link{method_calib}} \tab calibration weighting \cr
 \code{"el"} \tab \code{\link{method_el}} \tab empirical likelihood \cr
-\code{"tilt"} \tab \code{\link{method_tilt}} \tab exponential tilting, analytic standard errors \cr
+\code{"exptilt"} \tab \code{\link{method_exptilt}} \tab exponential tilting \cr
+\code{"exptilt_categorical"} \tab \code{\link{method_exptilt_categorical}} \tab exponential tilting for categorical outcomes \cr
 \code{"semiparametric"} \tab \code{\link{method_semiparametric}} \tab any effect of the covariates on response \cr
 \code{"selection"} \tab \code{\link{method_selection}} \tab selection models, Heckman's model \cr
-\code{"categorical"} \tab \code{\link{method_categorical}} \tab outcomes with several categories \cr
 \code{"induced_logit"} \tab \code{\link{method_induced_logit}} \tab induced logistic regression \cr
-\tab \code{\link{method_mbc}} \tab multiple bias calibration \cr
+\tab \code{\link{method_multibc}} \tab multiple bias calibration \cr
 \tab \code{\link{method_multirobust}} \tab multiply robust calibration
 }
 }
@@ -96,7 +96,7 @@ head(weights(fit, scale = "population"))
 nmar(y ~ x1 + x2 | y + x2, data = d, method = "calib")
 
 # with options of the method
-nmar(y ~ x1 + x2 | x2, data = d, method = method_tilt(score = "riddles"))
+nmar(y ~ x1 + x2 | x2, data = d, method = method_exptilt(score = "riddles"))
 
 if (requireNamespace("survey", quietly = TRUE)) {
   # survey design, or sampling weights for a data frame

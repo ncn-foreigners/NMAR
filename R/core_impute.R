@@ -137,7 +137,7 @@
 #' The values are on the scale of the outcome in the formula: with \code{log(y)} apply
 #' \code{exp()} to them.
 #'
-#' @param object Result of \code{\link{nmar}} with \code{\link{method_tilt}} or
+#' @param object Result of \code{\link{nmar}} with \code{\link{method_exptilt}} or
 #'   \code{\link{method_selection}}.
 #' @param M Number of values for each nonrespondent.
 #' @param covariates \code{"observed"}: use the covariates of the nonrespondents. \code{"impute"}:
@@ -156,7 +156,7 @@
 #' d <- data.frame(x1 = rnorm(500), x2 = rnorm(500))
 #' d$y <- 1 + d$x1 + d$x2 + rnorm(500)
 #' d$y[runif(500) > plogis(1.5 - 0.5 * d$y)] <- NA
-#' fit <- nmar(y ~ x1 + x2 | x2, d, method = method_tilt())
+#' fit <- nmar(y ~ x1 + x2 | x2, d, method = method_exptilt())
 #' i <- nmar_impute(fit, M = 1, seed = 1)
 #' d$y[i$row] <- i$y
 #' mean(d$y)

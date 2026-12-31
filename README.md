@@ -102,34 +102,29 @@ nmar(y ~ x1 + x2 | x2, data = data, method = method_calib(link = "probit")) # wi
 - The instrument `x1` stands only left of `|`; in Heckman’s model only
   right of it.
 
-`method_mbc()` and `method_multirobust()` combine several models. They
-take them as a list, and the formula is `y ~ x1 + x2`. In
-`method_exptilt_nonparam()` the instrument stands right of `|`.
+`method_multibc()` and `method_multirobust()` combine several models.
+They take them as a list, and the formula is `y ~ x1 + x2`.
 
 | Method | Besides the response model it needs | Outcome | Standard errors |
 |----|----|----|----|
 | `method_calib()` | nothing | any | analytic |
 | `method_el()` | nothing | any | analytic |
-| `method_tilt()` | model of $Y$ among respondents | normal, binary, count, gamma, others with `nmar_family()` | analytic |
-| `method_exptilt()` | model of $Y$ among respondents | normal, log-normal, exponential, binary | bootstrap |
+| `method_exptilt()` | model of $Y$ among respondents | normal, binary, count, gamma, others with `nmar_family()` | analytic |
 | `method_semiparametric()` | nothing; covariates can affect response in any form | numeric, binary | analytic |
 | `method_selection()` | model of $Y$ in the full sample | normal, binary, count, gamma, others with `nmar_family()` | analytic |
-| `method_mbc()` | several response models, normal model of $Y$, validation sample | continuous | bootstrap |
+| `method_multibc()` | several response models, normal model of $Y$, validation sample | continuous | bootstrap |
 | `method_multirobust()` | several pairs of a response model and a model of $Y$ among respondents | normal, binary, count, gamma | bootstrap |
 | `method_induced_logit()` | linear model of $Y$ among respondents, errors independent of $\boldsymbol{X}$ | continuous | bootstrap |
-| `method_categorical()` | shares of $Y$ among respondents in cells, or their multinomial logit model | categorical | analytic |
-| `method_exptilt_nonparam()` | table of counts | categorical | none |
+| `method_exptilt_categorical()` | shares of $Y$ among respondents in cells, or their multinomial logit model | categorical | analytic |
 
-`method_tilt()` is a new implementation of `method_exptilt()` with
-analytic standard errors, and `method_categorical()` of
-`method_exptilt_nonparam()`. With as many instruments as needed, as in
-the examples below, `method_el()` and `method_calib()` give the same
-estimates. With more instruments they weigh them differently.
+With as many instruments as needed, as in the examples below,
+`method_el()` and `method_calib()` give the same estimates. With more
+instruments they weigh them differently.
 
 ## Which method to choose?
 
 All methods need an instrument and a correct response model.
-`method_mbc()` needs one correct model in its list,
+`method_multibc()` needs one correct model in its list,
 `method_multirobust()` one pair in which both models are correct. The
 methods differ in what else they use:
 
@@ -137,17 +132,17 @@ methods differ in what else they use:
 |----|----|
 | Final weights for the whole questionnaire, without a model of the outcome | `"calib"` or `"el"` |
 | Only population totals of the covariates are known, not the values of nonrespondents | `"calib"`, `"el"` or `"selection"` with totals |
-| Covariates of nonrespondents are known and predict the outcome well | `"tilt"` |
+| Covariates of nonrespondents are known and predict the outcome well | `"exptilt"` |
 | Covariates may affect response in a way that is not linear on the logit scale | `"semiparametric"` |
-| The outcome has several categories | `"categorical"`; `method_exptilt_nonparam()` for a table of counts |
+| The outcome has several categories | `"exptilt_categorical"` |
 | Imputed values for nonrespondents, also of their covariates | `"selection"` with `nmar_impute()` |
 | A covariate affects response, but not the outcome | `method_selection("heckman")` |
-| Several response models are plausible | `method_multirobust()`; `method_mbc()` with a validation sample |
+| Several response models are plausible | `method_multirobust()`; `method_multibc()` with a validation sample |
 
 If you are not sure, start with `"calib"`, check the instrument with
-`nmar_diagnostics()`, and compare the result with `"tilt"`. If the means
-differ by much more than their standard errors, one of the models or the
-instrument is probably wrong.
+`nmar_diagnostics()`, and compare the result with `"exptilt"`. If the
+means differ by much more than their standard errors, one of the models
+or the instrument is probably wrong.
 
 ### Weights or imputation?
 
@@ -159,13 +154,12 @@ changed in either case.
 | Method | The mean uses | `weights()` | Weighted mean of respondents is the reported mean | `nmar_impute()` |
 |----|----|:--:|:--:|:--:|
 | `"calib"`, `"el"` | weights | yes | yes |  |
-| `"exptilt"`, `method_mbc()`, `method_multirobust()` | weights | yes | yes |  |
+| `method_multibc()`, `method_multirobust()` | weights | yes | yes |  |
 | `"selection"` | weights | yes | yes | yes |
 | `method_selection(imputation = TRUE)`, `method_selection("heckman")` | expected values | yes | no | yes |
-| `"tilt"` | weights and expected values | yes | no | yes |
-| `"semiparametric"`, `"categorical"` | weights and expected values | yes | no |  |
+| `"exptilt"` | weights and expected values | yes | no | yes |
+| `"semiparametric"`, `"exptilt_categorical"` | weights and expected values | yes | no |  |
 | `"induced_logit"` | the model only | no |  |  |
-| `method_exptilt_nonparam()` | expected counts, in `fit$data_final` | no |  |  |
 
 Where the answer is “no” in the fourth column, use the reported mean for
 `y`, and the weights for other variables. [How to extract the
@@ -246,7 +240,7 @@ Exponential tilting, Morikawa and Kim (normal outcome, logit link)
 nmar(
   y ~ x1 + x2 | x2,
   data = data,
-  method = method_tilt(score = "morikawa")
+  method = method_exptilt(score = "morikawa")
 )
 ```
 
@@ -267,7 +261,7 @@ Exponential tilting, Riddles, Kim and Im
 nmar(
   y ~ x1 + x2 | x2,
   data = data,
-  method = method_tilt(score = "riddles", family = gaussian())
+  method = method_exptilt(score = "riddles", family = gaussian())
 )
 ```
 
@@ -393,7 +387,7 @@ Multiple bias calibration with a validation sample
 nmar(
   y ~ x1 + x2,
   data = data,
-  method = method_mbc(
+  method = method_multibc(
     response = list(~ y + x2, ~ y + x1, ~ x1 + x2),
     validation = validation
   )
@@ -441,7 +435,7 @@ Shares of a categorical outcome
 nmar(
   vote ~ region + age | age,
   data = data,
-  method = "categorical"
+  method = "exptilt_categorical"
 )
 ```
 
@@ -579,8 +573,8 @@ nmar(y ~ x1 + x2 | x2, data = design, method = "calib")
 
 ## Exponential tilting: Riddles or Morikawa?
 
-`method_tilt()` offers two scores. Both use the same response model and
-the same model for the outcome among respondents, but they need the
+`method_exptilt()` offers two scores. Both use the same response model
+and the same model for the outcome among respondents, but they need the
 outcome model for different things:
 
 - **Riddles, Kim and Im (2016)** replace the unknown values of
@@ -705,7 +699,7 @@ nmar(y1 ~ x1 + x2 | x2, data = sample_prob, method = method_calib(totals = total
 Exponential tilting. The outcome model contains `x1` and `x2`.
 
 ``` r
-nmar(y1 ~ x1 + x2 | x2, data = sample_prob, method = "tilt")
+nmar(y1 ~ x1 + x2 | x2, data = sample_prob, method = "exptilt")
 #> NMAR Result
 #> ------------
 #> Estimator: exponential tilting, Morikawa-Kim score
@@ -738,8 +732,8 @@ not `y2`. Maximum likelihood relies on it most.
 ``` r
 estimators <- list(
   calib = method_calib(),
-  tilt_morikawa = method_tilt(score = "morikawa"),
-  tilt_riddles = method_tilt(score = "riddles"),
+  exptilt_morikawa = method_exptilt(score = "morikawa"),
+  exptilt_riddles = method_exptilt(score = "riddles"),
   semiparametric = method_semiparametric(),
   selection = method_selection(),
   selection_imputation = method_selection(imputation = TRUE),
@@ -753,8 +747,8 @@ results <- sapply(estimators, function(e) {
 round(t(results), 3)
 #>                         y1 se_y1    y2 se_y2
 #> calib                3.139 0.067 1.738 0.085
-#> tilt_morikawa        3.141 0.066 1.752 0.097
-#> tilt_riddles         3.133 0.064 1.747 0.095
+#> exptilt_morikawa     3.141 0.066 1.752 0.097
+#> exptilt_riddles      3.133 0.064 1.747 0.095
 #> semiparametric       3.134 0.063 1.750 0.092
 #> selection            3.139 0.067 1.738 0.085
 #> selection_imputation 3.132 0.066 1.670 0.070
@@ -775,13 +769,13 @@ polls <- data.frame(
   n = unlist(voting[parties])
 )
 polls <- polls[rep(1:32, polls$n), ]
-nmar(vote ~ Age_group | Gender, data = polls, method = "categorical")
+nmar(vote ~ Age_group | Gender, data = polls, method = "exptilt_categorical")
 #> Warning: Boundary solution: all units of B are estimated to respond. The shares
 #> can be used; standard errors are not available at a boundary solution and are
 #> NA.
 #> NMAR Result
 #> ------------
-#> Estimator: tilting for a categorical outcome, shares of respondents in cells
+#> Estimator: exponential tilting, categorical outcome, shares of respondents in cells
 #> Response model: logit, voteB + voteOther + GenderMale
 #> Instruments: Age_group
 #> Respondents: 3728 of 4473
@@ -824,8 +818,8 @@ see the next section.
 `nmar_impute()` draws values for the nonrespondents, here five for each:
 
 ``` r
-result_tilt <- nmar(y1 ~ x1 + x2 | x2, data = sample_prob, method = "tilt")
-head(nmar_impute(result_tilt, M = 5, seed = 1))
+result_exptilt <- nmar(y1 ~ x1 + x2 | x2, data = sample_prob, method = "exptilt")
+head(nmar_impute(result_exptilt, M = 5, seed = 1))
 #>   row imp        y         x1         x2
 #> 1   6   1 2.939410  1.8990991 0.24031294
 #> 2  10   1 3.625126  1.8900349 0.15251581
@@ -837,7 +831,7 @@ head(nmar_impute(result_tilt, M = 5, seed = 1))
 
 ## Checking a result and using it for other statistics
 
-| Question | Function | `calib` | `el` | `tilt` | `selection` |
+| Question | Function | `calib` | `el` | `exptilt` | `selection` |
 |----|----|:--:|:--:|:--:|:--:|
 | Is the instrument strong enough? Do extra totals agree with the model? | `nmar_diagnostics()` | x | x | x | x |
 | Which interval is valid with a weak instrument? | `nmar_weak_ci()` | x | x | x | x |

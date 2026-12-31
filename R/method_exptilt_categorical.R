@@ -25,8 +25,8 @@
 # EM algorithms approach it slowly. O_k = 0 also makes the equation of O_k vanish where
 # it is not a solution; the sign of the score tells the two apart.
 
-.method_categorical <- function() {
-  list(label = "tilting for a categorical outcome", needs = "outcome",
+.method_exptilt_categorical <- function() {
+  list(label = "exponential tilting, categorical outcome", needs = "outcome",
        fit = .fit_categorical, mean = .mean_categorical)
 }
 
@@ -63,7 +63,7 @@
 
 .cat_design <- function(x, outcome_model) {
   R <- x$R
-  if (!is.null(x$C)) stop("`calib` is not used by method = \"categorical\".",
+  if (!is.null(x$C)) stop("`calib` is not used by method = \"exptilt_categorical\".",
                           call. = FALSE)
   if (all(R)) stop("There are no nonrespondents in the data.", call. = FALSE)
   if (anyNA(x$w)) stop("The weights of all nonrespondents are needed.", call. = FALSE)

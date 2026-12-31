@@ -21,8 +21,8 @@ inter_data <- function(n = 700) {
 }
 
 inter_engines <- function() {
-  list(calib = method_calib(), morikawa = method_tilt("morikawa"),
-       riddles = method_tilt("riddles"), calibration = method_selection("calibration"),
+  list(calib = method_calib(), morikawa = method_exptilt("morikawa"),
+       riddles = method_exptilt("riddles"), calibration = method_selection("calibration"),
        likelihood = method_selection("likelihood"))
 }
 

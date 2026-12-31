@@ -98,7 +98,7 @@
   num <- vapply(v, function(u) is.numeric(u) && length(unique(u)) > 2L, TRUE)
   if (sum(num) > 2L) {
     stop("At most two continuous covariates can stand right of `|`, here: ",
-         paste(names(v)[num], collapse = ", "), ". For more use method_tilt(), with ",
+         paste(names(v)[num], collapse = ", "), ". For more use method_exptilt(), with ",
          "splines if their effects are not linear.", call. = FALSE)
   }
   cell <- if (all(num)) rep(1L, x$n) else {

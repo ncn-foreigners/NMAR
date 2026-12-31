@@ -26,7 +26,7 @@ nmar_sensitivity(
 }
 \arguments{
 \item{object}{Result of \code{\link{nmar}} with \code{\link{method_calib}},
-\code{\link{method_el}}, \code{\link{method_tilt}} or
+\code{\link{method_el}}, \code{\link{method_exptilt}} or
 \code{\link{method_selection}(estimator = "calibration")}.}
 
 \item{kappa}{Values of \eqn{\kappa}, instead of \code{phi}. Zero is always included.}

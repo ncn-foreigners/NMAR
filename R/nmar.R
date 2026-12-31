@@ -17,21 +17,21 @@
 #' \item An instrument, a covariate that stands only left of \code{|}, is needed to identify
 #' the effect of \code{y} (in Heckman's model only right of it).
 #' }
-#' \code{method_mbc()} and \code{method_multirobust()} combine several models: their formula
+#' \code{method_multibc()} and \code{method_multirobust()} combine several models: their formula
 #' is \code{y ~ a}, and the models are given in lists.
 #'
 #' \strong{Methods:} the name, if the defaults are fine, or the function with options:
-#' \code{method = "tilt"} or \code{method = method_tilt(score = "riddles")}.
+#' \code{method = "exptilt"} or \code{method = method_exptilt(score = "riddles")}.
 #' \tabular{lll}{
 #' \code{method} \tab Function \tab Method \cr
 #' \code{"calib"} \tab \code{\link{method_calib}} \tab calibration weighting \cr
 #' \code{"el"} \tab \code{\link{method_el}} \tab empirical likelihood \cr
-#' \code{"tilt"} \tab \code{\link{method_tilt}} \tab exponential tilting, analytic standard errors \cr
+#' \code{"exptilt"} \tab \code{\link{method_exptilt}} \tab exponential tilting \cr
+#' \code{"exptilt_categorical"} \tab \code{\link{method_exptilt_categorical}} \tab exponential tilting for categorical outcomes \cr
 #' \code{"semiparametric"} \tab \code{\link{method_semiparametric}} \tab any effect of the covariates on response \cr
 #' \code{"selection"} \tab \code{\link{method_selection}} \tab selection models, Heckman's model \cr
-#' \code{"categorical"} \tab \code{\link{method_categorical}} \tab outcomes with several categories \cr
 #' \code{"induced_logit"} \tab \code{\link{method_induced_logit}} \tab induced logistic regression \cr
-#' \tab \code{\link{method_mbc}} \tab multiple bias calibration \cr
+#' \tab \code{\link{method_multibc}} \tab multiple bias calibration \cr
 #' \tab \code{\link{method_multirobust}} \tab multiply robust calibration
 #' }
 #'
@@ -58,7 +58,7 @@
 #' as sampled independently, and standard errors refer to the finite population. If the
 #' sample has strata, clusters or a finite population correction, give a
 #' \code{survey.design} in \code{data} instead. Needs the package \pkg{survey}.
-#' \code{\link{method_mbc}} and \code{\link{method_multirobust}} do not support weights.
+#' \code{\link{method_multibc}} and \code{\link{method_multirobust}} do not support weights.
 #'
 #' @return An object of class \code{"nmar_result"} with a subclass for the method
 #' (for example \code{"nmar_result_el"}). Use \code{summary()},
@@ -87,7 +87,7 @@
 #' nmar(y ~ x1 + x2 | y + x2, data = d, method = "calib")
 #'
 #' # with options of the method
-#' nmar(y ~ x1 + x2 | x2, data = d, method = method_tilt(score = "riddles"))
+#' nmar(y ~ x1 + x2 | x2, data = d, method = method_exptilt(score = "riddles"))
 #'
 #' if (requireNamespace("survey", quietly = TRUE)) {
 #'   # survey design, or sampling weights for a data frame
@@ -126,9 +126,9 @@ nmar <- function(formula, data, method, trace_level = 0, weights = NULL) {
 }
 
 # Methods by name. .methods_plain work without options; the others need lists of models.
-.methods_plain <- c("calib", "el", "tilt", "semiparametric", "selection", "categorical",
-                    "induced_logit")
-.methods_options <- c(mbc = "response = list(...), validation = ...",
+.methods_plain <- c("calib", "el", "exptilt", "exptilt_categorical", "semiparametric",
+                    "selection", "induced_logit")
+.methods_options <- c(multibc = "response = list(...), validation = ...",
                       multirobust = "pairs = list(...)")
 
 .methods_text <- function() {
@@ -142,7 +142,7 @@ nmar <- function(formula, data, method, trace_level = 0, weights = NULL) {
   if (inherits(method, "nmar_engine")) return(method)
   if (!is.character(method) || length(method) != 1L || is.na(method)) {
     stop("`method` must be the name of a method or the result of its function, for example ",
-         "method = \"tilt\" or method = method_tilt(score = \"riddles\").", call. = FALSE)
+         "method = \"exptilt\" or method = method_exptilt(score = \"riddles\").", call. = FALSE)
   }
   if (method %in% names(.methods_options)) {
     stop("This method needs options: method = method_", method, "(",
@@ -154,7 +154,7 @@ nmar <- function(formula, data, method, trace_level = 0, weights = NULL) {
   get(paste0("method_", method), envir = environment(.get_method), mode = "function")()
 }
 
-# Name of a method from its object, "tilt" for method_tilt().
+# Name of a method from its object, "exptilt" for method_exptilt().
 .method_name <- function(x) {
   if (inherits(x, "nmar_engine_method")) x$method else sub("nmar_engine_", "", class(x)[1L])
 }

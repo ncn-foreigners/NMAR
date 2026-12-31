@@ -118,16 +118,16 @@
 #' response model, for example because an instrument affects response directly. A large one
 #' does not prove the model: the test cannot detect errors that other values of the
 #' coefficients make up for. With a survey design the p-value uses the F distribution.
-#' \code{\link{method_tilt}} uses no totals, so there is no such test.
+#' \code{\link{method_exptilt}} uses no totals, so there is no such test.
 #'
 #' \strong{Sampling weights.} If the weights are unequal and the outcome model is fitted
 #' without them, a test shows whether the weights are related to the outcome given the
 #' covariates (Pfeffermann, 1993). A small p-value calls for \code{informative = TRUE} in
-#' \code{\link{method_tilt}} or \code{\link{method_selection}}, or shows a wrong outcome
+#' \code{\link{method_exptilt}} or \code{\link{method_selection}}, or shows a wrong outcome
 #' model.
 #'
 #' @param object Result of \code{\link{nmar}} with \code{\link{method_calib}},
-#'   \code{\link{method_el}}, \code{\link{method_tilt}} or \code{\link{method_selection}}
+#'   \code{\link{method_el}}, \code{\link{method_exptilt}} or \code{\link{method_selection}}
 #'   (not \code{"heckman"}).
 #' @return Object of class \code{"nmar_diagnostics"}: lists \code{first_stage} and \code{J},
 #'   \code{weights} (smallest response probability, largest weight and its share, effective

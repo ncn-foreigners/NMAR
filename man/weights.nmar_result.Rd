@@ -24,11 +24,11 @@ informative attributes.
 }
 \details{
 The mean of the outcome with these weights is the reported mean for
-\code{\link{method_calib}}, \code{\link{method_el}}, \code{\link{method_mbc}},
+\code{\link{method_calib}}, \code{\link{method_el}}, \code{\link{method_multibc}},
 \code{\link{method_multirobust}} and
 \code{\link{method_selection}} without imputation.
-\code{\link{method_tilt}}, \code{\link{method_semiparametric}},
-\code{\link{method_categorical}} and \code{\link{method_selection}} with imputation also
+\code{\link{method_exptilt}}, \code{\link{method_semiparametric}},
+\code{\link{method_exptilt_categorical}} and \code{\link{method_selection}} with imputation also
 use expected values for nonrespondents, so there both means differ.
 \code{\link{method_induced_logit}} has no weights; the result is \code{numeric(0)}.
 

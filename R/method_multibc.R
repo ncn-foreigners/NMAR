@@ -19,7 +19,7 @@
 # The response models are estimated by calibration weighting; models without the
 # outcome by maximum likelihood. Standard errors: bootstrap of all steps.
 
-.method_mbc <- function() {
+.method_multibc <- function() {
   list(label = "multiple bias calibration", needs = c("calib", "outcome"),
        fit = .fit_mbc, mean = .mean_mbc)
 }
@@ -30,20 +30,20 @@
 #             outcome and the covariates of `outcome` observed for all
 .fit_mbc <- function(x, control, response, links = NULL, validation = NULL, B = 200L) {
   if (x$variance != "superpopulation" || any(x$w != 1)) {
-    stop("method = \"mbc\" is for independent and identically distributed units: ",
+    stop("method = \"multibc\" is for independent and identically distributed units: ",
          "survey weights and designs are not supported.", call. = FALSE)
   }
   if (!identical(x$family$family, "gaussian") || x$family$link != "identity") {
-    stop("method = \"mbc\" needs a normal outcome model.", call. = FALSE)
+    stop("method = \"multibc\" needs a normal outcome model.", call. = FALSE)
   }
   if (length(setdiff(colnames(x$C), x$own))) {
-    stop("method = \"mbc\" uses the totals of the sample.", call. = FALSE)
+    stop("method = \"multibc\" uses the totals of the sample.", call. = FALSE)
   }
   if (anyNA(x$C) || anyNA(x$X)) {
     stop("The covariates of all sampled units are needed.", call. = FALSE)
   }
   if (!is.data.frame(validation)) {
-    stop("method = \"mbc\" needs `validation`, a data frame from the same population ",
+    stop("method = \"multibc\" needs `validation`, a data frame from the same population ",
          "in which the outcome is observed for all units.", call. = FALSE)
   }
   if (inherits(response, "formula")) response <- list(response)

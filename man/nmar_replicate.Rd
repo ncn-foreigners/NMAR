@@ -19,7 +19,7 @@ nmar_replicate(
 }
 \arguments{
 \item{object}{Result of \code{\link{nmar}} with \code{\link{method_calib}},
-\code{\link{method_el}}, \code{\link{method_tilt}} or
+\code{\link{method_el}}, \code{\link{method_exptilt}} or
 \code{\link{method_selection}(estimator = "calibration")}. Weights of all sampled units are
 needed.}
 
@@ -68,7 +68,7 @@ include the estimation of the response model.
 The weights need only the response model, not the outcome model. The mean of the outcome with
 these weights is that of \code{\link{nmar}} for \code{\link{method_calib}},
 \code{\link{method_el}} and \code{\link{method_selection}} without imputation.
-\code{\link{method_tilt}} and imputation use expected values for nonrespondents, so there both
+\code{\link{method_exptilt}} and imputation use expected values for nonrespondents, so there both
 means differ slightly; \code{estimates} and \code{se} then have those of \code{nmar()}.
 
 \strong{Replicates.} They come from \code{replicates}, from the design of the data if it has
@@ -81,7 +81,7 @@ example \code{as_bootstrap_design()} and \code{as_gen_boot_design()} (Beaumont a
 \strong{Finite population correction.} Replicate weights with such a correction miss a part of
 the variance that comes from response. With \code{response_phase = TRUE}, the default if this
 part is not zero, it is added with random signs. This is not available for
-\code{method_tilt()}.
+\code{method_exptilt()}.
 }
 \examples{
 \dontshow{if (requireNamespace("survey", quietly = TRUE)) withAutoprint(\{ # examplesIf}

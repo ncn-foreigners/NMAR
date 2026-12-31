@@ -20,7 +20,7 @@ test_that("the converted fit has the mean and standard error of nmar()", {
   f1 <- ly ~ gender + age + hhsize + distB | gender + hhsize + distB   # one instrument
   for (n in names(fits)) same(fits[[n]], n)
   tot <- tools_totals(d)
-  for (n in c("calib", "el", "tilt", "riddles", "selection", "imputation")) {
+  for (n in c("calib", "el", "exptilt", "riddles", "selection", "imputation")) {
     same(quiet(nmar(f, des, engines[[n]])), paste(n, "design"))
     same(quiet(nmar(f1, d, engines[[n]], weights = w)), paste(n, "weights"))
   }
@@ -33,7 +33,7 @@ test_that("the converted fit has the mean and standard error of nmar()", {
 
 test_that("a refit without standard errors has the same solution and mean", {
   dl <- c(age = 0.01)
-  for (n in c("calib", "el", "tilt", "riddles", "selection", "imputation")) {
+  for (n in c("calib", "el", "exptilt", "riddles", "selection", "imputation")) {
     o <- as_ps(fits[[n]])
     r <- ns(".refit_delta")(o, dl, o$xi)
     m <- ns(".refit_delta")(o, dl, o$xi, "mean")
@@ -45,7 +45,7 @@ test_that("a refit without standard errors has the same solution and mean", {
 })
 
 test_that("direct effects are part of the equations of Morikawa and Kim", {
-  o <- as_ps(fits$tilt)
+  o <- as_ps(fits$exptilt)
   dl <- c(age = 0.01)
   r <- ns(".refit_delta")(o, dl, o$xi)
   expect_true(r$converged)

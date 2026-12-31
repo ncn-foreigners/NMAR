@@ -7,7 +7,7 @@
 nmar_impute(object, M = 5L, covariates = c("observed", "impute"), seed = NULL)
 }
 \arguments{
-\item{object}{Result of \code{\link{nmar}} with \code{\link{method_tilt}} or
+\item{object}{Result of \code{\link{nmar}} with \code{\link{method_exptilt}} or
 \code{\link{method_selection}}.}
 
 \item{M}{Number of values for each nonrespondent.}
@@ -54,7 +54,7 @@ set.seed(1)
 d <- data.frame(x1 = rnorm(500), x2 = rnorm(500))
 d$y <- 1 + d$x1 + d$x2 + rnorm(500)
 d$y[runif(500) > plogis(1.5 - 0.5 * d$y)] <- NA
-fit <- nmar(y ~ x1 + x2 | x2, d, method = method_tilt())
+fit <- nmar(y ~ x1 + x2 | x2, d, method = method_exptilt())
 i <- nmar_impute(fit, M = 1, seed = 1)
 d$y[i$row] <- i$y
 mean(d$y)

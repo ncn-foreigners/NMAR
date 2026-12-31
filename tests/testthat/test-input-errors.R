@@ -35,12 +35,12 @@ test_that("tilting refuses unusable outcomes and covariates", {
   d$y <- d$x + rnorm(50)
   full <- d
   d$y[1:15] <- NA
-  e <- method_tilt()
+  e <- method_exptilt()
   expect_error(nmar(y ~ x, full, e), "no nonrespondents")
-  expect_error(nmar(y ~ x | z, transform(d, z = replace(z, 1, NA)), e), "^Missing values in: z\\.")
+  expect_error(nmar(y ~ x | z, transform(d, z = replace(z, 1, NA)), e), "nonrespondents; missing values in z\\.")
   expect_error(nmar(y ~ x | z, transform(d, x = replace(x, 1, Inf)), e), "^Infinite values in: x\\.")
   expect_error(nmar(y ~ x, transform(d, y = replace(y, 20, Inf)), e), "^Infinite values in: y\\.")
-  expect_error(nmar(y + z ~ x, d, e), "single outcome|outcome")
+  expect_error(nmar(y + z ~ x, d, e), "must contain the outcome")
 })
 
 test_that("EL refuses unusable outcomes and formulas", {

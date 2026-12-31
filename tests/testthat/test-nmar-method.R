@@ -10,7 +10,7 @@ est <- function(f) list(f$y_hat, f$se, coef(f))
 
 test_that("a name, a function and its result give the same", {
   d <- im_data()
-  for (m in c("calib", "el", "tilt", "semiparametric", "selection")) {
+  for (m in c("calib", "el", "exptilt", "semiparametric", "selection")) {
     f <- get(paste0("method_", m))
     a <- nmar(y ~ x1 + x2 | x2, d, method = m)
     expect_equal(est(nmar(y ~ x1 + x2 | x2, d, method = f())), est(a), info = m)
@@ -19,8 +19,8 @@ test_that("a name, a function and its result give the same", {
   }
   d$c <- factor(ifelse(d$y > 1, "high", "low"))
   d$h <- cut(d$x1, 3)
-  a <- suppressWarnings(nmar(c ~ h | g, d, method = "categorical"))
-  expect_equal(a$y_hat, suppressWarnings(nmar(c ~ h | g, d, method = method_categorical()))$y_hat)
+  a <- suppressWarnings(nmar(c ~ h | g, d, method = "exptilt_categorical"))
+  expect_equal(a$y_hat, suppressWarnings(nmar(c ~ h | g, d, method = method_exptilt_categorical()))$y_hat)
   expect_s3_class(nmar(y ~ x1 + x2 | x2, d, method = "induced_logit"), "nmar_result_induced_logit")
 })
 
@@ -39,18 +39,18 @@ test_that("wrong values of `method`", {
   d <- im_data(50)
   f <- function(...) nmar(y ~ x1 + x2 | x2, d, ...)
   expect_error(f(), "`method` is missing.*\"calib\", \"el\"")
-  expect_error(f(method = "tilting"), "There is no method \"tilting\".*\"tilt\"")
-  expect_error(f(method = "mbc"), "needs options: method = method_mbc(response = list(...)", fixed = TRUE)
+  expect_error(f(method = "tilting"), "There is no method \"tilting\".*\"exptilt\"")
+  expect_error(f(method = "multibc"), "needs options: method = method_multibc(response = list(...)", fixed = TRUE)
   expect_error(f(method = "multirobust"), "?method_multirobust", fixed = TRUE)
   for (m in list(NULL, NA_character_, 1, c("calib", "el"), list("calib"))) {
     expect_error(f(method = m), "must be the name of a method")
   }
-  expect_error(f(method = method_mbc), "`response` is needed")
+  expect_error(f(method = method_multibc), "`response` is needed")
 })
 
 test_that("the outcome may stand right of |", {
   d <- im_data()
-  for (m in c("calib", "el", "tilt", "semiparametric", "selection")) {
+  for (m in c("calib", "el", "exptilt", "semiparametric", "selection")) {
     a <- nmar(y ~ x1 + x2 | x2, d, method = m)
     for (f in list(y ~ x1 + x2 | y + x2, y ~ x1 + x2 | x2 + y, y ~ x1 + x2 | (y + x2))) {
       b <- nmar(f, d, method = m)
@@ -88,9 +88,9 @@ test_that("weights() and the reported mean, as described in the README", {
   v <- transform(d[r, ], w = NULL)
   sel <- function(...) method_selection(...)
   same <- list("calib", "el", "selection", sel("likelihood"),
-               method_mbc(list(~ y + x1, ~ y + x2), validation = v, bootstrap_reps = 2),
+               method_multibc(list(~ y + x1, ~ y + x2), validation = v, bootstrap_reps = 2),
                method_multirobust(list(model_pair(~ y + x2, ~ x1 + x2)), bootstrap_reps = 2))
-  other <- list("tilt", "semiparametric", sel(imputation = TRUE))
+  other <- list("exptilt", "semiparametric", sel(imputation = TRUE))
   for (m in c(same, other)) {
     k <- if (is.character(m)) m else .method_name(m)
     f <- if (k %in% names(.methods_options)) y ~ x1 + x2 else y ~ x1 + x2 | x2

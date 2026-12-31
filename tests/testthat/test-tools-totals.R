@@ -27,7 +27,7 @@ test_that("nmar_totals() and nmar_family() work in the engines", {
   z <- data.frame(x = rnorm(n), v = rbinom(n, 1, 0.5))
   z$y <- rnbinom(n, mu = exp(1 + 0.4 * z$x + 0.1 * z$v), size = 2)
   z$y[runif(n) > plogis(1.2 - 0.2 * z$y)] <- NA
-  x <- quiet(nmar(y ~ x + v | v, z, method_tilt(family = nb)))
+  x <- quiet(nmar(y ~ x + v | v, z, method_exptilt(family = nb)))
   expect_equal(x$y_hat, 3.1, tolerance = 0.15)
   expect_true(is.finite(x$se))
 })

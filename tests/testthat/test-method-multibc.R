@@ -1,4 +1,4 @@
-# Method "mbc": empirical likelihood with several response models.
+# Method "multibc": empirical likelihood with several response models.
 nf <- function(...) NMAR:::nmar_fit(...)
 fm <- function(...) NMAR:::fit_mean(...)
 
@@ -16,7 +16,7 @@ mbc_data <- function(n = 1000, seed = 1) {          # Cho, Kim and Qiu, 2025, RM
   list(d = d, v = v)
 }
 three <- function(s, ..., B = 0) {
-  nf(r ~ y, s$d, calib = ~ x1 + x2, outcome = y ~ x1 + x2, method = "mbc",
+  nf(r ~ y, s$d, calib = ~ x1 + x2, outcome = y ~ x1 + x2, method = "multibc",
      response = list(~ x1 + y, ~ x2 + y, ~ x1 + x2), validation = s$v, B = B, ...)
 }
 
@@ -113,7 +113,7 @@ test_that("weights without a solution are not returned", {
 test_that("what the method cannot do is an error", {
   s <- mbc_data(300)
   f <- function(d = s$d, ..., response = ~ x1 + y) {
-    nf(r ~ y, d, calib = ~ x1 + x2, outcome = y ~ x1 + x2, method = "mbc",
+    nf(r ~ y, d, calib = ~ x1 + x2, outcome = y ~ x1 + x2, method = "multibc",
        response = response, ...)
   }
   expect_error(f(), "needs `validation`")

@@ -3,7 +3,7 @@
 # Internal functions with the interface planned for version 1.0: the response
 # model is written as it is, with the outcome on the right-hand side, e.g.
 #   nmar_fit(responded ~ log(income) + age, data, calib = ~ age + region)
-#   nmar_fit(responded ~ log(income) + age, data, method = "tilt",
+#   nmar_fit(responded ~ log(income) + age, data, method = "exptilt",
 #            outcome = log(income) ~ age + region)
 #
 # Every method has its own file method_<name>.R with a function .method_<name>()

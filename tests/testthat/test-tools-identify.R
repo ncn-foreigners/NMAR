@@ -40,7 +40,7 @@ test_that("nmar_weak_ci() gives the sets of ps_nmar() and works without a soluti
   t <- nmar_weak_ci(fits$riddles)
   expect_equal(t$mean, nmar_weak_ci(ps(model = "respondents", method = "mip"))$mean, tolerance = 1e-5)
   expect_equal(t$estimate[["mean"]], fits$riddles$y_hat)
-  expect_equal(nmar_weak_ci(fits$tilt)$mean, t$mean, tolerance = 1e-5)
+  expect_equal(nmar_weak_ci(fits$exptilt)$mean, t$mean, tolerance = 1e-5)
   sh <- nmar_weak_ci(fits$calib, assume = "shadow")
   expect_equal(sh$mean, nmar_weak_ci(ps(model = "respondents", method = "chang_kott"),
                               assume = "shadow")$mean, tolerance = 1e-6)
@@ -49,7 +49,7 @@ test_that("nmar_weak_ci() gives the sets of ps_nmar() and works without a soluti
   x <- quiet(nmar(f, des, method_calib()))
   expect_equal(unname(nmar_weak_ci(x)$wald["mean", ]), unname(drop(confint(x))), tolerance = 1e-6)
   for (e in list(method_calib(control = list(maxit = 1)),
-                 method_tilt(control = list(maxit = 1)),
+                 method_exptilt(control = list(maxit = 1)),
                  method_el(variance_method = "none", control = list(maxit = 1)))) {
     x <- quiet(nmar(f, d, e))
     expect_true(is.na(x$y_hat))
@@ -62,14 +62,14 @@ test_that("nmar_weak_ci() gives the sets of ps_nmar() and works without a soluti
 
 test_that("tools without a meaning for an engine say so", {
   expect_error(nmar_weak_ci(1), "result of nmar")
-  expect_error(nmar_gof(fits$calib), "method_tilt")
+  expect_error(nmar_gof(fits$calib), "method_exptilt")
   expect_error(nmar_impute(fits$el), "outcome model")
   expect_error(predict(fits$calib), "outcome model")
   expect_error(residuals(fits$el), "outcome model")
   old <- quiet(nmar(ly ~ gender + age | gender, d,
                     method_semiparametric()))
   expect_error(nmar_weak_ci(old), "method_calib")
-  cat <- quiet(nmar(factor(ly > 7.5) ~ gender + distB | gender, d, method_categorical()))
+  cat <- quiet(nmar(factor(ly > 7.5) ~ gender + distB | gender, d, method_exptilt_categorical()))
   expect_error(nmar_diagnostics(cat), "method_calib")
   x <- quiet(nmar(ly ~ age + earners | hhsize, d, method_el(variance_method = "none")))
   expect_error(nmar_weak_ci(x), "totals of all response-model covariates")

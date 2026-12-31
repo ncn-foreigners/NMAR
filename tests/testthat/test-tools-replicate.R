@@ -10,7 +10,7 @@ ps <- function(...) tools_ps(d, ...)
 
 test_that("nmar_replicate() has weights that reproduce the mean and its standard error", {
   jk <- survey::as.svrepdesign(des, type = "JKn", mse = TRUE)
-  for (n in c("calib", "el", "tilt", "riddles", "selection", "imputation")) {
+  for (n in c("calib", "el", "exptilt", "riddles", "selection", "imputation")) {
     x <- quiet(nmar(f, des, engines[[n]]))
     r <- quiet(nmar_replicate(x, replicates = jk, refit = FALSE))
     expect_equal(r$estimates[["mean"]], x$y_hat, tolerance = 1e-8, label = n)

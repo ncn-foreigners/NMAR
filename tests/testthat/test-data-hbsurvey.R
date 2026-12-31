@@ -31,7 +31,7 @@ test_that("a sample from hbsurvey with simulated nonresponse gives the mean of t
   s <- pop[sample(nrow(pop), 2000), ]
   s$y[runif(2000) > plogis(6.5 - 0.8 * s$y)] <- NA
   des <- survey::svydesign(ids = ~1, fpc = ~N, data = s)
-  for (e in list(method_calib(), method_tilt())) {
+  for (e in list(method_calib(), method_exptilt())) {
     f <- nmar(y ~ type + d36 + d61 + noper | noper, des, method = e)
     expect_lt(abs(f$y_hat - mean(pop$y)), 3 * se(f))
     expect_gt(mean(pop$y) - mean(s$y, na.rm = TRUE), 3 * se(f))

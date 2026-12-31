@@ -1,7 +1,8 @@
 ## Update
 
-Update of NMAR from 0.1.2 to 0.5.1. New estimators, survey weights in more methods, and
-corrections of the existing ones; see NEWS.md.
+Update of NMAR from 0.1.2 to 0.7.0. New estimators, survey weights in more methods, a new
+interface (`nmar(method = )`, functions `method_*()` instead of `*_engine()`), and corrections of
+the existing estimators; see NEWS.md.
 
 ## Test environments
 

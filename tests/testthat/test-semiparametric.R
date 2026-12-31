@@ -14,9 +14,9 @@ test_that("without covariates of the response model it is the score of Morikawa 
   d <- semi_data()
   for (D in list(d, survey::svydesign(~1, strata = ~st, weights = ~w, data = d))) {
     a <- semi(y ~ z + u, D)
-    b <- nmar(y ~ z + u, D, method = method_tilt("morikawa"))
+    b <- nmar(y ~ z + u, D, method = method_exptilt("morikawa"))
     if (is.data.frame(D)) expect_equal(a$y_hat, b$y_hat, tolerance = 1e-5)
-    # with weights the working models differ: method_tilt() fits it without weights
+    # with weights the working models differ: method_exptilt() fits it without weights
     expect_equal(a$y_hat, b$y_hat, tolerance = 0.01)
     expect_equal(a$se, b$se, tolerance = 0.1)
     expect_equal(coef(a)[["y"]], coef(b)[["y"]], tolerance = 0.05)

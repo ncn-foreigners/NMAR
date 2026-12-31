@@ -24,7 +24,7 @@ method_selection(
 \item{link}{Link of the response model; always \code{"probit"} for
 \code{estimator = "heckman"}.}
 
-\item{family}{Family of the outcome model, as in \code{\link{method_tilt}}.}
+\item{family}{Family of the outcome model, as in \code{\link{method_exptilt}}.}
 
 \item{totals}{Population totals for \code{estimator = "calibration"}, see
 \code{\link{method_calib}}.}
@@ -52,7 +52,7 @@ selection model of Heckman (1979). Use it with \code{\link{nmar}}.
 which is \code{NA} for nonrespondents, and on the covariates \code{b}. The outcome
 model contains \code{a} and \code{b}, for \code{"heckman"} only \code{a}. The covariate
 on one side only (instrument) can be categorical or a nonlinear term, see
-Identification in \code{\link{method_tilt}}.
+Identification in \code{\link{method_exptilt}}.
 
 \strong{Estimators:}
 \describe{
@@ -109,7 +109,7 @@ Heckman, J. J. (1979). Sample selection bias as a specification error.
 Econometrica, 47(1), 153--161. \doi{10.2307/1912352}
 }
 \seealso{
-\code{\link{method_calib}}, \code{\link{method_tilt}}
+\code{\link{method_calib}}, \code{\link{method_exptilt}}
 
 Tools for the result: \code{\link{nmar_diagnostics}}, \code{\link{nmar_weak_ci}},
 \code{\link{nmar_sensitivity}}, \code{\link{nmar_bias}}, \code{\link{nmar_gof}},

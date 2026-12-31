@@ -29,14 +29,14 @@ test_that("observed covariates are those of the nonrespondent, also in a domain"
   s <- cov_data(1200, 2)
   d <- s$full
   d$inc[!s$r] <- NA
-  fit <- quiet(nmar(log(inc) ~ x + z + g | z, d, method_tilt()))
+  fit <- quiet(nmar(log(inc) ~ x + z + g | z, d, method_exptilt()))
   i <- nmar_impute(fit, M = 2, seed = 1)
   expect_named(i, c("row", "imp", "y", "x", "z", "g"))
   expect_equal(i$x, d$x[i$row])
   expect_identical(i$g, d$g[i$row])
   skip_if_not_installed("survey")
   des <- survey::svydesign(ids = ~1, weights = ~w, data = transform(d, w = 2))
-  fit <- quiet(nmar(log(inc) ~ x + z | z, subset(des, g == "b"), method_tilt()))
+  fit <- quiet(nmar(log(inc) ~ x + z | z, subset(des, g == "b"), method_exptilt()))
   i <- nmar_impute(fit, M = 1, seed = 1)
   expect_equal(i$z, d$z[d$g == "b"][i$row])
 })
@@ -46,7 +46,7 @@ test_that("covariates with the names of other columns are kept", {
   d <- s$full
   d$inc[!s$r] <- NA
   names(d)[1:2] <- c("y", "row")
-  i <- nmar_impute(quiet(nmar(log(inc) ~ y + row | row, d, method_tilt())), M = 1, seed = 1)
+  i <- nmar_impute(quiet(nmar(log(inc) ~ y + row | row, d, method_exptilt())), M = 1, seed = 1)
   expect_named(i, c("row", "imp", "y", "y.1", "row.1"))
   expect_equal(i$y.1, d$y[i$row])
 })

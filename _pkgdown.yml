@@ -23,7 +23,7 @@ articles:
       # - Exponential Tilting (Nonparametric)
       - tutorial_empirical_likelihood
       - tutorial_exptilt
-      - tutorial_exptilt_nonparam
+      - tutorial_exptilt_categorical
       - tutorial_induced_logit
   - title: Developer
     # desc: >
@@ -37,7 +37,7 @@ articles:
     contents:
       - el_empirical_likelihood_theory
       - exptilt_theory
-      - exptilt_nonparam_theory
+      - exptilt_categorical_theory
       - induced_logit_theory
 
 

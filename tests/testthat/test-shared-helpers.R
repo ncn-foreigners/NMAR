@@ -21,7 +21,7 @@ test_that("moment ratios equal the direct formulas and do not overflow", {
 
 test_that("engines have a name and a short print", {
   engines <- list(empirical_likelihood = method_el(start = list(beta = 1, W = 0.5, lambda = 0)),
-                  tilting = method_tilt(), categorical_tilting = method_categorical(),
+                  exponential_tilting = method_exptilt(), exponential_tilting_categorical = method_exptilt_categorical(),
                   induced_logistic = method_induced_logit())
   labels <- c("Empirical Likelihood", "Exponential Tilting", "(categorical outcome)", "Induced Logistic")
   for (i in seq_along(engines)) {

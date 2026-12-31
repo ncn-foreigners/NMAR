@@ -106,7 +106,7 @@ test_that("tools give the same results for x1:x2, x2:x1 and a product column", {
   forms <- list(y ~ x1 + x2 + x12 + z | x1 + x2 + x12, y ~ x1 * x2 + z | x1 * x2,
                 y ~ x1 * x2 + z | x2 * x1)
   new <- transform(d[1:5, ], x1 = 0.5, x12 = 0.5 * x2)
-  for (e in list(method_calib(), method_el(), method_tilt(),
+  for (e in list(method_calib(), method_el(), method_exptilt(),
                  method_selection("calibration"))) {
     r <- fits(forms, d, e)
     out <- lapply(r, function(f) {
@@ -114,7 +114,7 @@ test_that("tools give the same results for x1:x2, x2:x1 and a product column", {
       v <- list(F = nmar_diagnostics(f)$first_stage$F, weak = s(nmar_weak_ci(f)$mean),
                 bias = s(nmar_bias(f)$estimates), resp = s(nmar_bias(f, "response")$estimates),
                 se = unname(tail(nmar_replicate(f, seed = 1, B = 5)$se, 1L)))
-      if (isTRUE(e$method %in% c("tilt", "selection"))) {
+      if (isTRUE(e$method %in% c("exptilt", "selection"))) {
         v$predict <- unname(predict(f, new))
         v$impute <- nmar_impute(f, M = 1, seed = 1)$y
       }

@@ -44,7 +44,7 @@ which is \code{NA} for nonrespondents, and on the covariates \code{b}. Totals of
 all covariates in \code{a} and \code{b} and the population size are reproduced.
 At least one covariate must stand only left of \code{|} (instrument). An instrument
 can also be categorical or a nonlinear term, see Identification in
-\code{\link{method_tilt}}.
+\code{\link{method_exptilt}}.
 
 \strong{Assumptions:}
 \itemize{
@@ -87,9 +87,9 @@ missing at random. Journal of Survey Statistics and Methodology, 5(2), 159--174.
 \doi{10.1093/jssam/smx003}
 }
 \seealso{
-\code{\link{method_tilt}}, \code{\link{method_selection}},
-  \code{\link{method_mbc}}, \code{\link{method_el}},
-  \code{\link{method_categorical}} for categorical outcomes
+\code{\link{method_exptilt}}, \code{\link{method_selection}},
+  \code{\link{method_multibc}}, \code{\link{method_el}},
+  \code{\link{method_exptilt_categorical}} for categorical outcomes
 
 Tools for the result: \code{\link{nmar_diagnostics}}, \code{\link{nmar_weak_ci}},
 \code{\link{nmar_sensitivity}}, \code{\link{nmar_bias}}, \code{\link{nmar_replicate}}

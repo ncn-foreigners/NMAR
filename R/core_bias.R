@@ -68,7 +68,7 @@
 #' is unreliable; see \code{\link{nmar_weak_ci}}.
 #'
 #' @param object Result of \code{\link{nmar}} with \code{\link{method_calib}},
-#'   \code{\link{method_el}}, \code{\link{method_tilt}} or
+#'   \code{\link{method_el}}, \code{\link{method_exptilt}} or
 #'   \code{\link{method_selection}(estimator = "calibration")}.
 #' @param adjust Covariates of the estimate under response at random: \code{"all"}, or only those
 #'   of the \code{"response"} model. Totals are those of the method, or of the sample if the

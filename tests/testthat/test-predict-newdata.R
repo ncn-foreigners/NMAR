@@ -3,7 +3,7 @@ types <- c("nonrespondents", "respondents", "population", "response")
 test_that("predict() with the data as new data equals predict() without new data", {
   d <- hand_data()
   fits <- list(
-    tilt = nmar(y ~ x + z | x, d, method = method_tilt()),
+    exptilt = nmar(y ~ x + z | x, d, method = method_exptilt()),
     likelihood = nmar(y ~ x + z | x, d, method = method_selection("likelihood")),
     heckman = nmar(y ~ x + z | x + g, d, method = method_selection("heckman"))
   )
@@ -12,7 +12,7 @@ test_that("predict() with the data as new data equals predict() without new data
                  tolerance = 1e-10, info = paste(k, t))
   }
   # rows are independent of each other
-  expect_equal(unname(predict(fits$tilt, d[5:9, ])), unname(predict(fits$tilt, d))[5:9], tolerance = 1e-10)
+  expect_equal(unname(predict(fits$exptilt, d[5:9, ])), unname(predict(fits$exptilt, d))[5:9], tolerance = 1e-10)
 })
 
 test_that("Heckman's model: predictions follow from the outcome equation and give the mean", {

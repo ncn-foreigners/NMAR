@@ -32,9 +32,9 @@ s3_engine_label <- function(name) {
     empirical_likelihood = "Empirical Likelihood (EL)",
     induced_logistic = "Induced Logistic Regression",
     calibration = "Calibration Weighting",
-    tilting = "Exponential Tilting (analytic variance)",
+    exponential_tilting = "Exponential Tilting",
     selection = "Selection Model",
-    categorical_tilting = "Exponential Tilting (categorical outcome)",
+    exponential_tilting_categorical = "Exponential Tilting (categorical outcome)",
     multiple_bias_calibration = "Multiple Bias Calibration",
     multiply_robust_calibration = "Multiply Robust Calibration",
     semiparametric = "Semiparametric Response Model",
@@ -45,9 +45,9 @@ s3_engine_label <- function(name) {
 # Name of the method for the results of engine_name(), for the line with the call.
 .method_of_label <- function(name) {
   k <- c(empirical_likelihood = "el", induced_logistic = "induced_logit",
-         calibration = "calib", tilting = "tilt", selection = "selection",
-         semiparametric = "semiparametric", categorical_tilting = "categorical",
-         multiple_bias_calibration = "mbc", multiply_robust_calibration = "multirobust")
+         calibration = "calib", exponential_tilting = "exptilt", selection = "selection",
+         semiparametric = "semiparametric", exponential_tilting_categorical = "exptilt_categorical",
+         multiple_bias_calibration = "multibc", multiply_robust_calibration = "multirobust")
   if (is.null(name) || !name %in% names(k)) return("<method>")
   m <- k[[name]]
   if (m %in% .methods_plain) paste0("\"", m, "\"") else paste0("method_", m, "(...)")

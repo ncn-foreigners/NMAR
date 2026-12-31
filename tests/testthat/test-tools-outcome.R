@@ -61,7 +61,7 @@ test_that("rows refer to the data, also for a domain of a design", {
   dom <- des
   dom$prob[d$gender == 1] <- Inf                 # weight zero, rows kept
   x <- quiet(nmar(ly ~ age + earners + hhsize + distB | hhsize + distB, dom,
-                  method_tilt(score = "riddles")))
+                  method_exptilt(score = "riddles")))
   i <- nmar_impute(x, M = 1, seed = 1)
   expect_setequal(i$row, which(is.na(d$ly) & d$gender == 0))
   p <- predict(x)
@@ -74,9 +74,9 @@ test_that("nmar_boot() repeats the fit of the engine", {
   b <- quiet(nmar_boot(fits$selection, B = 20, seed = 1))
   expect_equal(b$original[["mean"]], fits$selection$y_hat)
   expect_equal(b$type, "conditional")
-  t <- quiet(nmar_boot(fits$tilt, B = 20, seed = 1))
+  t <- quiet(nmar_boot(fits$exptilt, B = 20, seed = 1))
   expect_equal(t$type, "unconditional")
-  expect_equal(t$se[["mean"]], fits$tilt$se, tolerance = 0.6)
-  expect_error(nmar_boot(fits$tilt, type = "conditional"), "conditional")
+  expect_equal(t$se[["mean"]], fits$exptilt$se, tolerance = 0.6)
+  expect_error(nmar_boot(fits$exptilt, type = "conditional"), "conditional")
   expect_false(any(grepl("Y1", capture.output(print(t)))))
 })

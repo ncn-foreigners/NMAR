@@ -32,7 +32,7 @@
 # "riddles" it is needed if, given the covariates, the sampling probabilities
 # depend on the outcome; "morikawa" is consistent without it.
 
-.method_tilt <- function() {
+.method_exptilt <- function() {
   list(label = "exponential tilting", needs = "outcome", fit = .fit_tilt,
        mean = .mean_tilt)
 }
@@ -81,7 +81,7 @@
 # the response formula among gamma = (gamma_v, gamma_y).
 .tilt_design <- function(x, control, informative) {
   R <- x$R
-  if (!is.null(x$C)) stop("`calib` is not used by method = \"tilt\".", call. = FALSE)
+  if (!is.null(x$C)) stop("`calib` is not used by method = \"exptilt\".", call. = FALSE)
   if (all(R)) stop("There are no nonrespondents in the data.", call. = FALSE)
   if (!is.numeric(x$y)) stop("The outcome must be numeric, 0/1 if it is binary.",
                              call. = FALSE)
@@ -92,11 +92,11 @@
   }
   Z <- cbind(x$V, x$X)
   if (anyNA(Z)) {
-    stop("method = \"tilt\" needs the covariates of all nonrespondents; missing ",
+    stop("method = \"exptilt\" needs the covariates of all nonrespondents; missing ",
          "values in ", paste(unique(colnames(Z)[colSums(is.na(Z)) > 0]),
                              collapse = ", "), ".", call. = FALSE)
   }
-  if (anyNA(x$w)) stop("method = \"tilt\" needs the weights of all ",
+  if (anyNA(x$w)) stop("method = \"exptilt\" needs the weights of all ",
                        "nonrespondents.", call. = FALSE)
   inst <- setdiff(colnames(x$X), .aliased(Z[R, ]))
   if (!length(inst)) {

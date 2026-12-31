@@ -8,7 +8,7 @@ nmar_bias(object, adjust = c("all", "response"), level = 0.95)
 }
 \arguments{
 \item{object}{Result of \code{\link{nmar}} with \code{\link{method_calib}},
-\code{\link{method_el}}, \code{\link{method_tilt}} or
+\code{\link{method_el}}, \code{\link{method_exptilt}} or
 \code{\link{method_selection}(estimator = "calibration")}.}
 
 \item{adjust}{Covariates of the estimate under response at random: \code{"all"}, or only those

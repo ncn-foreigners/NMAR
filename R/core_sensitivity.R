@@ -63,7 +63,7 @@
 #' effects of the outcome and of the response covariates.
 #'
 #' @param object Result of \code{\link{nmar}} with \code{\link{method_calib}},
-#'   \code{\link{method_el}}, \code{\link{method_tilt}} or
+#'   \code{\link{method_el}}, \code{\link{method_exptilt}} or
 #'   \code{\link{method_selection}(estimator = "calibration")}.
 #' @param kappa Values of \eqn{\kappa}, instead of \code{phi}. Zero is always included.
 #' @param covariates Names of the instruments (columns of the model matrix) that may have a

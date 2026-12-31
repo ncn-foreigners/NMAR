@@ -37,7 +37,7 @@ other methods assume.
 log{P(R = 1 | y, a, b) / P(R = 0 | y, a, b)} = g(b) + gamma * y}
 with any function \eqn{g}. \strong{You do not specify} \eqn{g}: it is estimated from the
 data, and you only choose its covariates, those right of \code{|}. For a function with a
-form that you choose, use \code{\link{method_tilt}} with, for example,
+form that you choose, use \code{\link{method_exptilt}} with, for example,
 \code{poly(b, 2)} right of \code{|}. The outcome is numeric or 0/1. At least one covariate must
 stand only left of \code{|} (instrument); functions of \code{b}, such as
 \code{I(b^2)}, are no instruments here. All covariates must be observed for
@@ -84,7 +84,7 @@ of \code{y}: no interaction of \code{y} and \code{b}, and the logit link.
 \strong{Comparison with a linear response model.} Bias of the mean and coverage of 95\%
 intervals in 400 simulated samples of 1000 units. The mean of \code{y} contains the
 same \eqn{g}; the respondents' mean had a bias between -0.30 and -0.15. The other two
-columns are \code{\link{method_tilt}} with linear effects and with natural splines
+columns are \code{\link{method_exptilt}} with linear effects and with natural splines
 without interactions (4 degrees of freedom, 3 for each of two covariates) on both sides of
 \code{|}:
 \tabular{lrrr}{
@@ -173,6 +173,6 @@ nonignorable nonresponse models. Scandinavian Journal of Statistics, 50(4), 1795
 \doi{10.1111/sjos.12652}
 }
 \seealso{
-\code{\link{method_tilt}}, \code{\link{method_calib}}
+\code{\link{method_exptilt}}, \code{\link{method_calib}}
 }
 \keyword{engine}

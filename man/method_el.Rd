@@ -150,7 +150,7 @@ Wu, C. (2005). Algorithms and R codes for the pseudo empirical likelihood method
 in survey sampling. Survey Methodology, 31(2), 239-243.
 }
 \seealso{
-\code{\link{method_calib}}, \code{\link{method_tilt}},
+\code{\link{method_calib}}, \code{\link{method_exptilt}},
   \code{\link{method_selection}}
 }
 \keyword{engine}

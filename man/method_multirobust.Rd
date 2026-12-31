@@ -51,7 +51,7 @@ estimate is the weighted mean of \code{y}. The order of the pairs does not matte
 supported.
 \item Both models of one pair are correct. A correct response model does not help
 if its outcome model is wrong; \code{\link{method_calib}} and the default of
-\code{\link{method_tilt}} need the response model only.
+\code{\link{method_exptilt}} need the response model only.
 \item All response models are identified, also the wrong ones. Each needs an
 instrument: a covariate related to \code{y} that is not in the model and does not
 affect response given \code{y} and the model's covariates. They are estimated as
@@ -105,7 +105,7 @@ Han, P. (2018). Calibration and multiple robustness when data are missing not at
 random. Statistica Sinica, 28(4), 1725--1740. \doi{10.5705/ss.202015.0408}
 }
 \seealso{
-\code{\link{model_pair}}, \code{\link{method_mbc}},
-  \code{\link{method_calib}}, \code{\link{method_tilt}}
+\code{\link{model_pair}}, \code{\link{method_multibc}},
+  \code{\link{method_calib}}, \code{\link{method_exptilt}}
 }
 \keyword{engine}

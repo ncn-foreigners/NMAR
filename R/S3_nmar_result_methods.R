@@ -27,7 +27,7 @@ vcov.nmar_result <- function(object, ...) {
 
 #' Wald confidence interval for NMAR results
 #'
-#' The interval of a mean is symmetric. For shares of \code{\link{method_categorical}} it is
+#' The interval of a mean is symmetric. For shares of \code{\link{method_exptilt_categorical}} it is
 #' computed on the logit scale, so that it lies between 0 and 1.
 #'
 #' @param object An object of class `nmar_result`.
@@ -231,11 +231,11 @@ fitted.nmar_result <- function(object, ...) {
 #' informative attributes.
 #'
 #' The mean of the outcome with these weights is the reported mean for
-#' \code{\link{method_calib}}, \code{\link{method_el}}, \code{\link{method_mbc}},
+#' \code{\link{method_calib}}, \code{\link{method_el}}, \code{\link{method_multibc}},
 #' \code{\link{method_multirobust}} and
 #' \code{\link{method_selection}} without imputation.
-#' \code{\link{method_tilt}}, \code{\link{method_semiparametric}},
-#' \code{\link{method_categorical}} and \code{\link{method_selection}} with imputation also
+#' \code{\link{method_exptilt}}, \code{\link{method_semiparametric}},
+#' \code{\link{method_exptilt_categorical}} and \code{\link{method_selection}} with imputation also
 #' use expected values for nonrespondents, so there both means differ.
 #' \code{\link{method_induced_logit}} has no weights; the result is \code{numeric(0)}.
 #'

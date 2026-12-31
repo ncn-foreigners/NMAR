@@ -63,6 +63,6 @@ test_that("Engines accept parentheses and transforms in RHS partitions", {
   expect_equal(names(coef(fit)), c("(Intercept)", "Y_miss", "Z1", "I(X1^2)"))
 # Tilting with simple pattern (no overlap: response-only depends on Z1 and its transform)
   expect_no_error(suppressWarnings(
-    nmar(Y_miss ~ (X1 + X2) | (Z1 + I(Z1^2)), data = df, method = method_tilt())
+    nmar(Y_miss ~ (X1 + X2) | (Z1 + I(Z1^2)), data = df, method = method_exptilt())
   ))
 })

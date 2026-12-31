@@ -2,7 +2,7 @@
 #
 # nmar(y ~ a | b, data, engine): y is NA for nonrespondents, b holds the response
 # covariates besides y, a the others. Each engine stores `method`, the arguments of
-# nmar_fit() in `args` and the options of the method in `options`. method_mbc() and
+# nmar_fit() in `args` and the options of the method in `options`. method_multibc() and
 # method_multirobust() take lists of models: there the formula is y ~ a, a the
 # calibration variables.
 
@@ -27,7 +27,7 @@
 
 # Methods for independent units with bootstrap standard errors. Their weights are not
 # inverse response probabilities.
-.boot_methods <- c("mbc", "multirobust")
+.boot_methods <- c("multibc", "multirobust")
 
 .check_flag <- function(v, name) {
   if (!is.logical(v) || length(v) != 1L || is.na(v)) {
@@ -55,7 +55,7 @@
 #' all covariates in \code{a} and \code{b} and the population size are reproduced.
 #' At least one covariate must stand only left of \code{|} (instrument). An instrument
 #' can also be categorical or a nonlinear term, see Identification in
-#' \code{\link{method_tilt}}.
+#' \code{\link{method_exptilt}}.
 #'
 #' \strong{Assumptions:}
 #' \itemize{
@@ -100,9 +100,9 @@
 #' Kott, P. S., and Liao, D. (2017). Calibration weighting for nonresponse that is not
 #' missing at random. Journal of Survey Statistics and Methodology, 5(2), 159--174.
 #' \doi{10.1093/jssam/smx003}
-#' @seealso \code{\link{method_tilt}}, \code{\link{method_selection}},
-#'   \code{\link{method_mbc}}, \code{\link{method_el}},
-#'   \code{\link{method_categorical}} for categorical outcomes
+#' @seealso \code{\link{method_exptilt}}, \code{\link{method_selection}},
+#'   \code{\link{method_multibc}}, \code{\link{method_el}},
+#'   \code{\link{method_exptilt_categorical}} for categorical outcomes
 #'
 #' Tools for the result: \code{\link{nmar_diagnostics}}, \code{\link{nmar_weak_ci}},
 #' \code{\link{nmar_sensitivity}}, \code{\link{nmar_bias}}, \code{\link{nmar_replicate}}
@@ -124,7 +124,7 @@ method_calib <- function(link = c("logit", "probit", "cloglog"), totals = NULL,
                  list(reduce = match.arg(reduce)), control)
 }
 
-#' Exponential tilting with analytic standard errors
+#' Exponential tilting
 #'
 #' Combines a response model with a model for the outcome among respondents. Two
 #' versions are available: the efficient score of Morikawa and Kim (2021) and the
@@ -234,7 +234,7 @@ method_calib <- function(link = c("logit", "probit", "cloglog"), totals = NULL,
 #' for nonignorable nonresponse. Journal of Survey Statistics and Methodology, 4(2),
 #' 215--245. \doi{10.1093/jssam/smv047}
 #' @seealso \code{\link{method_calib}}, \code{\link{method_selection}},
-#'   \code{\link{method_semiparametric}}, \code{\link{method_categorical}}
+#'   \code{\link{method_semiparametric}}, \code{\link{method_exptilt_categorical}}
 #'
 #' Tools for the result: \code{\link{nmar_diagnostics}}, \code{\link{nmar_weak_ci}},
 #' \code{\link{nmar_sensitivity}}, \code{\link{nmar_bias}}, \code{\link{nmar_gof}},
@@ -247,20 +247,20 @@ method_calib <- function(link = c("logit", "probit", "cloglog"), totals = NULL,
 #' y <- 1 + x1 + x2 + rnorm(1000)
 #' y[runif(1000) > plogis(1.5 - 0.5 * y)] <- NA
 #' d <- data.frame(y, x1, x2)
-#' nmar(y ~ x1 + x2 | x2, d, method = method_tilt())
-#' nmar(y ~ x1 + x2 | x2, d, method = method_tilt(score = "riddles"))
+#' nmar(y ~ x1 + x2 | x2, d, method = method_exptilt())
+#' nmar(y ~ x1 + x2 | x2, d, method = method_exptilt(score = "riddles"))
 #'
 #' # the mean of y is not linear in x2: x2^2 as the instrument
 #' d$y <- 1 + x2 + 0.8 * x2^2 + rnorm(1000)
 #' d$y[runif(1000) > plogis(1.5 - 0.5 * d$y)] <- NA
-#' nmar(y ~ poly(x2, 2) | x2, d, method = method_tilt())
+#' nmar(y ~ poly(x2, 2) | x2, d, method = method_exptilt())
 #' @keywords engine
 #' @export
-method_tilt <- function(score = c("auto", "morikawa", "riddles"),
+method_exptilt <- function(score = c("auto", "morikawa", "riddles"),
                         link = c("logit", "probit", "cloglog"),
                         family = stats::gaussian(), informative = FALSE,
                         variance = NULL, control = list()) {
-  .method_engine("tilt", list(link = match.arg(link), family = family,
+  .method_engine("exptilt", list(link = match.arg(link), family = family,
                               variance = variance),
                  list(score = match.arg(score),
                       informative = .check_flag(informative, "informative")), control)
@@ -279,7 +279,7 @@ method_tilt <- function(score = c("auto", "morikawa", "riddles"),
 #' log{P(R = 1 | y, a, b) / P(R = 0 | y, a, b)} = g(b) + gamma * y}
 #' with any function \eqn{g}. \strong{You do not specify} \eqn{g}: it is estimated from the
 #' data, and you only choose its covariates, those right of \code{|}. For a function with a
-#' form that you choose, use \code{\link{method_tilt}} with, for example,
+#' form that you choose, use \code{\link{method_exptilt}} with, for example,
 #' \code{poly(b, 2)} right of \code{|}. The outcome is numeric or 0/1. At least one covariate must
 #' stand only left of \code{|} (instrument); functions of \code{b}, such as
 #' \code{I(b^2)}, are no instruments here. All covariates must be observed for
@@ -326,7 +326,7 @@ method_tilt <- function(score = c("auto", "morikawa", "riddles"),
 #' \strong{Comparison with a linear response model.} Bias of the mean and coverage of 95\%
 #' intervals in 400 simulated samples of 1000 units. The mean of \code{y} contains the
 #' same \eqn{g}; the respondents' mean had a bias between -0.30 and -0.15. The other two
-#' columns are \code{\link{method_tilt}} with linear effects and with natural splines
+#' columns are \code{\link{method_exptilt}} with linear effects and with natural splines
 #' without interactions (4 degrees of freedom, 3 for each of two covariates) on both sides of
 #' \code{|}:
 #' \tabular{lrrr}{
@@ -402,7 +402,7 @@ method_tilt <- function(score = c("auto", "morikawa", "riddles"),
 #' Uehara, M., Lee, D., and Kim, J. K. (2023). Statistical inference with semiparametric
 #' nonignorable nonresponse models. Scandinavian Journal of Statistics, 50(4), 1795--1817.
 #' \doi{10.1111/sjos.12652}
-#' @seealso \code{\link{method_tilt}}, \code{\link{method_calib}}
+#' @seealso \code{\link{method_exptilt}}, \code{\link{method_calib}}
 #' @examples
 #' set.seed(1)
 #' n <- 1000
@@ -435,7 +435,7 @@ method_semiparametric <- function(bandwidth = NULL, variance = NULL, control = l
                  list(bandwidth = bandwidth), control)
 }
 
-#' Categorical outcomes
+#' Exponential tilting for categorical outcomes
 #'
 #' Estimates the shares of the categories of an outcome with two or more categories.
 #' Combines a response model that contains the outcome with the distribution of the
@@ -506,7 +506,7 @@ method_semiparametric <- function(bandwidth = NULL, variance = NULL, control = l
 #' Riddles, M. K., Kim, J. K., and Im, J. (2016). A propensity-score-adjustment method
 #' for nonignorable nonresponse. Journal of Survey Statistics and Methodology, 4(2),
 #' 215--245. \doi{10.1093/jssam/smv047}
-#' @seealso \code{\link{method_tilt}} for numeric outcomes
+#' @seealso \code{\link{method_exptilt}} for numeric outcomes
 #' @examples
 #' # Exit poll: from counts to one row per voter, NA for refusals
 #' data(voting)
@@ -520,16 +520,17 @@ method_semiparametric <- function(bandwidth = NULL, variance = NULL, control = l
 #'
 #' # Response depends on the vote and gender, age is the instrument. All voters of B
 #' # are estimated to respond, hence the warning.
-#' fit <- nmar(vote ~ Age_group | Gender, polls, method = method_categorical())
+#' fit <- nmar(vote ~ Age_group | Gender, polls, method = method_exptilt_categorical())
 #' fit
 #' confint(fit)
 #' @keywords engine
 #' @export
-method_categorical <- function(outcome_model = c("auto", "cells", "logit"),
-                               interactions = FALSE,
-                               link = c("logit", "probit", "cloglog"),
-                               variance = NULL, control = list()) {
-  .method_engine("categorical", list(link = match.arg(link), variance = variance),
+method_exptilt_categorical <- function(outcome_model = c("auto", "cells", "logit"),
+                                       interactions = FALSE,
+                                       link = c("logit", "probit", "cloglog"),
+                                       variance = NULL, control = list()){
+  .method_engine("exptilt_categorical",
+                 list(link = match.arg(link), variance = variance),
                  list(outcome_model = match.arg(outcome_model),
                       interactions = .check_flag(interactions, "interactions")), control)
 }
@@ -545,7 +546,7 @@ method_categorical <- function(outcome_model = c("auto", "cells", "logit"),
 #' which is \code{NA} for nonrespondents, and on the covariates \code{b}. The outcome
 #' model contains \code{a} and \code{b}, for \code{"heckman"} only \code{a}. The covariate
 #' on one side only (instrument) can be categorical or a nonlinear term, see
-#' Identification in \code{\link{method_tilt}}.
+#' Identification in \code{\link{method_exptilt}}.
 #'
 #' \strong{Estimators:}
 #' \describe{
@@ -591,7 +592,7 @@ method_categorical <- function(outcome_model = c("auto", "cells", "logit"),
 #'   \code{estimator = "heckman"}. See Details.
 #' @param link Link of the response model; always \code{"probit"} for
 #'   \code{estimator = "heckman"}.
-#' @param family Family of the outcome model, as in \code{\link{method_tilt}}.
+#' @param family Family of the outcome model, as in \code{\link{method_exptilt}}.
 #' @param totals Population totals for \code{estimator = "calibration"}, see
 #'   \code{\link{method_calib}}.
 #' @param informative Use the survey weights to fit the outcome model? By default
@@ -604,7 +605,7 @@ method_categorical <- function(outcome_model = c("auto", "cells", "logit"),
 #'
 #' Heckman, J. J. (1979). Sample selection bias as a specification error.
 #' Econometrica, 47(1), 153--161. \doi{10.2307/1912352}
-#' @seealso \code{\link{method_calib}}, \code{\link{method_tilt}}
+#' @seealso \code{\link{method_calib}}, \code{\link{method_exptilt}}
 #'
 #' Tools for the result: \code{\link{nmar_diagnostics}}, \code{\link{nmar_weak_ci}},
 #' \code{\link{nmar_sensitivity}}, \code{\link{nmar_bias}}, \code{\link{nmar_gof}},
@@ -681,7 +682,7 @@ method_selection <- function(estimator = c("calibration", "likelihood", "heckman
 #' statistical inference under nonignorable nonresponse. Biometrics, 81(2), ujaf044.
 #' \doi{10.1093/biomtc/ujaf044}
 #' @seealso \code{\link{method_multirobust}}, \code{\link{method_calib}},
-#'   \code{\link{method_tilt}}
+#'   \code{\link{method_exptilt}}
 #' @examples
 #' set.seed(1)
 #' sim <- function(n) {
@@ -691,12 +692,12 @@ method_selection <- function(estimator = c("calibration", "likelihood", "heckman
 #' }
 #' d <- sim(1000)
 #' d$y[runif(1000) > plogis(1.5 - 0.5 * d$y)] <- NA
-#' eng <- method_mbc(response = list(main = ~ y + x2, other = ~ y + x1, mar = ~ x1 + x2),
+#' eng <- method_multibc(response = list(main = ~ y + x2, other = ~ y + x1, mar = ~ x1 + x2),
 #'                   validation = sim(100), bootstrap_reps = 20)
 #' nmar(y ~ x1 + x2, d, method = eng)
 #' @keywords engine
 #' @export
-method_mbc <- function(response, validation, outcome = NULL, link = "logit",
+method_multibc <- function(response, validation, outcome = NULL, link = "logit",
                        bootstrap_reps = 200, control = list()) {
   if (missing(response)) {
     stop("`response` is needed: a list of response models, for example ",
@@ -716,7 +717,7 @@ method_mbc <- function(response, validation, outcome = NULL, link = "logit",
   if (!length(link) %in% c(1L, length(response))) {
     stop("`link` must have one element, or one for each response model.", call. = FALSE)
   }
-  .method_engine("mbc", list(), list(response = response, outcome = outcome, links = link,
+  .method_engine("multibc", list(), list(response = response, outcome = outcome, links = link,
                                      validation = validation,
                                      B = .check_reps(bootstrap_reps)), control)
 }
@@ -795,7 +796,7 @@ print.nmar_model_pair <- function(x, ...) {
 #' supported.
 #' \item Both models of one pair are correct. A correct response model does not help
 #' if its outcome model is wrong; \code{\link{method_calib}} and the default of
-#' \code{\link{method_tilt}} need the response model only.
+#' \code{\link{method_exptilt}} need the response model only.
 #' \item All response models are identified, also the wrong ones. Each needs an
 #' instrument: a covariate related to \code{y} that is not in the model and does not
 #' affect response given \code{y} and the model's covariates. They are estimated as
@@ -839,8 +840,8 @@ print.nmar_model_pair <- function(x, ...) {
 #' @references
 #' Han, P. (2018). Calibration and multiple robustness when data are missing not at
 #' random. Statistica Sinica, 28(4), 1725--1740. \doi{10.5705/ss.202015.0408}
-#' @seealso \code{\link{model_pair}}, \code{\link{method_mbc}},
-#'   \code{\link{method_calib}}, \code{\link{method_tilt}}
+#' @seealso \code{\link{model_pair}}, \code{\link{method_multibc}},
+#'   \code{\link{method_calib}}, \code{\link{method_exptilt}}
 #' @examples
 #' set.seed(1)
 #' x1 <- rnorm(1000)
@@ -883,7 +884,7 @@ method_multirobust <- function(pairs, link = c("logit", "probit", "cloglog"),
   y <- formula[[2L]]
   if (any(c("|", ".", "offset") %in% all.names(formula[[3L]]))) {
     stop("Write the formula as y ~ a, without `|`, `.` and offsets, for ", name,
-         ": the response models are given in `", if (engine$method == "mbc") "response"
+         ": the response models are given in `", if (engine$method == "multibc") "response"
          else "pairs", "`.", call. = FALSE)
   }
   .check_intercept(formula[[3L]])
@@ -946,7 +947,7 @@ method_multirobust <- function(pairs, link = c("logit", "probit", "cloglog"),
 .check_numeric_outcome <- function(v) {
   if (is.factor(v) || is.character(v)) {
     stop("The outcome is a factor or text; this method needs a numeric outcome. For the ",
-         "shares of categories use method_categorical().", call. = FALSE)
+         "shares of categories use method_exptilt_categorical().", call. = FALSE)
   }
   # a mean of dates or time differences would lose its unit
   if (!is.numeric(v) && !is.logical(v)) {
@@ -975,7 +976,7 @@ method_multirobust <- function(pairs, link = c("logit", "probit", "cloglog"),
   la <- .match_terms(lab(a), lb)
   both <- union(la, lb)
   if (!all(lb %in% again(both))) both <- union(lb, la)
-  cat <- engine$method == "categorical"
+  cat <- engine$method == "exptilt_categorical"
   v <- eval(y, if (.is_design(data)) data$variables else data, environment(formula))
   if (cat) {
     if (length(unique(v[!is.na(v)])) < 2L) {
@@ -1036,7 +1037,7 @@ run_engine.nmar_engine_method <- function(engine, formula, data, trace_level = 0
   }
   fs <- if (boot) .list_formulas(formula, engine, data) else
     .method_formulas(formula, engine, data)
-  cat <- engine$method == "categorical"
+  cat <- engine$method == "exptilt_categorical"
   opts <- engine$options
   opts$outcome <- NULL                                  # it is in `fs`
   if (cat) {
@@ -1134,8 +1135,9 @@ run_engine.nmar_engine_method <- function(engine, formula, data, trace_level = 0
 #' @keywords engine_view
 #' @export
 engine_name.nmar_engine_method <- function(x) {
-  switch(x$method, calib = "calibration", tilt = "tilting", selection = "selection",
-         categorical = "categorical_tilting", mbc = "multiple_bias_calibration",
+  switch(x$method, calib = "calibration", exptilt = "exponential_tilting", selection = "selection",
+         exptilt_categorical = "exponential_tilting_categorical",
+         multibc = "multiple_bias_calibration",
          multirobust = "multiply_robust_calibration", semiparametric = "semiparametric")
 }
 

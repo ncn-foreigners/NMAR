@@ -142,11 +142,11 @@ test_that("method_induced_logit() with interactions", {
   for (i in 2:3) expect_equal(r[[i]]$y_hat, r[[1L]]$y_hat, tolerance = 1e-5)
 })
 
-test_that("method_categorical(): two factors in the response model equal one", {
+test_that("method_exptilt_categorical(): two factors in the response model equal one", {
   d <- inter_data(1500)
   d$y <- factor(ifelse(d$y > 1, "high", "low"))
   for (inter in c(FALSE, TRUE)) {
-    e <- method_categorical("logit", interactions = inter)
+    e <- method_exptilt_categorical("logit", interactions = inter)
     r <- fits(list(y ~ z + x1 | gh, y ~ z + x1 | g * h, y ~ z + x1 | h * g), d, e)
     for (i in 2:3) expect_same_fit(r[[i]], r[[1L]], paste(inter, i), coefs = FALSE)
   }
@@ -157,7 +157,7 @@ test_that("lists of models can contain interactions", {
   v <- inter_data()[1:200, ]
   v$y <- 1 + v$x1 + v$z + rep(c(-1, 1), 100)
   a <- y ~ x1 + x2 + x12 + z
-  mbc <- function(f) nmar(a, d, method = method_mbc(list(f), v, bootstrap_reps = 0))$y_hat
+  mbc <- function(f) nmar(a, d, method = method_multibc(list(f), v, bootstrap_reps = 0))$y_hat
   expect_equal(mbc(~ y + x1 * x2), mbc(~ y + x1 + x2 + x12), tolerance = 1e-6)
   expect_equal(mbc(~ y + x2 * x1), mbc(~ y + x1 + x2 + x12), tolerance = 1e-6)
   mr <- function(p) nmar(a, d, method = method_multirobust(list(p), bootstrap_reps = 0))$y_hat
@@ -168,7 +168,7 @@ test_that("lists of models can contain interactions", {
 
 test_that("predict() with a factor by number for new data with one level", {
   d <- inter_data()
-  r <- fits(list(y ~ gb + gc + gb_x1 + gc_x1 + z | x1, y ~ g * x1 + z | x1), d, method_tilt())
+  r <- fits(list(y ~ gb + gc + gb_x1 + gc_x1 + z | x1, y ~ g * x1 + z | x1), d, method_exptilt())
   new <- d[d$g == "b", ][1:4, ]
   new$g <- as.character(new$g)
   expect_equal(unname(predict(r[[2L]], new)), unname(predict(r[[1L]], new)), tolerance = 1e-5)
@@ -176,7 +176,7 @@ test_that("predict() with a factor by number for new data with one level", {
 
 test_that("nmar_select() compares response models with interactions", {
   d <- inter_data()
-  f <- nmar(y ~ x1 * x2 + z | x1, d, method = method_tilt())
+  f <- nmar(y ~ x1 * x2 + z | x1, d, method = method_exptilt())
   s <- lapply(list(~ x1 + x2 + x12, ~ x1 * x2, ~ x2 * x1), function(m) nmar_select(f, m))
   num <- function(x) unlist(Filter(is.numeric, as.list(as.data.frame(x$table))))
   expect_true(length(num(s[[1L]])) > 0)

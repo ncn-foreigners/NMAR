@@ -243,7 +243,7 @@
 #' are corrected for the design (Rao and Scott, 1984). BIC, also after Lumley and Scott, is
 #' reported only if one candidate contains all others.
 #'
-#' @param object Result of \code{\link{nmar}} with \code{\link{method_tilt}} or
+#' @param object Result of \code{\link{nmar}} with \code{\link{method_exptilt}} or
 #'   \code{\link{method_selection}} (not \code{"heckman"}). It supplies the data, the outcome
 #'   model and the link. The covariates of all nonrespondents must be observed.
 #' @param ... Response models as one-sided formulas. Unlike in \code{\link{nmar}}, the outcome
@@ -276,7 +276,7 @@
 #' d <- data.frame(age = runif(1000, 25, 64), size = 1 + rpois(1000, 1.5))
 #' d$y <- 7 + 0.03 * d$age - 0.1 * d$size + rnorm(1000, 0, 0.4)
 #' d$y[runif(1000) > plogis(6.3 - 0.8 * d$y + 0.1 * d$size)] <- NA
-#' fit <- nmar(y ~ age + size | size, d, method = method_tilt())
+#' fit <- nmar(y ~ age + size | size, d, method = method_exptilt())
 #' nmar_select(fit, "without y" = ~ size, "with y" = ~ size + y, interaction = ~ size * y)
 #' @keywords tool
 #' @export

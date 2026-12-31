@@ -8,7 +8,7 @@ r41 <- function(n = 600, seed = 1) {
   d
 }
 r41_f <- y ~ x1 + x2 | x2
-r41_engines <- list(calib = method_calib, tilt = method_tilt, selection = method_selection,
+r41_engines <- list(calib = method_calib, exptilt = method_exptilt, selection = method_selection,
                     el = method_el)
 
 test_that("17: a loose tolerance is reduced, and wrong control values are errors", {
@@ -38,8 +38,8 @@ test_that("17: a loose tolerance is reduced, and wrong control values are errors
 test_that("18: options that must be TRUE or FALSE are checked", {
   for (v in list("yes", NA, c(TRUE, FALSE), 1, NULL)) {
     expect_error(method_selection(imputation = v), "`imputation` must be TRUE or FALSE")
-    expect_error(method_tilt(informative = v), "`informative` must be TRUE or FALSE")
-    expect_error(method_categorical(interactions = v), "`interactions` must be TRUE or FALSE")
+    expect_error(method_exptilt(informative = v), "`informative` must be TRUE or FALSE")
+    expect_error(method_exptilt_categorical(interactions = v), "`interactions` must be TRUE or FALSE")
     if (!is.null(v)) {
       expect_error(method_selection(informative = v), "`informative` must be TRUE or FALSE")
     }
@@ -72,12 +72,12 @@ test_that("20: a formula without intercept is an error and not silently changed"
   v <- transform(d[1:100, ], y = full)
   for (f in list(y ~ x1 + x2 - 1 | x2, y ~ 0 + x1 | x2, y ~ x1 | 0, y ~ x1 + x2 | x2 - 1,
                  y ~ x1 - 1)) {
-    for (e in list(method_calib(), method_tilt(), method_selection())) {
+    for (e in list(method_calib(), method_exptilt(), method_selection())) {
       expect_error(nmar(f, d, e), "have an intercept")
     }
-    expect_error(nmar(f, transform(d, y = cut(y, 3)), method_categorical()), "have an intercept")
+    expect_error(nmar(f, transform(d, y = cut(y, 3)), method_exptilt_categorical()), "have an intercept")
   }
-  expect_error(nmar(y ~ x1 + x2 - 1, d, method_mbc(~ y + x1, v)), "have an intercept")
+  expect_error(nmar(y ~ x1 + x2 - 1, d, method_multibc(~ y + x1, v)), "have an intercept")
   # `| 1`, no response covariates, is a model with an intercept
   expect_equal(nmar(y ~ x1 | 1, d, method_calib())$y_hat, nmar(y ~ x1, d, method_calib())$y_hat)
 })
@@ -89,11 +89,11 @@ test_that("21: negative weights of a design are an error for all engines", {
   des <- function(w) survey::svydesign(ids = ~1, weights = w, data = d)
   bad <- des(replace(w, 1:3, -1))
   y3 <- transform(d, y = cut(y, 3))
-  for (e in list(method_calib(), method_tilt(), method_selection(), method_el())) {
+  for (e in list(method_calib(), method_exptilt(), method_selection(), method_el())) {
     expect_error(nmar(r41_f, bad, e), "negative")
   }
   expect_error(nmar(r41_f, survey::svydesign(ids = ~1, weights = replace(w, 1:3, -1), data = y3),
-                    method_categorical()), "negative")
+                    method_exptilt_categorical()), "negative")
   # zero weights are units outside a domain
   zero <- des(replace(w, 1:3, 0))
   expect_equal(nmar(r41_f, zero, method_calib())$y_hat,
@@ -115,7 +115,7 @@ test_that("23: fractions of bootstrap samples and starting values of the wrong f
   v <- transform(r41(100), y = full)
   p <- list(model_pair(~ y + x1, ~ x1 + x2))
   for (B in list(2.5, "5", NA, -1, c(5, 6), Inf, NULL)) {
-    expect_error(method_mbc(~ y + x1, v, bootstrap_reps = B), "non-negative whole number")
+    expect_error(method_multibc(~ y + x1, v, bootstrap_reps = B), "non-negative whole number")
     expect_error(method_multirobust(p, bootstrap_reps = B), "non-negative whole number")
   }
   expect_identical(method_multirobust(p, bootstrap_reps = 5)$options$B, 5L)
@@ -137,10 +137,10 @@ test_that("24: trace_level prints the steps of the new engines", {
   v <- transform(r41(100, 2), y = full)
   y3 <- transform(d, y = cut(y, c(-Inf, 0, 2, Inf), labels = c("a", "b", "c")))
   run <- list(
-    list(r41_f, d, method_calib()), list(r41_f, d, method_tilt()),
+    list(r41_f, d, method_calib()), list(r41_f, d, method_exptilt()),
     list(r41_f, d, method_selection()), list(r41_f, d, method_selection("likelihood")),
-    list(r41_f, d, method_el()), list(r41_f, y3, method_categorical()),
-    list(y ~ x1 + x2, d, method_mbc(~ y + x2, v, bootstrap_reps = 3)),
+    list(r41_f, d, method_el()), list(r41_f, y3, method_exptilt_categorical()),
+    list(y ~ x1 + x2, d, method_multibc(~ y + x2, v, bootstrap_reps = 3)),
     list(y ~ x1 + x2, d, method_multirobust(list(model_pair(~ y + x2, ~ x1 + x2)),
                                             bootstrap_reps = 3)))
   for (r in run) {
@@ -169,7 +169,7 @@ test_that("24: trace_level prints the steps of the new engines", {
 test_that("25: `validation` with missing values or without a variable", {
   d <- r41()
   v <- transform(r41(100, 2), y = full)
-  fit <- function(v, f = y ~ x1 + x2) nmar(f, d, method_mbc(~ y + x1, v, bootstrap_reps = 0))
+  fit <- function(v, f = y ~ x1 + x2) nmar(f, d, method_multibc(~ y + x1, v, bootstrap_reps = 0))
   expect_error(fit(transform(v, y = replace(y, 3, NA))), "`validation` has missing values in y\\.")
   expect_error(fit(transform(v, y = replace(y, 3, NA), x2 = replace(x2, 1, NA))),
                "`validation` has missing values in y, x2\\.")
@@ -186,11 +186,11 @@ test_that("26: an outcome that is not numeric is refused by all engines", {
               Date = transform(d, y = as.Date("2020-01-01") + y),
               complex = transform(d, y = complex(real = y, imaginary = 0)))
   for (k in names(bad)) {
-    for (e in list(method_calib(), method_tilt(), method_selection(),
+    for (e in list(method_calib(), method_exptilt(), method_selection(),
                    method_selection("likelihood"))) {
       expect_error(nmar(r41_f, bad[[k]], e), paste("The outcome is of class", k), info = k)
     }
-    expect_error(nmar(y ~ x1 + x2, bad[[k]], method_mbc(~ y + x1, v)), "The outcome is of class")
+    expect_error(nmar(y ~ x1 + x2, bad[[k]], method_multibc(~ y + x1, v)), "The outcome is of class")
     expect_error(nmar(r41_f, bad[[k]], method_el()), "must be numeric")
   }
   a <- nmar(as.numeric(y, units = "days") ~ x1 + x2 | x2, bad$difftime, method_calib())
@@ -211,7 +211,7 @@ test_that("28: which means are the respondents' mean with weights()", {
     a <- nmar(r41_f, d, e)
     expect_equal(wm(a), a$y_hat, tolerance = 1e-10)
   }
-  for (e in list(method_tilt(), method_tilt("riddles"), method_selection(imputation = TRUE))) {
+  for (e in list(method_exptilt(), method_exptilt("riddles"), method_selection(imputation = TRUE))) {
     a <- nmar(r41_f, d, e)
     expect_gt(abs(wm(a) - a$y_hat), 1e-4)        # expected values of nonrespondents
     expect_lt(abs(wm(a) - a$y_hat), a$se)
@@ -245,11 +245,11 @@ test_that("31: a clear message if there are no nonrespondents", {
   y3 <- transform(d, y = cut(full, 3))
   p <- list(model_pair(~ y + x1, ~ x1 + x2))
   only <- "There are no nonrespondents: the outcome has no missing values\\.$"
-  expect_error(nmar(r41_f, d, method_tilt()), only)
+  expect_error(nmar(r41_f, d, method_exptilt()), only)
   expect_error(nmar(r41_f, d, method_selection("likelihood")), only)
   expect_error(nmar(y ~ x1 | x2, d, method_selection("heckman")), only)
-  expect_error(nmar(r41_f, y3, method_categorical()), only)
-  expect_error(nmar(y ~ x1 + x2, d, method_mbc(~ y + x1, v)), only)
+  expect_error(nmar(r41_f, y3, method_exptilt_categorical()), only)
+  expect_error(nmar(y ~ x1 + x2, d, method_multibc(~ y + x1, v)), only)
   expect_error(nmar(y ~ x1 + x2, d, method_multirobust(p)), only)
   for (e in list(method_calib(), method_selection())) {
     expect_error(nmar(r41_f, d, e), "no nonrespondents.*give the population totals in `totals`")
@@ -265,7 +265,7 @@ test_that("33: intervals of shares stay between 0 and 1", {
   e <- cbind(1, exp(-3.2 + 0.6 * g), exp(1.5 - 1.1 * g))
   k <- 1 + rowSums(runif(n) > t(apply(e / rowSums(e), 1, cumsum)))
   d <- data.frame(y = ifelse(runif(n) < plogis(c(0.6, -0.3, 1)[k]), letters[k], NA), g = factor(g))
-  a <- nmar(y ~ g | 1, d, method_categorical())
+  a <- nmar(y ~ g | 1, d, method_exptilt_categorical())
   expect_true(all(is.finite(a$se)))
   expect_true(any(a$y_hat - qnorm(0.975) * a$se < 0))     # the old interval
   ci <- confint(a)
