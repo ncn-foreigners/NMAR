@@ -10,9 +10,12 @@
 # interactions: .ml_check().
 #
 # The outcome model is fitted to the respondents. gamma maximises the likelihood of the
-# response indicators given z. The mean-score equations of Riddles, Kim and Im (2016) are not
-# used here: without an instrument they often have only solutions far from the true value,
-# which the response indicators clearly reject.
+# response indicators given z. Beppu et al. solve the mean-score equations of Riddles, Kim and
+# Im (2016). With a(z) = E_1{(1 - p) y | z} and a logit link, the one for gamma_y is
+#   sum_R {(1 - p) y - a(z)} + sum (R - pi) a(z) / (1 - pi) = 0.
+# The first sum has mean zero only if f_1 is exactly right and says nothing about who responded.
+# With a slightly wrong f_1 it moves the solution, or gives one that the response indicators
+# clearly reject; with correct models both estimators are equally accurate (?method_exptilt).
 #
 # The mean is that of respondents' outcomes and E_0(y | z) of nonrespondents.
 

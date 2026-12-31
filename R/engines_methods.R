@@ -210,8 +210,14 @@ method_calib <- function(link = c("logit", "probit", "cloglog"), totals = NULL,
 #'
 #' \code{gamma} maximises the likelihood of the response indicators given the covariates, for the
 #' outcome model fitted to the respondents. The mean uses expected values of \code{y} for
-#' nonrespondents. \code{score} is not used: the equations of Riddles, Kim and Im often had
-#' solutions far from the true value here.
+#' nonrespondents. \code{score} is not used. Beppu et al. solve the mean-score equations of
+#' Riddles, Kim and Im (2016) instead. With correct models both were equally accurate in
+#' simulations (546 samples of 1000 units). They differed if the family of the outcome was right
+#' for the population, but only approximately for respondents (1500 units, true mean 2.15, mean of
+#' respondents 1.44 to 1.51). For counts (46 samples) the median estimate was 2.21 with the
+#' likelihood and 2.84 with the mean-score equations. For a gamma outcome (59 samples) the
+#' mean-score equations had a solution in 41\% of the samples, always below the mean of respondents.
+#' The likelihood had a maximum in 32\%, with a median estimate of 1.96.
 #'
 #' Use it with care:
 #' \itemize{
