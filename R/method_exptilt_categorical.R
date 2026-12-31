@@ -410,9 +410,14 @@
     k <- which(colSums(s$e$zero) > 0)
     some <- colSums(!s$e$zero & d$f1 > 0)[k] > 0
     out$boundary <- paste0(d$levels[k], ifelse(some, " (some groups)", ""))
+    all <- d$levels[k][!some]
     warning("Boundary solution: all units of ", paste(out$boundary, collapse = ", "),
-            " are estimated to respond. The shares can be used; standard errors are not ",
-            "available at a boundary solution and are NA.", call. = FALSE)
+            " are estimated to respond. ", if (length(all) == 1L) {
+              paste0("The share of ", all, " is the smallest possible with these data. ")
+            } else if (length(all)) {
+              paste0("The shares of ", paste(all, collapse = ", "),
+                     " are the smallest possible with these data. ")
+            }, "Standard errors are not available (NA).", call. = FALSE)
   }
   if (out$options$outcome_model == "logit") d$logit <- TRUE
   # At a boundary solution the estimates are not approximately normal, and a variance

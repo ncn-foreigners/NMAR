@@ -233,3 +233,20 @@ test_that("solutions that need many steps are found", {
   expect_warning(g <- nmar(y ~ x2 | x1, tab(c(76, 57, 42, 45), c(40, 70, 104, 97), c(84, 73, 54, 58)), e, weights = w), "Boundary")
   expect_equal(g$y_hat[1], 0.5375, tolerance = 1e-8)
 })
+
+test_that("the warning at a boundary says that the share is the smallest possible", {
+  parties <- c("Voted_A", "Voted_B", "Other", "Refusal")
+  polls <- data.frame(voting[rep(1:8, 4), c("Gender", "Age_group")],
+                      vote = rep(c("A", "B", "Other", NA), each = 8), n = unlist(voting[parties]))
+  expect_warning(f <- nmar(vote ~ Age_group | Gender, polls, method = "exptilt_categorical", counts = n),
+                 "all units of B are estimated to respond. The share of B is the smallest possible")
+  # all nonrespondents voted for other parties
+  expect_equal(f$y_hat[2L], sum(voting$Voted_B) / sum(voting$Total), tolerance = 1e-10)
+  # only in some groups: the share is larger than the smallest possible one
+  polls$A <- factor(ifelse(polls$vote == "A", "A", "other"))
+  w <- capture_warnings(g <- nmar(A ~ Gender | Age_group, polls, counts = n,
+                                  method = method_exptilt_categorical(interactions = TRUE)))
+  expect_match(w, "some groups", all = FALSE)
+  expect_false(any(grepl("smallest possible", w)))
+  expect_gt(g$y_hat[1L], sum(voting$Voted_A) / sum(voting$Total) + 0.01)
+})
