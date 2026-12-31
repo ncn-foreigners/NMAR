@@ -47,14 +47,6 @@ shared_weighted_Xty <- function(X, w, y) {
   crossprod(X, w * y)
 }
 
-#' @keywords internal
-shared_weighted_XtY <- function(X, w, Y) {
-# Compute X' (diag(w) Y) efficiently via row-wise scaling of Y
-  w <- as.numeric(w)
-  if (length(w) != nrow(X) || nrow(Y) != nrow(X)) stop("shared_weighted_XtY: nrow mismatch", call. = FALSE)
-  crossprod(X, sweep(Y, 1, w, "*"))
-}
-
 #' Indices of a maximal set of linearly independent columns, first ones preferred
 #' @keywords internal
 #' @noRd

@@ -27,12 +27,6 @@ run_engine.nmar_engine_exptilt <- function(engine, formula, data, trace_level) {
 estim_mean <- function(model) {
   UseMethod("estim_mean", model)
 }
-estim_var <- function(model) {
-  UseMethod("estim_var", model)
-}
-generate_Odds <- function(model, theta) {
-  UseMethod("generate_Odds", model)
-}
 s_function <- function(model, x, theta) {
   UseMethod("s_function", model)
 }

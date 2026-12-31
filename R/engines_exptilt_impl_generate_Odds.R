@@ -1,5 +1,4 @@
-#' @exportS3Method NULL
-generate_Odds.nmar_exptilt <- function(model, theta) {
+generate_Odds <- function(model, theta) {
   et_odds(model$family$linkinv(et_eta(model, theta)))
 }
 
