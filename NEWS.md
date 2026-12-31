@@ -14,6 +14,7 @@ New interface. The old names do not work any more. Estimates of the methods that
 - README: which method to choose, which methods weight and which use expected values, and how to extract the weights.
 - `nleqslv` is not needed any more.
 - `method_exptilt()` and `method_selection()`: an outcome model that was solved, but whose deviance still changed by rounding errors, was reported as not converged and the result was `NA`. This happened for binary outcomes with many equal rows.
+- `method_exptilt()` and `method_selection()` with a binary outcome: a unit with an extreme covariate value, and so a fitted probability close to 0 or 1, was reported as separation and the result was `NA`.
 - `method_exptilt_categorical()` finds the solution of small tables in which a group has only respondents of a category that is estimated to respond always. Before, the result was `NA`, for example for the data of Riddles, Kim and Im (2016, Appendix 3).
 
 # NMAR 0.6.0
