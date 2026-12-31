@@ -118,7 +118,8 @@ differently.
 
 ## Which method to choose?
 
-All methods need an instrument and a correct response model.
+All methods in this table need an instrument and a correct response
+model.
 [`method_multibc()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_multibc.md)
 needs one correct model in its list,
 [`method_multirobust()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_multirobust.md)
@@ -141,6 +142,21 @@ If you are not sure, start with `"calib"`, check the instrument with
 and compare the result with `"exptilt"`. If the means differ by much
 more than their standard errors, one of the models or the instrument is
 probably wrong.
+
+### What if there is no instrument?
+
+|  | [`nmar_index()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_index.md) | `method_exptilt(identification = "model")` |
+|----|----|----|
+| Result | a range of means, for given strengths of the dependence of response on `y` | one mean |
+| Outcome | continuous or binary | count, skewed or binary, with a continuous covariate |
+| Rests on | normal distribution, covariates that predict `y` | exact form of both models; a small error in one of them can give a large bias |
+
+Start with
+[`nmar_index()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_index.md)
+(Little et al., 2020). The second way (Beppu et al., 2026) is only as
+good as its two models. Its intervals should come from
+[`nmar_weak_ci()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_weak_ci.md).
+See [the example below](#no-instrument).
 
 ### Weights or imputation?
 
@@ -410,10 +426,13 @@ round(t(results), 3)
 
 An outcome with several categories: the exit poll `voting`. The data
 have one row for each combination of values, and `counts` gives the
-number of voters. Response depends on the vote and gender, age is the
-instrument. The model estimates that all voters of B responded. This is
-a boundary solution: the shares are given with a warning and without
-standard errors.
+number of voters. We assume that response depends on the vote and
+gender, but not on age: age is the instrument. This is a choice, the
+data cannot prove it. Riddles, Kim and Im (2016) use gender as the
+instrument (`vote ~ Gender | Age_group`), which gives 49% for A, 42% for
+B and 9% for others. In both models all voters of B are estimated to
+respond. This is a boundary solution: the share of B is the smallest
+possible with these data, and there are no standard errors.
 
 ``` r
 
@@ -424,9 +443,9 @@ polls <- data.frame(
   n = unlist(voting[parties])
 )
 nmar(vote ~ Age_group | Gender, data = polls, method = "exptilt_categorical", counts = n)
-#> Warning: Boundary solution: all units of B are estimated to respond. The shares
-#> can be used; standard errors are not available at a boundary solution and are
-#> NA.
+#> Warning: Boundary solution: all units of B are estimated to respond. The share
+#> of B is the smallest possible with these data. Standard errors are not
+#> available (NA).
 #> NMAR Result
 #> ------------
 #> Estimator: exponential tilting, categorical outcome, shares of respondents in cells
@@ -629,8 +648,85 @@ round(rbind(
 #> respondents    2.894 0.853 1.126
 ```
 
+### No instrument
+
+Suppose that both covariates can affect response.
+[`nmar_index()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_index.md)
+gives the mean if response depends on the covariates only (`phi = 0`),
+on `y1` only (`phi = 1`), or on both (Little et al., 2020):
+
+``` r
+
+nmar_index(y1 ~ x1 + x2, data = sample_prob)
+#> Indices of nonignorable nonresponse, normal proxy pattern-mixture model
+#> 
+#> Outcome: y1
+#> Respondents: 657 of 1000, their mean 2.8941
+#> Correlation of the outcome and its proxy: 0.83
+#> 
+#>  phi   mean  lower  upper    bias    SMUB    SMAB
+#>  0.0 2.9388 2.8244 3.0533 -0.0447 -0.0256  0.0000
+#>  0.5 2.9478 2.8341 3.0616 -0.0537 -0.0307 -0.0051
+#>  1.0 2.9587 2.8439 3.0734 -0.0645 -0.0369 -0.0113
+#> 
+#> phi: response depends on the covariates only (0), equally on both (0.5), on the outcome only (1)
+#> Union of the 95% intervals: 2.8244 to 3.0734
+```
+
+All three means are below that of the full sample, 3.080. The reason is
+a limit of the index: in these data `x2` raises response and `y1` lowers
+it, and the index does not cover opposite effects. The methods above do,
+but need `x1` as the instrument.
+
+If the outcome is a count, the form of the two models can identify the
+mean (Beppu et al., 2026). Here response falls with the number of
+visits, and the true mean is that of all values:
+
+``` r
+
+set.seed(1)
+visits <- data.frame(x = rnorm(2000))
+visits$y <- rpois(2000, exp(0.5 + 0.8 * visits$x))
+true_mean <- mean(visits$y)
+visits$y[runif(2000) > plogis(2 - 0.4 * visits$y)] <- NA
+
+result_model <- nmar(y ~ x | x, data = visits,
+                     method = method_exptilt(family = poisson(), identification = "model"))
+#> Warning: Weak identification: E(y | x) is almost linear in the covariates of
+#> the response model (F = 21). The estimate is unstable. Use the intervals of
+#> nmar_weak_ci().
+result_model
+#> NMAR Result
+#> ------------
+#> Estimator: exponential tilting, maximum likelihood
+#> Response model: logit, y + x
+#> Identified by the form of the models, F = 21 (see nmar_weak_ci())
+#> Respondents: 1444 of 2000
+#> Mean of respondents: 1.628809
+#> Mean of y: 2.438113 (se 0.102561, 95% CI: 2.237097, 2.639130)
+c(true = true_mean, response_at_random = mean(ifelse(
+  is.na(visits$y), exp(predict(glm(y ~ x, poisson, visits), visits)), visits$y)))
+#>               true response_at_random 
+#>           2.348000           2.053692
+nmar_weak_ci(result_model)
+#> Identification-robust 95% confidence sets (Anderson-Rubin)
+#> 
+#> Outcome model and response model together
+#> F of the outcome model = 21.5
+#> 
+#>                      robust                     Wald
+#> gamma_y     (-0.4715, -0.2585)             (-0.4684, -0.2581)
+#> mean        (2.194, 2.699)                 (2.237, 2.639)
+#> 
+#> Test of gamma_y = 0: AR = 35.9, df = 1, p = 2.1e-09
+```
+
 ## References
 
+- Beppu, K., Choi, J., Morikawa, K., and Im, J. (2026). Identifying
+  enhanced generalized linear model estimation with nonignorable missing
+  outcomes. Journal of the Royal Statistical Society Series A, 189(3),
+  1546-1568. <https://doi.org/10.1093/jrsssa/qnaf129>
 - Chang, T., and Kott, P. S. (2008). Using calibration weighting to
   adjust for nonresponse under a plausible model. Biometrika, 95(3),
   555-571. <https://doi.org/10.1093/biomet/asn022>
@@ -650,6 +746,10 @@ round(rbind(
   Probability Weighting Methods and a Remedy for Nonignorable Missing
   Data. Biometrics, 79(4), 3215-3226.
   <https://doi.org/10.1111/biom.13881>
+- Little, R. J. A., West, B. T., Boonstra, P. S., and Hu, J. (2020).
+  Measures of the degree of departure from ignorable sample selection.
+  Journal of Survey Statistics and Methodology, 8(5), 932-964.
+  <https://doi.org/10.1093/jssam/smz023>
 - Morikawa, K., and Kim, J. K. (2021). Semiparametric optimal estimation
   with nonignorable nonresponse data. The Annals of Statistics, 49(5),
   2991-3014. <https://doi.org/10.1214/21-AOS2070>
@@ -792,6 +892,8 @@ assumptions, imputation, and other statistics with the survey package
   : Goodness-of-fit tests of the outcome model
 - [`nmar_impute()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_impute.md)
   : Impute outcomes and covariates of nonrespondents
+- [`nmar_index()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_index.md)
+  : Indices of nonignorable nonresponse without an instrument
 - [`nmar_replicate()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_replicate.md)
   : Survey design with NMAR weights, for any statistic of the survey
   package

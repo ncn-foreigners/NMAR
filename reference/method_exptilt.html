@@ -72,6 +72,7 @@ mean-score equations of Riddles, Kim and Im (2016). Use it with
 <span>  exact <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  bootstrap_reps <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  informative <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  identification <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"instrument"</span>, <span class="st">"model"</span><span class="op">)</span>,</span>
 <span>  variance <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -122,6 +123,12 @@ covariates, and for bootstrap standard errors with weights. <code>"fractional"</
 uses the weights.</p></dd>
 
 
+<dt id="arg-identification">identification<a class="anchor" aria-label="anchor" href="#arg-identification"></a></dt>
+<dd><p><code>"instrument"</code>: at least one covariate must stand only left of
+<code>|</code>. <code>"model"</code>: no instrument is needed, the form of the models identifies the
+mean, see Details.</p></dd>
+
+
 <dt id="arg-variance">variance<a class="anchor" aria-label="anchor" href="#arg-variance"></a></dt>
 <dd><p>For data frames: <code>"superpopulation"</code> (default) or
 <code>"finite"</code>. Survey designs use the design.</p></dd>
@@ -142,8 +149,8 @@ numerical integration).</p></dd>
     <p><strong>Formula:</strong> <code>y ~ a | b</code>. The response probability depends on <code>y</code>,
 which is <code>NA</code> for nonrespondents, and on the covariates <code>b</code>. The
 outcome model contains <code>a</code> and <code>b</code>. At least one covariate must stand
-only left of <code>|</code> (instrument). All covariates must be observed for
-nonrespondents.</p>
+only left of <code>|</code> (instrument), except with <code>identification = "model"</code>. All
+covariates must be observed for nonrespondents.</p>
 <p><strong>Which score.</strong> Both use the same two models but differ in what they need
 the outcome model for:</p><dl><dt><code>"riddles"</code></dt>
 <dd><p>replaces the unknown values of nonrespondents by their
@@ -184,6 +191,38 @@ errors with standard deviation 0.5; the bias of the respondents' mean was -0.06 
 -0.10):</p><table class="table table"><tr><td>x1:x2 in the mean of y</td><td>in the log odds of response</td><td>no solution</td><td>bias</td><td>coverage of 95% intervals</td></tr><tr><td>0.6</td><td>0</td><td>0%</td><td>0.002</td><td>93%</td></tr><tr><td>0.3</td><td>0</td><td>0%</td><td>0.003</td><td>95%</td></tr><tr><td>0</td><td>0</td><td>41%</td><td>-0.059</td><td>81%</td></tr><tr><td>0.6</td><td>-0.2</td><td>0%</td><td>0.027</td><td>75%</td></tr></table><p><code><a href="nmar_diagnostics.html">nmar_diagnostics</a></code> measures the strength of the instruments,
 <code><a href="nmar_sensitivity.html">nmar_sensitivity</a></code> shows the effect of an instrument that affects
 response directly.</p>
+<p><strong>Without an instrument,</strong> <code>identification = "model"</code>: the same covariates can
+stand on both sides of <code>|</code>, as in <code>y ~ x | x</code>. The form of the two models then
+identifies the effect of <code>y</code> on response (Beppu, Choi, Morikawa and Im, 2026). This
+works if the expected outcome of respondents is not a linear function of the covariates in
+<code>b</code>, for example for counts with a log link or for a binary outcome, with a continuous
+covariate. It never works for a normal outcome with a linear mean, nor for categorical
+covariates with all their interactions. These models are errors.</p>
+<p><code>gamma</code> maximises the likelihood of the response indicators given the covariates, for the
+outcome model fitted to the respondents. The mean uses expected values of <code>y</code> for
+nonrespondents. <code>score</code> is not used. Beppu et al. solve the mean-score equations of
+Riddles, Kim and Im (2016) instead. With correct models both were equally accurate in
+simulations (546 samples of 1000 units). They differed if the family of the outcome was right
+for the population, but only approximately for respondents (1500 units, true mean 2.15, mean of
+respondents 1.44 to 1.51). For counts (46 samples) the median estimate was 2.21 with the
+likelihood and 2.84 with the mean-score equations. For a gamma outcome (59 samples) the
+mean-score equations had a solution in 41% of the samples, always below the mean of respondents.
+The likelihood had a maximum in 32%, with a median estimate of 1.96.</p>
+<p>Use it with care:</p><ul><li><p>Both models must be correct, also where the data cannot show it. Any nonlinear effect of
+the covariates on response is taken for an effect of <code>y</code>. Example: counts, 2000 units,
+log mean linear in <code>x</code>, 107 and 215 samples. The bias was -0.003 with correct models, but
+-0.12 if a small term, 0.1 times the square of <code>x</code>, was left out of the response model. With
+response at random it was 0.11, for the mean of respondents 0.26.</p></li>
+<li><p>Choose the outcome model by its fit to the respondents, for example with
+<code>AIC(glm(y ~ x, family, data))</code>, and compare several plausible ones.</p></li>
+<li><p>Identification is often weak. F measures how much of the expected outcome is not linear in
+the covariates of the response model. If it is below 30, there is a warning. If the likelihood
+has no maximum, the estimate is <code>NA</code>. <code><a href="nmar_weak_ci.html">nmar_weak_ci</a></code> gives confidence
+intervals that are valid for any strength, also without an estimate.</p></li>
+<li><p><code><a href="nmar_index.html">nmar_index</a></code> needs neither an instrument nor such a form of the models. It
+shows the mean for given strengths of the dependence.</p></li>
+</ul><p>Coverage of 95% intervals of the mean for correct models, with the number of samples (count,
+gamma, exponential and binary outcomes, 500 to 2000 units):</p><table class="table table"><tr><td>F</td><td>usual interval</td><td><code><a href="nmar_weak_ci.html">nmar_weak_ci()</a></code></td></tr><tr><td>no maximum</td><td>none</td><td>97% (108)</td></tr><tr><td>below 10</td><td>93% (1442)</td><td>99% (822)</td></tr><tr><td>10 to 30</td><td>93% (606)</td><td>99% (345)</td></tr><tr><td>above 30</td><td>91% (871)</td><td>99% (595)</td></tr></table><p>For binary outcomes the usual interval covered the mean in 88 to 90% only.</p>
 <p><strong>Expectations of nonrespondents</strong> for <code>"riddles"</code>:</p><dl><dt><code>"quadrature"</code></dt>
 <dd><p>integrals over the outcome model.</p></dd>
 
@@ -222,7 +261,11 @@ reported 1.04, with a standard error of 0.08.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
-    <p>Beppu, K., and Morikawa, K. (2024). Verifiable identification condition for
+    <p>Beppu, K., Choi, J., Morikawa, K., and Im, J. (2026). Identifying enhanced generalized
+linear model estimation with nonignorable missing outcomes. Journal of the Royal
+Statistical Society Series A: Statistics in Society, 189(3), 1546–1568.
+<a href="https://doi.org/10.1093/jrsssa/qnaf129" class="external-link">doi:10.1093/jrsssa/qnaf129</a></p>
+<p>Beppu, K., and Morikawa, K. (2024). Verifiable identification condition for
 nonignorable nonresponse data with categorical instrumental variables. Statistical
 Theory and Related Fields, 8(1), 40–50. <a href="https://doi.org/10.1080/24754269.2023.2300407" class="external-link">doi:10.1080/24754269.2023.2300407</a></p>
 <p>Morikawa, K., and Kim, J. K. (2021). Semiparametric optimal estimation with
@@ -295,6 +338,33 @@ for nonignorable nonresponse. Journal of Survey Statistics and Methodology, 4(2)
 <span class="r-out co"><span class="r-pr">#&gt;</span> Respondents: 649 of 1000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Mean of respondents: 1.333456</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Mean of y: 1.796429 (se 0.065655, 95% CI: 1.667747, 1.925111)</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># a count and no instrument: identified by the log link</span></span></span>
+<span class="r-in"><span><span class="va">d</span><span class="op">$</span><span class="va">visits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Poisson.html" class="external-link">rpois</a></span><span class="op">(</span><span class="fl">1000</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fl">0.5</span> <span class="op">+</span> <span class="fl">0.8</span> <span class="op">*</span> <span class="va">x1</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">d</span><span class="op">$</span><span class="va">visits</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">1000</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="fl">2</span> <span class="op">-</span> <span class="fl">0.4</span> <span class="op">*</span> <span class="va">d</span><span class="op">$</span><span class="va">visits</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA</span></span></span>
+<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="nmar.html">nmar</a></span><span class="op">(</span><span class="va">visits</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">|</span> <span class="va">x1</span>, <span class="va">d</span>,</span></span>
+<span class="r-in"><span>            method <span class="op">=</span> <span class="fu">method_exptilt</span><span class="op">(</span>family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson</a></span><span class="op">(</span><span class="op">)</span>, identification <span class="op">=</span> <span class="st">"model"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Weak identification: E(y | x) is almost linear in the covariates of the response model (F = 13). The estimate is unstable. Use the intervals of nmar_weak_ci().</span>
+<span class="r-in"><span><span class="va">fit</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> NMAR Result</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ------------</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Estimator: exponential tilting, maximum likelihood</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Response model: logit, visits + x1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Identified by the form of the models, F = 13 (see nmar_weak_ci())</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Respondents: 737 of 1000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Mean of respondents: 1.594301</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Mean of visits: 2.276587 (se 0.142208, 95% CI: 1.997864, 2.555309)</span>
+<span class="r-in"><span><span class="fu"><a href="nmar_weak_ci.html">nmar_weak_ci</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Identification-robust 95% confidence sets (Anderson-Rubin)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Outcome model and response model together</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F of the outcome model = 13.3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                      robust                     Wald</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> gamma_y     (-0.5376, -0.143)              (-0.5263, -0.1422)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> mean        (1.949, 2.663)                 (1.998, 2.555)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Test of gamma_y = 0: AR = 10.9, df = 1, p = 0.00096</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

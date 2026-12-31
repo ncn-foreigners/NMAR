@@ -138,8 +138,9 @@ least the number of response parameters.</p></li>
 <li><p>For <code>"logit"</code>, the model of the outcome among respondents is correct.</p></li>
 </ul><p><strong>Boundary solutions.</strong> With weak instruments or few nonrespondents the
 solution often has response probability 1 for a category: its coefficient is
-<code>Inf</code>, and a warning is given. The shares can still be used. Standard errors
-are then <code>NA</code>: at the bound the estimates are not approximately normal.</p>
+<code>Inf</code>, and a warning is given. The share of this category is then the smallest
+possible with these data: no nonrespondent belongs to it. Standard errors are
+<code>NA</code>: at the bound the estimates are not approximately normal.</p>
 <p><strong>Sample size.</strong> The method needs large samples. In simulations with three
 categories (four settings, 1500 units) the bias of a share was up to 0.03, against
 0.07 among respondents, and 21–55% of the samples had a boundary solution, so no
@@ -184,10 +185,12 @@ for nonignorable nonresponse. Journal of Survey Statistics and Methodology, 4(2)
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5 Female     20-29    A 106</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6 Female     30-39    A 129</span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Response depends on the vote and gender, age is the instrument. All voters of B</span></span></span>
-<span class="r-in"><span><span class="co"># are estimated to respond, hence the warning.</span></span></span>
+<span class="r-in"><span><span class="co"># We assume that response depends on the vote and gender, but not on age: age is the</span></span></span>
+<span class="r-in"><span><span class="co"># instrument. This is a choice, the data cannot prove it. Riddles, Kim and Im (2016) use</span></span></span>
+<span class="r-in"><span><span class="co"># gender as the instrument, vote ~ Gender | Age_group. All voters of B are estimated to</span></span></span>
+<span class="r-in"><span><span class="co"># respond, hence the warning.</span></span></span>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="nmar.html">nmar</a></span><span class="op">(</span><span class="va">vote</span> <span class="op">~</span> <span class="va">Age_group</span> <span class="op">|</span> <span class="va">Gender</span>, <span class="va">polls</span>, method <span class="op">=</span> <span class="st">"exptilt_categorical"</span>, counts <span class="op">=</span> <span class="va">n</span><span class="op">)</span></span></span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Boundary solution: all units of B are estimated to respond. The shares can be used; standard errors are not available at a boundary solution and are NA.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Boundary solution: all units of B are estimated to respond. The share of B is the smallest possible with these data. Standard errors are not available (NA).</span>
 <span class="r-in"><span><span class="va">fit</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> NMAR Result</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ------------</span>

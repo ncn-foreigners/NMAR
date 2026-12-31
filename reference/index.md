@@ -100,6 +100,8 @@ assumptions, imputation, and other statistics with the survey package
   : Goodness-of-fit tests of the outcome model
 - [`nmar_impute()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_impute.md)
   : Impute outcomes and covariates of nonrespondents
+- [`nmar_index()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_index.md)
+  : Indices of nonignorable nonresponse without an instrument
 - [`nmar_replicate()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_replicate.md)
   : Survey design with NMAR weights, for any statistic of the survey
   package

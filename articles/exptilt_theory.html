@@ -248,16 +248,53 @@ the instruments: they shift the distribution of <span class="math inline">y</spa
 Without an instrument <span class="math inline">\gamma_y</span> rests
 only on the assumed form of <span class="math inline">f_1</span> and
 <span class="math inline">F</span>, and <code><a href="../reference/method_exptilt.html">method_exptilt()</a></code>
-stops. With a weak instrument the equations can have no solution, and
-the estimate is <code>NA</code>. The help page of
-<code><a href="../reference/method_exptilt.html">method_exptilt()</a></code> shows simulations, and
-<code><a href="../reference/nmar_diagnostics.html">nmar_diagnostics()</a></code> measures the strength of the
-instruments.</p>
+stops, unless <code>identification = "model"</code> is given. With a
+weak instrument the equations can have no solution, and the estimate is
+<code>NA</code>. The help page of <code><a href="../reference/method_exptilt.html">method_exptilt()</a></code> shows
+simulations, and <code><a href="../reference/nmar_diagnostics.html">nmar_diagnostics()</a></code> measures the strength
+of the instruments.</p>
+</div>
+<div class="section level2">
+<h2 id="without-an-instrument">Without an instrument<a class="anchor" aria-label="anchor" href="#without-an-instrument"></a>
+</h2>
+<p>With <code>identification = "model"</code> all covariates can be in
+the response model, <span class="math inline">v = x</span> (Beppu et
+al., 2026). The two models give the response probability given the
+covariates only,</p>
+<p><span class="math display">\pi(x) = P(R = 1 \mid x) = \frac{1}{1 +
+E_1\{O(v, Y) \mid x\}}, \qquad
+\text{logit}\, \pi(x) = v^T \gamma_v - \log E_1\{\exp(-\gamma_y Y) \mid
+x\} \ \text{(logit link)}.</span></p>
+<p><span class="math inline">x</span> and <span class="math inline">R</span> are known for all units. So <span class="math inline">\gamma_y</span> is identified if the last term is
+not a linear function of <span class="math inline">v</span>. Its
+derivative with respect to <span class="math inline">\gamma_y</span> is
+<span class="math inline">E_0(Y \mid x)</span>, which is <span class="math inline">E_1(Y \mid x)</span> at <span class="math inline">\gamma_y = 0</span>. For a normal <span class="math inline">f_1</span> with a linear mean the term is linear,
+and <span class="math inline">\gamma_y</span> is not identified. For a
+Poisson <span class="math inline">f_1</span> it is <span class="math inline">\mu(x) \{\exp(-\gamma_y) - 1\}</span> and identifies
+<span class="math inline">\gamma_y</span> if <span class="math inline">\mu(x)</span> is not linear.</p>
+<p><strong>Estimator.</strong> <span class="math inline">\gamma</span>
+maximizes <span class="math inline">\sum_i R_i \log \pi(x_i) + (1 - R_i)
+\log\{1 - \pi(x_i)\}</span> with <span class="math inline">f_1</span>
+fitted to the respondents. The method computes the maximum over <span class="math inline">\gamma_v</span> for a grid of values of <span class="math inline">\gamma_y</span> and so finds the global one. If the
+likelihood still grows at the end of the grid, the estimate is
+<code>NA</code>. The mean is that of <code>"riddles"</code>.</p>
+<p><strong>Confidence sets.</strong> For the true <span class="math inline">\gamma_y</span>, <span class="math inline">\sum_i
+\{R_i - \pi(x_i)\} u(x_i)</span> has mean zero for any function <span class="math inline">u</span>. <code><a href="../reference/nmar_weak_ci.html">nmar_weak_ci()</a></code> solves these
+equations with <span class="math inline">u = v</span> for <span class="math inline">\gamma_v</span>, which works for any strength of
+identification, and tests <span class="math inline">\gamma_y</span> with
+<span class="math inline">u = \log E_1\{\exp(-\gamma_y Y) \mid x\} /
+\gamma_y</span>. The set contains the values of <span class="math inline">\gamma_y</span> that this test does not reject, and
+the means that belong to them.</p>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
 <ul>
+<li>Beppu, K., Choi, J., Morikawa, K., and Im, J. (2026). Identifying
+enhanced generalized linear model estimation with nonignorable missing
+outcomes. Journal of the Royal Statistical Society Series A, 189(3),
+1546-1568. <a href="https://doi.org/10.1093/jrsssa/qnaf129" class="external-link uri">https://doi.org/10.1093/jrsssa/qnaf129</a>
+</li>
 <li>Morikawa, K., and Kim, J. K. (2021). Semiparametric optimal
 estimation with nonignorable nonresponse data. The Annals of Statistics,
 49(5), 2991-3014. <a href="https://doi.org/10.1214/21-AOS2070" class="external-link uri">https://doi.org/10.1214/21-AOS2070</a>

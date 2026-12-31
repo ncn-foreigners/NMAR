@@ -131,8 +131,8 @@ each row stands for. Data with one row per person need no counts.</p>
 <code>b</code>. The covariates <code>a</code> that stand only left of
 <code>|</code> are the instruments. They are related to <code>y</code>,
 but do not affect response given <code>y</code> and <code>b</code>.</p>
-<p>Here response depends on the vote and on gender, and age is the
-instrument. For party A against all others:</p>
+<p>Here we assume that response depends on the vote and on gender, but
+not on age: age is the instrument. For party A against all others:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">polls</span><span class="op">$</span><span class="va">A</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">polls</span><span class="op">$</span><span class="va">vote</span> <span class="op">==</span> <span class="st">"A"</span>, <span class="st">"A"</span>, <span class="st">"other"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">A</span> <span class="op">~</span> <span class="va">Age_group</span> <span class="op">|</span> <span class="va">Gender</span>, data <span class="op">=</span> <span class="va">polls</span>, method <span class="op">=</span> <span class="st">"exptilt_categorical"</span>, counts <span class="op">=</span> <span class="va">n</span><span class="op">)</span></span>
@@ -155,19 +155,26 @@ instrument. For party A against all others:</p>
 <span><span class="co">#&gt; GenderMale  0.237471   0.082164 2.890227 0.003850</span></span></code></pre></div>
 <p><code>fit$y_hat</code> and <code>fit$se</code> have one value for
 each category.</p>
+<p>This fit shows how to use the function. It is not a good model for
+these data: the likelihood ratio statistic against a model with a
+separate response rate in every group is 26.6, and it was below 26 in
+all of 2593 samples simulated from the fitted model. One reason is that
+<code>other</code> joins B with the small parties, which differ in
+response in the model with three parties below. The standard error
+assumes that the model is correct, so it is too small here.</p>
 </div>
 <div class="section level2">
 <h2 id="boundary-solutions">Boundary solutions<a class="anchor" aria-label="anchor" href="#boundary-solutions"></a>
 </h2>
 <p>With three parties the model estimates that all voters of party B
 responded. The response probability is then 1, at the boundary of its
-range. The shares are given with a warning and without standard
-errors.</p>
+range. The share of B is the smallest possible with these data, because
+no refusal is assigned to B. There are no standard errors.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">vote</span> <span class="op">~</span> <span class="va">Age_group</span> <span class="op">|</span> <span class="va">Gender</span>, data <span class="op">=</span> <span class="va">polls</span>, method <span class="op">=</span> <span class="st">"exptilt_categorical"</span>, counts <span class="op">=</span> <span class="va">n</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning: Boundary solution: all units of B are estimated to respond. The shares</span></span>
-<span><span class="co">#&gt; can be used; standard errors are not available at a boundary solution and are</span></span>
-<span><span class="co">#&gt; NA.</span></span>
+<span><span class="co">#&gt; Warning: Boundary solution: all units of B are estimated to respond. The share</span></span>
+<span><span class="co">#&gt; of B is the smallest possible with these data. Standard errors are not</span></span>
+<span><span class="co">#&gt; available (NA).</span></span>
 <span><span class="co">#&gt; NMAR Result</span></span>
 <span><span class="co">#&gt; ------------</span></span>
 <span><span class="co">#&gt; Estimator: exponential tilting, categorical outcome, shares of respondents in cells</span></span>
@@ -189,14 +196,17 @@ values of <code>b</code>. With <code>interactions = TRUE</code> it
 differs. This is the fully nonparametric approach of Riddles, Kim and Im
 (2016, Appendix 2). For every value of <code>b</code> the instruments
 then need at least as many categories as the outcome.</p>
+<p>The choice of the instrument matters. With gender as the instrument,
+as in the paper, <code>vote ~ Gender | Age_group</code> gives 48.8
+percent for A instead of 53.0. The data do not clearly reject either
+model.</p>
 <p>The paper uses age in the response model and gender as the
 instrument. Two genders are enough for party A against all others:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">A</span> <span class="op">~</span> <span class="va">Gender</span> <span class="op">|</span> <span class="va">Age_group</span>, data <span class="op">=</span> <span class="va">polls</span>, counts <span class="op">=</span> <span class="va">n</span>,</span>
 <span>            method <span class="op">=</span> <span class="fu"><a href="../reference/method_exptilt_categorical.html">method_exptilt_categorical</a></span><span class="op">(</span>interactions <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning: Boundary solution: all units of A (some groups), other (some groups)</span></span>
-<span><span class="co">#&gt; are estimated to respond. The shares can be used; standard errors are not</span></span>
-<span><span class="co">#&gt; available at a boundary solution and are NA.</span></span>
+<span><span class="co">#&gt; are estimated to respond. Standard errors are not available (NA).</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fl">100</span> <span class="op">*</span> <span class="va">fit</span><span class="op">$</span><span class="va">y_hat</span>, <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 51.7 48.3</span></span></code></pre></div>
 <p>The official result of party A was 51.2 percent, and the paper

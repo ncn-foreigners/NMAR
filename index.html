@@ -275,7 +275,7 @@
 <div class="section level2">
 <h2 id="which-method-to-choose">Which method to choose?<a class="anchor" aria-label="anchor" href="#which-method-to-choose"></a>
 </h2>
-<p>All methods need an instrument and a correct response model. <code><a href="reference/method_multibc.html">method_multibc()</a></code> needs one correct model in its list, <code><a href="reference/method_multirobust.html">method_multirobust()</a></code> one pair in which both models are correct. The methods differ in what else they use:</p>
+<p>All methods in this table need an instrument and a correct response model. <code><a href="reference/method_multibc.html">method_multibc()</a></code> needs one correct model in its list, <code><a href="reference/method_multirobust.html">method_multirobust()</a></code> one pair in which both models are correct. The methods differ in what else they use:</p>
 <table class="table">
 <colgroup>
 <col width="50%">
@@ -327,6 +327,42 @@
 </tbody>
 </table>
 <p>If you are not sure, start with <code>"calib"</code>, check the instrument with <code><a href="reference/nmar_diagnostics.html">nmar_diagnostics()</a></code>, and compare the result with <code>"exptilt"</code>. If the means differ by much more than their standard errors, one of the models or the instrument is probably wrong.</p>
+<div class="section level3">
+<h3 id="what-if-there-is-no-instrument">What if there is no instrument?<a class="anchor" aria-label="anchor" href="#what-if-there-is-no-instrument"></a>
+</h3>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr>
+<th></th>
+<th><code><a href="reference/nmar_index.html">nmar_index()</a></code></th>
+<th><code>method_exptilt(identification = "model")</code></th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Result</td>
+<td>a range of means, for given strengths of the dependence of response on <code>y</code>
+</td>
+<td>one mean</td>
+</tr>
+<tr>
+<td>Outcome</td>
+<td>continuous or binary</td>
+<td>count, skewed or binary, with a continuous covariate</td>
+</tr>
+<tr>
+<td>Rests on</td>
+<td>normal distribution, covariates that predict <code>y</code>
+</td>
+<td>exact form of both models; a small error in one of them can give a large bias</td>
+</tr>
+</tbody>
+</table>
+<p>Start with <code><a href="reference/nmar_index.html">nmar_index()</a></code> (Little et al., 2020). The second way (Beppu et al., 2026) is only as good as its two models. Its intervals should come from <code><a href="reference/nmar_weak_ci.html">nmar_weak_ci()</a></code>. See <a href="#no-instrument">the example below</a>.</p>
+</div>
 <div class="section level3">
 <h3 id="weights-or-imputation">Weights or imputation?<a class="anchor" aria-label="anchor" href="#weights-or-imputation"></a>
 </h3>
@@ -855,7 +891,7 @@ Selection model by calibration
 <span><span class="co">#&gt; selection            3.139 0.067 1.738 0.085</span></span>
 <span><span class="co">#&gt; selection_imputation 3.132 0.066 1.670 0.070</span></span>
 <span><span class="co">#&gt; selection_likelihood 3.145 0.067 1.911 0.196</span></span></code></pre></div>
-<p>An outcome with several categories: the exit poll <code>voting</code>. The data have one row for each combination of values, and <code>counts</code> gives the number of voters. Response depends on the vote and gender, age is the instrument. The model estimates that all voters of B responded. This is a boundary solution: the shares are given with a warning and without standard errors.</p>
+<p>An outcome with several categories: the exit poll <code>voting</code>. The data have one row for each combination of values, and <code>counts</code> gives the number of voters. We assume that response depends on the vote and gender, but not on age: age is the instrument. This is a choice, the data cannot prove it. Riddles, Kim and Im (2016) use gender as the instrument (<code>vote ~ Gender | Age_group</code>), which gives 49% for A, 42% for B and 9% for others. In both models all voters of B are estimated to respond. This is a boundary solution: the share of B is the smallest possible with these data, and there are no standard errors.</p>
 <div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">parties</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Voted_A"</span>, <span class="st">"Voted_B"</span>, <span class="st">"Other"</span>, <span class="st">"Refusal"</span><span class="op">)</span></span>
 <span><span class="va">polls</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
@@ -864,9 +900,9 @@ Selection model by calibration
 <span>  n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="va">voting</span><span class="op">[</span><span class="va">parties</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">vote</span> <span class="op">~</span> <span class="va">Age_group</span> <span class="op">|</span> <span class="va">Gender</span>, data <span class="op">=</span> <span class="va">polls</span>, method <span class="op">=</span> <span class="st">"exptilt_categorical"</span>, counts <span class="op">=</span> <span class="va">n</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning: Boundary solution: all units of B are estimated to respond. The shares</span></span>
-<span><span class="co">#&gt; can be used; standard errors are not available at a boundary solution and are</span></span>
-<span><span class="co">#&gt; NA.</span></span>
+<span><span class="co">#&gt; Warning: Boundary solution: all units of B are estimated to respond. The share</span></span>
+<span><span class="co">#&gt; of B is the smallest possible with these data. Standard errors are not</span></span>
+<span><span class="co">#&gt; available (NA).</span></span>
 <span><span class="co">#&gt; NMAR Result</span></span>
 <span><span class="co">#&gt; ------------</span></span>
 <span><span class="co">#&gt; Estimator: exponential tilting, categorical outcome, shares of respondents in cells</span></span>
@@ -1101,11 +1137,71 @@ Selection model by calibration
 <span><span class="co">#&gt; imputed        3.456 1.326 0.781</span></span>
 <span><span class="co">#&gt; respondents    2.894 0.853 1.126</span></span></code></pre></div>
 </div>
+<div class="section level3">
+<h3 id="no-instrument">No instrument<a class="anchor" aria-label="anchor" href="#no-instrument"></a>
+</h3>
+<p>Suppose that both covariates can affect response. <code><a href="reference/nmar_index.html">nmar_index()</a></code> gives the mean if response depends on the covariates only (<code>phi = 0</code>), on <code>y1</code> only (<code>phi = 1</code>), or on both (Little et al., 2020):</p>
+<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="reference/nmar_index.html">nmar_index</a></span><span class="op">(</span><span class="va">y1</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span>, data <span class="op">=</span> <span class="va">sample_prob</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Indices of nonignorable nonresponse, normal proxy pattern-mixture model</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Outcome: y1</span></span>
+<span><span class="co">#&gt; Respondents: 657 of 1000, their mean 2.8941</span></span>
+<span><span class="co">#&gt; Correlation of the outcome and its proxy: 0.83</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;  phi   mean  lower  upper    bias    SMUB    SMAB</span></span>
+<span><span class="co">#&gt;  0.0 2.9388 2.8244 3.0533 -0.0447 -0.0256  0.0000</span></span>
+<span><span class="co">#&gt;  0.5 2.9478 2.8341 3.0616 -0.0537 -0.0307 -0.0051</span></span>
+<span><span class="co">#&gt;  1.0 2.9587 2.8439 3.0734 -0.0645 -0.0369 -0.0113</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; phi: response depends on the covariates only (0), equally on both (0.5), on the outcome only (1)</span></span>
+<span><span class="co">#&gt; Union of the 95% intervals: 2.8244 to 3.0734</span></span></code></pre></div>
+<p>All three means are below that of the full sample, 3.080. The reason is a limit of the index: in these data <code>x2</code> raises response and <code>y1</code> lowers it, and the index does not cover opposite effects. The methods above do, but need <code>x1</code> as the instrument.</p>
+<p>If the outcome is a count, the form of the two models can identify the mean (Beppu et al., 2026). Here response falls with the number of visits, and the true mean is that of all values:</p>
+<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">visits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">2000</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">visits</span><span class="op">$</span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Poisson.html" class="external-link">rpois</a></span><span class="op">(</span><span class="fl">2000</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fl">0.5</span> <span class="op">+</span> <span class="fl">0.8</span> <span class="op">*</span> <span class="va">visits</span><span class="op">$</span><span class="va">x</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">true_mean</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">visits</span><span class="op">$</span><span class="va">y</span><span class="op">)</span></span>
+<span><span class="va">visits</span><span class="op">$</span><span class="va">y</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">2000</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="fl">2</span> <span class="op">-</span> <span class="fl">0.4</span> <span class="op">*</span> <span class="va">visits</span><span class="op">$</span><span class="va">y</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA</span></span>
+<span></span>
+<span><span class="va">result_model</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x</span> <span class="op">|</span> <span class="va">x</span>, data <span class="op">=</span> <span class="va">visits</span>,</span>
+<span>                     method <span class="op">=</span> <span class="fu"><a href="reference/method_exptilt.html">method_exptilt</a></span><span class="op">(</span>family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson</a></span><span class="op">(</span><span class="op">)</span>, identification <span class="op">=</span> <span class="st">"model"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Warning: Weak identification: E(y | x) is almost linear in the covariates of</span></span>
+<span><span class="co">#&gt; the response model (F = 21). The estimate is unstable. Use the intervals of</span></span>
+<span><span class="co">#&gt; nmar_weak_ci().</span></span>
+<span><span class="va">result_model</span></span>
+<span><span class="co">#&gt; NMAR Result</span></span>
+<span><span class="co">#&gt; ------------</span></span>
+<span><span class="co">#&gt; Estimator: exponential tilting, maximum likelihood</span></span>
+<span><span class="co">#&gt; Response model: logit, y + x</span></span>
+<span><span class="co">#&gt; Identified by the form of the models, F = 21 (see nmar_weak_ci())</span></span>
+<span><span class="co">#&gt; Respondents: 1444 of 2000</span></span>
+<span><span class="co">#&gt; Mean of respondents: 1.628809</span></span>
+<span><span class="co">#&gt; Mean of y: 2.438113 (se 0.102561, 95% CI: 2.237097, 2.639130)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>true <span class="op">=</span> <span class="va">true_mean</span>, response_at_random <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">visits</span><span class="op">$</span><span class="va">y</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x</span>, <span class="va">poisson</span>, <span class="va">visits</span><span class="op">)</span>, <span class="va">visits</span><span class="op">)</span><span class="op">)</span>, <span class="va">visits</span><span class="op">$</span><span class="va">y</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;               true response_at_random </span></span>
+<span><span class="co">#&gt;           2.348000           2.053692</span></span>
+<span><span class="fu"><a href="reference/nmar_weak_ci.html">nmar_weak_ci</a></span><span class="op">(</span><span class="va">result_model</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Identification-robust 95% confidence sets (Anderson-Rubin)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Outcome model and response model together</span></span>
+<span><span class="co">#&gt; F of the outcome model = 21.5</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;                      robust                     Wald</span></span>
+<span><span class="co">#&gt; gamma_y     (-0.4715, -0.2585)             (-0.4684, -0.2581)</span></span>
+<span><span class="co">#&gt; mean        (2.194, 2.699)                 (2.237, 2.639)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Test of gamma_y = 0: AR = 35.9, df = 1, p = 2.1e-09</span></span></code></pre></div>
+</div>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
 <ul>
+<li>Beppu, K., Choi, J., Morikawa, K., and Im, J. (2026). Identifying enhanced generalized linear model estimation with nonignorable missing outcomes. Journal of the Royal Statistical Society Series A, 189(3), 1546-1568. <a href="https://doi.org/10.1093/jrsssa/qnaf129" class="external-link uri">https://doi.org/10.1093/jrsssa/qnaf129</a>
+</li>
 <li>Chang, T., and Kott, P. S. (2008). Using calibration weighting to adjust for nonresponse under a plausible model. Biometrika, 95(3), 555-571. <a href="https://doi.org/10.1093/biomet/asn022" class="external-link uri">https://doi.org/10.1093/biomet/asn022</a>
 </li>
 <li>Cho, S., Kim, J. K., and Qiu, Y. (2025). Multiple bias calibration for valid statistical inference under nonignorable nonresponse. Biometrics, 81(2), ujaf044. <a href="https://doi.org/10.1093/biomtc/ujaf044" class="external-link uri">https://doi.org/10.1093/biomtc/ujaf044</a>
@@ -1117,6 +1213,8 @@ Selection model by calibration
 <li>Kott, P. S., and Liao, D. (2017). Calibration weighting for nonresponse that is not missing at random. Journal of Survey Statistics and Methodology, 5(2), 159-174. <a href="https://doi.org/10.1093/jssam/smx003" class="external-link uri">https://doi.org/10.1093/jssam/smx003</a>
 </li>
 <li>Li, P., Qin, J., and Liu, Y. (2023). Instability of Inverse Probability Weighting Methods and a Remedy for Nonignorable Missing Data. Biometrics, 79(4), 3215-3226. <a href="https://doi.org/10.1111/biom.13881" class="external-link uri">https://doi.org/10.1111/biom.13881</a>
+</li>
+<li>Little, R. J. A., West, B. T., Boonstra, P. S., and Hu, J. (2020). Measures of the degree of departure from ignorable sample selection. Journal of Survey Statistics and Methodology, 8(5), 932-964. <a href="https://doi.org/10.1093/jssam/smz023" class="external-link uri">https://doi.org/10.1093/jssam/smz023</a>
 </li>
 <li>Morikawa, K., and Kim, J. K. (2021). Semiparametric optimal estimation with nonignorable nonresponse data. The Annals of Statistics, 49(5), 2991-3014. <a href="https://doi.org/10.1214/21-AOS2070" class="external-link uri">https://doi.org/10.1214/21-AOS2070</a>
 </li>
@@ -1136,7 +1234,7 @@ Selection model by calibration
 <h2 id="citation">Citation<a class="anchor" aria-label="anchor" href="#citation"></a>
 </h2>
 <p>If you use NMAR in academic work, please cite the package and the relevant method paper(s):</p>
-<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/citation.html" class="external-link">citation</a></span><span class="op">(</span><span class="st">"NMAR"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">

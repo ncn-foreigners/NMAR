@@ -48,7 +48,11 @@ then. The same holds if the instrument is a nonlinear term, such as
 10 in 175 of 176 samples. With several covariates in the response model
 that have no total, as
 [`method_el`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_el.md)
-allows, F for the outcome alone has no meaning and is `NA`.
+allows, F for the outcome alone has no meaning and is `NA`. For
+`method_exptilt(identification = "model")` F measures the part of the
+expected outcome that is not linear in the covariates of the response
+model. It should be above 30, see
+[`method_exptilt`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md).
 
 **Extra totals.** With more totals than response parameters, the J test
 checks whether one response model can reproduce all of them. A small

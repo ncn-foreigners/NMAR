@@ -191,7 +191,7 @@ nmar(y ~ x1 + x2 | x2, data = d, method = method_exptilt(score = "riddles"))
 tab <- data.frame(vote = c("A", "B", NA, "A", "B", NA), age = rep(c("old", "young"), each = 3),
                   n = c(60, 25, 15, 20, 45, 35))
 nmar(vote ~ age, data = tab, method = "exptilt_categorical", counts = n)
-#> Warning: Boundary solution: all units of A are estimated to respond. The shares can be used; standard errors are not available at a boundary solution and are NA.
+#> Warning: Boundary solution: all units of A are estimated to respond. The share of A is the smallest possible with these data. Standard errors are not available (NA).
 #> NMAR Result
 #> ------------
 #> Estimator: exponential tilting, categorical outcome, shares of respondents in cells

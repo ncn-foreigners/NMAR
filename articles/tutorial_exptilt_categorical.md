@@ -60,8 +60,8 @@ no counts.
 stand only left of `|` are the instruments. They are related to `y`, but
 do not affect response given `y` and `b`.
 
-Here response depends on the vote and on gender, and age is the
-instrument. For party A against all others:
+Here we assume that response depends on the vote and on gender, but not
+on age: age is the instrument. For party A against all others:
 
 ``` r
 
@@ -88,18 +88,27 @@ summary(fit)
 
 `fit$y_hat` and `fit$se` have one value for each category.
 
+This fit shows how to use the function. It is not a good model for these
+data: the likelihood ratio statistic against a model with a separate
+response rate in every group is 26.6, and it was below 26 in all of 2593
+samples simulated from the fitted model. One reason is that `other`
+joins B with the small parties, which differ in response in the model
+with three parties below. The standard error assumes that the model is
+correct, so it is too small here.
+
 ## Boundary solutions
 
 With three parties the model estimates that all voters of party B
 responded. The response probability is then 1, at the boundary of its
-range. The shares are given with a warning and without standard errors.
+range. The share of B is the smallest possible with these data, because
+no refusal is assigned to B. There are no standard errors.
 
 ``` r
 
 nmar(vote ~ Age_group | Gender, data = polls, method = "exptilt_categorical", counts = n)
-#> Warning: Boundary solution: all units of B are estimated to respond. The shares
-#> can be used; standard errors are not available at a boundary solution and are
-#> NA.
+#> Warning: Boundary solution: all units of B are estimated to respond. The share
+#> of B is the smallest possible with these data. Standard errors are not
+#> available (NA).
 #> NMAR Result
 #> ------------
 #> Estimator: exponential tilting, categorical outcome, shares of respondents in cells
@@ -122,6 +131,10 @@ nonparametric approach of Riddles, Kim and Im (2016, Appendix 2). For
 every value of `b` the instruments then need at least as many categories
 as the outcome.
 
+The choice of the instrument matters. With gender as the instrument, as
+in the paper, `vote ~ Gender | Age_group` gives 48.8 percent for A
+instead of 53.0. The data do not clearly reject either model.
+
 The paper uses age in the response model and gender as the instrument.
 Two genders are enough for party A against all others:
 
@@ -130,8 +143,7 @@ Two genders are enough for party A against all others:
 fit <- nmar(A ~ Gender | Age_group, data = polls, counts = n,
             method = method_exptilt_categorical(interactions = TRUE))
 #> Warning: Boundary solution: all units of A (some groups), other (some groups)
-#> are estimated to respond. The shares can be used; standard errors are not
-#> available at a boundary solution and are NA.
+#> are estimated to respond. Standard errors are not available (NA).
 round(100 * fit$y_hat, 1)
 #> [1] 51.7 48.3
 ```

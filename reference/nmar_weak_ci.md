@@ -15,7 +15,7 @@ nmar_weak_ci(
   type = c("projection", "subset"),
   min_ess = 30,
   range = NULL,
-  assume = c("response", "shadow")
+  assume = c("response", "shadow", "outcome")
 )
 
 # S3 method for class 'nmar_weak_ci'
@@ -54,7 +54,7 @@ plot(
 
 - min_ess:
 
-  Smallest effective number of respondents.
+  Smallest effective number of respondents, for `assume = "response"`.
 
 - range:
 
@@ -63,9 +63,9 @@ plot(
 
 - assume:
 
-  `"response"`: the response model of the fit; `"shadow"`: see Details.
-  For the latter only `level` is used, and there is no set for
-  \\\gamma_y\\.
+  `"response"`: the response model of the fit; `"outcome"`: also its
+  outcome model; `"shadow"`: see Details. For the latter only `level` is
+  used, and there is no set for \\\gamma_y\\.
 
 - x:
 
@@ -126,6 +126,22 @@ covariates. The set is often shorter, because the linear relation is
 extrapolated to all values of the outcome. The linear relation is tested
 among respondents (`reset`).
 
+**With the outcome model, `assume = "outcome"`,** for
+[`method_exptilt`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md).
+For each value of \\\gamma_y\\ the outcome model of respondents and the
+response model give the response probability of every unit given its
+covariates. The set contains the values for which these probabilities
+agree with the units that responded. Both models must be correct, but no
+instrument is needed, and no total. This is the default for results with
+`identification = "model"`. The test always has one degree of freedom.
+In simulations with 500 and 2000 units and count, gamma, exponential and
+binary outcomes, the test accepted the true \\\gamma_y\\ in 92–98% of
+samples (300 for each of 48 cases), also if the covariate was not
+related to the outcome. For skewed outcomes the upper end of the mean is
+often infinite: a gamma distribution allows very large values of
+nonrespondents, unless `range` excludes a response probability that
+falls with the outcome.
+
 **Simulations.** With 1000 units, 60% response and 400 samples for each
 case, the 95% sets covered the true mean and the true coefficient in
 94–99% of the samples, for strong, weak and useless instruments. The
@@ -135,12 +151,13 @@ instruments, but in 76% if the instrument was not related to the outcome
 
 **Range.** With a very strong effect of the outcome a few respondents
 carry all the weight, and no large-sample test is reliable. The search
-ends where the effective number of respondents falls below `min_ess`. If
-the set reaches this limit, its end is reported as infinite. If the set
-has separate pieces and some values can be excluded from subject
-knowledge, give `range`. \\\gamma_y\\ times the standard deviation of
-the outcome is the change of the linear predictor per standard
-deviation.
+ends where the effective number of respondents falls below `min_ess`, or
+with `assume = "outcome"` where the expected mean of nonrespondents
+leaves the range of the data by more than its width. If the set reaches
+this limit, its end is reported as infinite. If the set has separate
+pieces and some values can be excluded from subject knowledge, give
+`range`. \\\gamma_y\\ times the standard deviation of the outcome is the
+change of the linear predictor per standard deviation.
 
 **Several extra totals.** The test then also has power against a wrong
 response model. An empty set means that no value of \\\gamma_y\\ fits

@@ -70,7 +70,7 @@ unbounded, which is the correct answer then.</p>
 <span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"projection"</span>, <span class="st">"subset"</span><span class="op">)</span>,</span>
 <span>  min_ess <span class="op">=</span> <span class="fl">30</span>,</span>
 <span>  range <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  assume <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"response"</span>, <span class="st">"shadow"</span><span class="op">)</span></span>
+<span>  assume <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"response"</span>, <span class="st">"shadow"</span>, <span class="st">"outcome"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'nmar_weak_ci'</span></span>
@@ -104,7 +104,7 @@ of the sample are taken.</p></dd>
 
 
 <dt id="arg-min-ess">min_ess<a class="anchor" aria-label="anchor" href="#arg-min-ess"></a></dt>
-<dd><p>Smallest effective number of respondents.</p></dd>
+<dd><p>Smallest effective number of respondents, for <code>assume = "response"</code>.</p></dd>
 
 
 <dt id="arg-range">range<a class="anchor" aria-label="anchor" href="#arg-range"></a></dt>
@@ -113,9 +113,9 @@ true value lies between them.</p></dd>
 
 
 <dt id="arg-assume">assume<a class="anchor" aria-label="anchor" href="#arg-assume"></a></dt>
-<dd><p><code>"response"</code>: the response model of the fit; <code>"shadow"</code>: see
-Details. For the latter only <code>level</code> is used, and there is no set for
-\(\gamma_y\).</p></dd>
+<dd><p><code>"response"</code>: the response model of the fit; <code>"outcome"</code>: also its
+outcome model; <code>"shadow"</code>: see Details. For the latter only <code>level</code> is used, and
+there is no set for \(\gamma_y\).</p></dd>
 
 
 <dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
@@ -166,6 +166,17 @@ and no covariates). Instruments must still not affect response given the outcome
 covariates. The set is often shorter, because the linear relation is extrapolated to all
 values of the outcome. The linear relation is tested among respondents
 (<code>reset</code>).</p>
+<p><strong>With the outcome model, <code>assume = "outcome"</code>,</strong> for <code><a href="method_exptilt.html">method_exptilt</a></code>.
+For each value of \(\gamma_y\) the outcome model of respondents and the response model
+give the response probability of every unit given its covariates. The set contains the values
+for which these probabilities agree with the units that responded. Both models must be correct,
+but no instrument is needed, and no total. This is the default for results with
+<code>identification = "model"</code>. The test always has one degree of freedom. In simulations
+with 500 and 2000 units and count, gamma, exponential and binary outcomes, the test
+accepted the true \(\gamma_y\) in 92–98% of samples (300 for each of 48 cases), also if
+the covariate was not related to the outcome. For skewed outcomes the upper end of the mean
+is often infinite: a gamma distribution allows very large values of nonrespondents, unless
+<code>range</code> excludes a response probability that falls with the outcome.</p>
 <p><strong>Simulations.</strong> With 1000 units, 60% response and 400 samples for each case, the 95%
 sets covered the true mean and the true coefficient in 94–99% of the samples, for strong,
 weak and useless instruments. The usual interval of the mean covered it in 94% with strong or
@@ -173,7 +184,8 @@ weak instruments, but in 76% if the instrument was not related to the outcome (s
 a solution left out).</p>
 <p><strong>Range.</strong> With a very strong effect of the outcome a few respondents carry all the
 weight, and no large-sample test is reliable. The search ends where the effective number of
-respondents falls below <code>min_ess</code>. If the set reaches this limit, its end is reported
+respondents falls below <code>min_ess</code>, or with <code>assume = "outcome"</code> where the
+expected mean of nonrespondents leaves the range of the data by more than its width. If the set reaches this limit, its end is reported
 as infinite. If the set has separate pieces and some values can be excluded from subject
 knowledge, give <code>range</code>. \(\gamma_y\) times the standard deviation of the outcome is
 the change of the linear predictor per standard deviation.</p>
