@@ -143,6 +143,30 @@ test_that("weights, designs and binary outcomes", {
   expect_equal(f$extra$fit$o$mu, unname(mu), tolerance = 1e-6)
 })
 
+test_that("a design calibrated to population totals", {
+  d <- semi_data()
+  des <- survey::svydesign(~1, weights = ~w, data = d)
+  tot <- c("(Intercept)" = 1600, z = 30, al = 500, am = 560)
+  cal <- survey::calibrate(des, ~ z + a, tot, calfun = "raking")
+  f <- semi(y ~ z | a, cal)
+  # the final weights reproduce the totals of the categories
+  R <- !is.na(d$y)
+  a <- as.numeric(weights(f, scale = "population"))
+  expect_equal(as.numeric(tapply(a, d$a[R], sum)), c(540, 500, 560), tolerance = 1e-6)
+  # the standard error is that of the influence values, seen as a variable of the design
+  x <- f$extra$fit$input
+  e <- f$extra$fit$e
+  o <- f$extra$fit$o
+  q <- e$q + ave(o$w * e$O * (o$y - e$q), d$a, FUN = sum) / ave(o$w * e$O * e$h0, d$a, FUN = sum) * e$h0
+  k <- -sum(o$w * e$O * e$dev * (o$y - q)) / e$A
+  ip <- R * (1 + e$O)
+  psi <- ip * (o$y - q + k * e$m) + q - k * e$m
+  psi <- (psi - weighted.mean(psi, x$w)) / sum(x$w)
+  v <- as.numeric(vcov(survey::svytotal(~psi, update(cal, psi = psi))))
+  expect_equal(f$se^2, v, tolerance = 1e-8)
+  expect_lt(f$se, semi(y ~ z | a, des)$se)
+})
+
 test_that("print, unusable input and tools", {
   d <- semi_data()
   f <- semi(y ~ z + u + a | u + a, d)

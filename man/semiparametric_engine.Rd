@@ -35,18 +35,34 @@ other engines assume.
 \strong{Formula:} \code{y ~ a | b}. The response model is
 \deqn{\log\frac{P(R = 1 \mid y, a, b)}{P(R = 0 \mid y, a, b)} = g(b) + \gamma y}{
 log{P(R = 1 | y, a, b) / P(R = 0 | y, a, b)} = g(b) + gamma * y}
-with any function \eqn{g}. The outcome is numeric or 0/1. At least one covariate must
+with any function \eqn{g}. \strong{You do not specify} \eqn{g}: it is estimated from the
+data, and you only choose its covariates, those right of \code{|}. For a function with a
+form that you choose, use \code{\link{tilt_engine}} with, for example,
+\code{poly(b, 2)} right of \code{|}. The outcome is numeric or 0/1. At least one covariate must
 stand only left of \code{|} (instrument); functions of \code{b}, such as
 \code{I(b^2)}, are no instruments here. All covariates must be observed for
 nonrespondents.
 
 \strong{Covariates in} \code{b}: any number of categorical ones and at most two continuous
-ones, written without splines or polynomials. \eqn{g} contains all their interactions, so
-every combination of categories with nonrespondents needs respondents, and with a
+ones, written without splines or polynomials:
+\tabular{ll}{
+right of \code{|} \tab \eqn{g}{g} \cr
+\code{1} \tab a constant \cr
+\code{region} \tab one value for each region \cr
+\code{x} \tab a curve \cr
+\code{x + region} \tab a curve for each region \cr
+\code{x1 + x2} \tab a surface, with the interaction
+}
+Every combination of categories with nonrespondents needs respondents, and with a
 continuous covariate many of them.
 
-\strong{Estimation.} For each \eqn{\gamma}{gamma}, \eqn{g} is a ratio of kernel means, with
-a normal kernel for the ranks of the continuous covariates within the categories.
+\strong{Estimation.} For each \eqn{\gamma}{gamma}, respondents and nonrespondents with
+similar covariates are compared:
+\deqn{g(b) = \log\frac{\sum_{R_i = 1} w_i K_i(b) \exp(-\gamma y_i)}{\sum_{R_i = 0} w_i K_i(b)}}{
+g(b) = log{sum over respondents of w_i K_i(b) exp(-gamma y_i) /
+sum over nonrespondents of w_i K_i(b)}}
+with survey weights \eqn{w_i}. \eqn{K_i(b)} is 1 for units in the same category, times a
+normal kernel for the ranks of the continuous covariates within the category.
 \eqn{\gamma}{gamma} solves the equation of the efficient score (Shetty, Ma and Zhao, 2025).
 It needs the distribution of \code{y} among respondents: a normal, for 0/1 outcomes a
 logit model, linear in \code{a} and with any function of \code{b}. A wrong one costs
@@ -94,13 +110,26 @@ respondents' mean -0.124, and the coverage 95\%.
 instrument shifted \code{y} by 0.25 residual standard deviations for one of its own, the
 bias was -0.034 and the coverage 95\% (1000 units); with 0.1 they were -0.155 and 90\%.
 
+\strong{Population totals.} The final weights reproduce the totals of the full sample
+for the categories in \code{b}, and approximately for its continuous covariates, not for the
+instruments. Known totals can be used in two ways:
+\itemize{
+\item Calibrate the design first: \code{survey::calibrate(design, ~ a + b, totals, calfun =
+"raking")}. The standard error takes this into account. In 400 samples of 1500 units it
+reduced the standard deviation of the mean from 0.054 to 0.042; coverage was 95\%.
+\item If the covariates of nonrespondents are not known, but their totals are, use
+\code{\link{calib_engine}(totals = )}. For categories in \code{b} it has the same response
+model: \code{y ~ a + region | region}.
+}
+
 \strong{Several solutions:} the equation is searched for
 \eqn{|\gamma| sd(y) < 5}{|gamma| sd(y) < 5}. If it has several solutions, the one nearest
 to response at random is used, with a warning, and \code{diagnostics$roots} has all of
 them.
 
 \strong{Result.} \code{coef()} has \eqn{\gamma}{gamma}. The estimated \eqn{g} of all units
-is in \code{diagnostics$response_function}, for a plot. Standard errors are analytic,
+is in \code{diagnostics$response_function}, for a plot; it is not reliable at the ends of a
+continuous covariate, where there are few units. Standard errors are analytic,
 also for survey designs, and include the estimation of the response model. Means are
 divided by the sum of the weights. \code{weights()} gives the sampling weights divided by
 the response probabilities, for other statistics; the mean of \code{y} with these weights
