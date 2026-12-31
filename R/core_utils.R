@@ -156,6 +156,19 @@
   drop(out)
 }
 
+# terms() names an interaction in the order in which a formula lists its variables, x1:x2
+# or x2:x1. The names `l` of terms or columns, with those of `ref` for the same interactions.
+.match_terms <- function(l, ref) {
+  if (!length(l) || !length(ref)) return(l)
+  key <- function(v) vapply(strsplit(v, ":", fixed = TRUE), function(p) {
+    paste(sort(p), collapse = ":")
+  }, "")
+  i <- match(key(l), key(ref))
+  new <- !is.na(i) & !l %in% ref & !ref[i] %in% l
+  l[new] <- ref[i[new]]
+  l
+}
+
 # Names of columns that are linear combinations of preceding columns.
 .aliased <- function(M, tol = 1e-9) {
   if (!ncol(M)) return(character(0))

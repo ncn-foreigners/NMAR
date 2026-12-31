@@ -95,8 +95,8 @@ induced_logit_prepare_inputs <- function(formula, data) {
 
   model_frame <- stats::model.frame(fml, data = data, na.action = stats::na.pass, drop.unused.levels = TRUE)
 
-  mu_mat <- stats::model.matrix(rhs_mu, data = model_frame)
-  x1_mat <- stats::model.matrix(rhs_x1, data = model_frame)
+  mu_mat <- il_unquote_backticked_columns(stats::model.matrix(rhs_mu, data = model_frame))
+  x1_mat <- il_unquote_backticked_columns(stats::model.matrix(rhs_x1, data = model_frame))
 
   if (!"(Intercept)" %in% colnames(x1_mat)) {
     stop(

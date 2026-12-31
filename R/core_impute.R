@@ -109,30 +109,75 @@
   }
 }
 
-#' Impute missing outcomes (and covariates) for the nonrespondents
+#' Impute outcomes and covariates of nonrespondents
 #'
-#' Draws imputations from the estimated nonrespondents' distribution
-#' \eqn{\hat f_{R^c}(y_i \mid z_i)} (eq. 20). When covariates are not observed
-#' for the nonrespondents (or \code{covariates = "impute"}), the covariate
-#' vector is first drawn from the respondents' values with probabilities
-#' \eqn{\hat P_{Z|0}} (eq. 26).
+#' Draws values of the outcome for nonrespondents from their estimated distribution given the
+#' covariates. If nothing is known about nonrespondents, their covariates are imputed too.
 #'
-#' @param object A \code{ps_nmar} fit.
-#' @param M Number of imputations.
-#' @param covariates \code{"observed"} uses the nonrespondents' covariates
-#'   (Scenario 1); \code{"impute"} imputes them (Scenario 2).
-#' @param scale \code{"model"} returns imputed values on the modelled outcome
-#'   scale, \code{"target"} applies the target transformation.
-#' @param seed Optional seed; the caller's random number state is preserved.
-#' @return A data frame with one row per nonrespondent and imputation:
-#'   \code{row} (row of \code{data}), \code{imp}, \code{y}, and, for imputed
-#'   covariates, \code{donor_row} (row of \code{data} of the donor
-#'   respondent).
-#' @noRd
-ps_impute <- function(object, M = 5L, covariates = c("observed", "impute"),
-                      scale = c("model", "target"), seed = NULL) {
+#' @details
+#' The distribution follows from the outcome model and the response model: that of respondents,
+#' tilted by the odds of nonresponse. It differs from the distribution of respondents with the same
+#' covariates, so the usual imputation methods, which assume response at random, are not a
+#' substitute.
+#'
+#' \strong{Nonrespondents without covariates} (Pfeffermann and Sikov, 2011, Section 4). Fit
+#' \code{\link{selection_engine}} with \code{totals} of the population and use
+#' \code{covariates = "impute"}. Each nonrespondent gets all covariates of one respondent, the
+#' donor, drawn with probability proportional to the odds of nonresponse given the covariates (and
+#' to the sampling weight). The outcome is then drawn given these covariates. The data need a row
+#' for each nonrespondent. Covariates that are observed for some nonrespondents are not used. In 600
+#' simulated samples of 1500 units the means of imputed outcomes and covariates differed from those of
+#' the nonrespondents by less than 0.01 on average. Respondents' means differed by up to 1.1.
+#'
+#' \strong{Not proper multiple imputation.} All draws use the same estimated coefficients. The
+#' variation between the \code{M} data sets does not contain the uncertainty of the coefficients,
+#' and Rubin's rules give standard errors that are too small. For the mean use the result of
+#' \code{\link{nmar}}, for other statistics \code{\link{nmar_replicate}}.
+#'
+#' The values are on the scale of the outcome in the formula: with \code{log(y)} apply
+#' \code{exp()} to them.
+#'
+#' @param object Result of \code{\link{nmar}} with \code{\link{tilt_engine}} or
+#'   \code{\link{selection_engine}}.
+#' @param M Number of values for each nonrespondent.
+#' @param covariates \code{"observed"}: use the covariates of the nonrespondents. \code{"impute"}:
+#'   impute them too, see Details.
+#' @param seed Seed of the random numbers.
+#' @return A data frame with one row for each nonrespondent and imputation: \code{row} (row of the
+#'   data), \code{imp} (1 to \code{M}), \code{y} (outcome), the covariates of the formula and, if
+#'   these are imputed, \code{donor_row} (row of the donor, for its other variables).
+#' @references
+#' Pfeffermann, D., and Sikov, A. (2011). Imputation and estimation under nonignorable
+#' nonresponse in household surveys with missing covariate information. Journal of Official
+#' Statistics, 27(2), 181--209.
+#' @seealso \code{\link{predict.nmar_result_method}} for expected values
+#' @examples
+#' set.seed(1)
+#' d <- data.frame(x1 = rnorm(500), x2 = rnorm(500))
+#' d$y <- 1 + d$x1 + d$x2 + rnorm(500)
+#' d$y[runif(500) > plogis(1.5 - 0.5 * d$y)] <- NA
+#' fit <- nmar(y ~ x1 + x2 | x2, d, engine = tilt_engine())
+#' i <- nmar_impute(fit, M = 1, seed = 1)
+#' d$y[i$row] <- i$y
+#' mean(d$y)
+#'
+#' # Nothing is known about nonrespondents but the population totals
+#' d <- data.frame(x1 = rnorm(2000), x2 = rnorm(2000))
+#' d$y <- 1 + d$x1 + d$x2 + rnorm(2000)
+#' totals <- c("(Intercept)" = 2000, x1 = sum(d$x1), x2 = sum(d$x2))
+#' nonrespondent <- runif(2000) > plogis(1.5 - 0.5 * d$y)
+#' colMeans(d[nonrespondent, ])
+#' d[nonrespondent, ] <- NA
+#' fit <- nmar(y ~ x1 + x2 | x2, d, engine = selection_engine(totals = totals))
+#' i <- nmar_impute(fit, M = 5, covariates = "impute", seed = 1)
+#' head(i)
+#' colMeans(i[c("x1", "x2", "y")])
+#' @keywords tool
+#' @export
+nmar_impute <- function(object, M = 5L, covariates = c("observed", "impute"),
+                        seed = NULL) {
   covariates <- match.arg(covariates)
-  scale <- match.arg(scale)
+  object <- .as_ps(object, "nmar_impute()", .tool_engines$draws)
   .need_converged(object)
   d <- object$d
   nr <- object$nr
@@ -142,20 +187,30 @@ ps_impute <- function(object, M = 5L, covariates = c("observed", "impute"),
     stop("Covariates are not observed for all nonrespondents; ",
          "use covariates = \"impute\".")
   }
-  tf <- if (scale == "target") d$g else identity
   idx <- rep(seq_len(nr$n), M)
   .with_seed(seed, {
-    out <- data.frame(row = nr$rows[idx], imp = rep(seq_len(M), each = nr$n))
+    out <- data.frame(row = .data_rows(object, nr$rows[idx]), imp = rep(seq_len(M), each = nr$n))
     if (covariates == "observed") {
-      out$y <- tf(.rdraw(xi, d, nr$X[idx, , drop = FALSE],
-                         nr$V[idx, , drop = FALSE], "Rc"))
+      out$y <- .rdraw(xi, d, nr$X[idx, , drop = FALSE], nr$V[idx, , drop = FALSE], "Rc")
+      out <- .add_covariates(out, object, nr$rows[idx])
     } else {
       pz <- .p_z0(xi, d)
       don <- sample.int(length(pz), nr$n * M, replace = TRUE, prob = pz)
-      out$y <- tf(.rdraw(xi, d, d$X[don, , drop = FALSE],
-                         d$V[don, , drop = FALSE], "Rc"))
-      out$donor_row <- d$rows[don]
+      out$y <- .rdraw(xi, d, d$X[don, , drop = FALSE], d$V[don, , drop = FALSE], "Rc")
+      out <- .add_covariates(out, object, d$rows[don])
+      out$donor_row <- .data_rows(object, d$rows[don])
     }
     out
   })
+}
+
+# Add the variables of both formulas from rows `i` of the data of an nmar() fit. Names that
+# `out` already has get a number.
+.add_covariates <- function(out, object, i) {
+  if (is.null(object$engine)) return(out)
+  v <- unique(unlist(lapply(object$terms[c("outcome", "response")], all.vars)))
+  z <- object$data[i, intersect(v, names(object$data)), drop = FALSE]
+  names(z) <- utils::tail(make.unique(c(names(out), "donor_row", names(z))), ncol(z))
+  rownames(z) <- NULL
+  cbind(out, z)
 }

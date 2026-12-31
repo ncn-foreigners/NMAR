@@ -191,7 +191,7 @@ exptilt_fit_model <- function(data, model, ...) {
   formula_str <- paste(deparse(model$formula), collapse = " ")
   verboser(sprintf("Formula: %s", formula_str), level = 1)
 
-  pct_nonresp <- 100 * model$original_n_resp / model$original_n_total
+  pct_nonresp <- 100 * model$original_n_nonresp / model$original_n_total
 
   verboser("", level = 1)
   verboser("-- DATA SUMMARY --", level = 1)
@@ -210,9 +210,9 @@ exptilt_fit_model <- function(data, model, ...) {
     verboser(sprintf("    Non-respondents:       %d (%.1f%%)",
                      model$original_n_nonresp,
                      100 * model$original_n_nonresp / model$original_n_total), level = 1)
-    verboser(sprintf("  Sampled size:            %d (sample_size=%d)", model$original_n_total, model$sample_size), level = 1)
-    verboser(sprintf("    Respondents:           %d (%.1f%%)", model$original_n_resp, 100 - pct_nonresp), level = 1)
-    verboser(sprintf("    Non-respondents:       %d (%.1f%%)", model$original_n_nonresp, pct_nonresp), level = 1)
+    verboser(sprintf("  Sampled size:            %d (sample_size=%d)", nrow(model$data), model$sample_size), level = 1)
+    verboser(sprintf("    Respondents:           %d (%.1f%%)", sum(model$respondent_mask), 100 * mean(model$respondent_mask)), level = 1)
+    verboser(sprintf("    Non-respondents:       %d (%.1f%%)", sum(!model$respondent_mask), 100 * mean(!model$respondent_mask)), level = 1)
     verboser("  Ratio preserved:         stratified sampling", level = 1)
   }
 
@@ -324,17 +324,6 @@ exptilt_fit_model <- function(data, model, ...) {
     verboser("", level = 3, obj = summary(dens_response$density_model))
   }
 
-  if (!is.null(dens_response$aic_comparison) && length(dens_response$aic_comparison) > 1) {
-    verboser("  AIC comparison (lower is better):", level = 3)
-    for (dist_name in names(dens_response$aic_comparison)) {
-      aic_val <- dens_response$aic_comparison[dist_name]
-      marker <- if (dist_name == model$chosen_y_dens) " [selected]" else ""
-      verboser(sprintf("    %s: %.2f%s", dist_name, aic_val, marker), level = 3)
-    }
-  }
-
-# model$O_matrix_nieobs <- generate_Odds(model, model$theta)
-
   verboser("  Computing density matrices...", level = 2)
   model$f_matrix_nieobs <- generate_conditional_density_matrix(model)
   model$C_matrix_nieobs <- generate_C_matrix(model)
@@ -368,7 +357,7 @@ exptilt_estimator_core <- function(data, model, ...) {
   z <- rbind(model$data_1, model$data_0)[, model$cols_delta, drop = FALSE]
   w_z <- c(w[model$respondent_mask], w[!model$respondent_mask])
   solution <- et_solve(
-    score = function(theta) step_func(model, theta, generate_Odds(model, theta)),
+    score = function(theta) step_func(model, theta),
     names = names(model$theta),
     center = c(0, vapply(z, stats::weighted.mean, numeric(1), w = w_z),
                stats::weighted.mean(model$y_1, w[model$respondent_mask])),
@@ -450,10 +439,6 @@ exptilt_estimator_core <- function(data, model, ...) {
   model$features_are_scaled <- FALSE
 
 
-# default_vcov <- matrix(NA_real_, nrow = length(model$theta), ncol = length(model$theta))
-  var_results <- list(var_est = NA_real_
-# , vcov = default_vcov
-                      )
   se_final <- NaN
   variance_message <- NA_character_
 
@@ -462,71 +447,12 @@ exptilt_estimator_core <- function(data, model, ...) {
     model$is_bootstrap_running <- FALSE
   }
 
-# Determine which variance method to use
-  use_delta_method <- function(model) {
-# If we're already in a bootstrap run (exptilt_fit_model, which is current function is run to estimate bootstrap variance), never use delta
-    if (isTRUE(model$is_bootstrap_running)) {
-      return(FALSE)
-    }
-
-# Check if delta method is requested and applicable
-    if (!identical(model$variance_method, "delta")) {
-      return(FALSE)
-    }
-
-    if (!identical(model$chosen_y_dens, "normal")) {
-      warning("Delta variance unavailable for y_dens='", model$chosen_y_dens,
-              "'; falling back to bootstrap.", call. = FALSE)
-      return(FALSE)
-    }
-
-# Check sample size and weight conditions
-
-    n_resp <- as.numeric(length(model$design_weights))
-    design_varies <- (n_resp > 1) && (max(abs(model$design_weights - model$design_weights[1])) > 1e-6)
-    few_resp <- n_resp < 40
-    if (design_varies || few_resp) {
-      warning("Delta variance may be unreliable with the current sample; using bootstrap instead.",
-              call. = FALSE)
-      return(FALSE)
-    }
-
-    if (isTRUE(model$is_survey)) {
-      warning("Delta variance is not supported for survey designs; using bootstrap instead.",
-              call. = FALSE)
-      return(FALSE)
-    }
-
-    return(TRUE)
-  }
-
-# Try delta method if applicable
-  if (use_delta_method(model)) {
-    verboser("", level = 1)
-    verboser("-- VARIANCE ESTIMATION (Delta Method) --", level = 1)
-    delta_attempt <- try(estim_var(model), silent = TRUE)
-
-    if (inherits(delta_attempt, "try-error")) {
-      error_msg <- conditionMessage(attr(delta_attempt, "condition"))
-      verboser("  Warning: Delta method failed, switching to bootstrap", level = 2)
-      warning("Delta variance failed to evaluate; using bootstrap instead.\n",
-              call. = FALSE)
-    } else {
-      var_results <- delta_attempt
-      se_final <- sqrt(var_results$var_est)
-      verboser("  OK Delta method complete", level = 1)
-      verboser(sprintf("  Standard error:           %.6f", se_final), level = 2)
-    }
-  }
-
-# Use bootstrap if delta wasn't used or failed
-  use_bootstrap <- is.nan(se_final) && !isTRUE(model$is_bootstrap_running) && model$variance_method != "none"
-  if (use_bootstrap) {
+  if (!isTRUE(model$is_bootstrap_running) && model$variance_method != "none") {
     verboser("", level = 1)
     verboser("-- VARIANCE ESTIMATION (Bootstrap) --", level = 1)
     verboser(sprintf("  Bootstrap replications:   %d", model$bootstrap_reps), level = 1)
     bootstrap_runner <- function(data, ...) {
-# Create a copy for bootstrap with delta method and bootstrap flag
+# A copy of the settings for the replicates: no variance, no messages
       bootstrap_model <- model$original_params
       bootstrap_model$variance_method <- "none"
       bootstrap_model$is_bootstrap_running <- TRUE
@@ -577,8 +503,7 @@ exptilt_estimator_core <- function(data, model, ...) {
     verboser("  OK Bootstrap complete", level = 1)
     verboser(sprintf("  Standard error:           %.6f", se_final), level = 1)
   } else if (isTRUE(model$is_bootstrap_running)) {
-# If we're in bootstrap mode but not actually running bootstrap (delta succeeded)
-    se_final <- sqrt(var_results$var_est)
+    se_final <- NA_real_                         # a replicate
   }
 
 # Final result assembly
@@ -615,7 +540,6 @@ exptilt_estimator_core <- function(data, model, ...) {
     estimate = mean_estimate,
     se = se_final,
     coefficients = model$theta,
-# vcov = if (use_bootstrap) default_vcov else var_results$vcov,
     model = model,
     converged = TRUE,
     weights = et_respondent_weights(model),

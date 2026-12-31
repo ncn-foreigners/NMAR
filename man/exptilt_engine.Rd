@@ -48,7 +48,7 @@ See \code{?nleqslv::nleqslv} for full details.}
 \item{family}{character; response model family, either \code{"logit"} or \code{"probit"},
 or a family object created by \code{logit_family()} / \code{probit_family()}.}
 
-\item{y_dens}{Outcome density model (\code{"auto"}, \code{"normal"}, \code{"lognormal"}, \code{"exponential"}, or \code{"binomial"}).}
+\item{y_dens}{Outcome density model (\code{"normal"}, \code{"lognormal"}, \code{"exponential"}, or \code{"binomial"}).}
 
 \item{stopping_threshold}{Numeric; tolerance for the largest component of the
 score for centred covariates, divided by the sum of weights and by the standard

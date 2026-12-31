@@ -288,6 +288,30 @@ test_that("derivatives for the efficient score agree with numerical ones", {
   }
 })
 
+test_that("derivatives of the riddles score, and the kept kernel is that of xi", {
+  d0 <- skew_data(400, 3)
+  d0$w <- runif(400, 1, 3)
+  d <- mk_design(d0, TRUE, weights = "w")$d
+  d$score <- NULL
+  xi <- c(0.9, 0.4, 0.7, -0.1, 0.8, 0.2, -0.7)
+  for (link in c("logit", "probit", "cloglog")) {
+    d$link <- NMAR:::.make_link(link)
+    d$memo <- NULL
+    eq <- function(x, d) {
+      q <- NMAR:::.q_mip(x, d)
+      colSums(q$R) + colSums(q$Rc)
+    }
+    expect_equal(NMAR:::.jac_mip(xi, d), NMAR:::.num_jac(function(x) eq(x, d), xi),
+                 tolerance = 1e-6)
+    m <- d
+    m$memo <- new.env()
+    for (x in list(xi, xi + 0.01, xi)) {
+      expect_identical(eq(x, m), eq(x, d))
+      expect_identical(NMAR:::.jac_mip(x, m), NMAR:::.jac_mip(x, d))
+    }
+  }
+})
+
 test_that("the efficient score needs a normal outcome and a logit link", {
   d <- tilt_data("gaussian")
   expect_error(nf(r ~ y + v, d, outcome = y ~ v + z, method = "tilt",

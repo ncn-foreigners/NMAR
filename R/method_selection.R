@@ -239,14 +239,16 @@
   b
 }
 
-# Respondents: log f(y | x) + log p(y, v).
-.sel_obs <- function(xi, d) {
+# Respondents: log f(y | x) + log p(y, v). `deriv = FALSE`: without a and b.
+.sel_obs <- function(xi, d, deriv = TRUE) {
   s <- .split(xi, d)
   lin <- drop(d$X %*% s$beta)
   mu <- d$fam$linkinv(lin)
   e <- .eta_obs(xi, d)
+  l <- d$fam$logf(d$y, mu, s$disp) + d$link$logp(e)
+  if (!deriv) return(list(l = l))
   r1 <- d$link$r1(e)
-  list(l = d$fam$logf(d$y, mu, s$disp) + d$link$logp(e),
+  list(l = l,
        a = c(list(d$fam$kb(d$y, mu, lin, s$disp)), d$fam$kd(d$y, mu, lin, s$disp),
              list(r1, r1 * d$y)),
        b = .sel_second(d$fam$dk(d$y, mu, lin, s$disp), d$link$d1(e), d$y, d$D))
@@ -254,29 +256,32 @@
 
 # Nonrespondents: log{1 - pi(z)} for rows of X, V. With T = d log[f(Y) {1 - p(Y)}],
 # the first derivatives are E_0(T), the second E_0(dT) + Var_0(T).
-.sel_mis <- function(xi, d, X, V) {
-  if (d$closed) return(.sel_mis_np(xi, d, X, V))
+.sel_mis <- function(xi, d, X, V, deriv = TRUE) {
+  if (d$closed) return(.sel_mis_np(xi, d, X, V, deriv))
   s <- .split(xi, d)
   k <- .kernel(xi, d, X, V)
+  l <- stats::plogis(k$lodds, log.p = TRUE)
+  if (!deriv) return(list(l = l))
   W <- k$W0
-  mean0 <- function(A) rowSums(W * A)
   zero <- function(A) replace(A, W == 0, 0)      # F' / (1 - F) can be infinite there
   r0 <- zero(d$link$r0(k$E))
   f <- function(h) d$fam[[h]](k$Y, k$mu, k$eta, s$disp)
   A <- c(list(f("kb")), f("kd"), list(-r0, -r0 * k$Y))
-  a <- lapply(A, mean0)
+  WA <- lapply(A, `*`, W)
+  a <- lapply(WA, rowSums)
   b <- .sel_second(f("dk"), -zero(d$link$d0(k$E)), k$Y, d$D)
   for (j in seq_along(A)) for (i in seq_len(j)) {
-    m <- if (is.null(b[[i, j]])) 0 else mean0(b[[i, j]])
-    b[[i, j]] <- m + mean0(A[[i]] * A[[j]]) - a[[i]] * a[[j]]
+    m <- WA[[i]] * A[[j]]
+    if (!is.null(b[[i, j]])) m <- m + W * b[[i, j]]
+    b[[i, j]] <- rowSums(m) - a[[i]] * a[[j]]
   }
-  list(l = stats::plogis(k$lodds, log.p = TRUE), a = a, b = b)
+  list(l = l, a = a, b = b)
 }
 
 # The same in closed form for a normal outcome and the probit link:
 # 1 - pi(z) = pnorm(-t), t = L q, L = v'gamma_v + gamma_y mu,
 # q = (1 + gamma_y^2 sigma^2)^{-1/2}. Indices: mu, log(sigma), v'gamma_v, gamma_y.
-.sel_mis_np <- function(xi, d, X, V) {
+.sel_mis_np <- function(xi, d, X, V, deriv = TRUE) {
   s <- .split(xi, d)
   g <- s$gy
   s2 <- s$sigma^2
@@ -286,6 +291,8 @@
   qs <- -g^2 * s2 * q^3                          # dq / d log(sigma)
   qg <- -g * s2 * q^3                            # dq / d gamma_y
   t <- L * q
+  l <- stats::pnorm(-t, log.p = TRUE)
+  if (!deriv) return(list(l = l))
   o <- rep(1, length(t))
   t1 <- list(g * q * o, L * qs, q * o, mu * q + L * qg)
   t2 <- matrix(vector("list", 16L), 4L, 4L)
@@ -302,7 +309,7 @@
     m <- if (is.null(t2[[i, j]])) 0 else t2[[i, j]]
     t2[[i, j]] <- -r2 * t1[[i]] * t1[[j]] - r * m
   }
-  list(l = stats::pnorm(-t, log.p = TRUE), a = lapply(t1, function(z) -r * z),
+  list(l = l, a = lapply(t1, function(z) -r * z),
        b = t2)
 }
 
@@ -370,8 +377,8 @@
 .sel_lik <- function(xi, d, deriv = TRUE) {
   d <- .sel_nodes(xi, d)
   e <- .sel_expand(xi, d)
-  o <- .sel_obs(e$xi, d)
-  u <- .sel_mis(e$xi, d, d$X0, d$V0)
+  o <- .sel_obs(e$xi, d, deriv)
+  u <- .sel_mis(e$xi, d, d$X0, d$V0, deriv)
   out <- list(ll = sum(.mw(d) * o$l) + sum(d$m0 * u$l))
   if (!deriv || !is.finite(out$ll)) return(out)
   S <- .sel_scores(o, d$X, d$V, .mw(d))
@@ -421,9 +428,9 @@
     dec <- sum(st * cur$g)
     low <- cur$ll - 1e-13 * abs(cur$ll)
     lam <- 1
-    repeat {
-      nw <- .sel_lik(xi + lam * st, d, deriv = FALSE)$ll
-      if (is.finite(nw) && nw >= low + 1e-4 * lam * dec) break
+    repeat {                                     # the full step is mostly accepted
+      nw <- .sel_lik(xi + lam * st, d, deriv = lam == 1)
+      if (is.finite(nw$ll) && nw$ll >= low + 1e-4 * lam * dec) break
       lam <- lam / 2
       if (lam < 1e-10) {                         # rounding floor reached
         return(out(max(abs(cur$g) / cur$gs) < 1e-6 &&
@@ -431,7 +438,7 @@
       }
     }
     xi <- xi + lam * st
-    cur <- .sel_lik(xi, d)
+    cur <- if (lam == 1) nw else .sel_lik(xi, d)
     if (is.null(cur$H)) return(out(FALSE, it))
     if (.sel_size(xi, d) > end) return(out(FALSE, it))
   }

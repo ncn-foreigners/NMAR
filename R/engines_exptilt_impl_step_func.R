@@ -1,46 +1,29 @@
 #' @exportS3Method NULL
 
-step_func <- function(model, theta, O_matrix_nieobs) {
-  n_x1 <- nrow(model$data_1)
-  n_x0 <- nrow(model$data_0)
-  n_y1 <- length(model$y_1)
-
+# Score of the response model at theta: respondents, and nonrespondents with fractional
+# weights of the respondents' outcomes
+step_func <- function(model, theta) {
   theta_numeric <- as.numeric(theta)
-  p <- length(theta_numeric)
+  w1 <- model$design_weights[model$respondent_mask]
+  w0 <- model$design_weights[!model$respondent_mask]
+  x0 <- as.matrix(model$data_0[, model$cols_delta, drop = FALSE])
 
-  C_safe <- pmax(abs(model$C_matrix_nieobs), .Machine$double.eps)
-  inv_C <- 1 / as.vector(C_safe)
-  W_numerator_matrix <- O_matrix_nieobs * model$f_matrix_nieobs * model$design_weights[!model$respondent_mask]
+  X_obs_for_s_func <- cbind(model$data_1[, model$cols_delta], model$y_1)
+  result_obs <- colSums(s_function(model, X_obs_for_s_func, theta_numeric) * w1)
 
-  common_term <- sweep(W_numerator_matrix, MARGIN = 2, STATS = inv_C, FUN = "*")
-  X_obs_for_s_func <- cbind(model$data_1[, model$cols_delta], model$y_1[1:n_x1])
+  eta <- et_eta(model, theta_numeric)
+  p <- model$family$linkinv(eta)
+  dp <- if (identical(model$family$name, "logit")) p * (1 - p) else model$family$mu.eta(eta)
 
-  s_values_obs <- s_function(model, 1, X_obs_for_s_func, theta_numeric)
+# Fractional weights of the respondents' outcomes (columns) for each nonrespondent (rows)
+  C_safe <- pmax(abs(as.vector(model$C_matrix_nieobs)), .Machine$double.eps)
+  W <- et_odds(p) * model$f_matrix_nieobs * w0 / rep(C_safe, each = nrow(x0))
+  total <- pmax(rowSums(W), .Machine$double.eps)
 
-  s_values_obs <- s_values_obs * model$design_weights[model$respondent_mask]
+# Expected score of each nonrespondent: -p' / (1 - p) times 1, x and y
+  S <- -W * dp / pmax(1 - p, .Machine$double.eps)
+  s0 <- rowSums(S)
+  expected <- cbind(s0, x0 * s0, S %*% as.numeric(model$y_1)) * (w0 / total)
 
-# Unobserved contribution
-  s_values_unobs_expanded <- s_function(model, 0, model$data_0[, model$cols_delta, drop = FALSE], theta_numeric)
-
-
-  common_term_vec <- as.vector(t(common_term)) # length n_x0 * n_y1
-
-  s_values_unobs_weighted <- common_term_vec * s_values_unobs_expanded
-
-
-  numerators <- matrix(0, nrow = n_x0, ncol = p)
-  for (k in 1:p) {
-    score_matrix_k <- matrix(s_values_unobs_weighted[, k], nrow = n_y1, ncol = n_x0)
-    numerators[, k] <- colSums(score_matrix_k)
-  }
-  numerators <- numerators * model$design_weights[!model$respondent_mask]
-
-  denominator <- rowSums(common_term)
-  denominator_safe <- pmax(denominator, .Machine$double.eps)
-
-  result_nieobs <- colSums(numerators / denominator_safe)
-  result_obs <- colSums(s_values_obs)
-
-  result_total <- result_nieobs + result_obs
-  return(result_total)
+  unname(colSums(expected)) + result_obs
 }

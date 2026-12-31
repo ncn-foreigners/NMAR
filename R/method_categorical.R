@@ -50,6 +50,13 @@
          "effects of all categories.", call. = FALSE)
   }
   s <- .cat_solutions(d, B, g, control)
+  if (!length(s)) {
+    # With weak instruments the Newton steps can be very short: in 13 of 400 samples no
+    # start ended in 100 steps, 300 were enough. Not the default, because every start
+    # that fails uses all of them.
+    control$maxit <- min(10 * control$maxit, .Machine$integer.max)
+    s <- .cat_solutions(d, B, g, control)
+  }
   if (!length(s)) return(out)
   .cat_result(out, s, d, x)
 }

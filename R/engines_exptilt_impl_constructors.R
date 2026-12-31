@@ -31,6 +31,8 @@ new_nmar_result_exptilt <- function(estimate, se, coefficients
     is_survey = is_survey,
     design = if (is_survey) model$design else NULL
   )
+# With a subsample n_total still refers to all rows: the population scale of the weights needs it
+  if (isTRUE(model$sampling_performed)) sample$n_subsample <- nrow(model$data)
 
   inference <- list(
     variance_method = model$variance_method %||% NA_character_,

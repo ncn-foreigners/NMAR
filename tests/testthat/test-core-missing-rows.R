@@ -48,7 +48,7 @@ test_that("respondents only: draws, sampling error of N and other functions", {
   expect_equal(k$estimates[["Y3"]], b$estimates[["Y3"]], tolerance = 0.01)
   # V_T for N only: the variance rises by (d estimate / d N)^2 var(N)
   v <- (0.05 * s$T[[1]])^2
-  e <- fit(ps_totals(s$T, vcov = c(v, 0, 0), from = "external"), imputation = "mean")
+  e <- fit(nmar_totals(s$T, vcov = c(v, 0, 0), from = "external"), imputation = "mean")
   h <- 1e-4 * s$T[[1]]
   up <- fit(s$T + c(h, 0, 0), imputation = "mean")$estimates
   lo <- fit(s$T - c(h, 0, 0), imputation = "mean")$estimates
@@ -56,10 +56,10 @@ test_that("respondents only: draws, sampling error of N and other functions", {
   # the first-phase part may differ slightly, V_T dominates
   expect_equal(unname(sqrt(e$se[c(1, 3)]^2 - b$se[c(1, 3)]^2)),
                unname(abs(g) * sqrt(v)), tolerance = 0.02)
-  expect_error(ps_select(b, ~ h), "no rows for nonrespondents")
-  expect_error(ps_impute(b), "no rows for nonrespondents")
-  expect_error(ps_boot(b, B = 5L, type = "unconditional"), "rows and sampling weights")
-  expect_silent(u <- ps_sensitivity(b))
+  expect_error(nmar_select(b, ~ h), "no rows for nonrespondents")
+  expect_error(nmar_impute(b), "no rows for nonrespondents")
+  expect_error(nmar_boot(b, B = 5L, type = "unconditional"), "rows and sampling weights")
+  expect_silent(u <- nmar_sensitivity(b))
   expect_true(all(is.na(u$union["Y2", ])) && all(is.finite(u$union["Y3", ])))
 })
 

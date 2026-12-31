@@ -26,19 +26,21 @@
   exact <- ncol(d$Cmat) == q
   if (exact || reduce == "regression") {
     d$M <- if (exact) diag(q) else unname(t(qr.coef(qr(d$Cmat), x$U)))
-    C <- d$Cmat %*% t(d$M)
-    sc <- colSums(abs(C) * d$w) + abs(drop(d$M %*% d$Ctot)) + 1e-300
-    one <- function(g) {
-      s <- .newton(function(x) drop(d$M %*% .h_cal(x, d)),
-                   function(x) d$M %*% .h_jac_gamma(x, d), g, scale = sc,
-                   tol = control$tol, maxit = control$maxit)
-      list(xi = s$par, conv = s$conv, iter = s$iter)
-    }
+    one <- function(g) .gamma_reduced(g, d, control)
   } else {
     one <- function(g) .gamma_ck(g, d, control)
   }
   s <- .solve_starts(one, d, control)
   .calib_result(s, d, o$nr, x, list(reduce = if (exact) "none" else reduce))
+}
+
+# Solution of the equations M {sum_R a_i c_i - T} = 0 for a given matrix d$M.
+.gamma_reduced <- function(g, d, ctl) {
+  sc <- colSums(abs(d$Cmat %*% t(d$M)) * d$w) + abs(drop(d$M %*% d$Ctot)) + 1e-300
+  s <- .newton(function(x) drop(d$M %*% .h_cal(x, d)),
+               function(x) d$M %*% .h_jac_gamma(x, d), g, scale = sc,
+               tol = ctl$tol, maxit = ctl$maxit)
+  list(xi = s$par, conv = s$conv, iter = s$iter)
 }
 
 # Design object `d` of core_model.R and nonrespondents `nr` with an empty

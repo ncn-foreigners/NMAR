@@ -42,14 +42,22 @@
 }
 
 # Unit-level log-likelihood and scores at x = (theta, gamma); Bo: b(y, v) for
-# respondents (rows of the full sample), Bn: list over nodes.
-.sel_eval <- function(x, b, Bo, Bn, m, scores = TRUE) {
+# respondents (rows of the full sample), Bn: matrices for all nodes, one below the other.
+# scores = "sum": the sums of the scores only. `last`: result for the same x without
+# scores, to which they are added.
+.sel_eval <- function(x, b, Bo, Bn, m, scores = TRUE, last = NULL) {
+  if (is.null(last)) last <- .sel_eval_l(x, b, Bo, Bn, m)
+  if (is.null(last) || isFALSE(scores)) return(last)
+  .sel_eval_S(x, b, Bo, Bn, m, last, sums = identical(scores, "sum"))
+}
+
+.sel_eval_l <- function(x, b, Bo, Bn, m) {
   d <- b$d
   nt <- d$P + d$D
   th <- x[seq_len(nt)]
   g <- x[-seq_len(nt)]
   f <- b$lf(b$Y, th)
-  E <- vapply(Bn, function(B) drop(B %*% g), numeric(b$n)) + b$off
+  E <- drop(Bn %*% g) + b$off
   dim(E) <- dim(b$Y)
   lw <- b$lom + f$l - b$l0
   R <- b$R
@@ -82,8 +90,19 @@
     l[R] <- l[R] + fo$l[R]
   }
   if (!is.finite(sum(l))) return(NULL)
-  out <- list(l = l * m, lodds = lodds, W0 = k0$W)
-  if (!scores) return(out)
+  list(l = l * m, lodds = lodds, W0 = k0$W, E = E, eo = eo, f = f)
+}
+
+.sel_eval_S <- function(x, b, Bo, Bn, m, out, sums) {
+  d <- b$d
+  nt <- d$P + d$D
+  g <- x[-seq_len(nt)]
+  R <- b$R
+  f <- out$f
+  E <- out$E
+  eo <- out$eo
+  samp <- d$model == "sample"
+  out[c("E", "eo", "f")] <- NULL
   kb <- b$fam$kb(b$Y, f$mu, f$eta, f$disp)
   kd <- b$fam$kd(b$Y, f$mu, f$eta, f$disp)
   o <- d$rows[R[d$rows]]                         # rows with an observed outcome
@@ -91,45 +110,73 @@
   if (length(o)) kbo[o] <- b$fam$kb(b$y[o], f$mu[o], f$eta[o], f$disp)
   kdo <- matrix(0, b$n, d$D)
   if (d$D && length(o)) kdo[o, ] <- .cb(b$fam$kd(b$y[o], f$mu[o], f$eta[o], f$disp))
-  S <- matrix(0, b$n, length(x))
   # A: weights of the node scores with respect to theta, G: to gamma
   if (samp) {
-    A <- k0$W * (!R)
+    A <- out$W0 * (!R)
     G <- -A * d$link$r0(E)
   } else {
-    u <- stats::plogis(-lodds) - R                      # d l / d lodds
-    A <- k0$W * u
+    u <- stats::plogis(-out$lodds) - R                  # d l / d lodds
+    A <- out$W0 * u
     G <- -A * (d$link$r0(E) + d$link$r1(E))
   }
-  S[, seq_len(d$P)] <- b$X * (kbo + rowSums(A * kb))
-  for (j in seq_len(d$D)) S[, d$P + j] <- kdo[, j] + rowSums(A * kd[[j]])
+  sb <- kbo + rowSums(A * kb)
+  for (j in seq_len(d$D)) kdo[, j] <- kdo[, j] + rowSums(A * kd[[j]])
+  if (samp) ro <- d$link$r1(eo)
+  if (sums) {
+    # over the nodes first: one sum over all nodes and units has a larger rounding error,
+    # which the numerical Hessian of .sel_fit() magnifies
+    sg <- vapply(seq_along(g), function(j) {
+      u <- rowSums(G * Bn[, j])
+      if (samp) u[R] <- u[R] + Bo[, j] * ro
+      sum(u * m)
+    }, 0)
+    out$g <- c(crossprod(b$X, sb * m), colSums(kdo * m), sg)
+    return(out)
+  }
+  S <- matrix(0, b$n, length(x))
+  S[, seq_len(d$P)] <- b$X * sb
+  S[, d$P + seq_len(d$D)] <- kdo
   ig <- nt + seq_along(g)
-  for (k in seq_along(Bn)) S[, ig] <- S[, ig] + Bn[[k]] * G[, k]
-  if (samp) S[R, ig] <- S[R, ig] + Bo * d$link$r1(eo)
+  at <- seq_len(b$n)
+  for (k in seq_len(ncol(G))) S[, ig] <- S[, ig] + Bn[at + (k - 1L) * b$n, ] * G[, k]
+  if (samp) S[R, ig] <- S[R, ig] + Bo * ro
   out$S <- S * m
   out
+}
+
+# diag(sc) if the information cannot be inverted.
+.sel_scale <- function(S, sc) {
+  D <- diag(sc, length(sc))
+  if (is.null(S) || !all(is.finite(S))) return(D)
+  R <- tryCatch(chol(crossprod(S %*% D)), error = function(e) NULL)
+  if (is.null(R) || rcond(R) < 1e-7) D else D %*% backsolve(R, diag(length(sc)))
 }
 
 .sel_fit <- function(b, Bo, Bn, m, start) {
   sc <- c(b$d$typ[seq_len(b$d$P + b$d$D)],
           1 / pmax(sqrt(colMeans(Bo^2)), 1e-300))
+  # The search uses z with x = A z, A'IA = 1 for the information I at the start, estimated
+  # from the unit scores. BFGS then starts with a good approximation of the Hessian.
+  A <- .sel_scale(.sel_eval(start, b, Bo, Bn, m)$S, sc)
+  last <- NULL                                   # optim() needs fn and gr at the same z
   fn <- function(z) {
-    v <- .sel_eval(z * sc, b, Bo, Bn, m, FALSE)
+    v <- .sel_eval(drop(A %*% z), b, Bo, Bn, m, FALSE)
+    last <<- list(z = z, v = v)
     if (is.null(v)) 1e300 else -sum(v$l)
   }
   gr <- function(z) {
-    v <- .sel_eval(z * sc, b, Bo, Bn, m)
-    if (is.null(v)) numeric(length(z)) else -colSums(v$S) * sc
+    v <- .sel_eval(drop(A %*% z), b, Bo, Bn, m, "sum", if (identical(last$z, z)) last$v)
+    if (is.null(v)) numeric(length(z)) else -drop(crossprod(A, v$g))
   }
-  o <- tryCatch(stats::optim(start / sc, fn, gr, method = "BFGS",
+  o <- tryCatch(stats::optim(solve(A, start), fn, gr, method = "BFGS",
                              control = list(maxit = 1000L, reltol = 1e-13)),
                 error = function(e) NULL)
   if (is.null(o)) return(NULL)
   sg <- function(x) {
-    v <- .sel_eval(x, b, Bo, Bn, m)
-    if (is.null(v)) rep(NaN, length(x)) else colSums(v$S)
+    v <- .sel_eval(x, b, Bo, Bn, m, "sum")
+    if (is.null(v)) rep(NaN, length(x)) else v$g
   }
-  x <- o$par * sc
+  x <- drop(A %*% o$par)
   H <- NULL
   gs <- NULL
   for (it in 1:20) {                              # Newton polishing
@@ -175,92 +222,74 @@
   max(abs(r)) < 1e-7 * max(abs(A))
 }
 
-#' Compare response models on the observed likelihood
+#' Compare response models by their likelihood
 #'
-#' Fits candidate response models by maximum likelihood, jointly with the
-#' outcome model of \code{object}, and reports AIC, BIC and likelihood ratio
-#' tests of nested candidates. The covariates of all sampled units must be
-#' observed.
+#' Fits several response models by maximum likelihood, together with the outcome model of the
+#' fit, and reports AIC, BIC and likelihood ratio tests.
 #'
 #' @details
-#' \strong{Likelihood.} The criterion is the likelihood of what is observed: the
-#' response indicators of all sampled units and the outcomes of respondents,
-#' given the covariates. Sverchkov and Pfeffermann (2023) use the
-#' expectation of the complete-data log-likelihood given the nonrespondents'
-#' distribution instead. This is the objective of an EM step; it is not a
-#' likelihood, and differences of its maxima are not chi-squared.
+#' \strong{Likelihood.} It is that of all observed data: who responded, and the outcomes of
+#' respondents, given the covariates of all sampled units.
 #'
-#' \strong{What cannot be compared.} Every model in which response depends on
-#' \eqn{y} has a counterpart with the same likelihood in which it depends only
-#' on covariates (Molenberghs et al., 2008). For a Gaussian respondents' model
-#' and a logit link, the model with \eqn{y} and without the excluded covariates
-#' is a special case of the response-at-random model with all covariates of the
-#' outcome model; with a single excluded covariate the two fit equally well.
-#' Differences between a model with \eqn{y} and one with additional covariates
-#' therefore rest on the exclusion restriction and on functional form, not on
-#' evidence about \eqn{y}. \code{\link{ps_sensitivity}} shows what follows from
-#' the alternatives.
+#' \strong{What cannot be compared.} For every model in which response depends on the outcome,
+#' there is one in which it depends on covariates only and that fits the data equally well
+#' (Molenberghs et al., 2008). A better fit of a model with the outcome than of one with further
+#' covariates is therefore no evidence for NMAR. It rests on the instruments and on the form of
+#' the models. The comparison is useful for models with the same instruments, for example with
+#' and without a square or an interaction. See \code{\link{nmar_sensitivity}} for the alternatives.
 #'
-#' \strong{Weights and clusters.} With \code{informative = TRUE}, strata or
-#' clusters, the log-likelihood is a weighted pseudo-likelihood. AIC is then
-#' replaced by the design-based criterion of Lumley and Scott (2015), whose
-#' penalty is twice the trace of the estimated design effect matrix, and the
-#' test compares the likelihood ratio with a scaled chi-squared distribution (Rao
-#' and Scott, 1984; Satterthwaite approximation). Their design-based BIC is
-#' \eqn{W_m - (p_M - p_m) \log n_m}, where \eqn{W_m} is the design-based Wald
-#' statistic of the parameters that candidate \eqn{m} omits from the largest
-#' model \eqn{M}, and \eqn{n_m} the sample size divided by the geometric mean of
-#' their design effects (column \code{n_eff}). It is zero for \eqn{M}, and is
+#' \strong{Survey designs and \code{informative = TRUE}.} The likelihood is then weighted or its
+#' variance is that of the design. AIC has the penalty of Lumley and Scott (2015), and the tests
+#' are corrected for the design (Rao and Scott, 1984). BIC, also after Lumley and Scott, is
 #' reported only if one candidate contains all others.
 #'
-#' @param object A \code{ps_nmar} fit. It supplies the data, the outcome model,
-#'   the route (\code{model}), the link and the starting values.
-#' @param ... Candidate response models as one-sided formulas, which must
-#'   contain the outcome explicitly if response depends on it, e.g.
-#'   \code{~ v + y + I(y^2)}. If the outcome is a transformation such as
-#'   \code{log(inc)}, write \code{.y} for it. Named arguments give labels.
-#'   Default: the covariates of \code{response} without the outcome, with the
-#'   outcome, and (unless the outcome is binary) with its square.
-#' @param data The data of the fit; by default taken from the call.
-#' @return Object of class \code{"ps_select"}: \code{table} (one row per
-#'   candidate: number of parameters of the response model, log-likelihood,
-#'   AIC, BIC, implied mean of the target variable), \code{tests} (likelihood
-#'   ratio tests of nested pairs) and \code{fits} (coefficients). The means are
-#'   imputation estimates with observed covariates under each candidate.
+#' @param object Result of \code{\link{nmar}} with \code{\link{tilt_engine}} or
+#'   \code{\link{selection_engine}} (not \code{"heckman"}). It supplies the data, the outcome
+#'   model and the link. The covariates of all nonrespondents must be observed.
+#' @param ... Response models as one-sided formulas. Unlike in \code{\link{nmar}}, the outcome
+#'   must be written if response depends on it, for example \code{~ x + y + I(y^2)}. If the
+#'   outcome is a transformation such as \code{log(y)}, write \code{.y} for it. Names of the
+#'   arguments are labels. By default the response covariates without the outcome, with it, and
+#'   with its square (not for binary outcomes).
+#' @param data Data frame with the rows of the data of the fit, if the candidates have
+#'   variables that are not in these data.
+#' @return Object of class \code{"nmar_select"}: \code{table} (one row per model: parameters of the
+#'   response model, log-likelihood, AIC, BIC and the mean of the outcome with expected values for
+#'   nonrespondents), \code{tests} (nested models) and \code{fits} (coefficients).
 #' @references
-#' Lumley, T. and Scott, A. (2015). AIC and BIC for modeling with complex survey
-#' data. \emph{Journal of Survey Statistics and Methodology}, 3(1), 1-18.
+#' Lumley, T., and Scott, A. (2015). AIC and BIC for modeling with complex survey data. Journal of
+#' Survey Statistics and Methodology, 3(1), 1--18. \doi{10.1093/jssam/smu021}
 #'
-#' Molenberghs, G., Beunckens, C., Sotto, C. and Kenward, M. G. (2008). Every
-#' missingness not at random model has a missingness at random counterpart with
-#' equal fit. \emph{Journal of the Royal Statistical Society B}, 70(2), 371-388.
+#' Molenberghs, G., Beunckens, C., Sotto, C., and Kenward, M. G. (2008). Every missingness not at
+#' random model has a missingness at random counterpart with equal fit. Journal of the Royal
+#' Statistical Society, Series B, 70(2), 371--388. \doi{10.1111/j.1467-9868.2007.00640.x}
 #'
-#' Rao, J. N. K. and Scott, A. J. (1984). On chi-squared tests for multiway
-#' contingency tables with cell proportions estimated from survey data.
-#' \emph{Annals of Statistics}, 12(1), 46-60.
+#' Rao, J. N. K., and Scott, A. J. (1984). On chi-squared tests for multiway contingency tables
+#' with cell proportions estimated from survey data. The Annals of Statistics, 12(1), 46--60.
+#' \doi{10.1214/aos/1176346391}
 #'
-#' Sverchkov, M. and Pfeffermann, D. (2023). Response model selection in small
-#' area estimation under not missing at random nonresponse. \emph{Calcutta
-#' Statistical Association Bulletin}, 75(2), 173-183.
+#' Sverchkov, M., and Pfeffermann, D. (2023). Response model selection in small area estimation
+#' under not missing at random nonresponse. Calcutta Statistical Association Bulletin, 75(2),
+#' 173--183. \doi{10.1177/00080683231197291}
 #' @examples
 #' set.seed(1)
-#' n <- 1000
-#' d <- data.frame(age = runif(n, 25, 64), hh = 1 + rpois(n, 1.5))
-#' d$y <- 7 + 0.03 * d$age - 0.1 * d$hh + rnorm(n, 0, 0.4)
-#' totals <- colSums(model.matrix(~ age + hh, d))
-#' d$y[runif(n) > plogis(6.3 - 0.8 * d$y + 0.1 * d$hh)] <- NA
-#' fit <- ps_nmar(y ~ age + hh, ~ hh, data = d, pop_totals = totals,
-#'                imputation = "mean")
-#' ps_select(fit, MAR = ~ hh, linear = ~ hh + y, "all, MAR" = ~ hh + age)
-#' @noRd
-ps_select <- function(object, ..., data = NULL) {
+#' d <- data.frame(age = runif(1000, 25, 64), size = 1 + rpois(1000, 1.5))
+#' d$y <- 7 + 0.03 * d$age - 0.1 * d$size + rnorm(1000, 0, 0.4)
+#' d$y[runif(1000) > plogis(6.3 - 0.8 * d$y + 0.1 * d$size)] <- NA
+#' fit <- nmar(y ~ age + size | size, d, engine = tilt_engine())
+#' nmar_select(fit, "without y" = ~ size, "with y" = ~ size + y, interaction = ~ size * y)
+#' @keywords tool
+#' @export
+nmar_select <- function(object, ..., data = NULL) {
+  object <- .as_ps(object, "nmar_select()", setdiff(.tool_engines$draws, "heckman"))
+  if (is.null(data)) data <- object$data
   .need_converged(object)
   d <- object$d
   nr <- object$nr
   if (nr$n == 0L) stop("The data contain no rows for nonrespondents.")
   if (!nr$cov_obs) {
-    stop("ps_select() needs the covariates of all sampled units. With ",
-         "population totals only, see the J test in ps_diagnostics().")
+    stop("nmar_select() needs the covariates of all sampled units. With ",
+         "population totals only, see the J test in nmar_diagnostics().")
   }
   if (is.null(data)) {
     data <- if (!is.null(object$design$object)) object$design$object else
@@ -311,9 +340,9 @@ ps_select <- function(object, ..., data = NULL) {
     Bo <- mm(b$y[b$R], b$R)
     al <- .aliased(Bo)
     Bo <- Bo[, setdiff(colnames(Bo), al), drop = FALSE]
-    Bn <- lapply(seq_len(b$K), function(k)
-      mm(b$Y[, k], seq_len(b$n))[, colnames(Bo), drop = FALSE])
-    if (anyNA(Bn[[1L]])) stop("Covariates of the candidate models must be ",
+    Bn <- do.call(rbind, lapply(seq_len(b$K), function(k)
+      unname(mm(b$Y[, k], seq_len(b$n))[, colnames(Bo), drop = FALSE])))
+    if (anyNA(Bn[seq_len(b$n), ])) stop("Covariates of the candidate models must be ",
                               "observed for all sampled units.")
     if (!"(Intercept)" %in% colnames(Bo)) stop("Candidates need an intercept.")
     list(Bo = Bo, Bn = Bn, aliased = al)
@@ -358,8 +387,8 @@ ps_select <- function(object, ..., data = NULL) {
         r$tr <- sum(diag(Hi %*% Vs))
       }
     }
-    r$span <- rbind(M$Bo, do.call(rbind, M$Bn[unique(round(
-      seq(1, b$K, length.out = min(b$K, 5L))))]))
+    k <- unique(round(seq(1, b$K, length.out = min(b$K, 5L))))
+    r$span <- rbind(M$Bo, M$Bn[rep((k - 1) * b$n, each = b$n) + seq_len(b$n), , drop = FALSE])
     r
   })
   names(fits) <- lab
@@ -443,13 +472,13 @@ ps_select <- function(object, ..., data = NULL) {
   }
   if (any(!ok)) warning("No convergence: ", paste(lab[!ok], collapse = ", "), ".",
                         call. = FALSE)
-  class(out) <- "ps_select"
+  class(out) <- "nmar_select"
   out
 }
 
 #' @exportS3Method
 #' @noRd
-print.ps_select <- function(x, digits = 5L, ...) {
+print.nmar_select <- function(x, digits = 5L, ...) {
   cat("Response models compared on the observed ",
       if (x$pseudo) "pseudo-likelihood" else "likelihood", " (n = ", x$n,
       ", r = ", x$r, ")\n\n", sep = "")

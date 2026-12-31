@@ -120,53 +120,65 @@
   out
 }
 
-#' Goodness-of-fit tests for the respondents' model
+#' Goodness-of-fit tests of the outcome model
 #'
-#' Computes the Kolmogorov-Smirnov, Cramer-von Mises and Anderson-Darling
-#' statistics of the probability integral transforms
-#' \eqn{u_i = \hat F_R(y_i \mid z_i)} and, for the Gaussian sample model, the
-#' moment statistics \eqn{C^{(3)}}, \eqn{C^{(4)}} comparing weighted estimates
-#' of the third and fourth standardised moments of the residuals with their
-#' normal values. Critical values come from a parametric bootstrap with
-#' re-estimation (Section 6.1). KS, CM, AD are one-sided (upper tail); C(3),
-#' C(4) are two-sided.
+#' Tests whether the models describe the distribution of the outcome among respondents.
+#' Only this part of an NMAR model can be checked with the data.
 #'
-#' \strong{Binary and count outcomes.} The respondents are grouped by fitted
-#' value and observed and expected totals are compared (Hosmer and Lemeshow;
-#' used for this purpose by Pfeffermann, Preminger and Sikov, 2025). The p-value
-#' comes from the parametric bootstrap; for binary outcomes the usual
-#' \eqn{\chi^2_{G-2}} p-value is reported as well. For counts, Pearson's
-#' \eqn{X^2 / (r - P)} is added as a two-sided test of the Poisson variance
-#' (\code{family = poisson} with \code{model = "respondents"}).
+#' @details
+#' \strong{Continuous outcomes.} The distribution function among respondents at each outcome
+#' should be uniform on (0, 1). The statistics of Kolmogorov and Smirnov (KS), Cramer and von
+#' Mises (CM) and Anderson and Darling (AD) measure deviations. For
+#' \code{selection_engine()} with a normal outcome, C3 and C4 compare the third and fourth
+#' moments of the residuals with those of the normal distribution. All p-values come from a
+#' parametric bootstrap that repeats the estimation (Pfeffermann and Sikov, 2011).
 #'
-#' \strong{Clusters and informative sampling.} The bootstrap assumes
-#' independent respondents who follow the fitted model in the sample. For fits
-#' with \code{informative = TRUE}, and for binary and count outcomes with
-#' \code{cluster}, the function instead reports a Wald test that the weighted
-#' residual totals of the groups are zero, using the design-based variance (cf.
-#' Archer and Lemeshow, 2006). It is available for all outcomes and examines the
-#' conditional mean only.
+#' \strong{Binary outcomes and counts.} Respondents are grouped by fitted value, and observed and
+#' expected totals are compared (HL; Hosmer and Lemeshow, 1980). For counts and
+#' \code{tilt_engine()}, \code{Dispersion} tests the variance of the Poisson model.
 #'
-#' These tests address the distribution of the respondents' outcomes. They have
-#' no power against covariates wrongly excluded from the response model; see
-#' \code{\link{ps_diagnostics}} for a test of that assumption.
+#' \strong{Clusters and \code{informative = TRUE}.} The bootstrap needs independent respondents
+#' who follow the outcome model in the sample. Otherwise, for \code{informative = TRUE} and for
+#' binary outcomes and counts with clusters, the function reports a Wald test of the group totals
+#' of the residuals with the variance of the design (Archer and Lemeshow, 2006). It checks the
+#' expected values only. For continuous outcomes with clusters the bootstrap ignores the
+#' clusters.
 #'
-#' @param object A \code{ps_nmar} fit.
-#' @param B Number of bootstrap replicates.
-#' @param seed Optional seed; results do not depend on \code{cores}.
-#' @param cores Number of cores.
-#' @param G Number of groups of the grouped tests.
-#' @return Object of class \code{"ps_gof"}.
+#' \strong{What the tests cannot show.} They have no power against an instrument that affects
+#' response directly. See \code{\link{nmar_diagnostics}} and \code{\link{nmar_sensitivity}}.
+#'
+#' @param object Result of \code{\link{nmar}} with \code{\link{tilt_engine}} or
+#'   \code{\link{selection_engine}(estimator = "calibration")}.
+#' @param B Number of bootstrap samples.
+#' @param seed Seed of the random numbers. Results do not depend on \code{cores}.
+#' @param cores Number of processor cores (one on Windows).
+#' @param G Number of groups.
+#' @return Object of class \code{"nmar_gof"} with \code{statistic}, \code{p.value}, the number
+#'   \code{B} of bootstrap samples with a solution and their statistics \code{boot}.
 #' @references
-#' Archer, K. J. and Lemeshow, S. (2006). Goodness-of-fit test for a logistic
-#' regression model fitted using survey sample data. \emph{Stata Journal},
-#' 6(1), 97-105.
+#' Archer, K. J., and Lemeshow, S. (2006). Goodness-of-fit test for a logistic regression model
+#' fitted using survey sample data. The Stata Journal, 6(1), 97--105.
+#' \doi{10.1177/1536867X0600600106}
 #'
-#' Hosmer, D. W. and Lemeshow, S. (1980). Goodness of fit tests for the multiple
-#' logistic regression model. \emph{Communications in Statistics - Theory and
-#' Methods}, 9(10), 1043-1069.
-#' @noRd
-ps_gof <- function(object, B = 500L, seed = NULL, cores = 1L, G = 10L) {
+#' Hosmer, D. W., and Lemeshow, S. (1980). Goodness of fit tests for the multiple logistic
+#' regression model. Communications in Statistics - Theory and Methods, 9(10), 1043--1069.
+#' \doi{10.1080/03610928008827941}
+#'
+#' Pfeffermann, D., and Sikov, A. (2011). Imputation and estimation under nonignorable
+#' nonresponse in household surveys with missing covariate information. Journal of Official
+#' Statistics, 27(2), 181--209.
+#' @seealso \code{\link{residuals.nmar_result_method}}
+#' @examples
+#' set.seed(1)
+#' d <- data.frame(x1 = rnorm(500), x2 = rnorm(500))
+#' d$y <- 1 + d$x1 + d$x2 + rnorm(500)
+#' d$y[runif(500) > plogis(1.5 - 0.5 * d$y)] <- NA
+#' fit <- nmar(y ~ x1 + x2 | x2, d, engine = tilt_engine())
+#' nmar_gof(fit, B = 100, seed = 1)
+#' @keywords tool
+#' @export
+nmar_gof <- function(object, B = 500L, seed = NULL, cores = 1L, G = 10L) {
+  object <- .as_ps(object, "nmar_gof()", .tool_engines$outcome)
   .need_converged(object)
   d <- object$d
   discrete <- !is.null(d$fam) && d$fam$discrete
@@ -176,7 +188,7 @@ ps_gof <- function(object, B = 500L, seed = NULL, cores = 1L, G = 10L) {
     out <- list(statistic = c(Wald = w[["statistic"]]),
                 p.value = c(Wald = w[["p.value"]]), df = w[["df"]], B = 0L,
                 boot = NULL, G = G)
-    class(out) <- "ps_gof"
+    class(out) <- "nmar_gof"
     return(out)
   }
   stat <- if (discrete) function(x, db) .gof_discrete(x, db, G) else .gof_stats
@@ -220,6 +232,6 @@ ps_gof <- function(object, B = 500L, seed = NULL, cores = 1L, G = 10L) {
                      p.value = stats::pchisq(t0[["HL"]], ng - 2, lower.tail = FALSE))
     }
   }
-  class(out) <- "ps_gof"
+  class(out) <- "nmar_gof"
   out
 }

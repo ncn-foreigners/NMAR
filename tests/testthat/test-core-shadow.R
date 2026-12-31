@@ -37,11 +37,11 @@ test_that("one shadow variable: closed form", {
   for (b in c(0.4, 0.15)) {
     s <- nh_data(b)
     f <- quiet(ps_nmar(y ~ z, ~ 1, s$d, "sample", model = "respondents"))
-    a <- ps_ar(f, assume = "shadow")
+    a <- nmar_weak_ci(f, assume = "shadow")
     expect_equal(unname(a$mean[1, ]), fieller(s, TRUE), tolerance = 1e-6)
     tt <- c("(Intercept)" = nrow(s$d), z = sum(s$z))
     f <- quiet(ps_nmar(y ~ z, ~ 1, s$d, tt, model = "respondents", sampling = "wr"))
-    k <- ps_ar(f, assume = "shadow")
+    k <- nmar_weak_ci(f, assume = "shadow")
     expect_equal(unname(k$mean[1, ]), fieller(s, FALSE), tolerance = 1e-6)
     expect_equal(k$estimate[["mean"]], a$estimate[["mean"]])
     m <- lm(z ~ y, s$d)
@@ -53,12 +53,12 @@ test_that("irrelevant covariates: unbounded set and agreement with the Wald test
   s <- nh_data(0, seed = 2)
   f <- quiet(ps_nmar(y ~ z, ~ 1, s$d, "sample", model = "respondents",
                      control = ps_control(multistart = FALSE)))
-  a <- ps_ar(f, assume = "shadow")
+  a <- nmar_weak_ci(f, assume = "shadow")
   expect_true(any(is.infinite(a$mean)))
   expect_gt(a$relevance[["p.value"]], 0.05)
   expect_true(is.na(a$estimate[["gamma_y"]]))
   expect_output(print(a), "Unbounded")
-  expect_error(ps_ar(f, assume = "shadow", range = c(-1, 1)), "range")
+  expect_error(nmar_weak_ci(f, assume = "shadow", range = c(-1, 1)), "range")
 })
 
 test_that("the estimator is the calibration estimator with linear weights", {
@@ -74,7 +74,7 @@ test_that("the estimator is the calibration estimator with linear weights", {
   Tt <- colSums(C * w)
   f <- ps_nmar(y ~ v + z, ~ v, d, setNames(Tt, c("(Intercept)", "v", "z")),
                weights = "w", model = "respondents", imputation = "mean")
-  a <- ps_ar(f, assume = "shadow")
+  a <- nmar_weak_ci(f, assume = "shadow")
   u <- cbind(1, v, y)[R, ]
   lam <- solve(crossprod(C[R, ] * w[R], u), Tt - colSums(C[R, ] * w[R]))
   expect_equal(a$estimate[["mean"]], sum(w[R] * (1 + u %*% lam) * y[R]) / sum(w),
@@ -95,7 +95,7 @@ test_that("several shadow variables, designs and external totals", {
   D1 <- survey::svydesign(ids = ~1, weights = ~w, data = d)
   g <- function(...) quiet(ps_nmar(y ~ v + z1 + z2, ~ v, ..., imputation = "mean",
                                    model = "respondents"))
-  a <- ps_ar(g(D, "sample"), assume = "shadow")
+  a <- nmar_weak_ci(g(D, "sample"), assume = "shadow")
   expect_equal(a$df, 2)
   # the statistic at a point equals h'W^{-1}h computed from its definition
   s <- a$mean[1, ]
@@ -114,13 +114,13 @@ test_that("several shadow variables, designs and external totals", {
   k <- 79
   expect_equal(sum(h * solve(V, h)), k * 2 / (k - 1) * qf(0.95, 2, k - 1), tolerance = 1e-5)
   # with replacement, one element per PSU: analytic variance
-  a1 <- ps_ar(g(D1, "sample"), assume = "shadow")
-  a2 <- ps_ar(g(d, "sample", weights = "w", sampling = "wr"), assume = "shadow")
+  a1 <- nmar_weak_ci(g(D1, "sample"), assume = "shadow")
+  a2 <- nmar_weak_ci(g(d, "sample", weights = "w", sampling = "wr"), assume = "shadow")
   expect_equal(a1$mean, a2$mean, tolerance = 0.01)
   # external totals widen the set
   To <- colSums(cbind("(Intercept)" = 1, v = d$v, z1 = d$z1, z2 = d$z2)) * 25
-  b0 <- ps_ar(g(D, To), assume = "shadow")
-  b1 <- ps_ar(g(D, ps_totals(To, c(0, (0.05 * To[-1])^2))), assume = "shadow")
+  b0 <- nmar_weak_ci(g(D, To), assume = "shadow")
+  b1 <- nmar_weak_ci(g(D, nmar_totals(To, c(0, (0.05 * To[-1])^2))), assume = "shadow")
   expect_gt(diff(b1$mean[1, ]), 1.1 * diff(b0$mean[1, ]))
   pdf(NULL)
   expect_identical(plot(b1), b1)
@@ -130,7 +130,7 @@ test_that("several shadow variables, designs and external totals", {
 test_that("RESET detects curvature; binary targets are truncated", {
   s <- nh_data(0.4)
   s$d$z2 <- exp(s$y) / 2 + rnorm(length(s$y))
-  g <- function(o) ps_ar(quiet(ps_nmar(o, ~ 1, s$d, "sample", model = "respondents")),
+  g <- function(o) nmar_weak_ci(quiet(ps_nmar(o, ~ 1, s$d, "sample", model = "respondents")),
                          assume = "shadow")
   expect_gt(g(y ~ z)$reset[["p.value"]], 0.01)
   b <- g(y ~ z2)
@@ -138,7 +138,7 @@ test_that("RESET detects curvature; binary targets are truncated", {
   expect_output(print(b), "do not use")
   s$d$b <- as.numeric(s$d$y > 1)
   f <- quiet(ps_nmar(b ~ z, ~ 1, s$d, "sample", model = "respondents", family = binomial()))
-  a <- ps_ar(f, assume = "shadow")
+  a <- nmar_weak_ci(f, assume = "shadow")
   expect_true(all(a$mean >= 0 & a$mean <= 1))
   expect_null(a$reset)                           # linear by construction
 })
@@ -155,22 +155,22 @@ test_that("design-based BIC", {
   d$y[runif(n) > plogis(0.6 + 0.3 * d$h + rep(rnorm(m, 0, 0.4), each = 20))] <- NA
   D <- survey::svydesign(ids = ~cl, weights = ~w, data = d)
   f <- quiet(ps_nmar(y ~ x + h, ~ h, D, "sample", imputation = "mean"))
-  s <- ps_select(f)
+  s <- nmar_select(f)
   expect_equal(s$maximal, "with y, y^2")
   expect_equal(s$table["with y, y^2", "BIC"], 0)
   expect_true(all(is.finite(s$table$BIC)))
   expect_output(print(s), "BIC diff")
   # one omitted parameter: Wald statistic and n / design effect
-  t2 <- ps_select(f, a = ~ h, b = ~ h + .y)
+  t2 <- nmar_select(f, a = ~ h, b = ~ h + .y)
   i0 <- quiet(ps_nmar(y ~ x + h, ~ h, d, "sample", weights = "w", imputation = "mean"))
-  ll <- ps_select(i0, a = ~ h, b = ~ h + .y, data = d)
+  ll <- nmar_select(i0, a = ~ h, b = ~ h + .y, data = d)
   # W ~ LR / deff, so BIC = LR / deff - log(n / deff)
   de <- n / t2$table["a", "n_eff"]
   lr <- ll$tests$LR
   expect_equal(t2$table["a", "BIC"], lr / de - log(n / de), tolerance = 0.05)
   expect_equal(t2$tests$scale, de, tolerance = 1e-6)
   # candidates without a common largest model
-  u <- ps_select(f, ~ h + x, ~ h + .y)
+  u <- nmar_select(f, ~ h + x, ~ h + .y)
   expect_true(all(is.na(u$table$BIC)))
   expect_null(u$maximal)
   expect_output(print(u), "No BIC")

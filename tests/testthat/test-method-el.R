@@ -69,7 +69,7 @@ test_that("more totals than parameters: equal to the core of psnmar", {
   a <- nr(f3, d, calib = c5, weights = "w")
   expect_core(a, core_el(d, "sample", weights = "w"), se = FALSE)
   # external totals, N known
-  ext <- list(tot[1], NMAR:::ps_totals(tot[-1], rep(60^2, 5), "external"))
+  ext <- list(tot[1], NMAR:::nmar_totals(tot[-1], rep(60^2, 5), "external"))
   a <- nr(f3, d, calib = c5, totals = ext, weights = "w")
   p <- core_el(d, ext, weights = "w")
   expect_core(a, p, se = FALSE)
@@ -131,9 +131,9 @@ test_that("means do not depend on the origin and scale of the variables", {
   A <- diag(6)                                   # z2 = 5 - 1e4 x2
   A[3, c(1, 3)] <- c(5, -1e4)
   nz <- sub("x2", "z2", names(tot))
-  T1 <- list("sample", tot, NMAR:::ps_totals(tot, V, "external"))
+  T1 <- list("sample", tot, NMAR:::nmar_totals(tot, V, "external"))
   T2 <- list("sample", stats::setNames(drop(A %*% tot), nz),
-             NMAR:::ps_totals(stats::setNames(drop(A %*% tot), nz), A %*% V %*% t(A),
+             NMAR:::nmar_totals(stats::setNames(drop(A %*% tot), nz), A %*% V %*% t(A),
                               "external"))
   for (i in 1:3) {
     a <- nf(f3, d, calib = c5, totals = T1[[i]], weights = "w", method = "el")
@@ -259,7 +259,7 @@ test_that("the ratio test has a p-value only if its reference is valid", {
   expect_false(is.na(p(s)))
   expect_true(is.na(p(el(weights = "w"))))       # estimated, unequal weights
   expect_true(is.na(p(el(totals = tot5(d, 1)))))   # known, superpopulation
-  expect_true(is.na(p(el(totals = NMAR:::ps_totals(tot, rep(1, 6), "external"),
+  expect_true(is.na(p(el(totals = NMAR:::nmar_totals(tot, rep(1, 6), "external"),
                          weights = "w"))))
   # close to the test based on the equations, which exists in all cases
   expect_equal(s$el_ratio[["statistic"]], NMAR:::.calib_test(s)$J, tolerance = .1)

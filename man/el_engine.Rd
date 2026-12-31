@@ -15,7 +15,7 @@ el_engine(
   strata_augmentation = TRUE,
   n_total = NULL,
   start = NULL,
-  family = c("logit", "probit")
+  family = c("logit", "probit", "cloglog")
 )
 }
 \arguments{
@@ -34,7 +34,10 @@ a warning, or \code{"error"}.}
 
 \item{auxiliary_means}{Known population means of the auxiliary variables as a named
 vector with the names of the model matrix, e.g. \code{sexF} for level \code{F} of
-the factor \code{sex} or \code{I(x^2)}, without the intercept.}
+the factor \code{sex} or \code{I(x^2)}, without the intercept. Means estimated from
+another, independent survey: the result of \code{survey::svymean()} or
+\code{\link{nmar_totals}(means, vcov = )}. The analytic standard error then includes
+their sampling error; the bootstrap takes them as known.}
 
 \item{control}{List with any of \code{maxit} (iterations) and \code{tol} (tolerance).
 Parameters of the solver used until version 0.3.0 are ignored with a warning.}
@@ -51,8 +54,8 @@ the sum of the weights.}
 \item{start}{List with \code{beta}, a named vector of starting values of the response
 coefficients. Those not given start at 0.}
 
-\item{family}{Response model: \code{"logit"} (default), \code{"probit"} or a list with
-\code{name}, \code{linkinv}, \code{mu.eta}, \code{score_eta} and optionally
+\item{family}{Response model: \code{"logit"} (default), \code{"probit"},
+\code{"cloglog"} or a list with \code{name}, \code{linkinv}, \code{mu.eta}, \code{score_eta} and optionally
 \code{d2mu.deta2}.}
 }
 \value{

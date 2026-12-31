@@ -181,7 +181,7 @@ fit_mean <- function(fit, z) {
 .input_size <- function(x, totals) {
   if (identical(unname(totals), "sample")) {
     if (anyNA(x$w)) stop("The population size is needed in `totals`.", call. = FALSE)
-    totals <- ps_totals(c("(Intercept)" = sum(x$w)), from = "sample")
+    totals <- nmar_totals(c("(Intercept)" = sum(x$w)), from = "sample")
   }
   tt <- .collect_totals(totals, list(~1), NULL, NULL, x$w)
   if (!"(Intercept)" %in% names(tt$tot)) {
@@ -216,7 +216,7 @@ fit_mean <- function(fit, z) {
   }
   tot <- tt$tot[colnames(C)]
   .check_size(tot[[1L]])
-  dep <- .aliased(C[R, , drop = FALSE])
+  dep <- .aliased(C[R, .response_first(C, x$U), drop = FALSE])
   keep <- setdiff(colnames(C), dep)
   .check_dependent(C[R, , drop = FALSE], tot, keep, dep)
   C <- C[, keep, drop = FALSE]
@@ -249,9 +249,9 @@ fit_mean <- function(fit, z) {
     stop("Missing values among respondents in the outcome model.", call. = FALSE)
   }
   .check_finite(X)
-  if (length(al <- .aliased(X[R, , drop = FALSE]))) {
-    stop("Linearly dependent terms in the outcome model among respondents: ",
-         paste(al, collapse = ", "), ".", call. = FALSE)
+  o_contrasts <- attr(X, "contrasts")
+  if (length(al <- .redundant(X, R, x$U))) {
+    X <- X[, setdiff(colnames(X), al), drop = FALSE]
   }
   name <- .dp(outcome[[2L]])
   lab <- attr(tu, "term.labels")
@@ -275,10 +275,36 @@ fit_mean <- function(fit, z) {
   x$outcome <- outcome
   # to build the same matrix from other data
   x$o_frame <- list(terms = stats::terms(mo), xlev = stats::.getXlevels(to, mo),
-                    contrasts = attr(X, "contrasts"))
+                    contrasts = o_contrasts)
   x$V <- stats::model.matrix(tv, mv)
+  x$v_frame <- list(terms = stats::terms(mv), xlev = stats::.getXlevels(tv, mv))
   .check_finite(x$V)
   x
+}
+
+# Names of the columns of M, those of the response model U first.
+.response_first <- function(M, U) {
+  first <- colnames(M) %in% c("(Intercept)", colnames(U))
+  colnames(M)[order(!first)]
+}
+
+# Columns of the outcome model X to leave out: a response covariate can be a linear
+# combination of the other terms, such as u in y ~ poly(u, 3) + z | u. The response
+# covariates stay, because the methods expect them in both models, and the model is the
+# same without one of the other columns. It is an error if the other terms depend on each
+# other, or if the combination holds among respondents only.
+.redundant <- function(X, R, U) {
+  al <- .aliased(X[R, , drop = FALSE])
+  if (!length(al)) return(al)
+  own <- setdiff(colnames(X), setdiff(colnames(U), "(Intercept)"))
+  k <- .response_first(X, U)
+  dep <- .aliased(X[R, k, drop = FALSE])
+  all_rows <- X[stats::complete.cases(X), k, drop = FALSE]
+  if (length(.aliased(X[R, own, drop = FALSE])) || !setequal(dep, .aliased(all_rows))) {
+    stop("Linearly dependent terms in the outcome model among respondents: ",
+         paste(al, collapse = ", "), ".", call. = FALSE)
+  }
+  dep
 }
 
 # Calibration variables that depend on others among respondents are left out if

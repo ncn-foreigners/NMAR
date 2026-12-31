@@ -6,17 +6,6 @@
 
 
 
-#' Checks if a value is a single positive number.
-#'
-#' @param x A numeric value.
-#' @return A logical value.
-#' @keywords internal
-#' @rdname nmar_validator_helpers
-#' @noRd
-is_positive <- function(x) {
-  is.numeric(x) && x > 0
-}
-
 #' @title Assert Choice
 #' @description Checks if a value is one of the allowed choices.
 #' @param x The value to check.
@@ -171,14 +160,6 @@ validator_assert_matrix_ncol <- function(X, expected, name) {
 validator_assert_formula_two_sided <- function(fml, name) {
   if (!inherits(fml, "formula") || length(fml) != 3L) {
     stop(paste0("'", name, "' must be a two-sided formula."), call. = FALSE)
-  }
-}
-
-#' @rdname nmar_validator_helpers
-#' @noRd
-validator_assert_data_frame_or_survey <- function(x, name) {
-  if (!inherits(x, c("data.frame", "survey.design"))) {
-    stop(paste0("'", name, "' must be a data.frame or survey.design object."), call. = FALSE)
   }
 }
 

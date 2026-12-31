@@ -43,7 +43,12 @@ print.nmar_result_exptilt <- function(x, ...) {
     cat("Estimator:", meta$engine_name, "\n")
   }
   if (is.finite(sample$n_total)) {
-    cat(if (isTRUE(sample$is_survey)) "Sum of design weights:" else "Sample size:", nmar_fmt_num(sample$n_total, 0))
+    if (is.null(sample$n_subsample)) {
+      cat(if (isTRUE(sample$is_survey)) "Sum of design weights:" else "Sample size:", nmar_fmt_num(sample$n_total, 0))
+    } else {
+      if (isTRUE(sample$is_survey)) cat("Sum of design weights: ", nmar_fmt_num(sample$n_total, 0), "\n", sep = "")
+      cat(sprintf("Sample size: %d of %d", sample$n_subsample, diagnostics$original_n_total))
+    }
     if (is.finite(sample$n_respondents)) {
       cat(sprintf(" (respondents: %d)", sample$n_respondents))
     }
@@ -146,7 +151,10 @@ print.summary_nmar_result_exptilt <- function(x, ...) {
   if (!is.null(x$variance_message) && !is.na(x$variance_message)) cat("Variance notes:", x$variance_message, "\n")
   if (is.list(x$sample)) {
     if (is.finite(x$sample$n_total)) cat("Total units:", x$sample$n_total, "\n")
-    if (is.finite(x$sample$n_respondents)) cat("Respondents:", x$sample$n_respondents, "\n")
+    if (!is.null(x$sample$n_subsample)) cat("Subsample:", x$sample$n_subsample, "\n")
+    if (is.finite(x$sample$n_respondents)) {
+      cat(if (is.null(x$sample$n_subsample)) "Respondents:" else "Respondents in the subsample:", x$sample$n_respondents, "\n")
+    }
   }
 
   if (!is.null(x$call_line) && isTRUE(getOption("nmar.show_call", TRUE))) {

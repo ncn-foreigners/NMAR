@@ -42,13 +42,14 @@
 # max_lambda D at given weights a: damped Newton on the concave dual.
 .el_inner <- function(a, C, tot, lambda = NULL, maxit = 100L, n0 = NULL) {
   sc <- pmax(colSums(abs(C) * a), abs(tot))
-  C <- t(t(C) / sc)
+  C <- C / rep(sc, each = nrow(C))
   tot <- tot / sc
   smp <- !is.null(n0)
   q <- if (smp) a else pmax(a - 1, 0)
   e <- if (smp) tot / (length(a) + n0) else 0 * tot
+  t <- NULL                                     # C l at the last l of D()
   D <- function(l) {
-    t <- drop(C %*% l)
+    t <<- drop(C %*% l)
     u <- sum(l * e)
     x <- q * t - u
     if (any(!is.finite(x)) || any(x <= -1) || u >= 1) return(-Inf)
@@ -60,17 +61,19 @@
   if (!is.finite(v)) {
     l <- numeric(ncol(C))
     v <- 0
+    t <- NULL
   }
   conv <- FALSE
   for (it in seq_len(maxit)) {
     u <- sum(l * e)
-    k <- 1 / (1 + q * drop(C %*% l) - u)
-    g <- colSums(C * (a * k)) - (if (smp) e * (sum(k) + n0 / (1 - u)) else tot)
+    if (is.null(t)) t <- drop(C %*% l)
+    k <- 1 / (1 + q * t - u)
+    g <- drop(crossprod(C, a * k)) - (if (smp) e * (sum(k) + n0 / (1 - u)) else tot)
     if (max(abs(g)) < 1e-12) {
       conv <- TRUE
       break
     }
-    H <- if (smp) crossprod(t(t(C * a) - e) * k) + n0 / (1 - u)^2 * tcrossprod(e) else
+    H <- if (smp) crossprod((C * a - rep(e, each = nrow(C))) * k) + n0 / (1 - u)^2 * tcrossprod(e) else
       crossprod(C * (a * q * k^2), C)
     st <- .solve_eq(H, g, tol = 1e-15)
     if (is.null(st)) break
@@ -122,7 +125,7 @@
     Hll <- crossprod(d$Cmat * (a * q * s$k^2), d$Cmat)
   } else {
     e <- d$Ctot / (length(a) + d$el_n0)
-    ac <- t(t(d$Cmat * a) - e)
+    ac <- d$Cmat * a - rep(e, each = length(a))
     Da <- t * s$k
     Daa <- -Da^2
     Dat <- d$Cmat * s$k - ac * (t * s$k^2)

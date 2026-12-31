@@ -53,7 +53,9 @@
 #' \strong{Formula:} \code{y ~ a | b}. The response probability depends on \code{y},
 #' which is \code{NA} for nonrespondents, and on the covariates \code{b}. Totals of
 #' all covariates in \code{a} and \code{b} and the population size are reproduced.
-#' At least one covariate must stand only left of \code{|} (instrument).
+#' At least one covariate must stand only left of \code{|} (instrument). An instrument
+#' can also be categorical or a nonlinear term, see Identification in
+#' \code{\link{tilt_engine}}.
 #'
 #' \strong{Assumptions:}
 #' \itemize{
@@ -81,7 +83,8 @@
 #'   \code{"cloglog"}.
 #' @param totals Population totals as a named vector with the names of the model
 #'   matrix; \code{"(Intercept)"} is the population size. By default they are
-#'   estimated from the sample, which needs the covariates of nonrespondents.
+#'   estimated from the sample, which needs the covariates of nonrespondents. They can
+#'   also come from another survey, see \code{\link{nmar_totals}}.
 #' @param reduce Version for more totals than parameters, see Details.
 #' @param variance For data frames: \code{"superpopulation"} (default) or
 #'   \code{"finite"}. Survey designs use the design.
@@ -100,6 +103,9 @@
 #' @seealso \code{\link{tilt_engine}}, \code{\link{selection_engine}},
 #'   \code{\link{mbc_engine}}, \code{\link{el_engine}},
 #'   \code{\link{categorical_engine}} for categorical outcomes
+#'
+#' Tools for the result: \code{\link{nmar_diagnostics}}, \code{\link{nmar_weak_ci}},
+#' \code{\link{nmar_sensitivity}}, \code{\link{nmar_bias}}, \code{\link{nmar_replicate}}
 #' @examples
 #' set.seed(1)
 #' x1 <- rnorm(1000)
@@ -166,6 +172,34 @@ calib_engine <- function(link = c("logit", "probit", "cloglog"), totals = NULL,
 #' \item For \code{"riddles"}, the model of the outcome among respondents is correct.
 #' }
 #'
+#' \strong{Identification.} Without an instrument the data do not show how \code{y}
+#' affects response. The instrument can be:
+#' \itemize{
+#' \item A covariate that is related to \code{y}, but does not affect response given
+#' \code{y} and \code{b}. It can be categorical, also with only two categories (Beppu
+#' and Morikawa, 2024). With a binary instrument that shifts the mean of a normal
+#' \code{y} (standard deviation 0.7) by 1, 0.5 or 0.1, the equations had no solution in
+#' 0\%, 1\% and 27\% of simulated samples of 500 units.
+#' \item A nonlinear term of the covariates in \code{b}, if the mean of \code{y} is not
+#' linear in them (Morikawa and Kim, 2021): \code{y ~ x1 * x2 | x1 + x2} or
+#' \code{y ~ splines::ns(x1, 4) | x1}. No other covariate is needed, but the result
+#' then rests on the form of the response model: the nonlinear term must not affect
+#' response. If it is the only instrument, the data cannot show whether this is true.
+#' }
+#' Simulations for \code{y ~ x1 * x2 | x1 + x2} (100 to 150 samples, n = 2000, normal
+#' errors with standard deviation 0.5; the bias of the respondents' mean was -0.06 to
+#' -0.10):
+#' \tabular{rrrrr}{
+#' x1:x2 in the mean of y \tab in the log odds of response \tab no solution \tab bias \tab coverage of 95\% intervals \cr
+#' 0.6 \tab  0   \tab  0\% \tab  0.002 \tab 93\% \cr
+#' 0.3 \tab  0   \tab  0\% \tab  0.003 \tab 95\% \cr
+#' 0   \tab  0   \tab 41\% \tab -0.059 \tab 81\% \cr
+#' 0.6 \tab -0.2 \tab  0\% \tab  0.027 \tab 75\%
+#' }
+#' \code{\link{nmar_diagnostics}} measures the strength of the instruments,
+#' \code{\link{nmar_sensitivity}} shows the effect of an instrument that affects
+#' response directly.
+#'
 #' Standard errors are analytic and include the estimation of both models. Means are
 #' divided by the sum of the weights.
 #'
@@ -178,7 +212,8 @@ calib_engine <- function(link = c("logit", "probit", "cloglog"), totals = NULL,
 #' @inheritParams calib_engine
 #' @param score \code{"auto"}, \code{"morikawa"} or \code{"riddles"}, see Details.
 #' @param family Family of the outcome model, e.g. \code{gaussian()},
-#'   \code{binomial()}, \code{poisson()} or \code{Gamma("log")}.
+#'   \code{binomial()}, \code{poisson()}, \code{Gamma("log")} or one made by
+#'   \code{\link{nmar_family}}.
 #'   For a Gamma outcome with strong skewness (shape about 1 or less) the coefficient of the
 #'   outcome in the response model is often poorly determined and confidence intervals
 #'   are too short.
@@ -187,6 +222,10 @@ calib_engine <- function(link = c("logit", "probit", "cloglog"), totals = NULL,
 #'   covariates.
 #' @return An engine object for \code{\link{nmar}}.
 #' @references
+#' Beppu, K., and Morikawa, K. (2024). Verifiable identification condition for
+#' nonignorable nonresponse data with categorical instrumental variables. Statistical
+#' Theory and Related Fields, 8(1), 40--50. \doi{10.1080/24754269.2023.2300407}
+#'
 #' Morikawa, K., and Kim, J. K. (2021). Semiparametric optimal estimation with
 #' nonignorable nonresponse data. The Annals of Statistics, 49(5), 2991--3014.
 #' \doi{10.1214/21-AOS2070}
@@ -196,6 +235,11 @@ calib_engine <- function(link = c("logit", "probit", "cloglog"), totals = NULL,
 #' 215--245. \doi{10.1093/jssam/smv047}
 #' @seealso \code{\link{calib_engine}}, \code{\link{selection_engine}}, and
 #'   \code{\link{exptilt_engine}} for the earlier implementation
+#'
+#' Tools for the result: \code{\link{nmar_diagnostics}}, \code{\link{nmar_weak_ci}},
+#' \code{\link{nmar_sensitivity}}, \code{\link{nmar_bias}}, \code{\link{nmar_gof}},
+#' \code{\link{nmar_select}}, \code{\link{nmar_impute}}, \code{\link{nmar_replicate}},
+#' \code{\link{nmar_boot}}
 #' @examples
 #' set.seed(1)
 #' x1 <- rnorm(1000)
@@ -205,6 +249,11 @@ calib_engine <- function(link = c("logit", "probit", "cloglog"), totals = NULL,
 #' d <- data.frame(y, x1, x2)
 #' nmar(y ~ x1 + x2 | x2, d, engine = tilt_engine())
 #' nmar(y ~ x1 + x2 | x2, d, engine = tilt_engine(score = "riddles"))
+#'
+#' # the mean of y is not linear in x2: x2^2 as the instrument
+#' d$y <- 1 + x2 + 0.8 * x2^2 + rnorm(1000)
+#' d$y[runif(1000) > plogis(1.5 - 0.5 * d$y)] <- NA
+#' nmar(y ~ poly(x2, 2) | x2, d, engine = tilt_engine())
 #' @keywords engine
 #' @export
 tilt_engine <- function(score = c("auto", "morikawa", "riddles"),
@@ -326,13 +375,16 @@ categorical_engine <- function(outcome_model = c("auto", "cells", "logit"),
 #' @details
 #' \strong{Formula:} \code{y ~ a | b}. The response probability depends on \code{y},
 #' which is \code{NA} for nonrespondents, and on the covariates \code{b}. The outcome
-#' model contains \code{a} and \code{b}, for \code{"heckman"} only \code{a}.
+#' model contains \code{a} and \code{b}, for \code{"heckman"} only \code{a}. The covariate
+#' on one side only (instrument) can be categorical or a nonlinear term, see
+#' Identification in \code{\link{tilt_engine}}.
 #'
 #' \strong{Estimators:}
 #' \describe{
 #' \item{\code{"calibration"}}{reproduces the totals of \code{b} and of the outcome
 #' model's prediction. The nonrespondents' covariates are not needed if \code{totals}
-#' are given. Needs a covariate only left of \code{|}.}
+#' are given, and \code{\link{nmar_impute}} can impute them. Needs a covariate only left of
+#' \code{|}.}
 #' \item{\code{"likelihood"}}{maximises the likelihood of respondents and
 #' nonrespondents, whose covariates are needed. Needs a covariate only left of
 #' \code{|}.}
@@ -385,6 +437,11 @@ categorical_engine <- function(outcome_model = c("auto", "cells", "logit"),
 #' Heckman, J. J. (1979). Sample selection bias as a specification error.
 #' Econometrica, 47(1), 153--161. \doi{10.2307/1912352}
 #' @seealso \code{\link{calib_engine}}, \code{\link{tilt_engine}}
+#'
+#' Tools for the result: \code{\link{nmar_diagnostics}}, \code{\link{nmar_weak_ci}},
+#' \code{\link{nmar_sensitivity}}, \code{\link{nmar_bias}}, \code{\link{nmar_gof}},
+#' \code{\link{nmar_select}}, \code{\link{nmar_impute}}, \code{\link{nmar_replicate}},
+#' \code{\link{nmar_boot}}
 #' @examples
 #' set.seed(1)
 #' x1 <- rnorm(1000)
@@ -744,8 +801,12 @@ multirobust_engine <- function(pairs, link = c("logit", "probit", "cloglog"),
   .check_vars(formula, if (.is_design(data)) names(data$variables) else names(data))
   .check_intercept(a, b)
   lab <- function(e) attr(stats::terms(stats::as.formula(call("~", e))), "term.labels")
-  la <- lab(a)
-  lb <- lab(b)
+  again <- function(l) if (length(l)) lab(stats::reformulate(l)[[2L]]) else l
+  # names that the terms of `b` have in the response model, also for `a`: x2:x1 or x1:x2
+  lb <- again(lab(b))
+  la <- .match_terms(lab(a), lb)
+  both <- union(la, lb)
+  if (!all(lb %in% again(both))) both <- union(lb, la)
   cat <- engine$method == "categorical"
   v <- eval(y, if (.is_design(data)) data$variables else data, environment(formula))
   if (cat) {
@@ -781,11 +842,11 @@ multirobust_engine <- function(pairs, link = c("logit", "probit", "cloglog"),
               instruments = if (heck) setdiff(lb, la) else setdiff(la, lb))
   m <- engine$method
   if (m == "calib" || identical(engine$options$estimator, "calibration")) {
-    out$calib <- f(NULL, union(la, lb))
+    out$calib <- f(NULL, both)
   }
-  if (m != "calib") out$outcome <- f(y, if (heck) la else union(la, lb))
+  if (m != "calib") out$outcome <- f(y, if (heck) la else both)
   if (cat) {
-    x <- stats::model.frame(f(NULL, union(la, lb)), if (.is_design(data)) data$variables else
+    x <- stats::model.frame(f(NULL, both), if (.is_design(data)) data$variables else
       data, na.action = stats::na.pass)
     out$cells <- !any(vapply(x, is.numeric, TRUE))
   }

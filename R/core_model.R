@@ -153,7 +153,7 @@
 .a_obs <- function(xi, d) d$w * d$link$ip(.eta_obs(xi, d))      # w / p
 
 .h_cal <- function(xi, d) {
-  colSums(.cal_cmat(xi, d) * .a_obs(xi, d)) - .cal_tot(xi, d)
+  drop(crossprod(.cal_cmat(xi, d), .a_obs(xi, d))) - .cal_tot(xi, d)
 }
 
 # d h / d gamma' = - sum_R w F' / F^2 c_i (v_i', y_i).
@@ -193,11 +193,27 @@
 .q_mip <- function(xi, d) {
   if (!is.null(d$score)) return(d$score$q(xi, d))
   r1 <- d$link$r1(.eta_obs(xi, d))
-  k <- .kernel(xi, d, d$X0, d$V0)
-  B <- k$W0 * d$link$r0(k$E)
+  k <- .kernel_Rc(xi, d)
   m0 <- if (is.null(d$m0)) 1 else d$m0
   list(R = cbind(d$V * r1, d$y * r1) * .mw(d),
-       Rc = -cbind(d$V0 * rowSums(B), rowSums(B * k$Y)) * m0)
+       Rc = -cbind(d$V0 * k$b0, k$b1) * m0)
+}
+
+# Kernel of the nonrespondents with r0 = F' / (1 - F), B = W0 r0 and its moments b0 and
+# b1. The equations and their Jacobian are needed at the same xi: with an environment
+# d$memo, set by a solver for its own `d`, the last kernel is kept.
+.kernel_Rc <- function(xi, d) {
+  if (!is.null(d$memo) && identical(d$memo$xi, xi)) return(d$memo$k)
+  k <- .kernel(xi, d, d$X0, d$V0)
+  k$r0 <- d$link$r0(k$E)
+  k$B <- k$W0 * k$r0
+  k$b0 <- rowSums(k$B)
+  k$b1 <- rowSums(k$B * k$Y)
+  if (!is.null(d$memo)) {
+    d$memo$xi <- xi
+    d$memo$k <- k
+  }
+  k
 }
 
 # sum_i of u_i u_i' weighted, for u_i = (v_i, Y) and row moments
@@ -214,20 +230,26 @@
   s <- .split(xi, d)
   eo <- .eta_obs(xi, d)
   d1 <- d$link$d1(eo)
-  k <- .kernel(xi, d, d$X0, d$V0)
+  k <- .kernel_Rc(xi, d)
   V <- d$V0
-  r0 <- d$link$r0(k$E)
-  B <- k$W0 * r0
-  b0 <- rowSums(B)
-  b1 <- rowSums(B * k$Y)
-  lam <- -(r0 + d$link$r1(k$E))
-  L <- k$W0 * lam
-  l0 <- rowSums(L)
-  l1 <- rowSums(L * k$Y)
-  D <- k$W0 * d$link$d0(k$E) + B * lam
+  B <- k$B
+  b0 <- k$b0
+  b1 <- k$b1
+  if (d$link$name == "logit") {                  # lam = -1, d0 = r0 (1 - r0)
+    l0 <- rep(-1, length(b0))
+    l1 <- -rowSums(k$W0 * k$Y)
+    D <- -B * k$r0
+  } else {
+    lam <- -(k$r0 + d$link$r1(k$E))
+    L <- k$W0 * lam
+    l0 <- rowSums(L)
+    l1 <- rowSums(L * k$Y)
+    D <- k$W0 * d$link$d0(k$E) + B * lam
+  }
+  DY <- D * k$Y
   m0 <- if (is.null(d$m0)) rep(1, length(b0)) else d$m0
   # Cov_0{r0 u, lam u} + E_0(r0' u u')
-  J <- .uu(V, m0 * rowSums(D), m0 * rowSums(D * k$Y), m0 * rowSums(D * k$Y^2))
+  J <- .uu(V, m0 * rowSums(D), m0 * rowSums(DY), m0 * rowSums(DY * k$Y))
   J <- J - rbind(cbind(crossprod(V * (m0 * b0 * l0), V), crossprod(V, m0 * b0 * l1)),
                  c(crossprod(V, m0 * b1 * l0), sum(m0 * b1 * l1)))
   d1 <- d1 * .mw(d)
@@ -596,6 +618,7 @@
 
 # Mean-score equations for gamma at fixed phi.
 .gamma_mip <- function(xi, d, ctl) {
+  d$memo <- new.env(parent = emptyenv())
   ig <- .idx_gamma(d)
   fn <- function(g) {
     q <- .q_mip(.with_gamma(xi, d, g), d)

@@ -50,13 +50,16 @@ selection model of Heckman (1979). Use it with \code{\link{nmar}}.
 \details{
 \strong{Formula:} \code{y ~ a | b}. The response probability depends on \code{y},
 which is \code{NA} for nonrespondents, and on the covariates \code{b}. The outcome
-model contains \code{a} and \code{b}, for \code{"heckman"} only \code{a}.
+model contains \code{a} and \code{b}, for \code{"heckman"} only \code{a}. The covariate
+on one side only (instrument) can be categorical or a nonlinear term, see
+Identification in \code{\link{tilt_engine}}.
 
 \strong{Estimators:}
 \describe{
 \item{\code{"calibration"}}{reproduces the totals of \code{b} and of the outcome
 model's prediction. The nonrespondents' covariates are not needed if \code{totals}
-are given. Needs a covariate only left of \code{|}.}
+are given, and \code{\link{nmar_impute}} can impute them. Needs a covariate only left of
+\code{|}.}
 \item{\code{"likelihood"}}{maximises the likelihood of respondents and
 nonrespondents, whose covariates are needed. Needs a covariate only left of
 \code{|}.}
@@ -107,5 +110,10 @@ Econometrica, 47(1), 153--161. \doi{10.2307/1912352}
 }
 \seealso{
 \code{\link{calib_engine}}, \code{\link{tilt_engine}}
+
+Tools for the result: \code{\link{nmar_diagnostics}}, \code{\link{nmar_weak_ci}},
+\code{\link{nmar_sensitivity}}, \code{\link{nmar_bias}}, \code{\link{nmar_gof}},
+\code{\link{nmar_select}}, \code{\link{nmar_impute}}, \code{\link{nmar_replicate}},
+\code{\link{nmar_boot}}
 }
 \keyword{engine}

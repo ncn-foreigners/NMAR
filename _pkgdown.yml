@@ -58,6 +58,12 @@ reference:
   - title: Result params
     contents:
       - has_keyword("result_param")
+  - title: Tools for results
+    desc: >
+      Checks of the instruments and the models, sensitivity to the assumptions, imputation,
+      and other statistics with the survey package
+    contents:
+      - has_keyword("tool")
   - title: Datasets
     contents:
       - has_keyword("dataset")

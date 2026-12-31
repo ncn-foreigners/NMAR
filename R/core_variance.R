@@ -273,11 +273,8 @@
        dT = dT)
 }
 
-# P: the result of .sand_parts() or, for other estimating equations, a list with
-# the same elements.
-.sandwich <- function(xi, d, nr, des = NULL, imputation = "mean", M = 5L,
-                      fixed = TRUE, P = .sand_parts(xi, d, nr, des, fixed)) {
-  if (is.null(P)) return(NULL)
+# Rows of Y(1), Y(2) and Y(3) for .row_var(). P: see .sandwich().
+.mean_rows <- function(xi, d, nr, P) {
   w <- d$w
   g <- d$g(d$y)
   k <- .kernel(xi, d)
@@ -332,6 +329,17 @@
   } else {
     rows$Y1 <- .row_Y1(xi, d, nr, P$a, mz)
   }
+  list(rows = rows, mz = mz)
+}
+
+# P: the result of .sand_parts() or, for other estimating equations, a list with
+# the same elements.
+.sandwich <- function(xi, d, nr, des = NULL, imputation = "mean", M = 5L,
+                      fixed = TRUE, P = .sand_parts(xi, d, nr, des, fixed)) {
+  if (is.null(P)) return(NULL)
+  o <- .mean_rows(xi, d, nr, P)
+  rows <- o$rows
+  Nh <- .N_hat(d, nr)
   v <- c(Y1 = NA_real_, Y2 = NA_real_, Y3 = NA_real_)
   for (nm in names(rows)) {
     vk <- .row_var(P, rows[[nm]], d, nr, des)
@@ -340,7 +348,7 @@
   }
   V <- P$Ai %*% P$B %*% t(P$Ai)
   if (!is.null(P$Vt)) V <- V + P$dT %*% P$Vt %*% t(P$dT)
-  list(vcov = V, var = v, parts = P, mz = mz)
+  list(vcov = V, var = v, parts = P, mz = o$mz)
 }
 
 # ---- Is sampling informative given the covariates? -----------------------

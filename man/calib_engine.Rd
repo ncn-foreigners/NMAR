@@ -18,7 +18,8 @@ calib_engine(
 
 \item{totals}{Population totals as a named vector with the names of the model
 matrix; \code{"(Intercept)"} is the population size. By default they are
-estimated from the sample, which needs the covariates of nonrespondents.}
+estimated from the sample, which needs the covariates of nonrespondents. They can
+also come from another survey, see \code{\link{nmar_totals}}.}
 
 \item{reduce}{Version for more totals than parameters, see Details.}
 
@@ -41,7 +42,9 @@ No model for the outcome is needed. Use it with \code{\link{nmar}}.
 \strong{Formula:} \code{y ~ a | b}. The response probability depends on \code{y},
 which is \code{NA} for nonrespondents, and on the covariates \code{b}. Totals of
 all covariates in \code{a} and \code{b} and the population size are reproduced.
-At least one covariate must stand only left of \code{|} (instrument).
+At least one covariate must stand only left of \code{|} (instrument). An instrument
+can also be categorical or a nonlinear term, see Identification in
+\code{\link{tilt_engine}}.
 
 \strong{Assumptions:}
 \itemize{
@@ -87,5 +90,8 @@ missing at random. Journal of Survey Statistics and Methodology, 5(2), 159--174.
 \code{\link{tilt_engine}}, \code{\link{selection_engine}},
   \code{\link{mbc_engine}}, \code{\link{el_engine}},
   \code{\link{categorical_engine}} for categorical outcomes
+
+Tools for the result: \code{\link{nmar_diagnostics}}, \code{\link{nmar_weak_ci}},
+\code{\link{nmar_sensitivity}}, \code{\link{nmar_bias}}, \code{\link{nmar_replicate}}
 }
 \keyword{engine}

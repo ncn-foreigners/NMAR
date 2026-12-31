@@ -71,7 +71,7 @@ test_that("weighted fit removes the bias of Y2 and Y3, and the test detects it",
     expect_null(f1$informative_test)
   }
   expect_output(print(summary(f1)), "fitted with the sampling weights")
-  expect_output(print(ps_diagnostics(f0)), "Noninformative sampling")
+  expect_output(print(nmar_diagnostics(f0)), "Noninformative sampling")
 })
 
 test_that("weights related to covariates only do not trigger the test", {
@@ -89,12 +89,12 @@ test_that("functions that need the sample distribution refuse informative fits",
   s <- sim_inf(.3)
   f <- ps_nmar(y ~ v + z, ~ v, s$d, s$tot, weights = "w", imputation = "mean",
                informative = TRUE)
-  expect_error(ps_boot(f, B = 5), "informative")
-  expect_named(ps_gof(f)$statistic, "Wald")
+  expect_error(nmar_boot(f, B = 5), "informative")
+  expect_named(nmar_gof(f)$statistic, "Wald")
   expect_error(ps_nmar(y ~ v + z, ~ v, s$d, s$tot, weights = "w", method = "mle",
                        informative = TRUE), "not available")
   # the other tools work
-  expect_s3_class(ps_sensitivity(f), "ps_sensitivity")
-  expect_s3_class(ps_ar(f), "ps_ar")
-  expect_s3_class(ps_bias(f), "ps_bias")
+  expect_s3_class(nmar_sensitivity(f), "nmar_sensitivity")
+  expect_s3_class(nmar_weak_ci(f), "nmar_weak_ci")
+  expect_s3_class(nmar_bias(f), "nmar_bias")
 })

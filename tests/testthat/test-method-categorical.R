@@ -191,3 +191,20 @@ test_that("result methods return one element per category", {
   expect_identical(quiet(nmar(vote ~ age | Gender, d, categorical_engine()))$diagnostics$option,
                    "logit")
 })
+
+test_that("solutions that need many steps are found", {
+  # Two tables from Simulation II of Riddles, Kim and Im (2016), weak instruments. Exact
+  # solutions: two linear equations for the odds in every group of x1, or zero odds
+  tab <- function(n1, n2, m) {
+    d <- data.frame(x1 = rep(c("1", "1", "2", "2"), 3), x2 = rep(c("1", "2"), 6),
+                    y = rep(c("1", "2", NA), each = 4), w = rep(c(50, 100, 150, 200), 3))
+    d[rep(1:12, c(n1, n2, m)), ]
+  }
+  e <- categorical_engine(interactions = TRUE)
+  f <- expect_no_warning(nmar(y ~ x2 | x1, tab(c(73, 50, 39, 41), c(33, 73, 101, 96), c(94, 77, 60, 63)),
+                              e, weights = w))
+  expect_equal(f$y_hat[1], 0.541998873, tolerance = 1e-8)
+  expect_true(all(is.finite(f$se)))
+  expect_warning(g <- nmar(y ~ x2 | x1, tab(c(76, 57, 42, 45), c(40, 70, 104, 97), c(84, 73, 54, 58)), e, weights = w), "Boundary")
+  expect_equal(g$y_hat[1], 0.5375, tolerance = 1e-8)
+})

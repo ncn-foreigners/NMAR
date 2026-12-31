@@ -4,7 +4,7 @@
 \alias{exptilt_nonparam_engine}
 \title{Nonparametric exponential tilting engine for NMAR}
 \usage{
-exptilt_nonparam_engine(refusal_col = "", max_iter = 100, tol_value = 1e-06)
+exptilt_nonparam_engine(refusal_col = "", max_iter = 20000, tol_value = 1e-06)
 }
 \arguments{
 \item{refusal_col}{character; the column name in \code{data} that contains
@@ -14,8 +14,9 @@ the aggregated counts of non-respondents (refusals).}
 
 \item{tol_value}{numeric; the convergence tolerance for the EM algorithm. The
 loop stops when the sum of absolute changes in the odds matrix is
-less than this value. EM can be slow: the \code{voting} data need about 3000
-iterations. A warning is given when \code{max_iter} is reached first.}
+less than this value. EM can be slow: the \code{voting} data need up to 3000
+iterations, tables with a weak instrument more. A warning is given when
+\code{max_iter} is reached first.}
 }
 \value{
 An engine object of class \code{c("nmar_engine_exptilt_nonparam","nmar_engine")}.
@@ -69,7 +70,7 @@ voting$Not_A <- voting$Voted_B + voting$Other
 fit <- nmar(
   Voted_A + Not_A ~ Age_group | Gender,
   data = voting,
-  engine = exptilt_nonparam_engine(refusal_col = "Refusal", max_iter = 5000)
+  engine = exptilt_nonparam_engine(refusal_col = "Refusal")
 )
 
 # Respondents and expected nonrespondents
