@@ -5,7 +5,7 @@ exptilt_nonparam.survey.design <- function(
     formula,
     trace_level = 0,
     refusal_col,
-    max_iter = 100,
+    max_iter = 20000,
     tol_value = 1e-6,
     design_weights = NULL, # Added to match S3 pattern
     ...
