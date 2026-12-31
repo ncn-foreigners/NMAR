@@ -94,9 +94,11 @@ importFrom(stats,
   coef,
   confint,
   fitted,
+  getCall,
   nobs,
   predict,
   residuals,
+  setNames,
   vcov,
   weights
 )

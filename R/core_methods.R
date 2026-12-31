@@ -1,5 +1,5 @@
 # S3 methods ---------------------------------------------------------------
-#' @importFrom stats coef confint nobs predict residuals vcov weights
+#' @importFrom stats coef confint getCall nobs predict residuals setNames vcov weights
 NULL
 
 
