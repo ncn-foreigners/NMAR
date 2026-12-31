@@ -36,7 +36,9 @@
 #'   \item{d38}{Number of rooms. It is 0 in 47 rows.}
 #'   \item{d61}{Factor, material situation of the household, from \code{"1. Very good"} to
 #'     \code{"5. Very bad"}.}
-#'   \item{noper}{Number of persons in the household. It is not a whole number in 112 rows.}
+#'   \item{noper}{Average number of persons in the household during the month of the survey.
+#'     Persons who joined or left the household in that month count for a part of it, so the
+#'     number is not whole in 112 rows.}
 #'   \item{income}{Available income of the household in PLN. It is negative in 131 rows.}
 #'   \item{expenditure}{Expenditure of the household in PLN, always positive.}
 #' }
