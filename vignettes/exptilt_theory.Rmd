@@ -110,7 +110,7 @@ The matrices have $n_0 n_1$ elements. For $n_0 n_1$ above one million, and in bo
 -   All outcomes are used if there are fewer distinct outcomes than points of the grid.
 -   Interpolation fails if the density changes much within one step, for a nonrespondent about 20 or more residual standard deviations from the outcomes of respondents. The program checks this at the solution and then uses a finer grid or all outcomes.
 
-`exptilt_engine(exact = TRUE)` always uses all outcomes.
+This approximation is an addition of this package and not part of Riddles et al. (2016). `exptilt_engine(exact = TRUE)` always uses all outcomes.
 
 ## Mean estimation and survey weights
 

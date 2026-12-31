@@ -66,10 +66,16 @@
 #' \strong{Large samples.} The expected score of each nonrespondent is a weighted mean over
 #' the outcomes of all respondents. If the numbers of nonrespondents and of distinct outcomes
 #' multiply to more than one million, and in bootstrap samples, the outcomes are replaced by
-#' a grid of points: every outcome is shared between its four nearest points by cubic
-#' interpolation, which keeps the total weight and the first three moments. The step is
-#' 1/15 of the residual standard deviation of the outcome model. In 144 simulated samples of
-#' 3000 units this changed the mean by at most 0.00002 standard deviations of the outcome.
+#' a grid of points. This approximation is an addition of this package and not part of
+#' Riddles, Kim and Im (2016). Every outcome is shared between its four nearest points by
+#' cubic interpolation, which keeps the total weight and the first three moments. For a
+#' normal outcome the step is 1/15 of the residual standard deviation of the outcome model;
+#' for a log-normal or exponential outcome the points are denser at small outcomes. In 144
+#' simulated samples of 3000 units this changed the mean by at most 0.00002 standard
+#' deviations of the outcome. The interpolation is not accurate for nonrespondents very far
+#' from the outcomes of respondents (about 20 residual standard deviations). The engine checks
+#' this at the solution and then uses a finer grid or all outcomes. Formulas:
+#' \code{vignette("exptilt_theory", package = "NMAR")}.
 #' \code{diagnostics$grid_points} of the result contains the number of points.
 
 #' @return An engine object of class \code{c("nmar_engine_exptilt","nmar_engine")}.
