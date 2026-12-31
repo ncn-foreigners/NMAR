@@ -790,10 +790,13 @@ round(t(results), 3)
 
 An outcome with several categories: the exit poll `voting`. The data
 have one row for each combination of values, and `counts` gives the
-number of voters. Response depends on the vote and gender, age is the
-instrument. The model estimates that all voters of B responded. This is
-a boundary solution: the shares are given with a warning and without
-standard errors.
+number of voters. We assume that response depends on the vote and
+gender, but not on age: age is the instrument. This is a choice, the
+data cannot prove it. Riddles, Kim and Im (2016) use gender as the
+instrument (`vote ~ Gender | Age_group`), which gives 49% for A, 42% for
+B and 9% for others. In both models all voters of B are estimated to
+respond. This is a boundary solution: the share of B is the smallest
+possible with these data, and there are no standard errors.
 
 ``` r
 parties <- c("Voted_A", "Voted_B", "Other", "Refusal")
@@ -803,9 +806,9 @@ polls <- data.frame(
   n = unlist(voting[parties])
 )
 nmar(vote ~ Age_group | Gender, data = polls, method = "exptilt_categorical", counts = n)
-#> Warning: Boundary solution: all units of B are estimated to respond. The shares
-#> can be used; standard errors are not available at a boundary solution and are
-#> NA.
+#> Warning: Boundary solution: all units of B are estimated to respond. The share
+#> of B is the smallest possible with these data. Standard errors are not
+#> available (NA).
 #> NMAR Result
 #> ------------
 #> Estimator: exponential tilting, categorical outcome, shares of respondents in cells
