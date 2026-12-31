@@ -93,7 +93,7 @@ gives the sampling weights divided by the response probabilities, for other stat
 Shares computed with these weights are slightly different.
 }
 \examples{
-# Exit poll: from counts to one row per voter, NA for refusals
+# Exit poll: one row for each combination with the number of voters, NA for refusals
 data(voting)
 parties <- c("Voted_A", "Voted_B", "Other", "Refusal")
 polls <- data.frame(
@@ -101,11 +101,11 @@ polls <- data.frame(
   vote = rep(c("A", "B", "Other", NA), each = 8),
   n = unlist(voting[parties])
 )
-polls <- polls[rep(1:32, polls$n), ]
+head(polls)
 
 # Response depends on the vote and gender, age is the instrument. All voters of B
 # are estimated to respond, hence the warning.
-fit <- nmar(vote ~ Age_group | Gender, polls, method = method_exptilt_categorical())
+fit <- nmar(vote ~ Age_group | Gender, polls, method = "exptilt_categorical", counts = n)
 fit
 confint(fit)
 }

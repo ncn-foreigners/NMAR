@@ -4,7 +4,7 @@
 \alias{nmar}
 \title{Estimation with nonresponse that is not missing at random}
 \usage{
-nmar(formula, data, method, trace_level = 0, weights = NULL)
+nmar(formula, data, method, trace_level = 0, weights = NULL, counts = NULL)
 }
 \arguments{
 \item{formula}{A formula \code{y ~ a | b}, see Details. The outcome \code{y} is \code{NA}
@@ -35,6 +35,13 @@ as sampled independently, and standard errors refer to the finite population. If
 sample has strata, clusters or a finite population correction, give a
 \code{survey.design} in \code{data} instead. Needs the package \pkg{survey}.
 \code{\link{method_multibc}} and \code{\link{method_multirobust}} do not support weights.}
+
+\item{counts}{Numbers of units for a \code{data.frame} with one row for each combination of
+values, such as a table: a column of \code{data}, a formula or a numeric vector, as for
+\code{weights}. A row with count 5 is the same as five equal rows; weights and fitted values
+in the result are those of the single units. Counts are numbers of sampled units. Sums of
+survey weights belong to \code{weights}; both can be given, \code{weights} is then the weight
+of one unit of the row.}
 }
 \value{
 An object of class \code{"nmar_result"} with a subclass for the method
@@ -97,6 +104,11 @@ nmar(y ~ x1 + x2 | y + x2, data = d, method = "calib")
 
 # with options of the method
 nmar(y ~ x1 + x2 | x2, data = d, method = method_exptilt(score = "riddles"))
+
+# a table with the number of units in each row
+tab <- data.frame(vote = c("A", "B", NA, "A", "B", NA), age = rep(c("old", "young"), each = 3),
+                  n = c(60, 25, 15, 20, 45, 35))
+nmar(vote ~ age, data = tab, method = "exptilt_categorical", counts = n)
 
 if (requireNamespace("survey", quietly = TRUE)) {
   # survey design, or sampling weights for a data frame

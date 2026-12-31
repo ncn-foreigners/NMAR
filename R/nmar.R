@@ -59,6 +59,12 @@
 #' sample has strata, clusters or a finite population correction, give a
 #' \code{survey.design} in \code{data} instead. Needs the package \pkg{survey}.
 #' \code{\link{method_multibc}} and \code{\link{method_multirobust}} do not support weights.
+#' @param counts Numbers of units for a \code{data.frame} with one row for each combination of
+#' values, such as a table: a column of \code{data}, a formula or a numeric vector, as for
+#' \code{weights}. A row with count 5 is the same as five equal rows; weights and fitted values
+#' in the result are those of the single units. Counts are numbers of sampled units. Sums of
+#' survey weights belong to \code{weights}; both can be given, \code{weights} is then the weight
+#' of one unit of the row.
 #'
 #' @return An object of class \code{"nmar_result"} with a subclass for the method
 #' (for example \code{"nmar_result_el"}). Use \code{summary()},
@@ -89,6 +95,11 @@
 #' # with options of the method
 #' nmar(y ~ x1 + x2 | x2, data = d, method = method_exptilt(score = "riddles"))
 #'
+#' # a table with the number of units in each row
+#' tab <- data.frame(vote = c("A", "B", NA, "A", "B", NA), age = rep(c("old", "young"), each = 3),
+#'                   n = c(60, 25, 15, 20, 45, 35))
+#' nmar(vote ~ age, data = tab, method = "exptilt_categorical", counts = n)
+#'
 #' if (requireNamespace("survey", quietly = TRUE)) {
 #'   # survey design, or sampling weights for a data frame
 #'   des <- survey::svydesign(ids = ~1, weights = ~w, data = d)
@@ -97,7 +108,7 @@
 #' }
 #' @keywords nmar
 #' @export
-nmar <- function(formula, data, method, trace_level = 0, weights = NULL) {
+nmar <- function(formula, data, method, trace_level = 0, weights = NULL, counts = NULL) {
   if (missing(method)) {
     stop("`method` is missing, for example method = \"calib\". ", .methods_text(), call. = FALSE)
   }
@@ -108,6 +119,14 @@ nmar <- function(formula, data, method, trace_level = 0, weights = NULL) {
   validator_assert_formula_two_sided(formula, name = "formula")
   w <- eval(substitute(weights), if (inherits(data, "survey.design")) data$variables else data,
             parent.frame())
+  k <- eval(substitute(counts), if (inherits(data, "survey.design")) data$variables else data,
+            parent.frame())
+  if (!is.null(k)) {
+    i <- .count_rows(data, k)
+    if (is.numeric(w) && length(w) == nrow(data)) w <- w[i]
+    data <- data[i, , drop = FALSE]
+    rownames(data) <- NULL
+  }
   if (!is.null(w)) data <- nmar_weighted_design(data, w)
 
   res <- run_engine(method, .drop_outcome(formula), data, trace_level)
@@ -179,6 +198,29 @@ nmar <- function(formula, data, method, trace_level = 0, weights = NULL) {
   b <- drop(rhs[[3L]])
   formula[[3L]][[3L]] <- if (is.null(b)) 1 else b
   formula
+}
+
+# Row numbers of the units for nmar(counts = ): row j stands for counts[j] units.
+.count_rows <- function(data, k) {
+  fail <- function(...) stop("`counts` ", ..., call. = FALSE)
+  if (inherits(data, "survey.design")) fail("cannot be used with a survey design.")
+  if (inherits(k, "formula")) {
+    if (length(k) != 2L || length(all.vars(k)) != 1L) {
+      fail("must have one variable if it is a formula, for example ~n.")
+    }
+    k <- eval(k[[2L]], data, environment(k))
+  }
+  if (!is.numeric(k)) fail("must be numeric.")
+  if (length(k) != nrow(data)) {
+    fail("must have one number for each of the ", nrow(data), " rows of the data; it has ",
+         length(k), ".")
+  }
+  if (!all(is.finite(k))) fail("has missing or infinite values.")
+  if (any(k < 0 | k != round(k))) {
+    fail("must be whole numbers of units. Sums of survey weights belong to `weights`.")
+  }
+  if (sum(k) == 0) fail("is all zero.")
+  rep(seq_len(nrow(data)), k)
 }
 
 # Design with independent units for nmar(weights = ).

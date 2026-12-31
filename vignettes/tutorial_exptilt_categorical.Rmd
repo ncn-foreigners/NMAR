@@ -28,7 +28,8 @@ gender and age.
 voting
 ```
 
-The method needs one row per person. The outcome is `NA` for refusals:
+The method needs one row for each combination of values, with the outcome in one column, `NA` for
+refusals:
 
 ```{r}
 parties <- c("Voted_A", "Voted_B", "Other", "Refusal")
@@ -37,9 +38,11 @@ polls <- data.frame(
   vote = rep(c("A", "B", "Other", NA), each = 8),
   n = unlist(voting[parties])
 )
-polls <- polls[rep(1:32, polls$n), c("Gender", "Age_group", "vote")]
-table(polls$vote, useNA = "always")
+head(polls)
 ```
+
+`counts = n` tells `nmar()` how many persons each row stands for. Data with one row per person need no
+counts.
 
 ## Formula
 
@@ -51,7 +54,7 @@ all others:
 
 ```{r}
 polls$A <- factor(ifelse(polls$vote == "A", "A", "other"))
-fit <- nmar(A ~ Age_group | Gender, data = polls, method = "exptilt_categorical")
+fit <- nmar(A ~ Age_group | Gender, data = polls, method = "exptilt_categorical", counts = n)
 summary(fit)
 ```
 
@@ -64,7 +67,7 @@ probability is then 1, at the boundary of its range. The shares are given with a
 without standard errors.
 
 ```{r, warning = TRUE}
-nmar(vote ~ Age_group | Gender, data = polls, method = "exptilt_categorical")
+nmar(vote ~ Age_group | Gender, data = polls, method = "exptilt_categorical", counts = n)
 ```
 
 ## Different effects of the outcome
@@ -78,7 +81,7 @@ The paper uses age in the response model and gender as the instrument. Two gende
 party A against all others:
 
 ```{r, warning = TRUE}
-fit <- nmar(A ~ Gender | Age_group, data = polls,
+fit <- nmar(A ~ Gender | Age_group, data = polls, counts = n,
             method = method_exptilt_categorical(interactions = TRUE))
 round(100 * fit$y_hat, 1)
 ```
@@ -93,19 +96,26 @@ the covariates (`"cells"`), or by a multinomial logit model (`"logit"`). Every c
 nonrespondents needs respondents for `"cells"`. For many or continuous covariates use `"logit"`:
 
 ```{r}
-fit <- nmar(A ~ Age_group | Gender, data = polls,
+fit <- nmar(A ~ Age_group | Gender, data = polls, counts = n,
             method = method_exptilt_categorical(outcome_model = "logit"))
 round(cbind(share = fit$y_hat, se = fit$se), 3)
 ```
 
 ## Survey designs
 
-Weights are given in `weights`, a complex sample as a design of the `survey` package:
+Survey weights are given in `weights`. With `counts` it is the weight of one person of the row, here a
+different weight for each age group:
 
 ```{r, eval = requireNamespace("survey", quietly = TRUE)}
-set.seed(42)
-polls$w <- runif(nrow(polls), 1, 2)
-design <- survey::svydesign(ids = ~1, weights = ~w, data = polls)
+polls$w <- c(1, 1.5, 2, 1.2)[as.integer(factor(polls$Age_group))]
+nmar(A ~ Age_group | Gender, data = polls, method = "exptilt_categorical", counts = n, weights = w)
+```
+
+A complex sample needs one row per person and is given as a design of the `survey` package:
+
+```{r, eval = requireNamespace("survey", quietly = TRUE)}
+persons <- polls[rep(seq_len(nrow(polls)), polls$n), ]
+design <- survey::svydesign(ids = ~1, strata = ~Age_group, weights = ~w, data = persons)
 nmar(A ~ Age_group | Gender, data = design, method = "exptilt_categorical")
 ```
 
