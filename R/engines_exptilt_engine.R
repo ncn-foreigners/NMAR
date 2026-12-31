@@ -33,10 +33,13 @@
 #' @param family character; response model family, either \code{"logit"} or \code{"probit"},
 #'   or a family object created by \code{logit_family()} / \code{probit_family()}.
 #' @param y_dens Outcome density model (\code{"normal"}, \code{"lognormal"}, \code{"exponential"}, or \code{"binomial"}).
-#' @param sample_size Integer; maximum sample size for stratified random sampling (default: 2000).
-#'   When the dataset exceeds this size, a stratified random sample is drawn to optimize memory usage.
-#'   The sampling preserves the ratio of respondents to non-respondents in the original data.
-#'   A message tells when this happens. The standard error is then that of the subsample.
+#' @param sample_size Integer; the largest number of rows that is used (default 100000).
+#'   From larger data a random sample of this size is drawn, with the same share of
+#'   respondents. A message tells when this happens. The standard error is then that of the
+#'   subsample.
+#' @param exact logical; \code{TRUE} always uses the outcomes of all respondents in the
+#'   expectations of nonrespondents, see Details. This needs more time and memory. Default
+#'   \code{FALSE}.
 #' @details
 #' \strong{Formula interface:} \code{y ~ outcome_covariates | response_covariates}.
 #' The response model contains \code{y} and the covariates right of \code{|}. The
@@ -59,6 +62,15 @@
 #' \sum_{i \in \mathcal{R}} \frac{\boldsymbol{g}(\boldsymbol{Y}_i, \boldsymbol{X}_i ; \boldsymbol{\theta})}{\hat{\pi}_i} = 0,
 #' }
 #' where \eqn{\mathcal{R}} is the set of observed respondents.
+#'
+#' \strong{Large samples.} The expected score of each nonrespondent is a weighted mean over
+#' the outcomes of all respondents. If the numbers of nonrespondents and of distinct outcomes
+#' multiply to more than one million, and in bootstrap samples, the outcomes are replaced by
+#' a grid of points: every outcome is shared between its four nearest points by cubic
+#' interpolation, which keeps the total weight and the first three moments. The step is
+#' 1/15 of the residual standard deviation of the outcome model. In 144 simulated samples of
+#' 3000 units this changed the mean by at most 0.00002 standard deviations of the outcome.
+#' \code{diagnostics$grid_points} of the result contains the number of points.
 
 #' @return An engine object of class \code{c("nmar_engine_exptilt","nmar_engine")}.
 #'   This is a configuration list; it is not a fit. Pass it to \link{nmar}.
@@ -136,7 +148,8 @@ exptilt_engine <- function(
     family = c("logit", "probit"),
     y_dens = c("normal", "lognormal", "exponential", "binomial"),
     stopping_threshold = 1e-6,
-    sample_size = 2000
+    sample_size = 100000,
+    exact = FALSE
     ) {
   on_failure <- match.arg(on_failure)
   variance_method <- match.arg(variance_method)
@@ -153,6 +166,7 @@ exptilt_engine <- function(
   validator_assert_number(stopping_threshold, name = "stopping_threshold", min = 0, max = Inf)
   validator_assert_list(control, name = "control")
   validator_assert_positive_integer(sample_size, name = "sample_size", is.finite = TRUE)
+  validator_assert_logical(exact, name = "exact")
 
   engine <- list(
     standardize = standardize,
@@ -164,7 +178,8 @@ exptilt_engine <- function(
     prob_model_type = family,
     y_dens = y_dens,
     stopping_threshold = stopping_threshold,
-    sample_size = sample_size
+    sample_size = sample_size,
+    exact = exact
   )
 
   class(engine) <- c("nmar_engine_exptilt", "nmar_engine")

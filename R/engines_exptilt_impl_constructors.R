@@ -18,6 +18,7 @@ new_nmar_result_exptilt <- function(estimate, se, coefficients
     stopping_threshold = model$stopping_threshold,
     sampling_performed = model$sampling_performed %||% FALSE,
     sample_size = model$sample_size %||% NA_integer_,
+    grid_points = if (isTRUE(model$support$grid)) length(model$support$y),
     original_n_total = model$original_n_total %||% NA_integer_,
     original_n_resp = model$original_n_resp %||% NA_integer_,
     original_n_nonresp = model$original_n_nonresp %||% NA_integer_
@@ -53,6 +54,9 @@ new_nmar_result_exptilt <- function(estimate, se, coefficients
 
 # Compute fitted values (respondent-level predicted response probabilities)
   fitted_vals <- if (isTRUE(converged)) et_response_probabilities(model) else NULL
+
+# Matrices with a row for each nonrespondent are large and not needed after the fit
+  model[c("f_matrix_nieobs", "kernel")] <- NULL
 
   result <- new_nmar_result(
     estimate = estimate,

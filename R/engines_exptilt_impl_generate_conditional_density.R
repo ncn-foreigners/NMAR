@@ -59,6 +59,14 @@ generate_conditional_density <- function(model) {
   beta <- setNames(as.numeric(coef(fit)), colnames(M_obs))
   sigma <- if (dist$has_sigma) sqrt(sum(w * resid(fit, type = "response")^2) / sum(w)) else NULL
 
+# Scale on which the density changes with y, for the grid of et_support()
+  sd_y <- stats::sd(as.numeric(model$y_1))
+  grid_scale <- switch(model$y_dens,
+    normal = function(y) y / sigma,
+    lognormal = function(y) y / sd_y + log(y) / sigma,
+    exponential = function(y) y / sd_y + log(y)
+  )
+
   linear_predictor <- function(x) drop(design(x)[, used, drop = FALSE] %*% beta)
 
   structure(list(
@@ -66,31 +74,38 @@ generate_conditional_density <- function(model) {
     linear_predictor = linear_predictor,
     density_of_eta = function(y, eta) dist$density(y, eta, sigma),
     density_function = function(y, x) dist$density(y, linear_predictor(x), sigma),
+    grid_scale = grid_scale,
     dropped = dropped,
     chosen_distribution = model$y_dens,
     num_of_coefs = length(beta) + dist$has_sigma
   ), class = "nmar_density_response")
 }
 
-#' Density of every respondent's y (columns) given covariates (rows)
+#' Density of the outcomes y (columns) given covariates (rows)
 #' @keywords internal
 #' @noRd
-et_density_matrix <- function(model, x) {
+et_density_matrix <- function(model, x, y = model$support$y) {
   eta <- model$density$linear_predictor(x)
   matrix(
-    outer(eta, as.numeric(model$y_1), function(eta, y) model$density$density_of_eta(y, eta)),
-    nrow = length(eta), ncol = length(model$y_1)
+    outer(eta, as.numeric(y), function(eta, y) model$density$density_of_eta(y, eta)),
+    nrow = length(eta), ncol = length(y)
   )
 }
 
 # Weights that turn respondents' y into draws from f(y | x_i, R = 1) are
 # proportional to w_j f(y_j | x_i) / C_j with C_j = sum_k w_k f(y_j | x_k)
 generate_conditional_density_matrix <- function(model) {
-  w <- model$design_weights[model$respondent_mask]
-  sweep(et_density_matrix(model, model$data_for_y_unobs), 2, w, "*")
+  s <- model$support
+  f <- et_density_matrix(model, model$data_for_y_unobs)
+  f * rep(s$w, each = nrow(f))
 }
 
 generate_C_matrix <- function(model) {
   w <- model$design_weights[model$respondent_mask]
-  matrix(colSums(w * et_density_matrix(model, model$data_for_y_obs)), ncol = 1)
+  x <- model$data_for_y_obs
+  C <- numeric(length(model$support$y))
+  for (i in et_blocks(nrow(x), length(C))) {
+    C <- C + colSums(w[i] * et_density_matrix(model, x[i, , drop = FALSE]))
+  }
+  matrix(C, ncol = 1)
 }

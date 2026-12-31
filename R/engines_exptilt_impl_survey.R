@@ -11,7 +11,8 @@ exptilt.survey.design <- function(data, formula,
                                   on_failure = c("return", "error"),
                                   supress_warnings = FALSE,
                                   trace_level = 0,
-                                  sample_size = 2000,
+                                  sample_size = 100000,
+                                  exact = FALSE,
                                   ...) {
   design_vars <- data$variables
   design_weights <- as.numeric(stats::weights(data))
@@ -37,6 +38,7 @@ exptilt.survey.design <- function(data, formula,
     survey_design = data,
     trace_level = trace_level,
     sample_size = sample_size,
+    exact = exact,
     ...
   )
 }
