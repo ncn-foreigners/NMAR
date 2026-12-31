@@ -191,7 +191,7 @@ exptilt_fit_model <- function(data, model, ...) {
   formula_str <- paste(deparse(model$formula), collapse = " ")
   verboser(sprintf("Formula: %s", formula_str), level = 1)
 
-  pct_nonresp <- 100 * model$original_n_resp / model$original_n_total
+  pct_nonresp <- 100 * model$original_n_nonresp / model$original_n_total
 
   verboser("", level = 1)
   verboser("-- DATA SUMMARY --", level = 1)
@@ -210,9 +210,9 @@ exptilt_fit_model <- function(data, model, ...) {
     verboser(sprintf("    Non-respondents:       %d (%.1f%%)",
                      model$original_n_nonresp,
                      100 * model$original_n_nonresp / model$original_n_total), level = 1)
-    verboser(sprintf("  Sampled size:            %d (sample_size=%d)", model$original_n_total, model$sample_size), level = 1)
-    verboser(sprintf("    Respondents:           %d (%.1f%%)", model$original_n_resp, 100 - pct_nonresp), level = 1)
-    verboser(sprintf("    Non-respondents:       %d (%.1f%%)", model$original_n_nonresp, pct_nonresp), level = 1)
+    verboser(sprintf("  Sampled size:            %d (sample_size=%d)", nrow(model$data), model$sample_size), level = 1)
+    verboser(sprintf("    Respondents:           %d (%.1f%%)", sum(model$respondent_mask), 100 * mean(model$respondent_mask)), level = 1)
+    verboser(sprintf("    Non-respondents:       %d (%.1f%%)", sum(!model$respondent_mask), 100 * mean(!model$respondent_mask)), level = 1)
     verboser("  Ratio preserved:         stratified sampling", level = 1)
   }
 

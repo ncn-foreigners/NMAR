@@ -186,7 +186,7 @@ glance.nmar_result <- function(x, ...) {
     variance_method = inference$variance_method,
     max_equation_residual = diagnostics$max_equation_residual %||% NA_real_,
 
-    nobs = sample$n_total,
+    nobs = if (isTRUE(sample$is_survey)) sample$n_total else sample$n_subsample %||% sample$n_total,
     nobs_resp = sample$n_respondents,
     is_survey = isTRUE(sample$is_survey),
     check.names = FALSE
