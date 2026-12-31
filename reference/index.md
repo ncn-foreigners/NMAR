@@ -27,6 +27,8 @@
   : Population totals and their source
 - [`selection_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md)
   : Selection model engine for NMAR
+- [`semiparametric_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/semiparametric_engine.md)
+  : Semiparametric response model
 - [`tilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
   : Exponential tilting engine with analytic standard errors
 

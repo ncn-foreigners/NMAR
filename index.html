@@ -16,8 +16,8 @@
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Estimation under not Missing at Random Nonresponse">
-<meta name="description" content="Methods to estimate finite-population parameters under nonresponse that is not missing at random (NMAR, nonignorable). Includes empirical likelihood (Qin, Leung and Shao (2002) &lt;doi:10.1198/016214502753479338&gt;), exponential tilting (Riddles, Kim and Im (2016) &lt;doi:10.1093/jssam/smv047&gt;, Morikawa and Kim (2021) &lt;doi:10.1214/21-AOS2070&gt;), calibration weighting (Chang and Kott (2008) &lt;doi:10.1093/biomet/asn022&gt;), selection models (Heckman (1979) &lt;doi:10.2307/1912352&gt;), multiple bias calibration (Cho, Kim and Qiu (2025) &lt;doi:10.1093/biomtc/ujaf044&gt;), multiply robust calibration (Han (2018) &lt;doi:10.5705/ss.202015.0408&gt;), and induced logistic regression (Li, Qin and Liu (2023) &lt;doi:10.1111/biom.13881&gt;). Supports independent samples and complex survey designs via objects from the survey package. Provides diagnostics and optional variance estimates.">
-<meta property="og:description" content="Methods to estimate finite-population parameters under nonresponse that is not missing at random (NMAR, nonignorable). Includes empirical likelihood (Qin, Leung and Shao (2002) &lt;doi:10.1198/016214502753479338&gt;), exponential tilting (Riddles, Kim and Im (2016) &lt;doi:10.1093/jssam/smv047&gt;, Morikawa and Kim (2021) &lt;doi:10.1214/21-AOS2070&gt;), calibration weighting (Chang and Kott (2008) &lt;doi:10.1093/biomet/asn022&gt;), selection models (Heckman (1979) &lt;doi:10.2307/1912352&gt;), multiple bias calibration (Cho, Kim and Qiu (2025) &lt;doi:10.1093/biomtc/ujaf044&gt;), multiply robust calibration (Han (2018) &lt;doi:10.5705/ss.202015.0408&gt;), and induced logistic regression (Li, Qin and Liu (2023) &lt;doi:10.1111/biom.13881&gt;). Supports independent samples and complex survey designs via objects from the survey package. Provides diagnostics and optional variance estimates.">
+<meta name="description" content="Methods to estimate finite-population parameters under nonresponse that is not missing at random (NMAR, nonignorable). Includes empirical likelihood (Qin, Leung and Shao (2002) &lt;doi:10.1198/016214502753479338&gt;), exponential tilting (Riddles, Kim and Im (2016) &lt;doi:10.1093/jssam/smv047&gt;, Morikawa and Kim (2021) &lt;doi:10.1214/21-AOS2070&gt;), calibration weighting (Chang and Kott (2008) &lt;doi:10.1093/biomet/asn022&gt;), selection models (Heckman (1979) &lt;doi:10.2307/1912352&gt;), semiparametric response models (Shao and Wang (2016) &lt;doi:10.1093/biomet/asv071&gt;), multiple bias calibration (Cho, Kim and Qiu (2025) &lt;doi:10.1093/biomtc/ujaf044&gt;), multiply robust calibration (Han (2018) &lt;doi:10.5705/ss.202015.0408&gt;), and induced logistic regression (Li, Qin and Liu (2023) &lt;doi:10.1111/biom.13881&gt;). Supports independent samples and complex survey designs via objects from the survey package. Provides diagnostics and optional variance estimates.">
+<meta property="og:description" content="Methods to estimate finite-population parameters under nonresponse that is not missing at random (NMAR, nonignorable). Includes empirical likelihood (Qin, Leung and Shao (2002) &lt;doi:10.1198/016214502753479338&gt;), exponential tilting (Riddles, Kim and Im (2016) &lt;doi:10.1093/jssam/smv047&gt;, Morikawa and Kim (2021) &lt;doi:10.1214/21-AOS2070&gt;), calibration weighting (Chang and Kott (2008) &lt;doi:10.1093/biomet/asn022&gt;), selection models (Heckman (1979) &lt;doi:10.2307/1912352&gt;), semiparametric response models (Shao and Wang (2016) &lt;doi:10.1093/biomet/asv071&gt;), multiple bias calibration (Cho, Kim and Qiu (2025) &lt;doi:10.1093/biomtc/ujaf044&gt;), multiply robust calibration (Han (2018) &lt;doi:10.5705/ss.202015.0408&gt;), and induced logistic regression (Li, Qin and Liu (2023) &lt;doi:10.1111/biom.13881&gt;). Supports independent samples and complex survey designs via objects from the survey package. Provides diagnostics and optional variance estimates.">
 <meta property="og:image" content="https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/logo.png">
 </head>
 <body>
@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -86,6 +86,7 @@
 <li>calibration weighting (Chang and Kott, 2008; Kott and Liao, 2017),</li>
 <li>empirical likelihood (Qin, Leung and Shao, 2002),</li>
 <li>exponential tilting (Riddles, Kim and Im, 2016; Morikawa and Kim, 2021), also for outcomes with several categories,</li>
+<li>semiparametric response models (Kim and Yu, 2011; Shao and Wang, 2016),</li>
 <li>selection models (Heckman, 1979; Pfeffermann and Sikov, 2011),</li>
 <li>multiple bias calibration (Cho, Kim and Qiu, 2025),</li>
 <li>multiply robust calibration (Han, 2018),</li>
@@ -228,6 +229,12 @@
 <td>bootstrap</td>
 </tr>
 <tr>
+<td><code><a href="reference/semiparametric_engine.html">semiparametric_engine()</a></code></td>
+<td>nothing; covariates can affect response in any form</td>
+<td>numeric, binary</td>
+<td>analytic</td>
+</tr>
+<tr>
 <td><code><a href="reference/selection_engine.html">selection_engine()</a></code></td>
 <td>model of <span class="math inline">Y</span> in the full sample</td>
 <td>normal, binary, count, gamma, others with <code><a href="reference/nmar_family.html">nmar_family()</a></code>
@@ -334,10 +341,23 @@ Exponential tilting, Riddles, Kim and Im
 </tr>
 <tr>
 <td>
-Selection model by calibration, weighted mean
+Semiparametric response model: any function of <code>x2</code>
 </td>
 <td>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="reference/nmar.html">nmar</a></span><span class="op">(</span></span>
+<span>  <span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">|</span> <span class="va">x2</span>,</span>
+<span>  data <span class="op">=</span> <span class="va">data</span>,</span>
+<span>  engine <span class="op">=</span> <span class="fu"><a href="reference/semiparametric_engine.html">semiparametric_engine</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+</td>
+</tr>
+<tr>
+<td>
+Selection model by calibration, weighted mean
+</td>
+<td>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/nmar.html">nmar</a></span><span class="op">(</span></span>
 <span>  <span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x2</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">data</span>,</span>
@@ -350,7 +370,7 @@ Selection model by calibration, weighted mean
 Selection model by calibration, imputed values for nonrespondents
 </td>
 <td>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/nmar.html">nmar</a></span><span class="op">(</span></span>
 <span>  <span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x2</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">data</span>,</span>
@@ -363,7 +383,7 @@ Selection model by calibration, imputed values for nonrespondents
 Selection model by maximum likelihood
 </td>
 <td>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/nmar.html">nmar</a></span><span class="op">(</span></span>
 <span>  <span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x2</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">data</span>,</span>
@@ -376,7 +396,7 @@ Selection model by maximum likelihood
 Heckman’s model (instrument right of <code>|</code>)
 </td>
 <td>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/nmar.html">nmar</a></span><span class="op">(</span></span>
 <span>  <span class="va">y</span> <span class="op">~</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">data</span>,</span>
@@ -389,7 +409,7 @@ Heckman’s model (instrument right of <code>|</code>)
 Multiple bias calibration with a validation sample
 </td>
 <td>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/nmar.html">nmar</a></span><span class="op">(</span></span>
 <span>  <span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">data</span>,</span>
@@ -405,7 +425,7 @@ Multiple bias calibration with a validation sample
 Multiply robust calibration with two pairs of models
 </td>
 <td>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/nmar.html">nmar</a></span><span class="op">(</span></span>
 <span>  <span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">data</span>,</span>
@@ -421,7 +441,7 @@ Multiply robust calibration with two pairs of models
 Shares of a categorical outcome
 </td>
 <td>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/nmar.html">nmar</a></span><span class="op">(</span></span>
 <span>  <span class="va">vote</span> <span class="op">~</span> <span class="va">region</span> <span class="op">+</span> <span class="va">age</span> <span class="op">|</span> <span class="va">age</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">data</span>,</span>
@@ -434,7 +454,7 @@ Shares of a categorical outcome
 Induced logistic regression
 </td>
 <td>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/nmar.html">nmar</a></span><span class="op">(</span></span>
 <span>  <span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x2</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">data</span>,</span>
@@ -461,7 +481,7 @@ Example code
 Calibration weighting
 </td>
 <td>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/nmar.html">nmar</a></span><span class="op">(</span></span>
 <span>  <span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x2</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">data</span>,</span>
@@ -476,7 +496,7 @@ Calibration weighting
 Empirical likelihood
 </td>
 <td>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/nmar.html">nmar</a></span><span class="op">(</span></span>
 <span>  <span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x2</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">data</span>,</span>
@@ -491,7 +511,7 @@ Empirical likelihood
 Selection model by calibration
 </td>
 <td>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/nmar.html">nmar</a></span><span class="op">(</span></span>
 <span>  <span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x2</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">data</span>,</span>
@@ -504,7 +524,7 @@ Selection model by calibration
 </table>
 <p>Totals can also come from another survey: give its <code>survey</code> design, or estimates with their variances in <code><a href="reference/nmar_totals.html">nmar_totals()</a></code>. For <code><a href="reference/el_engine.html">el_engine()</a></code> give the result of <code><a href="https://rdrr.io/pkg/survey/man/surveysummary.html" class="external-link">survey::svymean()</a></code>. The standard errors then include the sampling error of the other survey.</p>
 <p>Sampling weights of a data frame are given in <code>weights</code>. A complex sample (strata, clusters, finite population correction) is given as a <code>survey</code> design in <code>data</code>:</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x2</span>, data <span class="op">=</span> <span class="va">data</span>, engine <span class="op">=</span> <span class="fu"><a href="reference/calib_engine.html">calib_engine</a></span><span class="op">(</span><span class="op">)</span>, weights <span class="op">=</span> <span class="va">w</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">design</span> <span class="op">&lt;-</span> <span class="fu">survey</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/survey/man/svydesign.html" class="external-link">svydesign</a></span><span class="op">(</span>ids <span class="op">=</span> <span class="op">~</span><span class="va">psu</span>, strata <span class="op">=</span> <span class="op">~</span><span class="va">h</span>, weights <span class="op">=</span> <span class="op">~</span><span class="va">w</span>, data <span class="op">=</span> <span class="va">data</span><span class="op">)</span></span>
@@ -567,7 +587,7 @@ Selection model by calibration
 <h2 id="examples">Examples<a class="anchor" aria-label="anchor" href="#examples"></a>
 </h2>
 <p>Simulate example data from the following paper: Kim, Jae Kwang, and Zhonglei Wang. “Sampling techniques for big data analysis.” International Statistical Review 87 (2019): S177-S191 [section 5.2]. It is the population used in the README of <a href="https://github.com/ncn-foreigners/nonprobsvy" class="external-link"><code>nonprobsvy</code></a>. Here we draw a simple random sample in which response depends on the target variables.</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="http://r-survey.r-forge.r-project.org/survey/" class="external-link">survey</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/ncn-foreigners/NMAR" class="external-link">NMAR</a></span><span class="op">)</span></span>
 <span></span>
@@ -588,7 +608,7 @@ Selection model by calibration
 <span><span class="va">sample_srs</span><span class="op">$</span><span class="va">y1</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="va">n</span>, <span class="fl">1</span>, <span class="va">sample_srs</span><span class="op">$</span><span class="va">p1</span><span class="op">)</span> <span class="op">==</span> <span class="fl">0</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA</span></span>
 <span><span class="va">sample_srs</span><span class="op">$</span><span class="va">y2</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="va">n</span>, <span class="fl">1</span>, <span class="va">sample_srs</span><span class="op">$</span><span class="va">p2</span><span class="op">)</span> <span class="op">==</span> <span class="fl">0</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA</span></span></code></pre></div>
 <p>Means of the population, of the full sample (unknown in practice) and of respondents. The last ones are too low.</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
 <span>  population <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colMeans</a></span><span class="op">(</span><span class="va">population</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"y1"</span>, <span class="st">"y2"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span>,</span>
 <span>  sample <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colMeans</a></span><span class="op">(</span><span class="va">full_sample</span><span class="op">)</span>,</span>
@@ -599,11 +619,11 @@ Selection model by calibration
 <span><span class="co">#&gt; sample      3.080 1.669</span></span>
 <span><span class="co">#&gt; respondents 2.894 1.352</span></span></code></pre></div>
 <p>Declare <code>svydesign</code> object with <code>survey</code> package</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sample_prob</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/survey/man/svydesign.html" class="external-link">svydesign</a></span><span class="op">(</span>ids <span class="op">=</span> <span class="op">~</span><span class="fl">1</span>, weights <span class="op">=</span> <span class="op">~</span><span class="va">base_w_srs</span>, data <span class="op">=</span> <span class="va">sample_srs</span>,</span>
 <span>                         fpc <span class="op">=</span> <span class="op">~</span><span class="va">pop_size</span><span class="op">)</span></span></code></pre></div>
 <p>Calibration weighting. Response depends on <code>y1</code> and <code>x2</code>; <code>x1</code> is the instrument.</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">result_calib</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">y1</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x2</span>, data <span class="op">=</span> <span class="va">sample_prob</span>, engine <span class="op">=</span> <span class="fu"><a href="reference/calib_engine.html">calib_engine</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">result_calib</span><span class="op">)</span></span>
 <span><span class="co">#&gt; NMAR Result</span></span>
@@ -622,7 +642,7 @@ Selection model by calibration
 <span><span class="co">#&gt; y1          -0.610396   0.092590 -6.592445        0</span></span>
 <span><span class="co">#&gt; x2           1.100378   0.154334  7.129844        0</span></span></code></pre></div>
 <p>The same with known population totals</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">totals</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"(Intercept)"</span> <span class="op">=</span> <span class="va">N</span>, x1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">x1</span><span class="op">)</span>, x2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">x2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">y1</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x2</span>, data <span class="op">=</span> <span class="va">sample_prob</span>, engine <span class="op">=</span> <span class="fu"><a href="reference/calib_engine.html">calib_engine</a></span><span class="op">(</span>totals <span class="op">=</span> <span class="va">totals</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; NMAR Result</span></span>
@@ -635,7 +655,7 @@ Selection model by calibration
 <span><span class="co">#&gt; Mean of respondents: 2.894125</span></span>
 <span><span class="co">#&gt; Mean of y1: 3.069371 (se 0.060842, 95% CI: 2.949978, 3.188763)</span></span></code></pre></div>
 <p>Exponential tilting. The outcome model contains <code>x1</code> and <code>x2</code>.</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">y1</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x2</span>, data <span class="op">=</span> <span class="va">sample_prob</span>, engine <span class="op">=</span> <span class="fu"><a href="reference/tilt_engine.html">tilt_engine</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; NMAR Result</span></span>
 <span><span class="co">#&gt; ------------</span></span>
@@ -647,7 +667,7 @@ Selection model by calibration
 <span><span class="co">#&gt; Mean of respondents: 2.894125</span></span>
 <span><span class="co">#&gt; Mean of y1: 3.141492 (se 0.065809, 95% CI: 3.012351, 3.270632)</span></span></code></pre></div>
 <p>Selection model</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">y1</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x2</span>, data <span class="op">=</span> <span class="va">sample_prob</span>, engine <span class="op">=</span> <span class="fu"><a href="reference/selection_engine.html">selection_engine</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; NMAR Result</span></span>
 <span><span class="co">#&gt; ------------</span></span>
@@ -659,11 +679,12 @@ Selection model by calibration
 <span><span class="co">#&gt; Mean of respondents: 2.894125</span></span>
 <span><span class="co">#&gt; Mean of y1: 3.139469 (se 0.066614, 95% CI: 3.008750, 3.270189)</span></span></code></pre></div>
 <p>All of them for both variables. A linear outcome model fits <code>y1</code>, but not <code>y2</code>. Maximum likelihood relies on it most.</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">engines</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  calib <span class="op">=</span> <span class="fu"><a href="reference/calib_engine.html">calib_engine</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  tilt_morikawa <span class="op">=</span> <span class="fu"><a href="reference/tilt_engine.html">tilt_engine</a></span><span class="op">(</span>score <span class="op">=</span> <span class="st">"morikawa"</span><span class="op">)</span>,</span>
 <span>  tilt_riddles <span class="op">=</span> <span class="fu"><a href="reference/tilt_engine.html">tilt_engine</a></span><span class="op">(</span>score <span class="op">=</span> <span class="st">"riddles"</span><span class="op">)</span>,</span>
+<span>  semiparametric <span class="op">=</span> <span class="fu"><a href="reference/semiparametric_engine.html">semiparametric_engine</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  selection <span class="op">=</span> <span class="fu"><a href="reference/selection_engine.html">selection_engine</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  selection_imputation <span class="op">=</span> <span class="fu"><a href="reference/selection_engine.html">selection_engine</a></span><span class="op">(</span>imputation <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
 <span>  selection_likelihood <span class="op">=</span> <span class="fu"><a href="reference/selection_engine.html">selection_engine</a></span><span class="op">(</span>estimator <span class="op">=</span> <span class="st">"likelihood"</span><span class="op">)</span></span>
@@ -678,11 +699,12 @@ Selection model by calibration
 <span><span class="co">#&gt; calib                3.139 0.067 1.738 0.085</span></span>
 <span><span class="co">#&gt; tilt_morikawa        3.141 0.066 1.752 0.097</span></span>
 <span><span class="co">#&gt; tilt_riddles         3.133 0.064 1.747 0.095</span></span>
+<span><span class="co">#&gt; semiparametric       3.134 0.063 1.750 0.092</span></span>
 <span><span class="co">#&gt; selection            3.139 0.067 1.738 0.085</span></span>
 <span><span class="co">#&gt; selection_imputation 3.132 0.066 1.670 0.070</span></span>
 <span><span class="co">#&gt; selection_likelihood 3.145 0.067 1.911 0.196</span></span></code></pre></div>
 <p>An outcome with several categories: the exit poll <code>voting</code> with one row per voter. Response depends on the vote and gender, age is the instrument. The model estimates that all voters of B responded. This is a boundary solution: the shares are given with a warning and without standard errors.</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">parties</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Voted_A"</span>, <span class="st">"Voted_B"</span>, <span class="st">"Other"</span>, <span class="st">"Refusal"</span><span class="op">)</span></span>
 <span><span class="va">polls</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  <span class="va">voting</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">8</span>, <span class="fl">4</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Gender"</span>, <span class="st">"Age_group"</span><span class="op">)</span><span class="op">]</span>,</span>
@@ -805,7 +827,7 @@ Selection model by calibration
 </table>
 <p>For <code><a href="reference/selection_engine.html">selection_engine()</a></code> some of them need <code>estimator = "calibration"</code>, the default.</p>
 <p>The instrument is strong (F well above 10):</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/nmar_diagnostics.html">nmar_diagnostics</a></span><span class="op">(</span><span class="va">result_calib</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Diagnostics for the response model</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -815,7 +837,7 @@ Selection model by calibration
 <span><span class="co">#&gt;   not available: as many known totals as response parameters: nothing to test </span></span>
 <span><span class="co">#&gt; Weights w/p: smallest p 0.15, largest share of the total 0.00665, effective sample size 582 of 657</span></span></code></pre></div>
 <p>The mean if <code>x1</code> had a direct effect on response, up to the point where response does not depend on <code>y1</code> (<code>phi = 0</code>):</p>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/nmar_sensitivity.html">nmar_sensitivity</a></span><span class="op">(</span><span class="va">result_calib</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Sensitivity to the exclusion restriction</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -843,7 +865,7 @@ Selection model by calibration
 <span><span class="co">#&gt;      mean</span></span>
 <span><span class="co">#&gt; x1 0.0375</span></span></code></pre></div>
 <p>A replicate design with the final weights gives other statistics with functions of the <code>survey</code> package. Their standard errors include the estimation of the response model.</p>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">result_rep</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/nmar_replicate.html">nmar_replicate</a></span><span class="op">(</span><span class="va">result_calib</span>, refit <span class="op">=</span> <span class="cn">FALSE</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/pkg/survey/man/surveysummary.html" class="external-link">svymean</a></span><span class="op">(</span><span class="op">~</span> <span class="va">y1</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/AsIs.html" class="external-link">I</a></span><span class="op">(</span><span class="va">y1</span> <span class="op">&gt;</span> <span class="fl">3</span><span class="op">)</span>, <span class="va">result_rep</span><span class="op">$</span><span class="va">design</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                   mean     SE</span></span>
@@ -858,7 +880,7 @@ Selection model by calibration
 <h3 id="nothing-is-known-about-nonrespondents">Nothing is known about nonrespondents<a class="anchor" aria-label="anchor" href="#nothing-is-known-about-nonrespondents"></a>
 </h3>
 <p>Pfeffermann and Sikov (2011) impute the outcome and the covariates of nonrespondents. They need population totals and, in the data, a row for each nonrespondent. Here we delete the covariates of nonrespondents:</p>
-<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">nonrespondent</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">sample_srs</span><span class="op">$</span><span class="va">y1</span><span class="op">)</span></span>
 <span><span class="va">sample_missing</span> <span class="op">&lt;-</span> <span class="va">sample_srs</span></span>
 <span><span class="va">sample_missing</span><span class="op">[</span><span class="va">nonrespondent</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x1"</span>, <span class="st">"x2"</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA</span></span>
@@ -888,7 +910,7 @@ Selection model by calibration
 <span><span class="co">#&gt; 5  19   1 4.288473 1.1705525 0.91651719       916</span></span>
 <span><span class="co">#&gt; 6  22   1 2.361896 1.3160144 0.56067701       759</span></span></code></pre></div>
 <p>Means of nonrespondents, true and imputed, and of respondents:</p>
-<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">true</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>y1 <span class="op">=</span> <span class="va">full_sample</span><span class="op">$</span><span class="va">y1</span>, <span class="va">sample_srs</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x1"</span>, <span class="st">"x2"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
 <span>  nonrespondents <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colMeans</a></span><span class="op">(</span><span class="va">true</span><span class="op">[</span><span class="va">nonrespondent</span>, <span class="op">]</span><span class="op">)</span>,</span>
@@ -935,7 +957,7 @@ Selection model by calibration
 <h2 id="citation">Citation<a class="anchor" aria-label="anchor" href="#citation"></a>
 </h2>
 <p>If you use NMAR in academic work, please cite the package and the relevant method paper(s):</p>
-<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/citation.html" class="external-link">citation</a></span><span class="op">(</span><span class="st">"NMAR"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">

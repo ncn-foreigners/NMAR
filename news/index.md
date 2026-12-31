@@ -1,5 +1,19 @@
 # Changelog
 
+## NMAR 0.6.0
+
+- New engine
+  [`semiparametric_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/semiparametric_engine.md):
+  the log odds of response are g(b) + gamma y with an unknown function g
+  of the covariates right of `|` (Kim and Yu, 2011; Shao and Wang, 2016;
+  Shetty, Ma and Zhao, 2025). The other engines assume that they are
+  linear. `b` can have any number of categorical and up to two
+  continuous covariates. Analytic standard errors, also for survey
+  designs. In simulations with a nonlinear g, 95% intervals covered the
+  true mean in 94% to 95% of samples, those of
+  [`tilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
+  with linear effects in 15% to 77%.
+
 ## NMAR 0.5.1
 
 [`exptilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_engine.md):

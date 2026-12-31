@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -48,6 +48,10 @@
       <small>Source: <a href="https://github.com/ncn-foreigners/NMAR/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.6.0" id="nmar-060">NMAR 0.6.0<a class="anchor" aria-label="anchor" href="#nmar-060"></a></h2>
+<ul><li>New engine <code><a href="../reference/semiparametric_engine.html">semiparametric_engine()</a></code>: the log odds of response are g(b) + gamma y with an unknown function g of the covariates right of <code>|</code> (Kim and Yu, 2011; Shao and Wang, 2016; Shetty, Ma and Zhao, 2025). The other engines assume that they are linear. <code>b</code> can have any number of categorical and up to two continuous covariates. Analytic standard errors, also for survey designs. In simulations with a nonlinear g, 95% intervals covered the true mean in 94% to 95% of samples, those of <code><a href="../reference/tilt_engine.html">tilt_engine()</a></code> with linear effects in 15% to 77%.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.5.1" id="nmar-051">NMAR 0.5.1<a class="anchor" aria-label="anchor" href="#nmar-051"></a></h2>
 <p><code><a href="../reference/exptilt_engine.html">exptilt_engine()</a></code>:</p>
