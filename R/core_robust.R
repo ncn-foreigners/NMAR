@@ -475,14 +475,14 @@ nmar_weak_ci <- function(object, level = 0.95, type = c("projection", "subset"),
     }, 0)
     # beyond the limits of the search the mean continues in this direction. With the outcome
     # model the mean of nonrespondents falls with gamma_y.
-    end <- function(i, q) st$range[i] + if (oc) c(-1, 1)[i] * sqrt(cm) * curve$se[q] else 0
+    beyond <- function(i, q) st$range[i] + if (oc) c(-1, 1)[i] * sqrt(cm) * curve$se[q] else 0
     if (open[1L] && acc[j, 1L] == lim[1L]) {
       i <- if (!oc && curve$mean[1L] < curve$mean[2L]) 1L else 2L
-      ext[i] <- end(i, 1L)
+      ext[i] <- beyond(i, 1L)
     }
     if (open[2L] && acc[j, 2L] == lim[2L]) {
       i <- if (oc || curve$mean[n] < curve$mean[n - 1L]) 1L else 2L
-      ext[i] <- end(i, n)
+      ext[i] <- beyond(i, n)
     }
     set_m <- rbind(set_m, if (oc) ext else pmin(pmax(ext, st$range[1L]), st$range[2L]))
   }
