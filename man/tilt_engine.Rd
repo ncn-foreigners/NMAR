@@ -87,6 +87,34 @@ right-skewed errors and n = 500 its root mean squared error was 0.080 against
 \item For \code{"riddles"}, the model of the outcome among respondents is correct.
 }
 
+\strong{Identification.} Without an instrument the data do not show how \code{y}
+affects response. The instrument can be:
+\itemize{
+\item A covariate that is related to \code{y}, but does not affect response given
+\code{y} and \code{b}. It can be categorical, also with only two categories (Beppu
+and Morikawa, 2024). With a binary instrument that shifts the mean of a normal
+\code{y} (standard deviation 0.7) by 1, 0.5 or 0.1, the equations had no solution in
+0\%, 1\% and 27\% of simulated samples of 500 units.
+\item A nonlinear term of the covariates in \code{b}, if the mean of \code{y} is not
+linear in them (Morikawa and Kim, 2021): \code{y ~ x1 * x2 | x1 + x2} or
+\code{y ~ splines::ns(x1, 4) | x1}. No other covariate is needed, but the result
+then rests on the form of the response model: the nonlinear term must not affect
+response. If it is the only instrument, the data cannot show whether this is true.
+}
+Simulations for \code{y ~ x1 * x2 | x1 + x2} (100 to 150 samples, n = 2000, normal
+errors with standard deviation 0.5; the bias of the respondents' mean was -0.06 to
+-0.10):
+\tabular{rrrrr}{
+x1:x2 in the mean of y \tab in the log odds of response \tab no solution \tab bias \tab coverage of 95\% intervals \cr
+0.6 \tab  0   \tab  0\% \tab  0.002 \tab 93\% \cr
+0.3 \tab  0   \tab  0\% \tab  0.003 \tab 95\% \cr
+0   \tab  0   \tab 41\% \tab -0.059 \tab 81\% \cr
+0.6 \tab -0.2 \tab  0\% \tab  0.027 \tab 75\%
+}
+\code{\link{nmar_diagnostics}} measures the strength of the instruments,
+\code{\link{nmar_sensitivity}} shows the effect of an instrument that affects
+response directly.
+
 Standard errors are analytic and include the estimation of both models. Means are
 divided by the sum of the weights.
 
@@ -105,8 +133,17 @@ y[runif(1000) > plogis(1.5 - 0.5 * y)] <- NA
 d <- data.frame(y, x1, x2)
 nmar(y ~ x1 + x2 | x2, d, engine = tilt_engine())
 nmar(y ~ x1 + x2 | x2, d, engine = tilt_engine(score = "riddles"))
+
+# the mean of y is not linear in x2: x2^2 as the instrument
+d$y <- 1 + x2 + 0.8 * x2^2 + rnorm(1000)
+d$y[runif(1000) > plogis(1.5 - 0.5 * d$y)] <- NA
+nmar(y ~ poly(x2, 2) | x2, d, engine = tilt_engine())
 }
 \references{
+Beppu, K., and Morikawa, K. (2024). Verifiable identification condition for
+nonignorable nonresponse data with categorical instrumental variables. Statistical
+Theory and Related Fields, 8(1), 40--50. \doi{10.1080/24754269.2023.2300407}
+
 Morikawa, K., and Kim, J. K. (2021). Semiparametric optimal estimation with
 nonignorable nonresponse data. The Annals of Statistics, 49(5), 2991--3014.
 \doi{10.1214/21-AOS2070}

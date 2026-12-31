@@ -107,7 +107,9 @@
 #' this among respondents, with weights \eqn{w F'/F^2}, \eqn{F} the response probability (for
 #' the logit link \eqn{w (1 - p) / p}). With F below 10, a rule of thumb for linear
 #' instrumental variables, the usual confidence intervals are unreliable. Use
-#' \code{\link{nmar_weak_ci}} then. With several covariates in the response model that have no
+#' \code{\link{nmar_weak_ci}} then. The same holds if the instrument is a nonlinear term, such
+#' as \code{x1:x2}: in simulations in which it was not related to \code{y}, F was below 10 in
+#' 175 of 176 samples. With several covariates in the response model that have no
 #' total, as \code{\link{el_engine}} allows, F for the outcome alone has no meaning and is
 #' \code{NA}.
 #'

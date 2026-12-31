@@ -50,7 +50,9 @@ selection model of Heckman (1979). Use it with \code{\link{nmar}}.
 \details{
 \strong{Formula:} \code{y ~ a | b}. The response probability depends on \code{y},
 which is \code{NA} for nonrespondents, and on the covariates \code{b}. The outcome
-model contains \code{a} and \code{b}, for \code{"heckman"} only \code{a}.
+model contains \code{a} and \code{b}, for \code{"heckman"} only \code{a}. The covariate
+on one side only (instrument) can be categorical or a nonlinear term, see
+Identification in \code{\link{tilt_engine}}.
 
 \strong{Estimators:}
 \describe{

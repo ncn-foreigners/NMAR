@@ -42,7 +42,9 @@ No model for the outcome is needed. Use it with \code{\link{nmar}}.
 \strong{Formula:} \code{y ~ a | b}. The response probability depends on \code{y},
 which is \code{NA} for nonrespondents, and on the covariates \code{b}. Totals of
 all covariates in \code{a} and \code{b} and the population size are reproduced.
-At least one covariate must stand only left of \code{|} (instrument).
+At least one covariate must stand only left of \code{|} (instrument). An instrument
+can also be categorical or a nonlinear term, see Identification in
+\code{\link{tilt_engine}}.
 
 \strong{Assumptions:}
 \itemize{
