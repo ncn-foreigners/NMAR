@@ -11,7 +11,7 @@ selection model of Heckman (1979). Use it with nmar."><meta property="og:image" 
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -124,11 +124,14 @@ numerical integration).</p></dd>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p><strong>Formula:</strong> <code>y ~ a | b</code>. The response probability depends on <code>y</code>,
 which is <code>NA</code> for nonrespondents, and on the covariates <code>b</code>. The outcome
-model contains <code>a</code> and <code>b</code>, for <code>"heckman"</code> only <code>a</code>.</p>
+model contains <code>a</code> and <code>b</code>, for <code>"heckman"</code> only <code>a</code>. The covariate
+on one side only (instrument) can be categorical or a nonlinear term, see
+Identification in <code><a href="tilt_engine.html">tilt_engine</a></code>.</p>
 <p><strong>Estimators:</strong></p><dl><dt><code>"calibration"</code></dt>
 <dd><p>reproduces the totals of <code>b</code> and of the outcome
 model's prediction. The nonrespondents' covariates are not needed if <code>totals</code>
-are given. Needs a covariate only left of <code>|</code>.</p></dd>
+are given, and <code><a href="nmar_impute.html">nmar_impute</a></code> can impute them. Needs a covariate only left of
+<code>|</code>.</p></dd>
 
 <dt><code>"likelihood"</code></dt>
 <dd><p>maximises the likelihood of respondents and
@@ -170,7 +173,11 @@ Econometrica, 47(1), 153–161. <a href="https://doi.org/10.2307/1912352" class=
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="calib_engine.html">calib_engine</a></code>, <code><a href="tilt_engine.html">tilt_engine</a></code></p></div>
+    <div class="dont-index"><p><code><a href="calib_engine.html">calib_engine</a></code>, <code><a href="tilt_engine.html">tilt_engine</a></code></p>
+<p>Tools for the result: <code><a href="nmar_diagnostics.html">nmar_diagnostics</a></code>, <code><a href="nmar_weak_ci.html">nmar_weak_ci</a></code>,
+<code><a href="nmar_sensitivity.html">nmar_sensitivity</a></code>, <code><a href="nmar_bias.html">nmar_bias</a></code>, <code><a href="nmar_gof.html">nmar_gof</a></code>,
+<code><a href="nmar_select.html">nmar_select</a></code>, <code><a href="nmar_impute.html">nmar_impute</a></code>, <code><a href="nmar_replicate.html">nmar_replicate</a></code>,
+<code><a href="nmar_boot.html">nmar_boot</a></code></p></div>
     </div>
 
     <div class="section level2">

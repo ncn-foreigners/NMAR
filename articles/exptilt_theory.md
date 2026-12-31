@@ -140,7 +140,7 @@ gives a single matrix operation. Let
 - For each pair (i,j) evaluate the vector-valued score s at (\delta=0,
   x^{\text{miss}}\_i, x^{\text{out}}\_i, y_j). Collect these quickly by
   exploiting the algebraic factorization of the score (see the
-  `s_function` implementation): many parameter-specific components are
+  `step_func` implementation): many parameter-specific components are
   separable in i and j which allows creation of low-memory
   representations.
 
@@ -239,15 +239,14 @@ the most important are:
   lists `covariates_for_outcome` and the right part lists
   `covariates_for_missingness` (the package helper splits these
   automatically).
-- `auxiliary_means`: (optional) population or target means for auxiliary
-  variables used for scaling.
 - `standardize`: logical, whether to standardize features before
   fitting.
 - `prob_model_type`: character, either `"logit"` or `"probit"` to select
   the response probability family.
-- `y_dens`: choice of conditional-density family; `"auto"`, `"normal"`,
-  `"lognormal"`, or `"exponential"`.
-- `variance_method`: `"delta"` or `"bootstrap"` for variance estimation.
+- `y_dens`: choice of conditional-density family; `"normal"`,
+  `"lognormal"`, `"exponential"`, or `"binomial"`.
+- `variance_method`: `"bootstrap"`, or `"none"` for no variance
+  estimation.
 - `bootstrap_reps`: number of bootstrap replications when bootstrap is
   used.
 - `control`: list of control parameters forwarded to the nonlinear
@@ -263,8 +262,6 @@ the most important are:
 - `trace_level`: integer controlling verbosity.
 - `sample_size`: integer for stratified subsampling used when data are
   large.
-- `outcome_label`, `user_formula`: utility arguments used for
-  presentation and bookkeeping.
 
 These arguments appear in the `exptilt.data.frame` function signature
 and control how the matrices F, C, and O are built and how the solver is
@@ -321,9 +318,9 @@ the estimating equations are (componentwise) negligibly small.
     [`outer()`](https://rdrr.io/r/base/outer.html) in code). Combine O
     with F and normalize columns by C to obtain W(\phi).
 
-5.  Use the vectorized `s_function` to obtain parameter-specific factor
-    matrices for the non-respondent-imputed scores; multiply
-    (elementwise) by W(\phi) and reduce (row/column sums) to compute the
+5.  `step_func` obtains parameter-specific factor matrices for the
+    non-respondent-imputed scores, multiplies them (elementwise) by
+    W(\phi) and reduces them (row/column sums) to compute the
     non-respondent contribution to S_2(\phi).
 
 6.  Add the observed-respondent score and use a root-finder

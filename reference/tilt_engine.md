@@ -34,7 +34,9 @@ tilt_engine(
   Family of the outcome model, e.g.
   [`gaussian()`](https://rdrr.io/r/stats/family.html),
   [`binomial()`](https://rdrr.io/r/stats/family.html),
-  [`poisson()`](https://rdrr.io/r/stats/family.html) or `Gamma("log")`.
+  [`poisson()`](https://rdrr.io/r/stats/family.html), `Gamma("log")` or
+  one made by
+  [`nmar_family`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_family.md).
   For a Gamma outcome with strong skewness (shape about 1 or less) the
   coefficient of the outcome in the response model is often poorly
   determined and confidence intervals are too short.
@@ -112,6 +114,40 @@ against 0.098. `"morikawa"` had no solution in 1% of these samples.
 - For `"riddles"`, the model of the outcome among respondents is
   correct.
 
+**Identification.** Without an instrument the data do not show how `y`
+affects response. The instrument can be:
+
+- A covariate that is related to `y`, but does not affect response given
+  `y` and `b`. It can be categorical, also with only two categories
+  (Beppu and Morikawa, 2024). With a binary instrument that shifts the
+  mean of a normal `y` (standard deviation 0.7) by 1, 0.5 or 0.1, the
+  equations had no solution in 0%, 1% and 27% of simulated samples of
+  500 units.
+
+- A nonlinear term of the covariates in `b`, if the mean of `y` is not
+  linear in them (Morikawa and Kim, 2021): `y ~ x1 * x2 | x1 + x2` or
+  `y ~ splines::ns(x1, 4) | x1`. No other covariate is needed, but the
+  result then rests on the form of the response model: the nonlinear
+  term must not affect response. If it is the only instrument, the data
+  cannot show whether this is true.
+
+Simulations for `y ~ x1 * x2 | x1 + x2` (100 to 150 samples, n = 2000,
+normal errors with standard deviation 0.5; the bias of the respondents'
+mean was -0.06 to -0.10):
+
+|  |  |  |  |  |
+|----|----|----|----|----|
+| x1:x2 in the mean of y | in the log odds of response | no solution | bias | coverage of 95% intervals |
+| 0.6 | 0 | 0% | 0.002 | 93% |
+| 0.3 | 0 | 0% | 0.003 | 95% |
+| 0 | 0 | 41% | -0.059 | 81% |
+| 0.6 | -0.2 | 0% | 0.027 | 75% |
+
+[`nmar_diagnostics`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_diagnostics.md)
+measures the strength of the instruments,
+[`nmar_sensitivity`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_sensitivity.md)
+shows the effect of an instrument that affects response directly.
+
 Standard errors are analytic and include the estimation of both models.
 Means are divided by the sum of the weights.
 
@@ -123,6 +159,11 @@ but not the same number: in one sample of 600 units 1.03 against the
 reported 1.04, with a standard error of 0.08.
 
 ## References
+
+Beppu, K., and Morikawa, K. (2024). Verifiable identification condition
+for nonignorable nonresponse data with categorical instrumental
+variables. Statistical Theory and Related Fields, 8(1), 40–50.
+[doi:10.1080/24754269.2023.2300407](https://doi.org/10.1080/24754269.2023.2300407)
 
 Morikawa, K., and Kim, J. K. (2021). Semiparametric optimal estimation
 with nonignorable nonresponse data. The Annals of Statistics, 49(5),
@@ -140,6 +181,17 @@ of Survey Statistics and Methodology, 4(2), 215–245.
 and
 [`exptilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_engine.md)
 for the earlier implementation
+
+Tools for the result:
+[`nmar_diagnostics`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_diagnostics.md),
+[`nmar_weak_ci`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_weak_ci.md),
+[`nmar_sensitivity`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_sensitivity.md),
+[`nmar_bias`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_bias.md),
+[`nmar_gof`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_gof.md),
+[`nmar_select`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_select.md),
+[`nmar_impute`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_impute.md),
+[`nmar_replicate`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_replicate.md),
+[`nmar_boot`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_boot.md)
 
 ## Examples
 
@@ -168,4 +220,17 @@ nmar(y ~ x1 + x2 | x2, d, engine = tilt_engine(score = "riddles"))
 #> Respondents: 681 of 1000
 #> Mean of respondents: 0.521768
 #> Mean of y: 1.015979 (se 0.069711, 95% CI: 0.879347, 1.152610)
+
+# the mean of y is not linear in x2: x2^2 as the instrument
+d$y <- 1 + x2 + 0.8 * x2^2 + rnorm(1000)
+d$y[runif(1000) > plogis(1.5 - 0.5 * d$y)] <- NA
+nmar(y ~ poly(x2, 2) | x2, d, engine = tilt_engine())
+#> NMAR Result
+#> ------------
+#> Estimator: exponential tilting, Morikawa-Kim score
+#> Response model: logit, y + x2
+#> Instruments: poly(x2, 2)
+#> Respondents: 643 of 1000
+#> Mean of respondents: 1.322295
+#> Mean of y: 1.830161 (se 0.066983, 95% CI: 1.698876, 1.961445)
 ```

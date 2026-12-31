@@ -21,6 +21,10 @@
   : Pair of models for multiply robust calibration
 - [`multirobust_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/multirobust_engine.md)
   : Multiply robust calibration engine for NMAR
+- [`nmar_family()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_family.md)
+  : Further distributions for the outcome model
+- [`nmar_totals()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_totals.md)
+  : Population totals and their source
 - [`selection_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md)
   : Selection model engine for NMAR
 - [`tilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
@@ -77,6 +81,9 @@
   : Default fitted values for NMAR results
 - [`formula(`*`<nmar_result>`*`)`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/formula.nmar_result.md)
   : Default formula for NMAR results
+- [`predict(`*`<nmar_result_method>`*`)`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/predict.nmar_result_method.md)
+  [`residuals(`*`<nmar_result_method>`*`)`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/predict.nmar_result_method.md)
+  : Predicted values and residuals for NMAR results
 - [`se()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/se.md)
   : Extract standard error for NMAR results
 - [`vcov(`*`<nmar_result>`*`)`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/vcov.nmar_result.md)
@@ -84,10 +91,37 @@
 - [`weights(`*`<nmar_result>`*`)`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/weights.nmar_result.md)
   : Extract weights from an \`nmar_result\`
 
+## Tools for results
+
+Checks of the instruments and the models, sensitivity to the
+assumptions, imputation, and other statistics with the survey package
+
+- [`nmar_bias()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_bias.md)
+  : Bias of an estimate that assumes response at random
+- [`nmar_boot()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_boot.md)
+  : Parametric bootstrap of the mean
+- [`nmar_diagnostics()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_diagnostics.md)
+  : Checks of an NMAR result: instruments, extra totals and weights
+- [`nmar_gof()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_gof.md)
+  : Goodness-of-fit tests of the outcome model
+- [`nmar_impute()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_impute.md)
+  : Impute outcomes and covariates of nonrespondents
+- [`nmar_replicate()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_replicate.md)
+  : Survey design with NMAR weights, for any statistic of the survey
+  package
+- [`nmar_select()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_select.md)
+  : Compare response models by their likelihood
+- [`nmar_sensitivity()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_sensitivity.md)
+  [`plot(`*`<nmar_sensitivity>`*`)`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_sensitivity.md)
+  : Sensitivity to instruments that affect response directly
+- [`nmar_weak_ci()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_weak_ci.md)
+  [`plot(`*`<nmar_weak_ci>`*`)`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_weak_ci.md)
+  : Confidence intervals that are valid with weak instruments
+
 ## Datasets
 
-- [`polish_households`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/polish_households.md)
-  : Polish Household Budget Data with Simulated Nonignorable Nonresponse
+- [`hbsurvey`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/hbsurvey.md)
+  : Polish Household Budget Survey 2005
 - [`riddles_case1`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/riddles_case1.md)
   : Riddles Simulation, Case 1: Linear Mean
 - [`riddles_case2`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/riddles_case2.md)

@@ -11,7 +11,7 @@ No model for the outcome is needed. Use it with nmar."><meta property="og:image"
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -82,7 +82,8 @@ No model for the outcome is needed. Use it with <code><a href="nmar.html">nmar</
 <dt id="arg-totals">totals<a class="anchor" aria-label="anchor" href="#arg-totals"></a></dt>
 <dd><p>Population totals as a named vector with the names of the model
 matrix; <code>"(Intercept)"</code> is the population size. By default they are
-estimated from the sample, which needs the covariates of nonrespondents.</p></dd>
+estimated from the sample, which needs the covariates of nonrespondents. They can
+also come from another survey, see <code><a href="nmar_totals.html">nmar_totals</a></code>.</p></dd>
 
 
 <dt id="arg-reduce">reduce<a class="anchor" aria-label="anchor" href="#arg-reduce"></a></dt>
@@ -109,7 +110,9 @@ numerical integration).</p></dd>
     <p><strong>Formula:</strong> <code>y ~ a | b</code>. The response probability depends on <code>y</code>,
 which is <code>NA</code> for nonrespondents, and on the covariates <code>b</code>. Totals of
 all covariates in <code>a</code> and <code>b</code> and the population size are reproduced.
-At least one covariate must stand only left of <code>|</code> (instrument).</p>
+At least one covariate must stand only left of <code>|</code> (instrument). An instrument
+can also be categorical or a nonlinear term, see Identification in
+<code><a href="tilt_engine.html">tilt_engine</a></code>.</p>
 <p><strong>Assumptions:</strong></p><ul><li><p>The response model is correct, including the link.</p></li>
 <li><p>Instruments are related to <code>y</code>, but do not affect response given
 <code>y</code> and <code>b</code>.</p></li>
@@ -139,7 +142,9 @@ missing at random. Journal of Survey Statistics and Methodology, 5(2), 159–174
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="tilt_engine.html">tilt_engine</a></code>, <code><a href="selection_engine.html">selection_engine</a></code>,
   <code><a href="mbc_engine.html">mbc_engine</a></code>, <code><a href="el_engine.html">el_engine</a></code>,
-  <code><a href="categorical_engine.html">categorical_engine</a></code> for categorical outcomes</p></div>
+  <code><a href="categorical_engine.html">categorical_engine</a></code> for categorical outcomes</p>
+<p>Tools for the result: <code><a href="nmar_diagnostics.html">nmar_diagnostics</a></code>, <code><a href="nmar_weak_ci.html">nmar_weak_ci</a></code>,
+<code><a href="nmar_sensitivity.html">nmar_sensitivity</a></code>, <code><a href="nmar_bias.html">nmar_bias</a></code>, <code><a href="nmar_replicate.html">nmar_replicate</a></code></p></div>
     </div>
 
     <div class="section level2">

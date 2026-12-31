@@ -28,7 +28,8 @@ calib_engine(
   Population totals as a named vector with the names of the model
   matrix; `"(Intercept)"` is the population size. By default they are
   estimated from the sample, which needs the covariates of
-  nonrespondents.
+  nonrespondents. They can also come from another survey, see
+  [`nmar_totals`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_totals.md).
 
 - reduce:
 
@@ -55,7 +56,10 @@ An engine object for
 **Formula:** `y ~ a | b`. The response probability depends on `y`, which
 is `NA` for nonrespondents, and on the covariates `b`. Totals of all
 covariates in `a` and `b` and the population size are reproduced. At
-least one covariate must stand only left of `|` (instrument).
+least one covariate must stand only left of `|` (instrument). An
+instrument can also be categorical or a nonlinear term, see
+Identification in
+[`tilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md).
 
 **Assumptions:**
 
@@ -102,6 +106,13 @@ Methodology, 5(2), 159–174.
 [`el_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md),
 [`categorical_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/categorical_engine.md)
 for categorical outcomes
+
+Tools for the result:
+[`nmar_diagnostics`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_diagnostics.md),
+[`nmar_weak_ci`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_weak_ci.md),
+[`nmar_sensitivity`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_sensitivity.md),
+[`nmar_bias`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_bias.md),
+[`nmar_replicate`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_replicate.md)
 
 ## Examples
 

@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -217,7 +217,8 @@
 <tr>
 <td><code><a href="reference/tilt_engine.html">tilt_engine()</a></code></td>
 <td>model of <span class="math inline">Y</span> among respondents</td>
-<td>normal, binary, count, gamma</td>
+<td>normal, binary, count, gamma, others with <code><a href="reference/nmar_family.html">nmar_family()</a></code>
+</td>
 <td>analytic</td>
 </tr>
 <tr>
@@ -229,7 +230,8 @@
 <tr>
 <td><code><a href="reference/selection_engine.html">selection_engine()</a></code></td>
 <td>model of <span class="math inline">Y</span> in the full sample</td>
-<td>normal, binary, count, gamma</td>
+<td>normal, binary, count, gamma, others with <code><a href="reference/nmar_family.html">nmar_family()</a></code>
+</td>
 <td>analytic</td>
 </tr>
 <tr>
@@ -500,6 +502,7 @@ Selection model by calibration
 </td>
 </tr>
 </table>
+<p>Totals can also come from another survey: give its <code>survey</code> design, or estimates with their variances in <code><a href="reference/nmar_totals.html">nmar_totals()</a></code>. For <code><a href="reference/el_engine.html">el_engine()</a></code> give the result of <code><a href="https://rdrr.io/pkg/survey/man/surveysummary.html" class="external-link">survey::svymean()</a></code>. The standard errors then include the sampling error of the other survey.</p>
 <p>Sampling weights of a data frame are given in <code>weights</code>. A complex sample (strata, clusters, finite population correction) is given as a <code>survey</code> design in <code>data</code>:</p>
 <div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x2</span>, data <span class="op">=</span> <span class="va">data</span>, engine <span class="op">=</span> <span class="fu"><a href="reference/calib_engine.html">calib_engine</a></span><span class="op">(</span><span class="op">)</span>, weights <span class="op">=</span> <span class="va">w</span><span class="op">)</span></span>
@@ -706,6 +709,199 @@ Selection model by calibration
 <p>Results support <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>, <code><a href="reference/se.html">se()</a></code>, <code><a href="https://rdrr.io/r/stats/weights.html" class="external-link">weights()</a></code>, <code><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted()</a></code>, <code>tidy()</code> and <code>glance()</code>.</p>
 </div>
 <div class="section level2">
+<h2 id="checking-a-result-and-using-it-for-other-statistics">Checking a result and using it for other statistics<a class="anchor" aria-label="anchor" href="#checking-a-result-and-using-it-for-other-statistics"></a>
+</h2>
+<table style="width:100%;" class="table">
+<colgroup>
+<col width="16%">
+<col width="16%">
+<col width="16%">
+<col width="16%">
+<col width="16%">
+<col width="16%">
+</colgroup>
+<thead><tr>
+<th>Question</th>
+<th>Function</th>
+<th align="center"><code>calib</code></th>
+<th align="center"><code>el</code></th>
+<th align="center"><code>tilt</code></th>
+<th align="center"><code>selection</code></th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Is the instrument strong enough? Do extra totals agree with the model?</td>
+<td><code><a href="reference/nmar_diagnostics.html">nmar_diagnostics()</a></code></td>
+<td align="center">x</td>
+<td align="center">x</td>
+<td align="center">x</td>
+<td align="center">x</td>
+</tr>
+<tr>
+<td>Which interval is valid with a weak instrument?</td>
+<td><code><a href="reference/nmar_weak_ci.html">nmar_weak_ci()</a></code></td>
+<td align="center">x</td>
+<td align="center">x</td>
+<td align="center">x</td>
+<td align="center">x</td>
+</tr>
+<tr>
+<td>What if the instrument affects response directly?</td>
+<td><code><a href="reference/nmar_sensitivity.html">nmar_sensitivity()</a></code></td>
+<td align="center">x</td>
+<td align="center">x</td>
+<td align="center">x</td>
+<td align="center">x</td>
+</tr>
+<tr>
+<td>How large is the bias of assuming response at random?</td>
+<td><code><a href="reference/nmar_bias.html">nmar_bias()</a></code></td>
+<td align="center">x</td>
+<td align="center">x</td>
+<td align="center">x</td>
+<td align="center">x</td>
+</tr>
+<tr>
+<td>Other statistics: domains, quantiles, regressions</td>
+<td><code><a href="reference/nmar_replicate.html">nmar_replicate()</a></code></td>
+<td align="center">x</td>
+<td align="center">x</td>
+<td align="center">x</td>
+<td align="center">x</td>
+</tr>
+<tr>
+<td>Does the outcome model fit?</td>
+<td><code><a href="reference/nmar_gof.html">nmar_gof()</a></code></td>
+<td align="center"></td>
+<td align="center"></td>
+<td align="center">x</td>
+<td align="center">x</td>
+</tr>
+<tr>
+<td>Which response model fits better?</td>
+<td><code><a href="reference/nmar_select.html">nmar_select()</a></code></td>
+<td align="center"></td>
+<td align="center"></td>
+<td align="center">x</td>
+<td align="center">x</td>
+</tr>
+<tr>
+<td>Imputed outcomes and covariates of nonrespondents</td>
+<td><code><a href="reference/nmar_impute.html">nmar_impute()</a></code></td>
+<td align="center"></td>
+<td align="center"></td>
+<td align="center">x</td>
+<td align="center">x</td>
+</tr>
+<tr>
+<td>Bootstrap from the fitted model</td>
+<td><code><a href="reference/nmar_boot.html">nmar_boot()</a></code></td>
+<td align="center"></td>
+<td align="center"></td>
+<td align="center">x</td>
+<td align="center">x</td>
+</tr>
+</tbody>
+</table>
+<p>For <code><a href="reference/selection_engine.html">selection_engine()</a></code> some of them need <code>estimator = "calibration"</code>, the default.</p>
+<p>The instrument is strong (F well above 10):</p>
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="reference/nmar_diagnostics.html">nmar_diagnostics</a></span><span class="op">(</span><span class="va">result_calib</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Diagnostics for the response model</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; First-stage F for the excluded covariates (x1):</span></span>
+<span><span class="co">#&gt;   F(1, 999) = 187, partial correlation with y 0.663</span></span>
+<span><span class="co">#&gt; Over-identification (3 totals):</span></span>
+<span><span class="co">#&gt;   not available: as many known totals as response parameters: nothing to test </span></span>
+<span><span class="co">#&gt; Weights w/p: smallest p 0.15, largest share of the total 0.00665, effective sample size 582 of 657</span></span></code></pre></div>
+<p>The mean if <code>x1</code> had a direct effect on response, up to the point where response does not depend on <code>y1</code> (<code>phi = 0</code>):</p>
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="reference/nmar_sensitivity.html">nmar_sensitivity</a></span><span class="op">(</span><span class="va">result_calib</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Sensitivity to the exclusion restriction</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Direct effects on response: delta = kappa * (x1 = 0.924)</span></span>
+<span><span class="co">#&gt; kappa is the direct effect per unit of y1 predicted by these covariates;</span></span>
+<span><span class="co">#&gt; compare gamma_y = -0.61 (SE 0.093) at kappa = 0.</span></span>
+<span><span class="co">#&gt; phi is the scale of proxy pattern-mixture analysis: 1 = no direct effect (exclusion</span></span>
+<span><span class="co">#&gt; restriction), 0 = no effect of y1 (response at random); NA outside [0, 1].</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   kappa  phi gamma_y   mean  lower  upper strength</span></span>
+<span><span class="co">#&gt;  -0.615 0.00   0.000 2.9352 2.8112 3.0593     0.56</span></span>
+<span><span class="co">#&gt;  -0.502 0.25  -0.111 2.9714 2.8467 3.0960     0.46</span></span>
+<span><span class="co">#&gt;  -0.368 0.50  -0.245 3.0154 2.8897 3.1411     0.34</span></span>
+<span><span class="co">#&gt;  -0.204 0.75  -0.407 3.0701 2.9426 3.1975     0.19</span></span>
+<span><span class="co">#&gt;   0.000 1.00  -0.610 3.1395 3.0089 3.2700     0.00</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Union of the 95% intervals over this range:</span></span>
+<span><span class="co">#&gt;      lower  upper</span></span>
+<span><span class="co">#&gt; mean 2.811 3.2702</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; strength: SD of the direct effect in the linear predictor, given the response-model</span></span>
+<span><span class="co">#&gt; covariates. For comparison: x2 1.1, y1 0.87.</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Change of the estimates if one covariate has a direct effect of strength 0.1:</span></span>
+<span><span class="co">#&gt;      mean</span></span>
+<span><span class="co">#&gt; x1 0.0375</span></span></code></pre></div>
+<p>A replicate design with the final weights gives other statistics with functions of the <code>survey</code> package. Their standard errors include the estimation of the response model.</p>
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">result_rep</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/nmar_replicate.html">nmar_replicate</a></span><span class="op">(</span><span class="va">result_calib</span>, refit <span class="op">=</span> <span class="cn">FALSE</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/pkg/survey/man/surveysummary.html" class="external-link">svymean</a></span><span class="op">(</span><span class="op">~</span> <span class="va">y1</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/AsIs.html" class="external-link">I</a></span><span class="op">(</span><span class="va">y1</span> <span class="op">&gt;</span> <span class="fl">3</span><span class="op">)</span>, <span class="va">result_rep</span><span class="op">$</span><span class="va">design</span><span class="op">)</span></span>
+<span><span class="co">#&gt;                   mean     SE</span></span>
+<span><span class="co">#&gt; y1             3.13947 0.0615</span></span>
+<span><span class="co">#&gt; I(y1 &gt; 3)FALSE 0.48294 0.0197</span></span>
+<span><span class="co">#&gt; I(y1 &gt; 3)TRUE  0.51706 0.0197</span></span>
+<span><span class="fu"><a href="https://rdrr.io/pkg/survey/man/svyby.html" class="external-link">svyby</a></span><span class="op">(</span><span class="op">~</span> <span class="va">y1</span>, <span class="op">~</span> <span class="va">x1</span> <span class="op">&gt;</span> <span class="fl">1</span>, <span class="va">result_rep</span><span class="op">$</span><span class="va">design</span>, <span class="va">svymean</span><span class="op">)</span></span>
+<span><span class="co">#&gt;       x1 &gt; 1       y1         se</span></span>
+<span><span class="co">#&gt; FALSE  FALSE 2.308274 0.08043168</span></span>
+<span><span class="co">#&gt; TRUE    TRUE 3.933032 0.08782208</span></span></code></pre></div>
+<div class="section level3">
+<h3 id="nothing-is-known-about-nonrespondents">Nothing is known about nonrespondents<a class="anchor" aria-label="anchor" href="#nothing-is-known-about-nonrespondents"></a>
+</h3>
+<p>Pfeffermann and Sikov (2011) impute the outcome and the covariates of nonrespondents. They need population totals and, in the data, a row for each nonrespondent. Here we delete the covariates of nonrespondents:</p>
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">nonrespondent</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">sample_srs</span><span class="op">$</span><span class="va">y1</span><span class="op">)</span></span>
+<span><span class="va">sample_missing</span> <span class="op">&lt;-</span> <span class="va">sample_srs</span></span>
+<span><span class="va">sample_missing</span><span class="op">[</span><span class="va">nonrespondent</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x1"</span>, <span class="st">"x2"</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA</span></span>
+<span><span class="va">design_missing</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/survey/man/svydesign.html" class="external-link">svydesign</a></span><span class="op">(</span>ids <span class="op">=</span> <span class="op">~</span><span class="fl">1</span>, weights <span class="op">=</span> <span class="op">~</span><span class="va">base_w_srs</span>, data <span class="op">=</span> <span class="va">sample_missing</span>,</span>
+<span>                            fpc <span class="op">=</span> <span class="op">~</span><span class="va">pop_size</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">result_selection</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">y1</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x2</span>, data <span class="op">=</span> <span class="va">design_missing</span>,</span>
+<span>                         engine <span class="op">=</span> <span class="fu"><a href="reference/selection_engine.html">selection_engine</a></span><span class="op">(</span>imputation <span class="op">=</span> <span class="cn">TRUE</span>, totals <span class="op">=</span> <span class="va">totals</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">result_selection</span></span>
+<span><span class="co">#&gt; NMAR Result</span></span>
+<span><span class="co">#&gt; ------------</span></span>
+<span><span class="co">#&gt; Estimator: selection model, calibration</span></span>
+<span><span class="co">#&gt; Response model: logit, y1 + x2</span></span>
+<span><span class="co">#&gt; Instruments: x1</span></span>
+<span><span class="co">#&gt; Respondents: 657 of 1000</span></span>
+<span><span class="co">#&gt; Population size: 1000000 (given), sum of weights: 1000000</span></span>
+<span><span class="co">#&gt; Mean of respondents: 2.894125</span></span>
+<span><span class="co">#&gt; Mean of y1: 3.062949 (se 0.058210, 95% CI: 2.948721, 3.177177)</span></span>
+<span></span>
+<span><span class="va">imputed</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/nmar_impute.html">nmar_impute</a></span><span class="op">(</span><span class="va">result_selection</span>, M <span class="op">=</span> <span class="fl">5</span>, covariates <span class="op">=</span> <span class="st">"impute"</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">imputed</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   row imp        y        x1         x2 donor_row</span></span>
+<span><span class="co">#&gt; 1   6   1 1.539649 0.8265005 0.06101658       199</span></span>
+<span><span class="co">#&gt; 2  10   1 3.495973 1.9858472 0.73265411       313</span></span>
+<span><span class="co">#&gt; 3  14   1 4.044622 1.5376907 0.51981873       158</span></span>
+<span><span class="co">#&gt; 4  18   1 6.748174 1.7254621 2.95748557       291</span></span>
+<span><span class="co">#&gt; 5  19   1 4.288473 1.1705525 0.91651719       916</span></span>
+<span><span class="co">#&gt; 6  22   1 2.361896 1.3160144 0.56067701       759</span></span></code></pre></div>
+<p>Means of nonrespondents, true and imputed, and of respondents:</p>
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">true</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>y1 <span class="op">=</span> <span class="va">full_sample</span><span class="op">$</span><span class="va">y1</span>, <span class="va">sample_srs</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x1"</span>, <span class="st">"x2"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
+<span>  nonrespondents <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colMeans</a></span><span class="op">(</span><span class="va">true</span><span class="op">[</span><span class="va">nonrespondent</span>, <span class="op">]</span><span class="op">)</span>,</span>
+<span>  imputed <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colMeans</a></span><span class="op">(</span><span class="va">imputed</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"y"</span>, <span class="st">"x1"</span>, <span class="st">"x2"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span>,</span>
+<span>  respondents <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colMeans</a></span><span class="op">(</span><span class="va">true</span><span class="op">[</span><span class="op">!</span><span class="va">nonrespondent</span>, <span class="op">]</span><span class="op">)</span></span>
+<span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span>
+<span><span class="co">#&gt;                   y1    x1    x2</span></span>
+<span><span class="co">#&gt; nonrespondents 3.437 1.358 0.789</span></span>
+<span><span class="co">#&gt; imputed        3.456 1.326 0.781</span></span>
+<span><span class="co">#&gt; respondents    2.894 0.853 1.126</span></span></code></pre></div>
+</div>
+</div>
+<div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
 <ul>
@@ -739,7 +935,7 @@ Selection model by calibration
 <h2 id="citation">Citation<a class="anchor" aria-label="anchor" href="#citation"></a>
 </h2>
 <p>If you use NMAR in academic work, please cite the package and the relevant method paper(s):</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/citation.html" class="external-link">citation</a></span><span class="op">(</span><span class="st">"NMAR"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">

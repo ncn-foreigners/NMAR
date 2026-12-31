@@ -83,8 +83,8 @@ exptilt_engine(
 
 - y_dens:
 
-  Outcome density model (`"auto"`, `"normal"`, `"lognormal"`,
-  `"exponential"`, or `"binomial"`).
+  Outcome density model (`"normal"`, `"lognormal"`, `"exponential"`, or
+  `"binomial"`).
 
 - stopping_threshold:
 
@@ -209,8 +209,8 @@ res <- nmar(formula = formula, data = x, engine = exptilt_config, trace_level = 
 #> [INFO]  
 #> [INFO] -- DATA SUMMARY -- 
 #> [INFO]   Total observations:      500 
-#> [INFO]   Respondents:             378 (24.4%) 
-#> [INFO]   Non-respondents:         122 (75.6%) 
+#> [INFO]   Respondents:             378 (75.6%) 
+#> [INFO]   Non-respondents:         122 (24.4%) 
 #> [INFO]  
 #> [INFO] -- CONDITIONAL DENSITY ESTIMATION -- 
 #> [INFO]   Selected distribution:   normal 

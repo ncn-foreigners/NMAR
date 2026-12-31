@@ -10,7 +10,7 @@ categorical data.
 ## Usage
 
 ``` r
-exptilt_nonparam_engine(refusal_col = "", max_iter = 100, tol_value = 1e-06)
+exptilt_nonparam_engine(refusal_col = "", max_iter = 20000, tol_value = 1e-06)
 ```
 
 ## Arguments
@@ -28,8 +28,9 @@ exptilt_nonparam_engine(refusal_col = "", max_iter = 100, tol_value = 1e-06)
 
   numeric; the convergence tolerance for the EM algorithm. The loop
   stops when the sum of absolute changes in the odds matrix is less than
-  this value. EM can be slow: the `voting` data need about 3000
-  iterations. A warning is given when `max_iter` is reached first.
+  this value. EM can be slow: the `voting` data need up to 3000
+  iterations, tables with a weak instrument more. A warning is given
+  when `max_iter` is reached first.
 
 ## Value
 
@@ -90,7 +91,7 @@ voting$Not_A <- voting$Voted_B + voting$Other
 fit <- nmar(
   Voted_A + Not_A ~ Age_group | Gender,
   data = voting,
-  engine = exptilt_nonparam_engine(refusal_col = "Refusal", max_iter = 5000)
+  engine = exptilt_nonparam_engine(refusal_col = "Refusal")
 )
 
 # Respondents and expected nonrespondents

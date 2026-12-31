@@ -71,15 +71,20 @@ An engine object for
 
 **Formula:** `y ~ a | b`. The response probability depends on `y`, which
 is `NA` for nonrespondents, and on the covariates `b`. The outcome model
-contains `a` and `b`, for `"heckman"` only `a`.
+contains `a` and `b`, for `"heckman"` only `a`. The covariate on one
+side only (instrument) can be categorical or a nonlinear term, see
+Identification in
+[`tilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md).
 
 **Estimators:**
 
 - `"calibration"`:
 
   reproduces the totals of `b` and of the outcome model's prediction.
-  The nonrespondents' covariates are not needed if `totals` are given.
-  Needs a covariate only left of `|`.
+  The nonrespondents' covariates are not needed if `totals` are given,
+  and
+  [`nmar_impute`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_impute.md)
+  can impute them. Needs a covariate only left of `|`.
 
 - `"likelihood"`:
 
@@ -132,6 +137,17 @@ Econometrica, 47(1), 153–161.
 
 [`calib_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/calib_engine.md),
 [`tilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
+
+Tools for the result:
+[`nmar_diagnostics`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_diagnostics.md),
+[`nmar_weak_ci`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_weak_ci.md),
+[`nmar_sensitivity`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_sensitivity.md),
+[`nmar_bias`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_bias.md),
+[`nmar_gof`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_gof.md),
+[`nmar_select`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_select.md),
+[`nmar_impute`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_impute.md),
+[`nmar_replicate`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_replicate.md),
+[`nmar_boot`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_boot.md)
 
 ## Examples
 

@@ -1,5 +1,149 @@
 # Changelog
 
+## NMAR 0.5.0
+
+Tools for the results of
+[`nmar()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md).
+They work with
+[`calib_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/calib_engine.md),
+[`el_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md),
+[`tilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
+and
+[`selection_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md);
+the help pages list exceptions.
+
+- [`nmar_diagnostics()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_diagnostics.md):
+  strength of the instruments (F statistic), test of extra totals,
+  distribution of the weights.
+
+- [`nmar_weak_ci()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_weak_ci.md):
+  confidence sets that are valid with weak instruments (Anderson and
+  Rubin, 1949). In simulations 95% sets covered the true mean in 94% to
+  99% of samples also with an instrument that is not related to the
+  outcome; the usual interval in 76%.
+
+- [`nmar_sensitivity()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_sensitivity.md):
+  the mean if the instruments affect response directly, from the
+  assumption of the engine to response at random.
+
+- [`nmar_bias()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_bias.md):
+  difference between the mean under response at random and the mean of
+  [`nmar()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md),
+  with a standard error and a test.
+
+- [`nmar_replicate()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_replicate.md):
+  a replicate design of the `survey` package with the final weights, for
+  domain means, quantiles, regressions and the mean of `y` if the
+  formula has `log(y)`. Standard errors include the estimation of the
+  response model.
+
+- [`nmar_gof()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_gof.md),
+  [`nmar_select()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_select.md),
+  [`nmar_impute()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_impute.md),
+  [`nmar_boot()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_boot.md):
+  goodness of fit of the outcome model, comparison of response models,
+  imputed values for nonrespondents, and a parametric bootstrap. For
+  [`tilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
+  and
+  [`selection_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md).
+
+- `nmar_impute(covariates = "impute")` imputes the covariates of
+  nonrespondents too, if only population totals are known (Pfeffermann
+  and Sikov, 2011). For `selection_engine(totals = )`.
+
+- [`predict()`](https://rdrr.io/r/stats/predict.html) and
+  [`residuals()`](https://rdrr.io/r/stats/residuals.html) for results of
+  [`tilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
+  and
+  [`selection_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md).
+
+- New data `hbsurvey`: the 32,451 households with complete data of the
+  Polish Household Budget Survey 2005, with labels of the categories
+  ([\#79](https://github.com/ncn-foreigners/NMAR/issues/79)). Use them
+  as a population: draw samples, generate nonresponse and compare
+  estimates with the values of the population.
+
+- `polish_households` was removed. It contained only the respondents of
+  a simulated nonresponse on the same survey, 19,330 households with too
+  low expenditure. Use `hbsurvey`; the old variables are
+  `y_exp = expenditure / mean(expenditure)` and
+  `resp = plogis(1 - 0.6 * y_exp)`.
+
+Changes in the engines:
+
+- `calib_engine(totals = )` and `selection_engine(totals = )`: totals
+  can come from another survey, as its design, as the result of
+  [`survey::svytotal()`](https://rdrr.io/pkg/survey/man/surveysummary.html)
+  or from
+  [`nmar_totals()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_totals.md).
+  Standard errors include the sampling error of these totals.
+- `el_engine(auxiliary_means = )`: means can come from another survey,
+  as the result of
+  [`survey::svymean()`](https://rdrr.io/pkg/survey/man/surveysummary.html)
+  or from
+  [`nmar_totals()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_totals.md),
+  with the same effect on the standard error. In 1000 simulated samples
+  95% intervals covered the true mean in 94% of samples; with the means
+  taken as known in 72%.
+- `el_engine(family = "cloglog")`: complementary log-log link, as in the
+  other engines.
+- Shorter computing time of
+  [`exptilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_engine.md),
+  [`tilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md),
+  `selection_engine(estimator = "likelihood")`,
+  [`el_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md),
+  [`nmar_select()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_select.md),
+  [`nmar_sensitivity()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_sensitivity.md)
+  and
+  [`nmar_weak_ci()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_weak_ci.md),
+  with the same results.
+- [`tilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md),
+  [`selection_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md)
+  and
+  [`categorical_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/categorical_engine.md)
+  accept splines, polynomials and combined factors of a response
+  covariate left of `|`, for example `y ~ splines::ns(x1, 4) + x2 | x1`.
+  They stopped with “Linearly dependent terms in the outcome model”,
+  because `x1` is a combination of the columns of `ns(x1, 4)`.
+- Interactions: R can name the same term `x1:x2` left of `|` and `x2:x1`
+  right of it, also for `y ~ x1 + z | x2 + x1:x2`.
+  `selection_engine("calibration")` and `nmar_bias(adjust = "response")`
+  then stopped, and results listed the term as an instrument. `totals`
+  and `auxiliary_means` can use either name.
+- Names with a space in
+  [`induced_logit_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/induced_logit_engine.md),
+  such as `my x`: with a survey design the mean was `NA`. With a data
+  frame and `standardize = TRUE` the mean was correct, but the
+  coefficient of such a covariate in the response model was not on the
+  original scale, with a warning about the scaling recipe.
+- `exptilt_engine(sample_size = )`: printed results,
+  [`summary()`](https://rdrr.io/r/base/summary.html) and `glance()`
+  combined the number of all units with the respondents of the
+  subsample, for example “Sample size: 900 (respondents: 204)”. They
+  show the subsample now: “Sample size: 300 of 900 (respondents: 204)”.
+  The messages of `trace_level` had the wrong size of the subsample and
+  exchanged the percentages of respondents and nonrespondents.
+- Help page of
+  [`exptilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_engine.md):
+  `y_dens = "auto"` was listed, but the engine never accepted it.
+- [`exptilt_nonparam_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_nonparam_engine.md):
+  the default of `max_iter` is 20000 instead of 100. With 100 iterations
+  the EM algorithm converged in 2 of 400 simulated samples (Simulation
+  II of Riddles, Kim and Im, 2016), and shares were off by 0.03 on
+  average, with a warning.
+- [`categorical_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/categorical_engine.md):
+  the solver tries more steps before it reports that there is no
+  solution. With weak instruments it returned `NA` in 13 of 400
+  simulated samples that have a solution. Other results do not change.
+- The help page of
+  [`tilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
+  explains when a categorical covariate or a nonlinear term, such as an
+  interaction, is enough to identify the model, with simulations.
+- `tilt_engine(family = )` and `selection_engine(family = )`:
+  [`nmar_family()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_family.md)
+  makes a family from a distribution of the package `distributions3`,
+  for example the negative binomial.
+
 ## NMAR 0.4.2
 
 - [`nmar()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md)

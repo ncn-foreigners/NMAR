@@ -17,7 +17,7 @@ nonresponse odds \(O(x_1, y)\) for aggregated, categorical data."><meta property
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -70,7 +70,7 @@ nonresponse odds \(O(x_1, y)\) for aggregated, categorical data.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">exptilt_nonparam_engine</span><span class="op">(</span>refusal_col <span class="op">=</span> <span class="st">""</span>, max_iter <span class="op">=</span> <span class="fl">100</span>, tol_value <span class="op">=</span> <span class="fl">1e-06</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">exptilt_nonparam_engine</span><span class="op">(</span>refusal_col <span class="op">=</span> <span class="st">""</span>, max_iter <span class="op">=</span> <span class="fl">20000</span>, tol_value <span class="op">=</span> <span class="fl">1e-06</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -89,8 +89,9 @@ the aggregated counts of non-respondents (refusals).</p></dd>
 <dt id="arg-tol-value">tol_value<a class="anchor" aria-label="anchor" href="#arg-tol-value"></a></dt>
 <dd><p>numeric; the convergence tolerance for the EM algorithm. The
 loop stops when the sum of absolute changes in the odds matrix is
-less than this value. EM can be slow: the <code>voting</code> data need about 3000
-iterations. A warning is given when <code>max_iter</code> is reached first.</p></dd>
+less than this value. EM can be slow: the <code>voting</code> data need up to 3000
+iterations, tables with a weak instrument more. A warning is given when
+<code>max_iter</code> is reached first.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -144,7 +145,7 @@ A Propensity-score-adjustment Method for Nonignorable Nonresponse
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="nmar.html">nmar</a></span><span class="op">(</span></span></span>
 <span class="r-in"><span>  <span class="va">Voted_A</span> <span class="op">+</span> <span class="va">Not_A</span> <span class="op">~</span> <span class="va">Age_group</span> <span class="op">|</span> <span class="va">Gender</span>,</span></span>
 <span class="r-in"><span>  data <span class="op">=</span> <span class="va">voting</span>,</span></span>
-<span class="r-in"><span>  engine <span class="op">=</span> <span class="fu">exptilt_nonparam_engine</span><span class="op">(</span>refusal_col <span class="op">=</span> <span class="st">"Refusal"</span>, max_iter <span class="op">=</span> <span class="fl">5000</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  engine <span class="op">=</span> <span class="fu">exptilt_nonparam_engine</span><span class="op">(</span>refusal_col <span class="op">=</span> <span class="st">"Refusal"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Respondents and expected nonrespondents</span></span></span>

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -48,6 +48,42 @@
       <small>Source: <a href="https://github.com/ncn-foreigners/NMAR/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.5.0" id="nmar-050">NMAR 0.5.0<a class="anchor" aria-label="anchor" href="#nmar-050"></a></h2>
+<p>Tools for the results of <code><a href="../reference/nmar.html">nmar()</a></code>. They work with <code><a href="../reference/calib_engine.html">calib_engine()</a></code>, <code><a href="../reference/el_engine.html">el_engine()</a></code>, <code><a href="../reference/tilt_engine.html">tilt_engine()</a></code> and <code><a href="../reference/selection_engine.html">selection_engine()</a></code>; the help pages list exceptions.</p>
+<ul><li><p><code><a href="../reference/nmar_diagnostics.html">nmar_diagnostics()</a></code>: strength of the instruments (F statistic), test of extra totals, distribution of the weights.</p></li>
+<li><p><code><a href="../reference/nmar_weak_ci.html">nmar_weak_ci()</a></code>: confidence sets that are valid with weak instruments (Anderson and Rubin, 1949). In simulations 95% sets covered the true mean in 94% to 99% of samples also with an instrument that is not related to the outcome; the usual interval in 76%.</p></li>
+<li><p><code><a href="../reference/nmar_sensitivity.html">nmar_sensitivity()</a></code>: the mean if the instruments affect response directly, from the assumption of the engine to response at random.</p></li>
+<li><p><code><a href="../reference/nmar_bias.html">nmar_bias()</a></code>: difference between the mean under response at random and the mean of <code><a href="../reference/nmar.html">nmar()</a></code>, with a standard error and a test.</p></li>
+<li><p><code><a href="../reference/nmar_replicate.html">nmar_replicate()</a></code>: a replicate design of the <code>survey</code> package with the final weights, for domain means, quantiles, regressions and the mean of <code>y</code> if the formula has <code>log(y)</code>. Standard errors include the estimation of the response model.</p></li>
+<li><p><code><a href="../reference/nmar_gof.html">nmar_gof()</a></code>, <code><a href="../reference/nmar_select.html">nmar_select()</a></code>, <code><a href="../reference/nmar_impute.html">nmar_impute()</a></code>, <code><a href="../reference/nmar_boot.html">nmar_boot()</a></code>: goodness of fit of the outcome model, comparison of response models, imputed values for nonrespondents, and a parametric bootstrap. For <code><a href="../reference/tilt_engine.html">tilt_engine()</a></code> and <code><a href="../reference/selection_engine.html">selection_engine()</a></code>.</p></li>
+<li><p><code>nmar_impute(covariates = "impute")</code> imputes the covariates of nonrespondents too, if only population totals are known (Pfeffermann and Sikov, 2011). For <code>selection_engine(totals = )</code>.</p></li>
+<li><p><code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> and <code><a href="https://rdrr.io/r/stats/residuals.html" class="external-link">residuals()</a></code> for results of <code><a href="../reference/tilt_engine.html">tilt_engine()</a></code> and <code><a href="../reference/selection_engine.html">selection_engine()</a></code>.</p></li>
+<li><p>New data <code>hbsurvey</code>: the 32,451 households with complete data of the Polish Household Budget Survey 2005, with labels of the categories (<a href="https://github.com/ncn-foreigners/NMAR/issues/79" class="external-link">#79</a>). Use them as a population: draw samples, generate nonresponse and compare estimates with the values of the population.</p></li>
+<li><p><code>polish_households</code> was removed. It contained only the respondents of a simulated nonresponse on the same survey, 19,330 households with too low expenditure. Use <code>hbsurvey</code>; the old variables are <code>y_exp = expenditure / mean(expenditure)</code> and <code>resp = plogis(1 - 0.6 * y_exp)</code>.</p></li>
+</ul><p>Changes in the engines:</p>
+<ul><li>
+<code>calib_engine(totals = )</code> and <code>selection_engine(totals = )</code>: totals can come from another survey, as its design, as the result of <code><a href="https://rdrr.io/pkg/survey/man/surveysummary.html" class="external-link">survey::svytotal()</a></code> or from <code><a href="../reference/nmar_totals.html">nmar_totals()</a></code>. Standard errors include the sampling error of these totals.</li>
+<li>
+<code>el_engine(auxiliary_means = )</code>: means can come from another survey, as the result of <code><a href="https://rdrr.io/pkg/survey/man/surveysummary.html" class="external-link">survey::svymean()</a></code> or from <code><a href="../reference/nmar_totals.html">nmar_totals()</a></code>, with the same effect on the standard error. In 1000 simulated samples 95% intervals covered the true mean in 94% of samples; with the means taken as known in 72%.</li>
+<li>
+<code>el_engine(family = "cloglog")</code>: complementary log-log link, as in the other engines.</li>
+<li>Shorter computing time of <code><a href="../reference/exptilt_engine.html">exptilt_engine()</a></code>, <code><a href="../reference/tilt_engine.html">tilt_engine()</a></code>, <code>selection_engine(estimator = "likelihood")</code>, <code><a href="../reference/el_engine.html">el_engine()</a></code>, <code><a href="../reference/nmar_select.html">nmar_select()</a></code>, <code><a href="../reference/nmar_sensitivity.html">nmar_sensitivity()</a></code> and <code><a href="../reference/nmar_weak_ci.html">nmar_weak_ci()</a></code>, with the same results.</li>
+<li>
+<code><a href="../reference/tilt_engine.html">tilt_engine()</a></code>, <code><a href="../reference/selection_engine.html">selection_engine()</a></code> and <code><a href="../reference/categorical_engine.html">categorical_engine()</a></code> accept splines, polynomials and combined factors of a response covariate left of <code>|</code>, for example <code>y ~ splines::ns(x1, 4) + x2 | x1</code>. They stopped with “Linearly dependent terms in the outcome model”, because <code>x1</code> is a combination of the columns of <code>ns(x1, 4)</code>.</li>
+<li>Interactions: R can name the same term <code>x1:x2</code> left of <code>|</code> and <code>x2:x1</code> right of it, also for <code>y ~ x1 + z | x2 + x1:x2</code>. <code>selection_engine("calibration")</code> and <code>nmar_bias(adjust = "response")</code> then stopped, and results listed the term as an instrument. <code>totals</code> and <code>auxiliary_means</code> can use either name.</li>
+<li>Names with a space in <code><a href="../reference/induced_logit_engine.html">induced_logit_engine()</a></code>, such as <code>my x</code>: with a survey design the mean was <code>NA</code>. With a data frame and <code>standardize = TRUE</code> the mean was correct, but the coefficient of such a covariate in the response model was not on the original scale, with a warning about the scaling recipe.</li>
+<li>
+<code>exptilt_engine(sample_size = )</code>: printed results, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> and <code>glance()</code> combined the number of all units with the respondents of the subsample, for example “Sample size: 900 (respondents: 204)”. They show the subsample now: “Sample size: 300 of 900 (respondents: 204)”. The messages of <code>trace_level</code> had the wrong size of the subsample and exchanged the percentages of respondents and nonrespondents.</li>
+<li>Help page of <code><a href="../reference/exptilt_engine.html">exptilt_engine()</a></code>: <code>y_dens = "auto"</code> was listed, but the engine never accepted it.</li>
+<li>
+<code><a href="../reference/exptilt_nonparam_engine.html">exptilt_nonparam_engine()</a></code>: the default of <code>max_iter</code> is 20000 instead of 100. With 100 iterations the EM algorithm converged in 2 of 400 simulated samples (Simulation II of Riddles, Kim and Im, 2016), and shares were off by 0.03 on average, with a warning.</li>
+<li>
+<code><a href="../reference/categorical_engine.html">categorical_engine()</a></code>: the solver tries more steps before it reports that there is no solution. With weak instruments it returned <code>NA</code> in 13 of 400 simulated samples that have a solution. Other results do not change.</li>
+<li>The help page of <code><a href="../reference/tilt_engine.html">tilt_engine()</a></code> explains when a categorical covariate or a nonlinear term, such as an interaction, is enough to identify the model, with simulations.</li>
+<li>
+<code>tilt_engine(family = )</code> and <code>selection_engine(family = )</code>: <code><a href="../reference/nmar_family.html">nmar_family()</a></code> makes a family from a distribution of the package <code>distributions3</code>, for example the negative binomial.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.4.2" id="nmar-042">NMAR 0.4.2<a class="anchor" aria-label="anchor" href="#nmar-042"></a></h2>
 <ul><li>

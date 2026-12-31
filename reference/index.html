@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -119,6 +119,20 @@
 
         </dt>
         <dd>Multiply robust calibration engine for NMAR</dd>
+
+        <dt>
+
+          <code><a href="nmar_family.html">nmar_family()</a></code>
+
+        </dt>
+        <dd>Further distributions for the outcome model</dd>
+
+        <dt>
+
+          <code><a href="nmar_totals.html">nmar_totals()</a></code>
+
+        </dt>
+        <dd>Population totals and their source</dd>
 
         <dt>
 
@@ -312,6 +326,13 @@
 
         <dt>
 
+          <code><a href="predict.nmar_result_method.html">predict(<i>&lt;nmar_result_method&gt;</i>)</a></code> <code><a href="predict.nmar_result_method.html">residuals(<i>&lt;nmar_result_method&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Predicted values and residuals for NMAR results</dd>
+
+        <dt>
+
           <code><a href="se.html">se()</a></code>
 
         </dt>
@@ -331,6 +352,78 @@
         </dt>
         <dd>Extract weights from an `nmar_result`</dd>
       </dl></div><div class="section level2">
+      <h2 id="tools-for-results">Tools for results<a class="anchor" aria-label="anchor" href="#tools-for-results"></a></h2>
+
+      <div class="section-desc"><p>Checks of the instruments and the models, sensitivity to the assumptions, imputation, and other statistics with the survey package</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="nmar_bias.html">nmar_bias()</a></code>
+
+        </dt>
+        <dd>Bias of an estimate that assumes response at random</dd>
+
+        <dt>
+
+          <code><a href="nmar_boot.html">nmar_boot()</a></code>
+
+        </dt>
+        <dd>Parametric bootstrap of the mean</dd>
+
+        <dt>
+
+          <code><a href="nmar_diagnostics.html">nmar_diagnostics()</a></code>
+
+        </dt>
+        <dd>Checks of an NMAR result: instruments, extra totals and weights</dd>
+
+        <dt>
+
+          <code><a href="nmar_gof.html">nmar_gof()</a></code>
+
+        </dt>
+        <dd>Goodness-of-fit tests of the outcome model</dd>
+
+        <dt>
+
+          <code><a href="nmar_impute.html">nmar_impute()</a></code>
+
+        </dt>
+        <dd>Impute outcomes and covariates of nonrespondents</dd>
+
+        <dt>
+
+          <code><a href="nmar_replicate.html">nmar_replicate()</a></code>
+
+        </dt>
+        <dd>Survey design with NMAR weights, for any statistic of the survey package</dd>
+
+        <dt>
+
+          <code><a href="nmar_select.html">nmar_select()</a></code>
+
+        </dt>
+        <dd>Compare response models by their likelihood</dd>
+
+        <dt>
+
+          <code><a href="nmar_sensitivity.html">nmar_sensitivity()</a></code> <code><a href="nmar_sensitivity.html">plot(<i>&lt;nmar_sensitivity&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Sensitivity to instruments that affect response directly</dd>
+
+        <dt>
+
+          <code><a href="nmar_weak_ci.html">nmar_weak_ci()</a></code> <code><a href="nmar_weak_ci.html">plot(<i>&lt;nmar_weak_ci&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Confidence intervals that are valid with weak instruments</dd>
+      </dl></div><div class="section level2">
       <h2 id="datasets">Datasets<a class="anchor" aria-label="anchor" href="#datasets"></a></h2>
 
 
@@ -342,10 +435,10 @@
 
       <dl><dt>
 
-          <code><a href="polish_households.html">polish_households</a></code>
+          <code><a href="hbsurvey.html">hbsurvey</a></code>
 
         </dt>
-        <dd>Polish Household Budget Data with Simulated Nonignorable Nonresponse</dd>
+        <dd>Polish Household Budget Survey 2005</dd>
 
         <dt>
 

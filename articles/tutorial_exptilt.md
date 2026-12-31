@@ -202,8 +202,8 @@ if (requireNamespace("survey", quietly = TRUE)) {
 #> [INFO]  
 #> [INFO] -- DATA SUMMARY -- 
 #> [INFO]   Total observations:      500 
-#> [INFO]   Respondents:             368 (26.4%) 
-#> [INFO]   Non-respondents:         132 (73.6%) 
+#> [INFO]   Respondents:             368 (73.6%) 
+#> [INFO]   Non-respondents:         132 (26.4%) 
 #> [INFO]  
 #> [INFO] -- MODEL SPECIFICATION -- 
 #> [INFO]   Outcome variable:        y 

@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -253,7 +253,7 @@ gives a single matrix operation. Let</p>
 vector-valued score s at <span class="math inline">(\delta=0,
 x^{\text{miss}}_i, x^{\text{out}}_i, y_j)</span>. Collect these quickly
 by exploiting the algebraic factorization of the score (see the
-<code>s_function</code> implementation): many parameter-specific
+<code>step_func</code> implementation): many parameter-specific
 components are separable in <span class="math inline">i</span> and <span class="math inline">j</span> which allows creation of low-memory
 representations.</p></li>
 <li><p>Denote by <span class="math inline">S^{(0)}_{ij}</span> the
@@ -357,9 +357,6 @@ covariates.</li>
 part lists <code>covariates_for_missingness</code> (the package helper
 splits these automatically).</li>
 <li>
-<code>auxiliary_means</code>: (optional) population or target means
-for auxiliary variables used for scaling.</li>
-<li>
 <code>standardize</code>: logical, whether to standardize features
 before fitting.</li>
 <li>
@@ -367,11 +364,11 @@ before fitting.</li>
 or <code>"probit"</code> to select the response probability family.</li>
 <li>
 <code>y_dens</code>: choice of conditional-density family;
-<code>"auto"</code>, <code>"normal"</code>, <code>"lognormal"</code>, or
-<code>"exponential"</code>.</li>
+<code>"normal"</code>, <code>"lognormal"</code>,
+<code>"exponential"</code>, or <code>"binomial"</code>.</li>
 <li>
-<code>variance_method</code>: <code>"delta"</code> or
-<code>"bootstrap"</code> for variance estimation.</li>
+<code>variance_method</code>: <code>"bootstrap"</code>, or
+<code>"none"</code> for no variance estimation.</li>
 <li>
 <code>bootstrap_reps</code>: number of bootstrap replications when
 bootstrap is used.</li>
@@ -398,9 +395,6 @@ object; when provided some internal logic uses the survey path.</li>
 <li>
 <code>sample_size</code>: integer for stratified subsampling used
 when data are large.</li>
-<li>
-<code>outcome_label</code>, <code>user_formula</code>: utility
-arguments used for presentation and bookkeeping.</li>
 </ul>
 <p>These arguments appear in the <code>exptilt.data.frame</code>
 function signature and control how the matrices <span class="math inline">F</span>, <span class="math inline">C</span>, and
@@ -458,10 +452,10 @@ densities over respondents.</p></li>
 response-model parameters, compute the odds matrix <span class="math inline">O(\phi)</span> using the separable linear predictor
 and link function (implemented efficiently via <code><a href="https://rdrr.io/r/base/outer.html" class="external-link">outer()</a></code> in
 code). Combine <span class="math inline">O</span> with <span class="math inline">F</span> and normalize columns by <span class="math inline">C</span> to obtain <span class="math inline">W(\phi)</span>.</p></li>
-<li><p>Use the vectorized <code>s_function</code> to obtain
-parameter-specific factor matrices for the non-respondent-imputed
-scores; multiply (elementwise) by <span class="math inline">W(\phi)</span> and reduce (row/column sums) to
-compute the non-respondent contribution to <span class="math inline">S_2(\phi)</span>.</p></li>
+<li><p><code>step_func</code> obtains parameter-specific factor matrices
+for the non-respondent-imputed scores, multiplies them (elementwise) by
+<span class="math inline">W(\phi)</span> and reduces them (row/column
+sums) to compute the non-respondent contribution to <span class="math inline">S_2(\phi)</span>.</p></li>
 <li><p>Add the observed-respondent score and use a root-finder
 (e.g. <code>nleqslv</code>) to find <span class="math inline">\phi</span> with <span class="math inline">S_2(\phi)=0</span>. The solver may use the
 maximum-norm stopping threshold described above to exit early.</p></li>

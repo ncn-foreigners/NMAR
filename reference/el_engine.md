@@ -19,7 +19,7 @@ el_engine(
   strata_augmentation = TRUE,
   n_total = NULL,
   start = NULL,
-  family = c("logit", "probit")
+  family = c("logit", "probit", "cloglog")
 )
 ```
 
@@ -52,7 +52,13 @@ el_engine(
 
   Known population means of the auxiliary variables as a named vector
   with the names of the model matrix, e.g. `sexF` for level `F` of the
-  factor `sex` or `I(x^2)`, without the intercept.
+  factor `sex` or `I(x^2)`, without the intercept. Means estimated from
+  another, independent survey: the result of
+  [`survey::svymean()`](https://rdrr.io/pkg/survey/man/surveysummary.html)
+  or
+  [`nmar_totals`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_totals.md)`(means, vcov = )`.
+  The analytic standard error then includes their sampling error; the
+  bootstrap takes them as known.
 
 - control:
 
@@ -80,8 +86,9 @@ el_engine(
 
 - family:
 
-  Response model: `"logit"` (default), `"probit"` or a list with `name`,
-  `linkinv`, `mu.eta`, `score_eta` and optionally `d2mu.deta2`.
+  Response model: `"logit"` (default), `"probit"`, `"cloglog"` or a list
+  with `name`, `linkinv`, `mu.eta`, `score_eta` and optionally
+  `d2mu.deta2`.
 
 ## Value
 
