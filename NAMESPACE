@@ -95,6 +95,7 @@ export(nmar_totals)
 export(nmar_weak_ci)
 export(se)
 export(selection_engine)
+export(semiparametric_engine)
 export(tilt_engine)
 import(generics)
 importFrom(generics,

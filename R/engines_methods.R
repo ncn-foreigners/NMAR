@@ -266,6 +266,146 @@ tilt_engine <- function(score = c("auto", "morikawa", "riddles"),
                       informative = .check_flag(informative, "informative")), control)
 }
 
+#' Semiparametric response model
+#'
+#' The response covariates affect response by an unknown function; only the effect of the
+#' outcome has a given form (Kim and Yu, 2011; Shao and Wang, 2016). Use it with
+#' \code{\link{nmar}} if the log odds of response may not be linear in the covariates, as the
+#' other engines assume.
+#'
+#' @details
+#' \strong{Formula:} \code{y ~ a | b}. The response model is
+#' \deqn{\log\frac{P(R = 1 \mid y, a, b)}{P(R = 0 \mid y, a, b)} = g(b) + \gamma y}{
+#' log{P(R = 1 | y, a, b) / P(R = 0 | y, a, b)} = g(b) + gamma * y}
+#' with any function \eqn{g}. The outcome is numeric or 0/1. At least one covariate must
+#' stand only left of \code{|} (instrument); functions of \code{b}, such as
+#' \code{I(b^2)}, are no instruments here. All covariates must be observed for
+#' nonrespondents.
+#'
+#' \strong{Covariates in} \code{b}: any number of categorical ones and at most two continuous
+#' ones, written without splines or polynomials. \eqn{g} contains all their interactions, so
+#' every combination of categories with nonrespondents needs respondents, and with a
+#' continuous covariate many of them.
+#'
+#' \strong{Estimation.} For each \eqn{\gamma}{gamma}, \eqn{g} is a ratio of kernel means, with
+#' a normal kernel for the ranks of the continuous covariates within the categories.
+#' \eqn{\gamma}{gamma} solves the equation of the efficient score (Shetty, Ma and Zhao, 2025).
+#' It needs the distribution of \code{y} among respondents: a normal, for 0/1 outcomes a
+#' logit model, linear in \code{a} and with any function of \code{b}. A wrong one costs
+#' precision, but causes no bias (Uehara, Lee and Kim, 2023). The mean is
+#' \deqn{\sum_i w_i \{R_i y_i / p_i + (1 - R_i / p_i) q_i\} / \sum_i w_i}{
+#' sum w_i {R_i y_i / p_i + (1 - R_i / p_i) q_i} / sum w_i}
+#' as in Uehara, Lee and Kim (2023), who take the expected \code{y} of nonrespondents as
+#' \eqn{q}. Here \eqn{q} is the function of the covariates with the smallest variance if the
+#' model of \code{y} is correct.
+#'
+#' \strong{Assumptions:}
+#' \itemize{
+#' \item The log odds of response are the sum of a function of \code{b} and a linear effect
+#' of \code{y}: no interaction of \code{y} and \code{b}, and the logit link.
+#' \item Instruments are related to \code{y} given \code{b}, but do not affect response given
+#' \code{y} and \code{b}.
+#' }
+#'
+#' \strong{Comparison with a linear response model.} Bias of the mean and coverage of 95\%
+#' intervals in 400 simulated samples of 1000 units. The mean of \code{y} contains the
+#' same \eqn{g}; the respondents' mean had a bias between -0.30 and -0.15. The other two
+#' columns are \code{\link{tilt_engine}} with linear effects and with natural splines
+#' without interactions (4 degrees of freedom, 3 for each of two covariates) on both sides of
+#' \code{|}:
+#' \tabular{lrrr}{
+#' \eqn{g}{g} \tab semiparametric \tab linear \tab splines \cr
+#' linear \tab 0.000, 94\% \tab 0.002, 95\% \tab 0.001, 95\% \cr
+#' sine \tab -0.001, 95\% \tab 0.228, 20\% \tab 0.044, 91\% \cr
+#' step \tab 0.004, 94\% \tab 0.092, 77\% \tab 0.030, 93\% \cr
+#' product of two covariates \tab -0.007, 94\% \tab 0.268, 24\% \tab 0.202, 22\% \cr
+#' slopes that differ by category \tab -0.003, 94\% \tab 0.243, 15\% \tab 0.216, 16\%
+#' }
+#' With a linear \eqn{g} the standard error is not larger than that of the linear model. If
+#' \code{y} depends on \code{b} in another way than response, the linear model has little
+#' bias as well.
+#'
+#' \strong{Other simulations} (150 to 400 samples each). Coverage was 92--97\% with 1000 and
+#' 4000 units, also for skewed errors, 0/1 outcomes, 20 categories in \code{b} and
+#' informative survey weights. With 150 clusters of 8 units the standard error was 6\% too
+#' small and the coverage 91\%. In samples of 3000 households from \code{\link{hbsurvey}} (log
+#' expenditure, \code{b} = income and type of household) the bias was -0.017, that of the
+#' respondents' mean -0.124, and the coverage 95\%.
+#'
+#' \strong{Weak instruments} draw the estimate towards that of response at random. If the
+#' instrument shifted \code{y} by 0.25 residual standard deviations for one of its own, the
+#' bias was -0.034 and the coverage 95\% (1000 units); with 0.1 they were -0.155 and 90\%.
+#'
+#' \strong{Several solutions:} the equation is searched for
+#' \eqn{|\gamma| sd(y) < 5}{|gamma| sd(y) < 5}. If it has several solutions, the one nearest
+#' to response at random is used, with a warning, and \code{diagnostics$roots} has all of
+#' them.
+#'
+#' \strong{Result.} \code{coef()} has \eqn{\gamma}{gamma}. The estimated \eqn{g} of all units
+#' is in \code{diagnostics$response_function}, for a plot. Standard errors are analytic,
+#' also for survey designs, and include the estimation of the response model. Means are
+#' divided by the sum of the weights. \code{weights()} gives the sampling weights divided by
+#' the response probabilities, for other statistics; the mean of \code{y} with these weights
+#' is slightly different from the reported one. The functions \code{nmar_diagnostics()},
+#' \code{nmar_replicate()} and other tools for results do not support this engine.
+#'
+#' @inheritParams calib_engine
+#' @param bandwidth Standard deviation of the normal kernel, as a share of the units in a
+#'   combination of categories: above 0, at most 1. By default \eqn{0.12 n^{-1/5}}{0.12
+#'   n^(-1/5)} for one continuous covariate and \eqn{0.2 n^{-1/6}}{0.2 n^(-1/6)} for two,
+#'   \eqn{n} units, or more if this would leave fewer than about 8 respondents or
+#'   nonrespondents under the kernel. The mean depends little on it: with
+#'   half and twice the default the bias in the setting "sine" was -0.003 and 0.000, the
+#'   coverage 96\%.
+#' @return An engine object for \code{\link{nmar}}.
+#' @references
+#' Kim, J. K., and Yu, C. L. (2011). A semiparametric estimation of mean functionals with
+#' nonignorable missing data. Journal of the American Statistical Association, 106(493),
+#' 157--165. \doi{10.1198/jasa.2011.tm10104}
+#'
+#' Shao, J., and Wang, L. (2016). Semiparametric inverse propensity weighting for
+#' nonignorable missing data. Biometrika, 103(1), 175--187. \doi{10.1093/biomet/asv071}
+#'
+#' Shetty, S., Ma, Y., and Zhao, J. (2025). Robust estimation under a semiparametric
+#' propensity model for nonignorable missing data. Electronic Journal of Statistics, 19(1),
+#' 956--981. \doi{10.1214/25-EJS2355}
+#'
+#' Uehara, M., Lee, D., and Kim, J. K. (2023). Statistical inference with semiparametric
+#' nonignorable nonresponse models. Scandinavian Journal of Statistics, 50(4), 1795--1817.
+#' \doi{10.1111/sjos.12652}
+#' @seealso \code{\link{tilt_engine}}, \code{\link{calib_engine}}
+#' @examples
+#' set.seed(1)
+#' n <- 1000
+#' x1 <- rnorm(n)
+#' x2 <- rnorm(n)
+#' g <- 1 + 1.2 * sin(2 * x2)
+#' y <- g + 0.8 * x1 + rnorm(n)
+#' y[runif(n) > plogis(g - 0.5 * y)] <- NA
+#' d <- data.frame(y, x1, x2, region = sample(c("a", "b"), n, TRUE))
+#' fit <- nmar(y ~ x1 | x2, d, engine = semiparametric_engine())
+#' fit
+#'
+#' # the estimated function (points) and the true one
+#' r <- fit$diagnostics$response_function
+#' plot(r$x2, r$g, xlab = "x2", ylab = "g(x2)")
+#' curve(1 + 1.2 * sin(2 * x), add = TRUE, col = 2)
+#'
+#' # another function in each region
+#' nmar(y ~ x1 | x2 + region, d, engine = semiparametric_engine())
+#' @keywords engine
+#' @export
+semiparametric_engine <- function(bandwidth = NULL, variance = NULL, control = list()) {
+  if (!is.null(bandwidth)) {
+    if (!is.numeric(bandwidth) || length(bandwidth) != 1L || !is.finite(bandwidth) ||
+        bandwidth <= 0 || bandwidth > 1) {
+      stop("`bandwidth` must be one number above 0 and at most 1.", call. = FALSE)
+    }
+  }
+  .method_engine("semiparametric", list(link = "logit", variance = variance),
+                 list(bandwidth = bandwidth), control)
+}
+
 #' Engine for categorical outcomes
 #'
 #' Estimates the shares of the categories of an outcome with two or more categories.
@@ -827,7 +967,11 @@ multirobust_engine <- function(pairs, link = c("logit", "probit", "cloglog"),
     stop("not identified: Heckman's model needs a covariate only right of `|`.",
          call. = FALSE)
   }
-  if (!heck && !length(setdiff(la, lb))) {
+  inst <- if (heck) setdiff(lb, la) else setdiff(la, lb)
+  if (engine$method == "semiparametric") {       # functions of b are part of g(b)
+    inst <- inst[!vapply(inst, function(l) all(all.vars(str2lang(l)) %in% all.vars(b)), TRUE)]
+  }
+  if (!length(inst)) {
     stop("not identified: at least one covariate must stand only left of `|` ",
          "(instrument).", call. = FALSE)
   }
@@ -839,7 +983,7 @@ multirobust_engine <- function(pairs, link = c("logit", "probit", "cloglog"),
   ly <- if (cat && engine$options$interactions && length(lb)) paste0(yn, ":", lb)
   out <- list(formula = f(call("!", call("is.na", formula[[2L]])), c(yn, lb, ly)),
               mean = f(NULL, yn), y = yn, b = lb,
-              instruments = if (heck) setdiff(lb, la) else setdiff(la, lb))
+              instruments = inst)
   m <- engine$method
   if (m == "calib" || identical(engine$options$estimator, "calibration")) {
     out$calib <- f(NULL, both)
@@ -922,7 +1066,9 @@ run_engine.nmar_engine_method <- function(engine, formula, data, trace_level = 0
                        y_mean = if (!is.null(fit$y_mean)) sub("^Y[123]: ", "", fit$y_mean),
                        models = fit$response, pairs = fit$pairs,
                        max_share = fit$max_share,
-                       link = engine$args$link, instruments = fs$instruments),
+                       link = engine$args$link, instruments = fs$instruments,
+                       smooth_terms = fit$smooth_terms, bandwidth = fit$bandwidth,
+                       response_function = fit$g),
     meta = list(engine_name = engine_name(engine), formula = formula),
     extra = list(fit = fit, fitted_values = if (fit$converged &&
       !boot) wr / fit$weights),
@@ -961,7 +1107,7 @@ run_engine.nmar_engine_method <- function(engine, formula, data, trace_level = 0
 engine_name.nmar_engine_method <- function(x) {
   switch(x$method, calib = "calibration", tilt = "tilting", selection = "selection",
          categorical = "categorical_tilting", mbc = "multiple_bias_calibration",
-         multirobust = "multiply_robust_calibration")
+         multirobust = "multiply_robust_calibration", semiparametric = "semiparametric")
 }
 
 .method_label <- function(d) {
@@ -969,7 +1115,17 @@ engine_name.nmar_engine_method <- function(x) {
            calibration = "calibration", likelihood = "maximum likelihood",
            heckman = "Heckman", cells = "shares of respondents in cells",
            logit = "multinomial logit for respondents")
+  if (!is.null(d$smooth_terms)) {
+    opt[c("normal", "logit")] <- paste(c("normal", "logit"), "working model")
+  }
   paste0(d$label, if (!is.null(d$option)) paste0(", ", opt[[d$option]]))
+}
+
+# Terms of the response model for print methods; b: its coefficients
+.response_terms <- function(b, d) {
+  g <- d$smooth_terms
+  if (is.null(g)) return(names(b)[-1L])
+  c(names(b), if (length(g)) paste0("g(", paste(g, collapse = ", "), ")"))
 }
 
 .print_method <- function(x, s, d, y, est, se, ci, level = 0.95) {
@@ -1031,7 +1187,7 @@ engine_name.nmar_engine_method <- function(x) {
 #' @keywords result_view
 #' @export
 print.nmar_result_method <- function(x, ...) {
-  .print_method(names(x$model$coefficients)[-1L], x$sample, x$diagnostics,
+  .print_method(.response_terms(x$model$coefficients, x$diagnostics), x$sample, x$diagnostics,
                 x$estimate_name, x$y_hat, x$se, confint(x))
   invisible(x)
 }
@@ -1054,8 +1210,8 @@ summary.nmar_result_method <- function(object, conf.level = 0.95, ...) {
 #' @keywords result_view
 #' @export
 print.summary_nmar_result_method <- function(x, ...) {
-  .print_method(names(x$response_model)[-1L], x$sample, x$diagnostics, x$estimate_name,
-                x$y_hat, x$se, x$ci, x$level)
+  .print_method(.response_terms(x$response_model, x$diagnostics), x$sample,
+                x$diagnostics, x$estimate_name, x$y_hat, x$se, x$ci, x$level)
   if (all(is.finite(x$y_hat)) && length(x$response_model)) {
     n <- NROW(x$diagnostics$models) + NROW(x$diagnostics$pairs)
     cat("\nResponse model", if (n > 1L) "s", ":\n", sep = "")
