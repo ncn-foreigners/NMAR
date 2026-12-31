@@ -179,11 +179,13 @@
   l <- log(d$f1) + d$link$lo(eta)
   if (!is.null(zero)) l[zero] <- -Inf
   mx <- .rmax(l)
+  none <- mx == -Inf                             # O = 0 for all categories of a group
+  if (any(none)) mx[none] <- 0
   f0 <- exp(l - mx)
   s <- rowSums(f0)
   r1 <- d$link$r1(eta)
   if (!is.null(zero)) r1[zero] <- 0
-  list(eta = eta, f0 = f0 / s, logO = mx + log(s), r1 = r1, r0 = d$link$r0(eta),
+  list(eta = eta, f0 = f0 / ifelse(none, 1, s), logO = mx + log(s), r1 = r1, r0 = d$link$r0(eta),
        zero = zero)
 }
 
@@ -286,6 +288,7 @@
   U <- do.call(rbind, d$U)
   z <- c(zero)
   use <- z | c(d$f1) > 0
+  if (any(d$A0 > 0 & rowSums(d$f1 > 0 & !zero) == 0)) return(NULL)  # O > 0 is needed there
   to <- qr.coef(qr(U[use, , drop = FALSE]), z[use] + 0)
   if (anyNA(to) || max(abs(U[use, , drop = FALSE] %*% to - z[use])) > 1e-6) return(NULL)
   M <- U[use & !z, , drop = FALSE]

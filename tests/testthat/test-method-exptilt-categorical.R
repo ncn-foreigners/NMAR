@@ -32,6 +32,31 @@ test_that("the EM solutions for the voting data are found", {
   expect_equal(g$y_hat[2L], 1874 / 4473)          # all voters of B respond
 })
 
+test_that("the example of Appendix 3 of Riddles, Kim and Im (2016) is reproduced", {
+  k <- data.frame(x1 = rep(c("0", "1", "0", "1"), 3), x2 = rep(c("0", "0", "1", "1"), 3),
+                  y = rep(c("0", "1", NA), each = 4), n = c(1, 2, 0, 1, 0, 1, 1, 1, 0, 1, 2, 0))
+  d <- k[rep(1:12, k$n), ]
+  f <- quiet(nmar(y ~ x2 | x1, d, method_exptilt_categorical("cells", interactions = TRUE)))
+  o <- !is.na(d$y)
+  p <- tapply(1 / as.numeric(weights(f, scale = "population")), d[o, c("x1", "y")], mean)
+  expect_equal(unname(unclass(p)), rbind(c(1, 1 / 3), c(3 / 4, 1)), tolerance = 1e-5,
+               ignore_attr = TRUE)
+})
+
+test_that("groups with respondents of a boundary category only, and no nonrespondents", {
+  one <- function(N, M) {                         # shares by the EM algorithm: `share`
+    n <- length(M)
+    d <- data.frame(z = factor(rep(seq_len(n), 3)), y = rep(c("a", "b", NA), each = n), k = c(N, M))
+    quiet(nmar(y ~ z, d[rep(seq_len(nrow(d)), d$k), ], "exptilt_categorical"))
+  }
+  # all of "b" respond. Group 1 has only "b"; the nonrespondent of group 2 is an "a"
+  f <- one(cbind(a = c(0, 1), b = c(1, 3)), c(0, 1))
+  expect_equal(f$y_hat, c(2, 4) / 6, tolerance = 1e-7)
+  expect_equal(f$boundary %||% f$diagnostics$boundary, "b")
+  f <- one(cbind(a = c(2, 5, 1), b = c(5, 0, 2)), c(2, 0, 1))
+  expect_equal(f$y_hat, c(8, 10) / 18, tolerance = 1e-7)
+})
+
 test_that("two categories give the results of tilting with a binomial outcome", {
   set.seed(4)
   n <- 1500

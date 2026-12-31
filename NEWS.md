@@ -9,6 +9,7 @@ New interface. The old names do not work any more. Estimates of the methods that
 - `nmar()` lists the available methods if `method` is missing or unknown.
 - README: which method to choose, which methods weight and which use expected values, and how to extract the weights.
 - `nleqslv` is not needed any more.
+- `method_exptilt_categorical()` finds the solution of small tables in which a group has only respondents of a category that is estimated to respond always. Before, the result was `NA`, for example for the data of Riddles, Kim and Im (2016, Appendix 3).
 
 # NMAR 0.6.0
 
