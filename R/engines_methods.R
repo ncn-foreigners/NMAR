@@ -233,8 +233,8 @@ method_calib <- function(link = c("logit", "probit", "cloglog"), totals = NULL,
 #' Riddles, M. K., Kim, J. K., and Im, J. (2016). A propensity-score-adjustment method
 #' for nonignorable nonresponse. Journal of Survey Statistics and Methodology, 4(2),
 #' 215--245. \doi{10.1093/jssam/smv047}
-#' @seealso \code{\link{method_calib}}, \code{\link{method_selection}}, and
-#'   \code{\link{method_exptilt}} for the earlier implementation
+#' @seealso \code{\link{method_calib}}, \code{\link{method_selection}},
+#'   \code{\link{method_semiparametric}}, \code{\link{method_categorical}}
 #'
 #' Tools for the result: \code{\link{nmar_diagnostics}}, \code{\link{nmar_weak_ci}},
 #' \code{\link{nmar_sensitivity}}, \code{\link{nmar_bias}}, \code{\link{nmar_gof}},
@@ -447,9 +447,7 @@ method_semiparametric <- function(bandwidth = NULL, variance = NULL, control = l
 #' which is \code{NA} for nonrespondents, and on the covariates \code{b}. The
 #' distribution of \code{y} among respondents depends on \code{a} and \code{b}. At
 #' least one covariate must stand only left of \code{|} (instrument). All covariates
-#' must be observed for nonrespondents. This order is the opposite of that in
-#' \code{\link{method_exptilt_nonparam}}, where the covariates of the response model
-#' stand left of \code{|}.
+#' must be observed for nonrespondents.
 #'
 #' The outcome is a factor or character variable; other outcomes are converted to a
 #' factor. Tables of counts must have one row per unit, see the examples.
@@ -498,7 +496,8 @@ method_semiparametric <- function(bandwidth = NULL, variance = NULL, control = l
 #' @inheritParams method_calib
 #' @param outcome_model \code{"auto"}, \code{"cells"} or \code{"logit"}, see Details.
 #' @param interactions If \code{TRUE}, the effect of the outcome on response differs
-#'   between the values of \code{b}, as in \code{\link{method_exptilt_nonparam}}. This
+#'   between the values of \code{b}. With \code{outcome_model = "cells"} this is the fully
+#'   nonparametric approach of Riddles, Kim and Im (2016, Appendix 2). It
 #'   needs more categories of the instruments.
 #' @return An object for the argument \code{method} of \code{\link{nmar}}. The fitted object has one estimate
 #'   per category: \code{y_hat} and \code{se} are vectors, \code{vcov()} returns their

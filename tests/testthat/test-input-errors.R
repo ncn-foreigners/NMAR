@@ -35,7 +35,7 @@ test_that("tilting refuses unusable outcomes and covariates", {
   d$y <- d$x + rnorm(50)
   full <- d
   d$y[1:15] <- NA
-  e <- method_exptilt(variance_method = "none")
+  e <- method_tilt()
   expect_error(nmar(y ~ x, full, e), "no nonrespondents")
   expect_error(nmar(y ~ x | z, transform(d, z = replace(z, 1, NA)), e), "^Missing values in: z\\.")
   expect_error(nmar(y ~ x | z, transform(d, x = replace(x, 1, Inf)), e), "^Infinite values in: x\\.")

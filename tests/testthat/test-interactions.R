@@ -135,14 +135,11 @@ test_that("method_el() with interactions equals method_calib()", {
   for (i in 1:2) expect_identical(r[[i]]$diagnostics$instruments, "z", info = paste(i))
 })
 
-test_that("method_exptilt() and method_induced_logit() with interactions", {
+test_that("method_induced_logit() with interactions", {
   d <- inter_data()
-  for (e in list(method_exptilt(variance_method = "none"),
-                 method_induced_logit(variance_method = "none"))) {
-    r <- fits(list(y ~ x1 + x2 + x12 + z | x1 + x2 + x12, y ~ x1 * x2 + z | x1 * x2,
-                   y ~ x1 * x2 + z | x2 * x1), d, e)
-    for (i in 2:3) expect_equal(r[[i]]$y_hat, r[[1L]]$y_hat, tolerance = 1e-5)
-  }
+  r <- fits(list(y ~ x1 + x2 + x12 + z | x1 + x2 + x12, y ~ x1 * x2 + z | x1 * x2,
+                 y ~ x1 * x2 + z | x2 * x1), d, method_induced_logit(variance_method = "none"))
+  for (i in 2:3) expect_equal(r[[i]]$y_hat, r[[1L]]$y_hat, tolerance = 1e-5)
 })
 
 test_that("method_categorical(): two factors in the response model equal one", {

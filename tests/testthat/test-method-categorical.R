@@ -18,9 +18,9 @@ three <- function(n) {
 }
 quiet <- function(e) suppressWarnings(e)
 
-test_that("the EM solutions of the non-parametric engine are found", {
+test_that("the EM solutions for the voting data are found", {
   d <- polls()
-  # nonparametric engine with 1e5 iterations: 0.51687905 and 0.53501884, 0.41896207
+  # EM algorithm of Riddles, Kim and Im (2016, Appendix 2) with 1e5 iterations: 0.51687905 and 0.53501884, 0.41896207
   expect_warning(f <- nmar(A ~ Gender | Age_group, d, method_categorical(interactions = TRUE)),
                  "Boundary")
   expect_equal(f$y_hat, c(0.48312095, 0.51687905), tolerance = 1e-7)
@@ -30,6 +30,17 @@ test_that("the EM solutions of the non-parametric engine are found", {
   expect_equal(unname(coef(g)["voteB"]), Inf)
   expect_true(all(is.na(g$se)))                   # boundary solution
   expect_equal(g$y_hat[2L], 1874 / 4473)          # all voters of B respond
+})
+
+test_that("the example of Appendix 3 of Riddles, Kim and Im (2016) is reproduced", {
+  k <- data.frame(x1 = rep(c("0", "1", "0", "1"), 3), x2 = rep(c("0", "0", "1", "1"), 3),
+                  y = rep(c("0", "1", NA), each = 4), n = c(1, 2, 0, 1, 0, 1, 1, 1, 0, 1, 2, 0))
+  d <- k[rep(1:12, k$n), ]
+  f <- quiet(nmar(y ~ x2 | x1, d, method_categorical("cells", interactions = TRUE)))
+  o <- !is.na(d$y)
+  p <- tapply(1 / as.numeric(weights(f, scale = "population")), d[o, c("x1", "y")], mean)
+  expect_equal(unname(unclass(p)), rbind(c(1, 1 / 3), c(3 / 4, 1)), tolerance = 1e-5,
+               ignore_attr = TRUE)
 })
 
 test_that("two categories give the results of tilting with a binomial outcome", {

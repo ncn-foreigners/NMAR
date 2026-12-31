@@ -153,8 +153,8 @@ for nonignorable nonresponse. Journal of Survey Statistics and Methodology, 4(2)
 215--245. \doi{10.1093/jssam/smv047}
 }
 \seealso{
-\code{\link{method_calib}}, \code{\link{method_selection}}, and
-  \code{\link{method_exptilt}} for the earlier implementation
+\code{\link{method_calib}}, \code{\link{method_selection}},
+  \code{\link{method_semiparametric}}, \code{\link{method_categorical}}
 
 Tools for the result: \code{\link{nmar_diagnostics}}, \code{\link{nmar_weak_ci}},
 \code{\link{nmar_sensitivity}}, \code{\link{nmar_bias}}, \code{\link{nmar_gof}},

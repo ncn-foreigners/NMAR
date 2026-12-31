@@ -16,7 +16,8 @@ method_categorical(
 \item{outcome_model}{\code{"auto"}, \code{"cells"} or \code{"logit"}, see Details.}
 
 \item{interactions}{If \code{TRUE}, the effect of the outcome on response differs
-between the values of \code{b}, as in \code{\link{method_exptilt_nonparam}}. This
+between the values of \code{b}. With \code{outcome_model = "cells"} this is the fully
+nonparametric approach of Riddles, Kim and Im (2016, Appendix 2). It
 needs more categories of the instruments.}
 
 \item{link}{Link of the response model: \code{"logit"}, \code{"probit"} or
@@ -45,9 +46,7 @@ categories among respondents (Riddles, Kim and Im, 2016). Use it with
 which is \code{NA} for nonrespondents, and on the covariates \code{b}. The
 distribution of \code{y} among respondents depends on \code{a} and \code{b}. At
 least one covariate must stand only left of \code{|} (instrument). All covariates
-must be observed for nonrespondents. This order is the opposite of that in
-\code{\link{method_exptilt_nonparam}}, where the covariates of the response model
-stand left of \code{|}.
+must be observed for nonrespondents.
 
 The outcome is a factor or character variable; other outcomes are converted to a
 factor. Tables of counts must have one row per unit, see the examples.

@@ -66,8 +66,8 @@ test_that("tools without a meaning for an engine say so", {
   expect_error(nmar_impute(fits$el), "outcome model")
   expect_error(predict(fits$calib), "outcome model")
   expect_error(residuals(fits$el), "outcome model")
-  old <- quiet(nmar(ly ~ gender + age + hhsize + distB | gender + hhsize + distB, d,
-                    method_exptilt(variance_method = "none")))
+  old <- quiet(nmar(ly ~ gender + age | gender, d,
+                    method_semiparametric()))
   expect_error(nmar_weak_ci(old), "method_calib")
   cat <- quiet(nmar(factor(ly > 7.5) ~ gender + distB | gender, d, method_categorical()))
   expect_error(nmar_diagnostics(cat), "method_calib")

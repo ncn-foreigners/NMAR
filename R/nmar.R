@@ -18,8 +18,7 @@
 #' the effect of \code{y} (in Heckman's model only right of it).
 #' }
 #' \code{method_mbc()} and \code{method_multirobust()} combine several models: their formula
-#' is \code{y ~ a}, and the models are given in lists. In \code{method_exptilt_nonparam()} the
-#' covariates of the selection model stand left of \code{|} and the instrument right of it.
+#' is \code{y ~ a}, and the models are given in lists.
 #'
 #' \strong{Methods:} the name, if the defaults are fine, or the function with options:
 #' \code{method = "tilt"} or \code{method = method_tilt(score = "riddles")}.
@@ -32,10 +31,8 @@
 #' \code{"selection"} \tab \code{\link{method_selection}} \tab selection models, Heckman's model \cr
 #' \code{"categorical"} \tab \code{\link{method_categorical}} \tab outcomes with several categories \cr
 #' \code{"induced_logit"} \tab \code{\link{method_induced_logit}} \tab induced logistic regression \cr
-#' \code{"exptilt"} \tab \code{\link{method_exptilt}} \tab exponential tilting, bootstrap standard errors \cr
 #' \tab \code{\link{method_mbc}} \tab multiple bias calibration \cr
-#' \tab \code{\link{method_multirobust}} \tab multiply robust calibration \cr
-#' \tab \code{\link{method_exptilt_nonparam}} \tab exponential tilting for tables of counts
+#' \tab \code{\link{method_multirobust}} \tab multiply robust calibration
 #' }
 #'
 #' @param formula A formula \code{y ~ a | b}, see Details. The outcome \code{y} is \code{NA}
@@ -62,8 +59,6 @@
 #' sample has strata, clusters or a finite population correction, give a
 #' \code{survey.design} in \code{data} instead. Needs the package \pkg{survey}.
 #' \code{\link{method_mbc}} and \code{\link{method_multirobust}} do not support weights.
-#'
-#' @param engine Old name of \code{method}, see \code{\link{nmar-deprecated}}.
 #'
 #' @return An object of class \code{"nmar_result"} with a subclass for the method
 #' (for example \code{"nmar_result_el"}). Use \code{summary()},
@@ -102,21 +97,11 @@
 #' }
 #' @keywords nmar
 #' @export
-nmar <- function(formula, data, method, trace_level = 0, weights = NULL, engine) {
-  if (!missing(engine)) {
-    if (!missing(method)) stop("Give `method` only; `engine` is its old name.", call. = FALSE)
-    # one message for the argument and the old function in it
-    method <- withCallingHandlers(engine, deprecatedWarning = function(w) {
-      invokeRestart("muffleWarning")
-    })
-    method <- .get_method(method)
-    .Deprecated(msg = paste0("The argument `engine` of nmar() is now `method`: ",
-                             "nmar(..., method = ", .method_call(method), ")."))
-  } else if (missing(method)) {
+nmar <- function(formula, data, method, trace_level = 0, weights = NULL) {
+  if (missing(method)) {
     stop("`method` is missing, for example method = \"calib\". ", .methods_text(), call. = FALSE)
-  } else {
-    method <- .get_method(method)
   }
+  method <- .get_method(method)
 
   validator_assert_choice(trace_level, choices = 0:3, name = "trace_level")
   validate_data(data)
@@ -140,13 +125,11 @@ nmar <- function(formula, data, method, trace_level = 0, weights = NULL, engine)
   res
 }
 
-# Methods by name. .methods_plain work without options; the others need lists of models or
-# the column with the nonrespondents.
+# Methods by name. .methods_plain work without options; the others need lists of models.
 .methods_plain <- c("calib", "el", "tilt", "semiparametric", "selection", "categorical",
-                    "induced_logit", "exptilt")
+                    "induced_logit")
 .methods_options <- c(mbc = "response = list(...), validation = ...",
-                      multirobust = "pairs = list(...)",
-                      exptilt_nonparam = "refusal_col = ...")
+                      multirobust = "pairs = list(...)")
 
 .methods_text <- function() {
   paste0("Methods: ", paste0("\"", .methods_plain, "\"", collapse = ", "), "; with options: ",
@@ -174,11 +157,6 @@ nmar <- function(formula, data, method, trace_level = 0, weights = NULL, engine)
 # Name of a method from its object, "tilt" for method_tilt().
 .method_name <- function(x) {
   if (inherits(x, "nmar_engine_method")) x$method else sub("nmar_engine_", "", class(x)[1L])
-}
-
-.method_call <- function(x) {
-  k <- .method_name(x)
-  if (k %in% .methods_plain) paste0("\"", k, "\"") else paste0("method_", k, "(...)")
 }
 
 # The outcome may stand right of `|` to show that response depends on it: y ~ a | y + b is

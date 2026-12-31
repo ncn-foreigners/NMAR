@@ -1,5 +1,4 @@
 test_that("nmar result metadata records the user call", {
-  skip_if_not_installed("nleqslv")
 
   df <- stats::setNames(make_iid_nmar(200, seed = 1), c("Y", "X"))
   eng <- method_el(variance_method = "none", standardize = FALSE)
@@ -13,7 +12,6 @@ test_that("nmar result metadata records the user call", {
 })
 
 test_that("engine call is preserved in result metadata", {
-  skip_if_not_installed("nleqslv")
 
   df <- stats::setNames(make_iid_nmar(200, seed = 2), c("Y", "X"))
   eng <- method_el(variance_method = "none", standardize = FALSE)
@@ -29,7 +27,6 @@ test_that("engine call is preserved in result metadata", {
 })
 
 test_that("formula.nmar_result returns the estimation formula", {
-  skip_if_not_installed("nleqslv")
 
   df <- stats::setNames(make_iid_nmar(200, seed = 3), c("Y", "X"))
   eng <- method_el(variance_method = "none", standardize = FALSE)

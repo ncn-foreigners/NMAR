@@ -61,10 +61,8 @@ test_that("Engines accept parentheses and transforms in RHS partitions", {
   eng_el <- method_el(variance_method = "none")
   fit <- nmar(Y_miss ~ (X1 + X2 + Z1 + I(X1^2)) | (Z1 + I(X1^2)), data = df, method = eng_el)
   expect_equal(names(coef(fit)), c("(Intercept)", "Y_miss", "Z1", "I(X1^2)"))
-# ET with simple pattern (no overlap: response-only depends on Z1 and its transform)
-  eng_et <- method_exptilt(y_dens = "normal", variance_method = "none", standardize = FALSE)
-  expect_error(
-    nmar(Y_miss ~ (X1 + X2) | (Z1 + I(Z1^2)), data = df, method = eng_et),
-    NA
-  )
+# Tilting with simple pattern (no overlap: response-only depends on Z1 and its transform)
+  expect_no_error(suppressWarnings(
+    nmar(Y_miss ~ (X1 + X2) | (Z1 + I(Z1^2)), data = df, method = method_tilt())
+  ))
 })

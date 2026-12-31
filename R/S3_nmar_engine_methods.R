@@ -23,14 +23,6 @@ engine_name.nmar_engine_el <- function(x) "empirical_likelihood"
 
 #' @keywords engine_view
 #' @export
-engine_name.nmar_engine_exptilt <- function(x) "exponential_tilting"
-
-#' @keywords engine_view
-#' @export
-engine_name.nmar_engine_exptilt_nonparam <- function(x) "exponential_tilting_nonparam"
-
-#' @keywords engine_view
-#' @export
 engine_name.nmar_engine_induced_logit <- function(x) "induced_logistic"
 
 
@@ -38,8 +30,6 @@ engine_name.nmar_engine_induced_logit <- function(x) "induced_logistic"
 s3_engine_label <- function(name) {
   switch(name,
     empirical_likelihood = "Empirical Likelihood (EL)",
-    exponential_tilting = "Exponential Tilting (ET)",
-    exponential_tilting_nonparam = "Exponential Tilting (nonparametric)",
     induced_logistic = "Induced Logistic Regression",
     calibration = "Calibration Weighting",
     tilting = "Exponential Tilting (analytic variance)",
@@ -54,8 +44,7 @@ s3_engine_label <- function(name) {
 
 # Name of the method for the results of engine_name(), for the line with the call.
 .method_of_label <- function(name) {
-  k <- c(empirical_likelihood = "el", exponential_tilting = "exptilt",
-         exponential_tilting_nonparam = "exptilt_nonparam", induced_logistic = "induced_logit",
+  k <- c(empirical_likelihood = "el", induced_logistic = "induced_logit",
          calibration = "calib", tilting = "tilt", selection = "selection",
          semiparametric = "semiparametric", categorical_tilting = "categorical",
          multiple_bias_calibration = "mbc", multiply_robust_calibration = "multirobust")
@@ -90,10 +79,6 @@ s3_engine_display_keys <- function(x) {
   out <- c("standardize", "variance_method")
   if ("nmar_engine_el" %in% cls) {
     out <- c(out, "family", "trim_cap")
-  } else if ("nmar_engine_exptilt" %in% cls) {
-    out <- c(out, "prob_model_type", "y_dens", "optim_method", "min_iter", "max_iter", "tol_value")
-  } else if ("nmar_engine_exptilt_nonparam" %in% cls) {
-    out <- c(out, "refusal_col", "max_iter", "tol_value")
   } else if ("nmar_engine_induced_logit" %in% cls) {
     out <- c(out, "on_failure", "survey_design_policy", "keep_fits")
   } else if ("nmar_engine_method" %in% cls) {

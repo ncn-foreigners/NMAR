@@ -4,7 +4,7 @@
 \alias{nmar}
 \title{Estimation with nonresponse that is not missing at random}
 \usage{
-nmar(formula, data, method, trace_level = 0, weights = NULL, engine)
+nmar(formula, data, method, trace_level = 0, weights = NULL)
 }
 \arguments{
 \item{formula}{A formula \code{y ~ a | b}, see Details. The outcome \code{y} is \code{NA}
@@ -35,8 +35,6 @@ as sampled independently, and standard errors refer to the finite population. If
 sample has strata, clusters or a finite population correction, give a
 \code{survey.design} in \code{data} instead. Needs the package \pkg{survey}.
 \code{\link{method_mbc}} and \code{\link{method_multirobust}} do not support weights.}
-
-\item{engine}{Old name of \code{method}, see \code{\link{nmar-deprecated}}.}
 }
 \value{
 An object of class \code{"nmar_result"} with a subclass for the method
@@ -64,8 +62,7 @@ Without it the formula does \emph{not} mean response at random. Interactions wit
 the effect of \code{y} (in Heckman's model only right of it).
 }
 \code{method_mbc()} and \code{method_multirobust()} combine several models: their formula
-is \code{y ~ a}, and the models are given in lists. In \code{method_exptilt_nonparam()} the
-covariates of the selection model stand left of \code{|} and the instrument right of it.
+is \code{y ~ a}, and the models are given in lists.
 
 \strong{Methods:} the name, if the defaults are fine, or the function with options:
 \code{method = "tilt"} or \code{method = method_tilt(score = "riddles")}.
@@ -78,10 +75,8 @@ covariates of the selection model stand left of \code{|} and the instrument righ
 \code{"selection"} \tab \code{\link{method_selection}} \tab selection models, Heckman's model \cr
 \code{"categorical"} \tab \code{\link{method_categorical}} \tab outcomes with several categories \cr
 \code{"induced_logit"} \tab \code{\link{method_induced_logit}} \tab induced logistic regression \cr
-\code{"exptilt"} \tab \code{\link{method_exptilt}} \tab exponential tilting, bootstrap standard errors \cr
 \tab \code{\link{method_mbc}} \tab multiple bias calibration \cr
-\tab \code{\link{method_multirobust}} \tab multiply robust calibration \cr
-\tab \code{\link{method_exptilt_nonparam}} \tab exponential tilting for tables of counts
+\tab \code{\link{method_multirobust}} \tab multiply robust calibration
 }
 }
 \examples{

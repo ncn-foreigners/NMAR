@@ -389,7 +389,7 @@ test_that("two-phase designs are refused with a clear message", {
   d$second <- rep(c(TRUE, TRUE, FALSE), 200)
   for (m in c("full", "simple")) {
     tp <- survey::twophase(id = list(~id, ~id), subset = ~second, data = d, method = m)
-    for (e in list(method_calib(), method_tilt(), method_el(), method_exptilt(),
+    for (e in list(method_calib(), method_tilt(), method_el(),
                    method_induced_logit())) {
       expect_error(nmar(y ~ x1 + x2 | x2, tp, e), "Two-phase designs are not supported")
     }

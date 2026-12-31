@@ -13,7 +13,7 @@ test_that("weights give the results of a design with independent units", {
   d <- w42()
   des <- survey::svydesign(ids = ~1, weights = ~w, data = d)
   engines <- list(method_calib(), method_el(), method_tilt(), method_selection(),
-                  method_exptilt(variance_method = "none"), method_induced_logit())
+                  method_induced_logit())
   for (e in engines) {
     a <- nmar(y ~ x1 + x2 | x2, d, e, weights = w)
     b <- nmar(y ~ x1 + x2 | x2, des, e)
@@ -62,18 +62,6 @@ test_that("weights that cannot be used are refused", {
   val <- transform(d[1:100, ], y = full)
   expect_error(nmar(y ~ x1 + x2, d, method_mbc(~ y + x1, val), weights = w),
                "method_mbc\\(\\) does not support")
-})
-
-test_that("weights work with a table of counts", {
-  skip_if_not_installed("survey")
-  v <- NMAR::voting
-  v$w <- seq(1, 2, length.out = nrow(v))
-  e <- method_exptilt_nonparam(refusal_col = "Refusal", max_iter = 5000)
-  f <- Voted_A + Voted_B + Other ~ Gender | Age_group
-  des <- survey::svydesign(ids = ~1, weights = ~w, data = v)
-  a <- suppressWarnings(nmar(f, v, e, weights = w))
-  b <- suppressWarnings(nmar(f, des, e))
-  expect_equal(a$data_final, b$data_final)
 })
 
 test_that("the printed call shows the weights", {
