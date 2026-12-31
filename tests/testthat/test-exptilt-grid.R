@@ -28,6 +28,7 @@ test_that("grid weights keep moments up to order 3 and integrate smooth function
 })
 
 test_that("the grid gives the estimates of the exact method", {
+  skip_on_cran()
   fit <- function(d, k, link, exact) {
     suppressWarnings(nmar(y ~ x2 | x1, d, engine = exptilt_engine(
       y_dens = k, family = link, variance_method = "none", exact = exact, stopping_threshold = 1e-9)))
