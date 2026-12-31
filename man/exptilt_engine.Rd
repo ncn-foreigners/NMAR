@@ -8,13 +8,14 @@ exptilt_engine(
   standardize = FALSE,
   on_failure = c("return", "error"),
   variance_method = c("bootstrap", "none"),
-  bootstrap_reps = 10,
+  bootstrap_reps = 50,
   supress_warnings = FALSE,
   control = list(),
   family = c("logit", "probit"),
   y_dens = c("normal", "lognormal", "exponential", "binomial"),
   stopping_threshold = 1e-06,
-  sample_size = 2000
+  sample_size = 1e+05,
+  exact = FALSE
 )
 }
 \arguments{
@@ -28,7 +29,8 @@ coefficients, \code{"error"} stops}
 \item{variance_method}{character; one of  \code{"bootstrap"}, or \code{"none"}.}
 
 \item{bootstrap_reps}{integer; number of bootstrap replicates when
-\code{variance_method = "bootstrap"}.}
+\code{variance_method = "bootstrap"} (default 50). Few replicates give an unstable
+standard error.}
 
 \item{supress_warnings}{Logical; suppress variance-related warnings.}
 
@@ -55,10 +57,14 @@ score for centred covariates, divided by the sum of weights and by the standard
 deviation of the covariate (default \code{1e-6}). Values above \code{1e-4} are reduced to it
 with a warning.}
 
-\item{sample_size}{Integer; maximum sample size for stratified random sampling (default: 2000).
-When the dataset exceeds this size, a stratified random sample is drawn to optimize memory usage.
-The sampling preserves the ratio of respondents to non-respondents in the original data.
-A message tells when this happens. The standard error is then that of the subsample.}
+\item{sample_size}{Integer; the largest number of rows that is used (default 100000).
+From larger data a random sample of this size is drawn, with the same share of
+respondents. A message tells when this happens. The standard error is then that of the
+subsample.}
+
+\item{exact}{logical; \code{TRUE} always uses the outcomes of all respondents in the
+expectations of nonrespondents, see Details. This needs more time and memory. Default
+\code{FALSE}.}
 }
 \value{
 An engine object of class \code{c("nmar_engine_exptilt","nmar_engine")}.
@@ -91,6 +97,21 @@ The final estimator is a weighted average, where the weights are the inverse of 
 \sum_{i \in \mathcal{R}} \frac{\boldsymbol{g}(\boldsymbol{Y}_i, \boldsymbol{X}_i ; \boldsymbol{\theta})}{\hat{\pi}_i} = 0,
 }
 where \eqn{\mathcal{R}} is the set of observed respondents.
+
+\strong{Large samples.} The expected score of each nonrespondent is a weighted mean over
+the outcomes of all respondents. If the numbers of nonrespondents and of distinct outcomes
+multiply to more than one million, and in bootstrap samples, the outcomes are replaced by
+a grid of points. This approximation is an addition of this package and not part of
+Riddles, Kim and Im (2016). Every outcome is shared between its four nearest points by
+cubic interpolation, which keeps the total weight and the first three moments. For a
+normal outcome the step is 1/15 of the residual standard deviation of the outcome model;
+for a log-normal or exponential outcome the points are denser at small outcomes. In 144
+simulated samples of 3000 units this changed the mean by at most 0.00002 standard
+deviations of the outcome. The interpolation is not accurate for nonrespondents very far
+from the outcomes of respondents (about 20 residual standard deviations). The engine checks
+this at the solution and then uses a finer grid or all outcomes. Formulas:
+\code{vignette("exptilt_theory", package = "NMAR")}.
+\code{diagnostics$grid_points} of the result contains the number of points.
 }
 \examples{
 \donttest{

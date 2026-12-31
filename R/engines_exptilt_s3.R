@@ -68,6 +68,7 @@ print.nmar_result_exptilt <- function(x, ...) {
 # Exptilt-specific diagnostics
   cat("\nExptilt diagnostics:\n")
   if (!is.null(diagnostics$loss_value)) cat("  Loss value:", nmar_fmt_num(diagnostics$loss_value, d), "\n")
+  if (!is.null(diagnostics$grid_points)) cat("  Grid points:", diagnostics$grid_points, "\n")
   if (!is.null(diagnostics$iterations)) cat("  Iterations:", as.integer(diagnostics$iterations), "\n")
   if (!is.null(diagnostics$variance_method)) cat("  Variance method:", diagnostics$variance_method, "\n")
   if (!is.null(diagnostics$bootstrap_reps)) cat("  Bootstrap reps:", diagnostics$bootstrap_reps, "\n")

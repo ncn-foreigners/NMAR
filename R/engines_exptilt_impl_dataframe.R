@@ -6,7 +6,7 @@ exptilt.data.frame <- function(data, formula,
                                prob_model_type = c("logit", "probit"),
                                y_dens = c("normal", "lognormal", "exponential", "binomial"),
                                variance_method = c("bootstrap", 'none'),
-                               bootstrap_reps = 10,
+                               bootstrap_reps = 50,
                                control = list(),
                                stopping_threshold = 1e-6,
                                on_failure = c("return", "error"),
@@ -14,7 +14,8 @@ exptilt.data.frame <- function(data, formula,
                                design_weights = NULL,
                                survey_design = NULL,
                                trace_level = 0,
-                               sample_size = 2000,
+                               sample_size = 100000,
+                               exact = FALSE,
                                ...) {
   prob_model_type <- match.arg(prob_model_type)
   y_dens <- match.arg(y_dens)
@@ -134,6 +135,7 @@ exptilt.data.frame <- function(data, formula,
     call = match.call(),
 # respondent_mask = respondent_mask,
     sample_size = sample_size,
+    exact = exact,
     sampling_performed = sampling_performed,
     original_n_total = original_n_total,
     original_weight_sum = original_weight_sum,
@@ -325,8 +327,9 @@ exptilt_fit_model <- function(data, model, ...) {
   }
 
   verboser("  Computing density matrices...", level = 2)
-  model$f_matrix_nieobs <- generate_conditional_density_matrix(model)
-  model$C_matrix_nieobs <- generate_C_matrix(model)
+  model <- et_set_support(model)
+  verboser(sprintf("  Outcomes in the sums:    %d%s", length(model$support$y),
+                   if (model$support$grid) " (grid)" else ""), level = 2)
 
   return(exptilt_estimator_core(
     data = data,
@@ -356,7 +359,7 @@ exptilt_estimator_core <- function(data, model, ...) {
   sd_w <- function(x, w) sqrt(stats::weighted.mean((x - stats::weighted.mean(x, w))^2, w))
   z <- rbind(model$data_1, model$data_0)[, model$cols_delta, drop = FALSE]
   w_z <- c(w[model$respondent_mask], w[!model$respondent_mask])
-  solution <- et_solve(
+  solve <- function(model) et_solve(
     score = function(theta) step_func(model, theta),
     names = names(model$theta),
     center = c(0, vapply(z, stats::weighted.mean, numeric(1), w = w_z),
@@ -366,6 +369,18 @@ exptilt_estimator_core <- function(data, model, ...) {
     threshold = model$stopping_threshold,
     control = model$control
   )
+  solution <- solve(model)
+# A finer grid, then all outcomes, if the grid is too coarse for some nonrespondents
+  for (steps in ET_GRID_STEPS * c(4, Inf)) {
+    if (et_grid_ok(model, solution$x)) break
+    if (is.infinite(steps) && nrow(model$data_0) * length(unique(model$y_1)) > ET_MAX_PAIRS) {
+      warning("The covariates of some nonrespondents are so far from those of respondents that ",
+              "the grid of outcomes is inaccurate for them. Use a smaller `sample_size`.", call. = FALSE)
+      break
+    }
+    model <- et_set_support(model, steps)
+    solution <- solve(model)
+  }
 
   model$theta <- solution$x
   model$loss_value <- solution$fvec

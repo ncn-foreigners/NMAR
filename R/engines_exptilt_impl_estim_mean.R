@@ -25,9 +25,7 @@ et_check_solution <- function(model) {
             "the estimate is not reliable.", call. = FALSE)
   }
   # expectations for a nonrespondent are weighted means over the respondents' outcomes
-  W <- sweep(generate_Odds(model, model$theta) * model$f_matrix_nieobs, 2L,
-             pmax(as.vector(model$C_matrix_nieobs), .Machine$double.xmin), "/")
-  donors <- rowSums(W)^2 / rowSums(W^2)
+  donors <- et_donors(model, model$theta)
   few <- mean(!is.finite(donors) | donors < 3)
   if (few > 0.5) {
     warning(sprintf("For %.0f%% of the nonrespondents ", 100 * few), "fewer than 3 respondents ",

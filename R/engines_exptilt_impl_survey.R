@@ -5,13 +5,14 @@ exptilt.survey.design <- function(data, formula,
                                   prob_model_type = c("logit", "probit"),
                                   y_dens = c("normal", "lognormal", "exponential", "binomial"),
                                   variance_method = c("bootstrap", 'none'),
-                                  bootstrap_reps = 10,
+                                  bootstrap_reps = 50,
                                   control = list(),
                                   stopping_threshold = 1e-6,
                                   on_failure = c("return", "error"),
                                   supress_warnings = FALSE,
                                   trace_level = 0,
-                                  sample_size = 2000,
+                                  sample_size = 100000,
+                                  exact = FALSE,
                                   ...) {
   design_vars <- data$variables
   design_weights <- as.numeric(stats::weights(data))
@@ -37,6 +38,7 @@ exptilt.survey.design <- function(data, formula,
     survey_design = data,
     trace_level = trace_level,
     sample_size = sample_size,
+    exact = exact,
     ...
   )
 }

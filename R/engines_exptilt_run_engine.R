@@ -14,7 +14,8 @@ run_engine.nmar_engine_exptilt <- function(engine, formula, data, trace_level) {
     stopping_threshold = engine$stopping_threshold,
     on_failure = engine$on_failure,
     supress_warnings = engine$supress_warnings,
-    sample_size = engine$sample_size
+    sample_size = engine$sample_size,
+    exact = engine$exact
   )
 
   res <- do.call(exptilt, args)
