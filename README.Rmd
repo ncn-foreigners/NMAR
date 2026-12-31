@@ -35,6 +35,7 @@ example, people with high incomes may refuse to report them more often. Availabl
 - empirical likelihood (Qin, Leung and Shao, 2002),
 - exponential tilting (Riddles, Kim and Im, 2016; Morikawa and Kim, 2021), also for outcomes
   with several categories,
+- semiparametric response models (Kim and Yu, 2011; Shao and Wang, 2016),
 - selection models (Heckman, 1979; Pfeffermann and Sikov, 2011),
 - multiple bias calibration (Cho, Kim and Qiu, 2025),
 - multiply robust calibration (Han, 2018),
@@ -108,6 +109,7 @@ the formula is `y ~ x1 + x2`.
 | `el_engine()` | nothing | any | analytic |
 | `tilt_engine()` | model of $Y$ among respondents | normal, binary, count, gamma, others with `nmar_family()` | analytic |
 | `exptilt_engine()` | model of $Y$ among respondents | normal, log-normal, exponential, binary | bootstrap |
+| `semiparametric_engine()` | nothing; covariates can affect response in any form | numeric, binary | analytic |
 | `selection_engine()` | model of $Y$ in the full sample | normal, binary, count, gamma, others with `nmar_family()` | analytic |
 | `mbc_engine()` | several response models, normal model of $Y$, validation sample | continuous | bootstrap |
 | `multirobust_engine()` | several pairs of a response model and a model of $Y$ among respondents | normal, binary, count, gamma | bootstrap |
@@ -178,6 +180,20 @@ nmar(
   y ~ x1 + x2 | x2,
   data = data,
   engine = tilt_engine(score = "riddles", family = gaussian())
+)
+```
+
+</td>
+</tr>
+<tr>
+<td>Semiparametric response model: any function of <code>x2</code></td>
+<td>
+
+```{r, eval = FALSE}
+nmar(
+  y ~ x1 | x2,
+  data = data,
+  engine = semiparametric_engine()
 )
 ```
 
@@ -481,6 +497,7 @@ engines <- list(
   calib = calib_engine(),
   tilt_morikawa = tilt_engine(score = "morikawa"),
   tilt_riddles = tilt_engine(score = "riddles"),
+  semiparametric = semiparametric_engine(),
   selection = selection_engine(),
   selection_imputation = selection_engine(imputation = TRUE),
   selection_likelihood = selection_engine(estimator = "likelihood")
