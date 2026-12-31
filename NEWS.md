@@ -25,6 +25,8 @@ Changes in the engines:
 - Names with a space in `induced_logit_engine()`, such as `my x`: with a survey design the mean was `NA`. With a data frame and `standardize = TRUE` the mean was correct, but the coefficient of such a covariate in the response model was not on the original scale, with a warning about the scaling recipe.
 - `exptilt_engine(sample_size = )`: printed results, `summary()` and `glance()` combined the number of all units with the respondents of the subsample, for example "Sample size: 900 (respondents: 204)". They show the subsample now: "Sample size: 300 of 900 (respondents: 204)". The messages of `trace_level` had the wrong size of the subsample and exchanged the percentages of respondents and nonrespondents.
 - Help page of `exptilt_engine()`: `y_dens = "auto"` was listed, but the engine never accepted it.
+- `exptilt_nonparam_engine()`: the default of `max_iter` is 20000 instead of 100. With 100 iterations the EM algorithm converged in 2 of 400 simulated samples (Simulation II of Riddles, Kim and Im, 2016), and shares were off by 0.03 on average, with a warning.
+- `categorical_engine()`: the solver tries more steps before it reports that there is no solution. With weak instruments it returned `NA` in 13 of 400 simulated samples that have a solution. Other results do not change.
 - The help page of `tilt_engine()` explains when a categorical covariate or a nonlinear term, such as an interaction, is enough to identify the model, with simulations.
 - `tilt_engine(family = )` and `selection_engine(family = )`: `nmar_family()` makes a family from a distribution of the package `distributions3`, for example the negative binomial.
 
@@ -33,8 +35,6 @@ Changes in the engines:
 - `nmar()` has the argument `weights` for the sampling weights of a data frame: `nmar(y ~ x1 | x2, data, calib_engine(), weights = w)`. The result is the same as with `data = survey::svydesign(ids = ~1, weights = ~w, data = data)`. `mbc_engine()` and `multirobust_engine()` do not support weights.
 - `polish_households`: the help page describes the variables, the source and which households the data contain. It named the package `RClas` as the source, which was wrong.
 - `exptilt_engine()` and `exptilt_nonparam_engine()`: messages about unusable data name the variables, for example "Missing values in: x1." instead of "Validation Error (4): X contains NA values."
-- `exptilt_nonparam_engine()`: the default of `max_iter` is 20000 instead of 100. With 100 iterations the EM algorithm converged in 2 of 400 simulated samples (Simulation II of Riddles, Kim and Im, 2016), and shares were off by 0.03 on average, with a warning.
-- `categorical_engine()`: the solver tries more steps before it reports that there is no solution. With weak instruments it returned `NA` in 13 of 400 simulated samples that have a solution. Other results do not change.
 - Slow tests are skipped on CRAN.
 
 # NMAR 0.4.1
