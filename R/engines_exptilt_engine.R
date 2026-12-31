@@ -31,7 +31,7 @@
 #'   with a warning.
 #' @param family character; response model family, either \code{"logit"} or \code{"probit"},
 #'   or a family object created by \code{logit_family()} / \code{probit_family()}.
-#' @param y_dens Outcome density model (\code{"auto"}, \code{"normal"}, \code{"lognormal"}, \code{"exponential"}, or \code{"binomial"}).
+#' @param y_dens Outcome density model (\code{"normal"}, \code{"lognormal"}, \code{"exponential"}, or \code{"binomial"}).
 #' @param sample_size Integer; maximum sample size for stratified random sampling (default: 2000).
 #'   When the dataset exceeds this size, a stratified random sample is drawn to optimize memory usage.
 #'   The sampling preserves the ratio of respondents to non-respondents in the original data.
