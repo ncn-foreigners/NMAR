@@ -1,5 +1,35 @@
 # Changelog
 
+## NMAR 0.5.1
+
+[`exptilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_engine.md):
+
+- Large samples: the expectations of nonrespondents use a grid of
+  outcomes instead of the outcomes of all respondents. A sample of 4000
+  households takes 0.1 instead of 3 seconds, and all 32,451 households
+  of `hbsurvey` 1 second. The difference to the exact sums is much
+  smaller than the standard error, see the help page. `exact = TRUE`
+  uses all outcomes. Estimates of small samples do not change (up to one
+  million pairs of nonrespondents and distinct outcomes, about 2000
+  units); their bootstrap standard errors change by a factor below
+  1.000001.
+- The default of `sample_size` is 100000 instead of 2000. Before, larger
+  data were replaced by a random subsample of 2000 rows. **Estimates for
+  data with more than 2000 rows change:** they use all rows now, and
+  their standard errors are smaller. `sample_size = 2000` gives a
+  subsample as before.
+- The default of `bootstrap_reps` is 50 instead of 10. With 10
+  replicates the standard error is unstable, and 95% intervals covered
+  the true mean in 86% to 89% of simulated samples; with 50 in 91% (1000
+  units). In 400 samples of 3000 households from `hbsurvey`, coverage
+  was 93.5% with the new defaults.
+- Results no longer contain the matrices of the fit. A saved result for
+  2000 households has 3 instead of 11 MB.
+- Errors for `NA` or more than one value in logical arguments of
+  [`exptilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_engine.md)
+  and
+  [`el_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md).
+
 ## NMAR 0.5.0
 
 Tools for the results of

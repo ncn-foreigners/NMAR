@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -48,6 +48,15 @@
       <small>Source: <a href="https://github.com/ncn-foreigners/NMAR/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.5.1" id="nmar-051">NMAR 0.5.1<a class="anchor" aria-label="anchor" href="#nmar-051"></a></h2>
+<p><code><a href="../reference/exptilt_engine.html">exptilt_engine()</a></code>:</p>
+<ul><li>Large samples: the expectations of nonrespondents use a grid of outcomes instead of the outcomes of all respondents. A sample of 4000 households takes 0.1 instead of 3 seconds, and all 32,451 households of <code>hbsurvey</code> 1 second. The difference to the exact sums is much smaller than the standard error, see the help page. <code>exact = TRUE</code> uses all outcomes. Estimates of small samples do not change (up to one million pairs of nonrespondents and distinct outcomes, about 2000 units); their bootstrap standard errors change by a factor below 1.000001.</li>
+<li>The default of <code>sample_size</code> is 100000 instead of 2000. Before, larger data were replaced by a random subsample of 2000 rows. <strong>Estimates for data with more than 2000 rows change:</strong> they use all rows now, and their standard errors are smaller. <code>sample_size = 2000</code> gives a subsample as before.</li>
+<li>The default of <code>bootstrap_reps</code> is 50 instead of 10. With 10 replicates the standard error is unstable, and 95% intervals covered the true mean in 86% to 89% of simulated samples; with 50 in 91% (1000 units). In 400 samples of 3000 households from <code>hbsurvey</code>, coverage was 93.5% with the new defaults.</li>
+<li>Results no longer contain the matrices of the fit. A saved result for 2000 households has 3 instead of 11 MB.</li>
+<li>Errors for <code>NA</code> or more than one value in logical arguments of <code><a href="../reference/exptilt_engine.html">exptilt_engine()</a></code> and <code><a href="../reference/el_engine.html">el_engine()</a></code>.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.5.0" id="nmar-050">NMAR 0.5.0<a class="anchor" aria-label="anchor" href="#nmar-050"></a></h2>
 <p>Tools for the results of <code><a href="../reference/nmar.html">nmar()</a></code>. They work with <code><a href="../reference/calib_engine.html">calib_engine()</a></code>, <code><a href="../reference/el_engine.html">el_engine()</a></code>, <code><a href="../reference/tilt_engine.html">tilt_engine()</a></code> and <code><a href="../reference/selection_engine.html">selection_engine()</a></code>; the help pages list exceptions.</p>

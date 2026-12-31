@@ -11,7 +11,7 @@ The estimator solves \(S_2(\boldsymbol{\phi}, \hat{\boldsymbol{\gamma}}) = 0,\) 
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -65,13 +65,14 @@ The estimator solves \(S_2(\boldsymbol{\phi}, \hat{\boldsymbol{\gamma}}) = 0,\) 
 <span>  standardize <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  on_failure <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"return"</span>, <span class="st">"error"</span><span class="op">)</span>,</span>
 <span>  variance_method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"bootstrap"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
-<span>  bootstrap_reps <span class="op">=</span> <span class="fl">10</span>,</span>
+<span>  bootstrap_reps <span class="op">=</span> <span class="fl">50</span>,</span>
 <span>  supress_warnings <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"logit"</span>, <span class="st">"probit"</span><span class="op">)</span>,</span>
 <span>  y_dens <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"normal"</span>, <span class="st">"lognormal"</span>, <span class="st">"exponential"</span>, <span class="st">"binomial"</span><span class="op">)</span>,</span>
 <span>  stopping_threshold <span class="op">=</span> <span class="fl">1e-06</span>,</span>
-<span>  sample_size <span class="op">=</span> <span class="fl">2000</span></span>
+<span>  sample_size <span class="op">=</span> <span class="fl">1e+05</span>,</span>
+<span>  exact <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -96,7 +97,8 @@ coefficients, <code>"error"</code> stops</p></dd>
 
 <dt id="arg-bootstrap-reps">bootstrap_reps<a class="anchor" aria-label="anchor" href="#arg-bootstrap-reps"></a></dt>
 <dd><p>integer; number of bootstrap replicates when
-<code>variance_method = "bootstrap"</code>.</p></dd>
+<code>variance_method = "bootstrap"</code> (default 50). Few replicates give an unstable
+standard error.</p></dd>
 
 
 <dt id="arg-supress-warnings">supress_warnings<a class="anchor" aria-label="anchor" href="#arg-supress-warnings"></a></dt>
@@ -132,10 +134,16 @@ with a warning.</p></dd>
 
 
 <dt id="arg-sample-size">sample_size<a class="anchor" aria-label="anchor" href="#arg-sample-size"></a></dt>
-<dd><p>Integer; maximum sample size for stratified random sampling (default: 2000).
-When the dataset exceeds this size, a stratified random sample is drawn to optimize memory usage.
-The sampling preserves the ratio of respondents to non-respondents in the original data.
-A message tells when this happens. The standard error is then that of the subsample.</p></dd>
+<dd><p>Integer; the largest number of rows that is used (default 100000).
+From larger data a random sample of this size is drawn, with the same share of
+respondents. A message tells when this happens. The standard error is then that of the
+subsample.</p></dd>
+
+
+<dt id="arg-exact">exact<a class="anchor" aria-label="anchor" href="#arg-exact"></a></dt>
+<dd><p>logical; <code>TRUE</code> always uses the outcomes of all respondents in the
+expectations of nonrespondents, see Details. This needs more time and memory. Default
+<code>FALSE</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -165,6 +173,20 @@ $$
 \sum_{i \in \mathcal{R}} \frac{\boldsymbol{g}(\boldsymbol{Y}_i, \boldsymbol{X}_i ; \boldsymbol{\theta})}{\hat{\pi}_i} = 0,
 $$
 where \(\mathcal{R}\) is the set of observed respondents.</p>
+<p><strong>Large samples.</strong> The expected score of each nonrespondent is a weighted mean over
+the outcomes of all respondents. If the numbers of nonrespondents and of distinct outcomes
+multiply to more than one million, and in bootstrap samples, the outcomes are replaced by
+a grid of points. This approximation is an addition of this package and not part of
+Riddles, Kim and Im (2016). Every outcome is shared between its four nearest points by
+cubic interpolation, which keeps the total weight and the first three moments. For a
+normal outcome the step is 1/15 of the residual standard deviation of the outcome model;
+for a log-normal or exponential outcome the points are denser at small outcomes. In 144
+simulated samples of 3000 units this changed the mean by at most 0.00002 standard
+deviations of the outcome. The interpolation is not accurate for nonrespondents very far
+from the outcomes of respondents (about 20 residual standard deviations). The engine checks
+this at the solution and then uses a finer grid or all outcomes. Formulas:
+<code><a href="../articles/exptilt_theory.html">vignette("exptilt_theory", package = "NMAR")</a></code>.
+<code>diagnostics$grid_points</code> of the result contains the number of points.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

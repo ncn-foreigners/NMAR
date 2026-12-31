@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -90,7 +90,7 @@ exponential tilting (EXPTILT) estimator used in this package. The
 exposition focuses on concepts and linear-algebraic operations used in
 the implementation (functions such as
 <code>generate_conditional_density_matrix</code>,
-<code>generate_C_matrix</code>, <code>generate_Odds</code>, and the
+<code>generate_C_matrix</code>, <code>et_moments</code>, and the
 vectorized <code>s_function</code>), and mirrors the statistical
 equations that underlie the algorithm (see Riddles et al. (2016) for the
 theoretical background).</p>
@@ -185,8 +185,8 @@ below).</li>
 </ul>
 </li>
 <li>
-<p>Odds matrix <span class="math inline">O(\phi)</span> (constructed
-by <code>generate_Odds</code>):</p>
+<p>Odds matrix <span class="math inline">O(\phi)</span> (used in
+<code>et_moments</code>):</p>
 <ul>
 <li>Size: <span class="math inline">n_0 \times n_1</span>.</li>
 </ul>
@@ -291,8 +291,8 @@ datasets.</p>
 <li>Build <span class="math inline">C</span> (size <span class="math inline">n_1</span>) via
 <code>generate_C_matrix(model)</code> by summing the conditional
 densities over respondents.</li>
-<li>For a candidate <span class="math inline">\phi</span> compute <span class="math inline">O(\phi)</span> (size <span class="math inline">n_0\times n_1</span>) via
-<code>generate_Odds(model,\phi)</code>.</li>
+<li>For a candidate <span class="math inline">\phi</span> compute <span class="math inline">O(\phi)</span> (size <span class="math inline">n_0\times n_1</span>) (in
+<code>et_moments(model, theta)</code>, for blocks of rows).</li>
 <li>Form <span class="math inline">W(\phi)=\dfrac{O(\phi)\circ
 F}{\mathbf{1}_{n_0} C^\top}</span> (i.e. divide each column of <span class="math inline">O\circ F</span> by the corresponding scalar <span class="math inline">C_j</span>).</li>
 <li>Compute observed-score sum: <span class="math inline">S_{\text{obs}}(\phi)=\sum_{r:\,\delta_r=1}
@@ -309,6 +309,40 @@ S_{\text{un}}(\phi)</span>.</li>
 <p>The root-finder then searches for <span class="math inline">\phi</span> such that <span class="math inline">S_2(\phi)=0</span>. In the package this is
 implemented by repeatedly forming <span class="math inline">O(\phi)</span> for the current candidate <span class="math inline">\phi</span>, computing <span class="math inline">W(\phi)</span> and <span class="math inline">S_2(\phi)</span>, and letting <code>nleqslv</code>
 perform the iteration.</p>
+</div>
+<div class="section level2">
+<h2 id="large-samples-a-grid-of-outcomes">Large samples: a grid of outcomes<a class="anchor" aria-label="anchor" href="#large-samples-a-grid-of-outcomes"></a>
+</h2>
+<p>The matrices have <span class="math inline">n_0 n_1</span> elements.
+For <span class="math inline">n_0 n_1</span> above one million, and in
+bootstrap samples, the sums over respondents are replaced by sums over
+the points <span class="math inline">t_1 &lt; \dots &lt; t_G</span> of a
+grid: <span class="math display">\sum_{j=1}^{n_1} w_j\, u(y_j) \approx
+\sum_{g=1}^{G} m_g\, u(t_g), \qquad m_g = \sum_{j=1}^{n_1} w_j\,
+\ell_g(y_j),</span> where <span class="math inline">\ell_g(y)</span> are
+the weights of cubic Lagrange interpolation from the four points nearest
+to <span class="math inline">y</span>. The design weights <span class="math inline">w_j</span> enter only through <span class="math inline">m_g</span>. The matrices then have <span class="math inline">n_0 G</span> elements, and <span class="math inline">G</span> does not grow with the sample size.</p>
+<ul>
+<li>
+<span class="math inline">C(t_g) = \sum_k w_k f_1(t_g \mid x_k;
+\hat\gamma)</span> is computed from all respondents.</li>
+<li>The scores of respondents and the final mean use the observed
+outcomes, not the grid.</li>
+<li>The sums are exact if <span class="math inline">u</span> is a
+polynomial of degree 3 or lower. Otherwise the error is of order <span class="math inline">h^4</span> for a step <span class="math inline">h</span>. It does not depend on <span class="math inline">n</span> and is not a random error.</li>
+<li>The step is 1/15 of the residual standard deviation of the outcome
+model, usually 100 to 300 points. For a log-normal or exponential
+outcome the points are denser at small outcomes.</li>
+<li>All outcomes are used if there are fewer distinct outcomes than
+points of the grid.</li>
+<li>Interpolation fails if the density changes much within one step, for
+a nonrespondent about 20 or more residual standard deviations from the
+outcomes of respondents. The program checks this at the solution and
+then uses a finer grid or all outcomes.</li>
+</ul>
+<p>This approximation is an addition of this package and not part of
+Riddles et al. (2016). <code>exptilt_engine(exact = TRUE)</code> always
+uses all outcomes.</p>
 </div>
 <div class="section level2">
 <h2 id="mean-estimation-and-survey-weights">Mean estimation and survey weights<a class="anchor" aria-label="anchor" href="#mean-estimation-and-survey-weights"></a>
@@ -371,7 +405,7 @@ or <code>"probit"</code> to select the response probability family.</li>
 <code>"none"</code> for no variance estimation.</li>
 <li>
 <code>bootstrap_reps</code>: number of bootstrap replications when
-bootstrap is used.</li>
+bootstrap is used (default 50).</li>
 <li>
 <code>control</code>: list of control parameters forwarded to the
 nonlinear solver (<code>nleqslv</code>).</li>
@@ -393,8 +427,11 @@ object; when provided some internal logic uses the survey path.</li>
 <li>
 <code>trace_level</code>: integer controlling verbosity.</li>
 <li>
-<code>sample_size</code>: integer for stratified subsampling used
-when data are large.</li>
+<code>sample_size</code>: the largest number of rows that is used
+(default 100000); a random subsample is drawn from larger data.</li>
+<li>
+<code>exact</code>: logical; <code>TRUE</code> uses the outcomes of
+all respondents also in large samples.</li>
 </ul>
 <p>These arguments appear in the <code>exptilt.data.frame</code>
 function signature and control how the matrices <span class="math inline">F</span>, <span class="math inline">C</span>, and

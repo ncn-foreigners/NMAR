@@ -7,7 +7,7 @@ exponential tilting (EXPTILT) estimator used in this package. The
 exposition focuses on concepts and linear-algebraic operations used in
 the implementation (functions such as
 `generate_conditional_density_matrix`, `generate_C_matrix`,
-`generate_Odds`, and the vectorized `s_function`), and mirrors the
+`et_moments`, and the vectorized `s_function`), and mirrors the
 statistical equations that underlie the algorithm (see Riddles et
 al. (2016) for the theoretical background).
 
@@ -82,7 +82,7 @@ We build three central matrices:
       Conceptually this is the denominator that appears when fractional
       weights are formed (see below).
 
-3.  Odds matrix O(\phi) (constructed by `generate_Odds`):
+3.  Odds matrix O(\phi) (used in `et_moments`):
 
     - Size: n_0 \times n_1.
 
@@ -176,8 +176,8 @@ Concise vectorized S_2 recipe (conceptual):
     `generate_conditional_density_matrix(model)`.
 2.  Build C (size n_1) via `generate_C_matrix(model)` by summing the
     conditional densities over respondents.
-3.  For a candidate \phi compute O(\phi) (size n_0\times n_1) via
-    `generate_Odds(model,\phi)`.
+3.  For a candidate \phi compute O(\phi) (size n_0\times n_1) (in
+    `et_moments(model, theta)`, for blocks of rows).
 4.  Form W(\phi)=\dfrac{O(\phi)\circ F}{\mathbf{1}\_{n_0} C^\top}
     (i.e. divide each column of O\circ F by the corresponding scalar
     C_j).
@@ -198,6 +198,38 @@ The root-finder then searches for \phi such that S_2(\phi)=0. In the
 package this is implemented by repeatedly forming O(\phi) for the
 current candidate \phi, computing W(\phi) and S_2(\phi), and letting
 `nleqslv` perform the iteration.
+
+## Large samples: a grid of outcomes
+
+The matrices have n_0 n_1 elements. For n_0 n_1 above one million, and
+in bootstrap samples, the sums over respondents are replaced by sums
+over the points t_1 \< \dots \< t_G of a grid: \sum\_{j=1}^{n_1} w_j\\
+u(y_j) \approx \sum\_{g=1}^{G} m_g\\ u(t_g), \qquad m_g =
+\sum\_{j=1}^{n_1} w_j\\ \ell_g(y_j), where \ell_g(y) are the weights of
+cubic Lagrange interpolation from the four points nearest to y. The
+design weights w_j enter only through m_g. The matrices then have n_0 G
+elements, and G does not grow with the sample size.
+
+- C(t_g) = \sum_k w_k f_1(t_g \mid x_k; \hat\gamma) is computed from all
+  respondents.
+- The scores of respondents and the final mean use the observed
+  outcomes, not the grid.
+- The sums are exact if u is a polynomial of degree 3 or lower.
+  Otherwise the error is of order h^4 for a step h. It does not depend
+  on n and is not a random error.
+- The step is 1/15 of the residual standard deviation of the outcome
+  model, usually 100 to 300 points. For a log-normal or exponential
+  outcome the points are denser at small outcomes.
+- All outcomes are used if there are fewer distinct outcomes than points
+  of the grid.
+- Interpolation fails if the density changes much within one step, for a
+  nonrespondent about 20 or more residual standard deviations from the
+  outcomes of respondents. The program checks this at the solution and
+  then uses a finer grid or all outcomes.
+
+This approximation is an addition of this package and not part of
+Riddles et al. (2016). `exptilt_engine(exact = TRUE)` always uses all
+outcomes.
 
 ## Mean estimation and survey weights
 
@@ -248,7 +280,7 @@ the most important are:
 - `variance_method`: `"bootstrap"`, or `"none"` for no variance
   estimation.
 - `bootstrap_reps`: number of bootstrap replications when bootstrap is
-  used.
+  used (default 50).
 - `control`: list of control parameters forwarded to the nonlinear
   solver (`nleqslv`).
 - `stopping_threshold`: numeric; tolerance for the normalized score (see
@@ -260,8 +292,10 @@ the most important are:
 - `survey_design`: optional `survey.design` object; when provided some
   internal logic uses the survey path.
 - `trace_level`: integer controlling verbosity.
-- `sample_size`: integer for stratified subsampling used when data are
-  large.
+- `sample_size`: the largest number of rows that is used (default
+  100000); a random subsample is drawn from larger data.
+- `exact`: logical; `TRUE` uses the outcomes of all respondents also in
+  large samples.
 
 These arguments appear in the `exptilt.data.frame` function signature
 and control how the matrices F, C, and O are built and how the solver is

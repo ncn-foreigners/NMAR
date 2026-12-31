@@ -69,8 +69,7 @@ The model is specified via a formula:
 exptilt_config <- exptilt_engine(
   y_dens = 'normal', # Assume f(y|x, delta=1) is Normal
   family = 'logit', # Logit link for response probability
-  variance_method = 'bootstrap',
-  bootstrap_reps = 5,
+  variance_method = 'bootstrap', # 50 replicates, see bootstrap_reps
   standardize = FALSE
 )
 
@@ -91,7 +90,7 @@ the weights are derived from the fitted nonignorable response model
 print(res)
 #> NMAR Result (Exponential tilting)
 #> -------------------------------
-#> y mean: -1.003283 (0.079007)
+#> y mean: -1.003283 (0.070639)
 #> Converged: TRUE 
 #> Variance method: bootstrap 
 #> Estimator: exponential_tilting 
@@ -101,7 +100,7 @@ print(res)
 #>   Loss value: 0.000000 -0.000000 
 #>   Iterations: 4 
 #>   Variance method: bootstrap 
-#>   Bootstrap reps: 5 
+#>   Bootstrap reps: 50 
 #>   Stopping threshold: 1e-06
 ```
 
@@ -123,7 +122,7 @@ se <- res$se
 
 cat('Estimated (NMAR) Mean:', sprintf('%.4f', est_mean),
     ' (SE:', sprintf('%.4f', se), ')\n')
-#> Estimated (NMAR) Mean: -1.0033  (SE: 0.0790 )
+#> Estimated (NMAR) Mean: -1.0033  (SE: 0.0706 )
 cat('True Y Mean:          ', sprintf('%.4f', y_true_mean), '\n')
 #> True Y Mean:           -1.0105
 cat('Naive (MCAR) Mean:     ', sprintf('%.4f', mean(riddles_case1$y, na.rm = TRUE)), '\n')
@@ -173,7 +172,6 @@ if (requireNamespace("survey", quietly = TRUE)) {
   exptilt_config <- exptilt_engine(
      standardize = FALSE,
      on_failure = "error",
-     bootstrap_reps = 5,
      supress_warnings = FALSE,
      family = "logit",
      y_dens = "normal",
@@ -245,6 +243,7 @@ if (requireNamespace("survey", quietly = TRUE)) {
 #> Number of Fisher Scoring iterations: 2
 #> 
 #> [INFO]   Computing density matrices... 
+#> [INFO]   Outcomes in the sums:    368 
 #> [INFO]  
 #> [INFO] -- NONLINEAR SOLVER (nleqslv) -- 
 #> [INFO]   Score tolerance:          1e-06 
@@ -259,16 +258,16 @@ if (requireNamespace("survey", quietly = TRUE)) {
 #> [INFO]     y                    = -0.167347  [outcome -> response] 
 #> [INFO]  
 #> [INFO] -- VARIANCE ESTIMATION (Bootstrap) -- 
-#> [INFO]   Bootstrap replications:   5 
+#> [INFO]   Bootstrap replications:   50 
 #> [INFO]   OK Bootstrap complete 
-#> [INFO]   Standard error:           0.089055 
+#> [INFO]   Standard error:           0.068138 
 #> [INFO]  
 #> [RESULT] ============================================================ 
 #> [RESULT]   ESTIMATION COMPLETE 
 #> [RESULT] ============================================================ 
 #> [RESULT]   Mean estimate:            -1.004595 
-#> [RESULT]   Standard error:           0.089055 
-#> [RESULT]   95% CI:                   [-1.179144, -0.830047] 
+#> [RESULT]   Standard error:           0.068138 
+#> [RESULT]   95% CI:                   [-1.138146, -0.871044] 
 #> [INFO]  
 #> [INFO]   Response model coefficients: 
 #> [INFO]     (Intercept)         :  0.868226  (Intercept) 
@@ -276,7 +275,7 @@ if (requireNamespace("survey", quietly = TRUE)) {
 #> [RESULT] ============================================================ 
 #> NMAR Result (Exponential tilting)
 #> -------------------------------
-#> y mean: -1.004595 (0.089055)
+#> y mean: -1.004595 (0.068138)
 #> Converged: TRUE 
 #> Variance method: bootstrap 
 #> Estimator: exponential_tilting 
@@ -286,6 +285,6 @@ if (requireNamespace("survey", quietly = TRUE)) {
 #>   Loss value: 0.000000 -0.000000 
 #>   Iterations: 4 
 #>   Variance method: bootstrap 
-#>   Bootstrap reps: 5 
+#>   Bootstrap reps: 50 
 #>   Stopping threshold: 1e-06
 ```
