@@ -16,9 +16,9 @@
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Empirical Likelihood Theory for NMAR">
-<meta name="description" content="The empirical likelihood estimator of Qin, Leung and Shao (2002) as computed by el_engine(): likelihood, solution, survey weights and standard errors.
+<meta name="description" content="The empirical likelihood estimator of Qin, Leung and Shao (2002) as computed by method_el(): likelihood, solution, survey weights and standard errors.
 ">
-<meta property="og:description" content="The empirical likelihood estimator of Qin, Leung and Shao (2002) as computed by el_engine(): likelihood, solution, survey weights and standard errors.
+<meta property="og:description" content="The empirical likelihood estimator of Qin, Leung and Shao (2002) as computed by method_el(): likelihood, solution, survey weights and standard errors.
 ">
 <meta property="og:image" content="https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/logo.png">
 </head>
@@ -30,7 +30,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -47,13 +47,13 @@
     <li><h6 class="dropdown-header" data-toc-skip>Tutorials</h6></li>
     <li><a class="dropdown-item" href="../articles/tutorial_empirical_likelihood.html">Empirical Likelihood</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial_exptilt.html">Exponential Tilting</a></li>
-    <li><a class="dropdown-item" href="../articles/tutorial_exptilt_nonparam.html">Exponential Tilting (Nonparametric)</a></li>
+    <li><a class="dropdown-item" href="../articles/tutorial_exptilt_categorical.html">Exponential Tilting for Categorical Outcomes</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial_induced_logit.html">Induced Logistic Regression</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Theory</h6></li>
     <li><a class="dropdown-item" href="../articles/el_empirical_likelihood_theory.html">Empirical Likelihood Theory for NMAR</a></li>
     <li><a class="dropdown-item" href="../articles/exptilt_theory.html">Exponential Tilting Theory</a></li>
-    <li><a class="dropdown-item" href="../articles/exptilt_nonparam_theory.html">Nonparametric Exponential Tilting Theory</a></li>
+    <li><a class="dropdown-item" href="../articles/exptilt_categorical_theory.html">Exponential Tilting for Categorical Outcomes: Theory</a></li>
     <li><a class="dropdown-item" href="../articles/induced_logit_theory.html">Induced Logistic Regression Theory for NMAR</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
@@ -87,7 +87,7 @@
 
     
     
-<p>This article describes what <code><a href="../reference/el_engine.html">el_engine()</a></code> computes. For
+<p>This article describes what <code><a href="../reference/method_el.html">method_el()</a></code> computes. For
 usage see the article “Empirical Likelihood”.</p>
 <div class="section level2">
 <h2 id="notation">Notation<a class="anchor" aria-label="anchor" href="#notation"></a>
@@ -216,16 +216,16 @@ units do not matter.</p>
 <ul>
 <li>
 <strong>Fewer totals than coefficients:</strong> <span class="math inline">\beta</span> is not identified. Infinitely many
-response models reproduce the totals. The engine returns <code>NA</code>
+response models reproduce the totals. The method returns <code>NA</code>
 with a warning.</li>
 <li>
 <strong>As many:</strong> all <span class="math inline">k_i =
 1</span>, and <span class="math inline">\beta</span> solves <span class="math inline">\sum_{R_i = 1} a_i c_i = T</span>. This is
-calibration weighting, <code><a href="../reference/calib_engine.html">calib_engine()</a></code>.</li>
+calibration weighting, <code><a href="../reference/method_calib.html">method_calib()</a></code>.</li>
 <li>
 <strong>More:</strong> the extra totals make <span class="math inline">\beta</span> more precise. They also give a test of
 the response model (<code>fit$diagnostics$test</code>): <span class="math inline">2 P(\hat\beta)</span> is approximately <span class="math inline">\chi^2</span> for a random sample with known means.
-For other cases the engine uses a test based on the variance of the
+For other cases the method uses a test based on the variance of the
 totals.</li>
 </ul>
 <p>Counted here are linearly independent columns of <span class="math inline">c_i</span>, the constant included.</p>
@@ -237,7 +237,7 @@ totals.</li>
 with as many totals as coefficients the equations can have several
 solutions. This happens mostly with a skewed outcome: a strong effect of
 <span class="math inline">y</span> can then put a large part of the
-weight on a few units. The engine uses the solution found from response
+weight on a few units. The method uses the solution found from response
 at random and gives a warning. In simulations it was nearer to the truth
 than the solution with the highest likelihood. All solutions found are
 in <code>fit$diagnostics$roots</code>.</p>
@@ -318,7 +318,7 @@ reproduced totals,</li>
 <code>weight_ess</code>: concentration of the weights,</li>
 <li>
 <code>auxiliary_inconsistency_max_z</code>: distance of <span class="math inline">\mu</span> from the respondents’ mean in standard
-deviations. Above 8 the engine warns
+deviations. Above 8 the method warns
 (<code>options(nmar.el_aux_z_threshold = )</code>),</li>
 <li>
 <code>roots</code>: all solutions, if there are several,</li>
@@ -341,7 +341,7 @@ deviations. Above 8 the engine warns
 <tbody>
 <tr class="odd">
 <td><code>R/engines_el_engine.R</code></td>
-<td><code><a href="../reference/el_engine.html">el_engine()</a></code></td>
+<td><code><a href="../reference/method_el.html">method_el()</a></code></td>
 </tr>
 <tr class="even">
 <td>

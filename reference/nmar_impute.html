@@ -9,7 +9,7 @@ covariates. If nothing is known about nonrespondents, their covariates are imput
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -24,13 +24,13 @@ covariates. If nothing is known about nonrespondents, their covariates are imput
     <li><h6 class="dropdown-header" data-toc-skip>Tutorials</h6></li>
     <li><a class="dropdown-item" href="../articles/tutorial_empirical_likelihood.html">Empirical Likelihood</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial_exptilt.html">Exponential Tilting</a></li>
-    <li><a class="dropdown-item" href="../articles/tutorial_exptilt_nonparam.html">Exponential Tilting (Nonparametric)</a></li>
+    <li><a class="dropdown-item" href="../articles/tutorial_exptilt_categorical.html">Exponential Tilting for Categorical Outcomes</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial_induced_logit.html">Induced Logistic Regression</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Theory</h6></li>
     <li><a class="dropdown-item" href="../articles/el_empirical_likelihood_theory.html">Empirical Likelihood Theory for NMAR</a></li>
     <li><a class="dropdown-item" href="../articles/exptilt_theory.html">Exponential Tilting Theory</a></li>
-    <li><a class="dropdown-item" href="../articles/exptilt_nonparam_theory.html">Nonparametric Exponential Tilting Theory</a></li>
+    <li><a class="dropdown-item" href="../articles/exptilt_categorical_theory.html">Exponential Tilting for Categorical Outcomes: Theory</a></li>
     <li><a class="dropdown-item" href="../articles/induced_logit_theory.html">Induced Logistic Regression Theory for NMAR</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
@@ -66,8 +66,8 @@ covariates. If nothing is known about nonrespondents, their covariates are imput
 
 
 <dl><dt id="arg-object">object<a class="anchor" aria-label="anchor" href="#arg-object"></a></dt>
-<dd><p>Result of <code><a href="nmar.html">nmar</a></code> with <code><a href="tilt_engine.html">tilt_engine</a></code> or
-<code><a href="selection_engine.html">selection_engine</a></code>.</p></dd>
+<dd><p>Result of <code><a href="nmar.html">nmar</a></code> with <code><a href="method_exptilt.html">method_exptilt</a></code> or
+<code><a href="method_selection.html">method_selection</a></code>.</p></dd>
 
 
 <dt id="arg-m">M<a class="anchor" aria-label="anchor" href="#arg-m"></a></dt>
@@ -96,7 +96,7 @@ tilted by the odds of nonresponse. It differs from the distribution of responden
 covariates, so the usual imputation methods, which assume response at random, are not a
 substitute.</p>
 <p><strong>Nonrespondents without covariates</strong> (Pfeffermann and Sikov, 2011, Section 4). Fit
-<code><a href="selection_engine.html">selection_engine</a></code> with <code>totals</code> of the population and use
+<code><a href="method_selection.html">method_selection</a></code> with <code>totals</code> of the population and use
 <code>covariates = "impute"</code>. Each nonrespondent gets all covariates of one respondent, the
 donor, drawn with probability proportional to the odds of nonresponse given the covariates (and
 to the sampling weight). The outcome is then drawn given these covariates. The data need a row
@@ -127,7 +127,7 @@ Statistics, 27(2), 181–209.</p>
 <span class="r-in"><span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>x1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">500</span><span class="op">)</span>, x2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">500</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">d</span><span class="op">$</span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fl">1</span> <span class="op">+</span> <span class="va">d</span><span class="op">$</span><span class="va">x1</span> <span class="op">+</span> <span class="va">d</span><span class="op">$</span><span class="va">x2</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">500</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">d</span><span class="op">$</span><span class="va">y</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">500</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="fl">1.5</span> <span class="op">-</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="va">d</span><span class="op">$</span><span class="va">y</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA</span></span></span>
-<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="nmar.html">nmar</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x2</span>, <span class="va">d</span>, engine <span class="op">=</span> <span class="fu"><a href="tilt_engine.html">tilt_engine</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="nmar.html">nmar</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x2</span>, <span class="va">d</span>, method <span class="op">=</span> <span class="fu"><a href="method_exptilt.html">method_exptilt</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">i</span> <span class="op">&lt;-</span> <span class="fu">nmar_impute</span><span class="op">(</span><span class="va">fit</span>, M <span class="op">=</span> <span class="fl">1</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">d</span><span class="op">$</span><span class="va">y</span><span class="op">[</span><span class="va">i</span><span class="op">$</span><span class="va">row</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">i</span><span class="op">$</span><span class="va">y</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">y</span><span class="op">)</span></span></span>
@@ -142,7 +142,7 @@ Statistics, 27(2), 181–209.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>        x1        x2         y </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 0.3047254 0.2636001 1.8188472 </span>
 <span class="r-in"><span><span class="va">d</span><span class="op">[</span><span class="va">nonrespondent</span>, <span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA</span></span></span>
-<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="nmar.html">nmar</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x2</span>, <span class="va">d</span>, engine <span class="op">=</span> <span class="fu"><a href="selection_engine.html">selection_engine</a></span><span class="op">(</span>totals <span class="op">=</span> <span class="va">totals</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="nmar.html">nmar</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x2</span>, <span class="va">d</span>, method <span class="op">=</span> <span class="fu"><a href="method_selection.html">method_selection</a></span><span class="op">(</span>totals <span class="op">=</span> <span class="va">totals</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">i</span> <span class="op">&lt;-</span> <span class="fu">nmar_impute</span><span class="op">(</span><span class="va">fit</span>, M <span class="op">=</span> <span class="fl">5</span>, covariates <span class="op">=</span> <span class="st">"impute"</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">i</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   row imp         y         x1          x2 donor_row</span>

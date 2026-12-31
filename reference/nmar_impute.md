@@ -17,9 +17,9 @@ nmar_impute(object, M = 5L, covariates = c("observed", "impute"), seed = NULL)
   Result of
   [`nmar`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md)
   with
-  [`tilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
+  [`method_exptilt`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md)
   or
-  [`selection_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md).
+  [`method_selection`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_selection.md).
 
 - M:
 
@@ -51,7 +51,7 @@ substitute.
 
 **Nonrespondents without covariates** (Pfeffermann and Sikov, 2011,
 Section 4). Fit
-[`selection_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md)
+[`method_selection`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_selection.md)
 with `totals` of the population and use `covariates = "impute"`. Each
 nonrespondent gets all covariates of one respondent, the donor, drawn
 with probability proportional to the odds of nonresponse given the
@@ -91,7 +91,7 @@ set.seed(1)
 d <- data.frame(x1 = rnorm(500), x2 = rnorm(500))
 d$y <- 1 + d$x1 + d$x2 + rnorm(500)
 d$y[runif(500) > plogis(1.5 - 0.5 * d$y)] <- NA
-fit <- nmar(y ~ x1 + x2 | x2, d, engine = tilt_engine())
+fit <- nmar(y ~ x1 + x2 | x2, d, method = method_exptilt())
 i <- nmar_impute(fit, M = 1, seed = 1)
 d$y[i$row] <- i$y
 mean(d$y)
@@ -106,7 +106,7 @@ colMeans(d[nonrespondent, ])
 #>        x1        x2         y 
 #> 0.3047254 0.2636001 1.8188472 
 d[nonrespondent, ] <- NA
-fit <- nmar(y ~ x1 + x2 | x2, d, engine = selection_engine(totals = totals))
+fit <- nmar(y ~ x1 + x2 | x2, d, method = method_selection(totals = totals))
 i <- nmar_impute(fit, M = 5, covariates = "impute", seed = 1)
 head(i)
 #>   row imp         y         x1          x2 donor_row

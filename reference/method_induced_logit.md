@@ -1,14 +1,14 @@
-# Induced logistic regression engine for NMAR
+# Induced logistic regression
 
-Constructs an engine configuration for the induced logistic regression
-estimator of Li, Qin and Liu. Use it with
+Options for the induced logistic regression estimator of Li, Qin and
+Liu. Use it with
 [`nmar`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md)
-via `engine = induced_logit_engine(...)`.
+via `method = method_induced_logit(...)`.
 
 ## Usage
 
 ``` r
-induced_logit_engine(
+method_induced_logit(
   variance_method = c("none", "bootstrap"),
   bootstrap_reps = 500,
   standardize = FALSE,
@@ -65,12 +65,12 @@ induced_logit_engine(
 
 ## Value
 
-An engine object of class
-`c("nmar_engine_induced_logit","nmar_engine")`.
+An object for the argument `method` of
+[`nmar`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md).
 
 ## Details
 
-This engine supports IID `data.frame` inputs and `survey.design` inputs
+This method supports IID `data.frame` inputs and `survey.design` inputs
 from the suggested survey package. The outcome is assumed to be missing
 for nonrespondents (`NA` indicates nonresponse). All covariates used in
 either model must be fully observed for all sampled units.
@@ -125,15 +125,15 @@ diagnostics report `gamma_hat_paper = -b_mu`, where \\b\_\mu\\ is the
 fitted GLM coefficient on \\\hat{\mu}(x)\\.
 
 **Survey designs:** The paper is an IID development. For `survey.design`
-inputs, this engine uses design-weighted estimating equations via
+inputs, this method uses design-weighted estimating equations via
 [`survey::svyglm`](https://rdrr.io/pkg/survey/man/svyglm.html).
 Calibrated and post-stratified designs are rejected. For other design
 features that go beyond analysis weights,
 `survey_design_policy = "strict"` fails fast and `"warn"` proceeds with
 a warning.
 
-**Variance**: The induced logit engine supports bootstrap standard
-errors via `variance_method = "bootstrap"` or can skip variance with
+**Variance**: The method supports bootstrap standard errors via
+`variance_method = "bootstrap"` or can skip variance with
 `variance_method = "none"`.
 
 Standard errors of the response coefficients come from the stacked
@@ -206,8 +206,8 @@ if (all(r == 0L)) r[1] <- 1L
 
 df <- data.frame(y_miss = ifelse(r == 1L, y, NA_real_), x1 = x1, x2 = x2)
 
-eng <- induced_logit_engine(variance_method = "none", standardize = TRUE, on_failure = "error")
-fit <- nmar(y_miss ~ x1 + x2 | x1, data = df, engine = eng)
+eng <- method_induced_logit(variance_method = "none", standardize = TRUE, on_failure = "error")
+fit <- nmar(y_miss ~ x1 + x2 | x1, data = df, method = eng)
 summary(fit)
 #> NMAR Model Summary
 #> =================
@@ -217,7 +217,7 @@ summary(fit)
 #> Variance notes: Variance skipped (variance_method='none') 
 #> Total units: 300 
 #> Respondents: 131 
-#> Call: nmar(y_miss ~ x1 + x2 | x1, data = <data.frame: N=300>, engine = induced_logistic)
+#> Call: nmar(y_miss ~ x1 + x2 | x1, data = <data.frame: N=300>, method = "induced_logit")
 #> 
 #> Induced-logit diagnostics:
 #>   eta_hat: 0.436667 
@@ -238,7 +238,7 @@ summary(fit)
 # Survey design usage
 if (requireNamespace("survey", quietly = TRUE)) {
   des <- survey::svydesign(ids = ~1, weights = ~1, data = df)
-  fit_svy <- nmar(y_miss ~ x1 + x2 | x1, data = des, engine = eng)
+  fit_svy <- nmar(y_miss ~ x1 + x2 | x1, data = des, method = eng)
   summary(fit_svy)
 }
 #> NMAR Model Summary
@@ -249,7 +249,7 @@ if (requireNamespace("survey", quietly = TRUE)) {
 #> Variance notes: Variance skipped (variance_method='none') 
 #> Total units: 300 
 #> Respondents: 131 
-#> Call: nmar(y_miss ~ x1 + x2 | x1, data = <survey.design: N=300>, engine = induced_logistic)
+#> Call: nmar(y_miss ~ x1 + x2 | x1, data = <survey.design: N=300>, method = "induced_logit")
 #> 
 #> Induced-logit diagnostics:
 #>   eta_hat: 0.436667 

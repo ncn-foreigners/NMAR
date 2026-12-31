@@ -1,6 +1,6 @@
 # Sensitivity to instruments that affect response directly
 
-All engines assume that the instruments do not affect response given the
+All methods assume that the instruments do not affect response given the
 outcome and the response covariates. The data cannot prove this. This
 function replaces the assumption by fixed direct effects of the
 instruments, repeats the estimation and shows how the mean changes.
@@ -36,11 +36,11 @@ plot(
   Result of
   [`nmar`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md)
   with
-  [`calib_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/calib_engine.md),
-  [`el_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md),
-  [`tilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
+  [`method_calib`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_calib.md),
+  [`method_el`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_el.md),
+  [`method_exptilt`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md)
   or
-  [`selection_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md)`(estimator = "calibration")`.
+  [`method_selection`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_selection.md)`(estimator = "calibration")`.
 
 - kappa:
 
@@ -111,7 +111,7 @@ coefficient of the outcome in the response model. This is the direction
 in which the totals say nothing about the true value.
 
 **From NMAR to response at random.** \\\kappa = 0\\ is the assumption of
-the engine. With growing \\\kappa\\ (of the sign of \\\gamma_y\\) the
+the method. With growing \\\kappa\\ (of the sign of \\\gamma_y\\) the
 covariates take over the effect of the outcome, until \\\gamma_y = 0\\:
 response at random. Results are shown on the scale of proxy
 pattern-mixture analysis (Andridge and Little, 2011), \\\phi = \gamma_y
@@ -120,7 +120,7 @@ deviations of \\b'x\\ and \\y\\ among respondents given the response
 covariates. \\\phi = 1\\ is the result of
 [`nmar`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md),
 \\\phi = 0\\ response at random. This range does not contain an effect
-of the outcome that the engine understates; give values of `kappa` with
+of the outcome that the method understates; give values of `kappa` with
 the opposite sign for that. It is narrow if \\\gamma_y\\ is close to
 zero, whatever its standard error.
 
@@ -159,7 +159,7 @@ set.seed(1)
 d <- data.frame(age = runif(1000, 25, 64), size = 1 + rpois(1000, 1.5))
 d$y <- 7 + 0.03 * d$age - 0.1 * d$size + rnorm(1000, 0, 0.4)
 d$y[runif(1000) > plogis(6.3 - 0.8 * d$y + 0.1 * d$size)] <- NA
-fit <- nmar(y ~ age + size | size, d, engine = calib_engine())
+fit <- nmar(y ~ age + size | size, d, method = method_calib())
 s <- nmar_sensitivity(fit)
 s
 #> Sensitivity to the exclusion restriction

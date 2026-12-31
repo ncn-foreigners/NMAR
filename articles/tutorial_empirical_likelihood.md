@@ -44,12 +44,12 @@ Key features:
   - The model is identified only with enough auxiliaries: at least as
     many as there are response predictors, counting the outcome.
     `Y_miss ~ X1 | X1` has one auxiliary for two predictors (`Y_miss`
-    and `X1`), so there is no unique estimate. The engine returns `NA`
+    and `X1`), so there is no unique estimate. The method returns `NA`
     with a warning.
-- Choose the engine: `el_engine(...)`, e.g.,
-  `el_engine(auxiliary_means = c(X1 = 0))`.
+- Choose the method: `method = "el"`, or with options `method_el(...)`,
+  e.g., `method_el(auxiliary_means = c(X1 = 0))`.
 - Fit:
-  `nmar(formula = Y_miss ~ X1 + X2 | X1, data = df_or_design, engine = el_engine(...))`.
+  `nmar(formula = Y_miss ~ X1 + X2 | X1, data = df_or_design, method = method_el(...))`.
 - Inspect: [`summary()`](https://rdrr.io/r/base/summary.html),
   [`confint()`](https://rdrr.io/r/stats/confint.html),
   [`weights()`](https://rdrr.io/r/stats/weights.html),
@@ -81,12 +81,12 @@ dat$Y_miss[!R] <- NA_real_
 
 ``` r
 
-engine <- el_engine(auxiliary_means = c(X = 0))
+el_options <- method_el(auxiliary_means = c(X = 0))
 # Fit EL estimator
 fit <- nmar(
   formula = Y_miss ~ X,
   data = dat,
-  engine = engine
+  method = el_options
 )
 
 summary(fit)
@@ -109,11 +109,11 @@ Probit family:
 
 ``` r
 
-engine <- el_engine(auxiliary_means = c(X = 0), family = "probit")
+el_options <- method_el(auxiliary_means = c(X = 0), family = "probit")
 
 fit_probit <- nmar(
   formula = Y_miss ~ X,
-  engine = engine,
+  method = el_options,
   data = dat
 )
 summary(fit_probit)
@@ -199,14 +199,14 @@ future plan for parallel execution. You can control this via
 ``` r
 
 set.seed(123)
-engine <- el_engine(
+el_options <- method_el(
   auxiliary_means = c(X = 0),
   variance_method = "bootstrap",
   bootstrap_reps = 10
 )
 fit_boot <- nmar(
   formula = Y_miss ~ X,
-  engine = engine,
+  method = el_options,
   data = dat
 )
 se(fit_boot)
@@ -219,7 +219,7 @@ confint(fit_boot)
 ## Respondents-only data
 
 If you pass respondents-only data (the outcome contains no NA), provide
-the total sample size via `n_total` in the engine so the estimator can
+the total sample size via `n_total` in the options so the estimator can
 recover the population response rate:
 
 ``` r
@@ -232,8 +232,8 @@ Y <- 1.5 + 0.4 * X + eps
 p <- plogis(-0.5 + 0.4 * scale(Y)[, 1])
 R <- runif(N) < p
 df_resp <- subset(data.frame(Y_miss = Y, X = X), R == 1)
-eng_resp <- el_engine(auxiliary_means = c(X = 0), n_total = N)
-fit_resp <- nmar(Y_miss ~ X, data = df_resp, engine = eng_resp)
+eng_resp <- method_el(auxiliary_means = c(X = 0), n_total = N)
+fit_resp <- nmar(Y_miss ~ X, data = df_resp, method = eng_resp)
 summary(fit_resp)
 #> NMAR Result
 #> ------------
@@ -270,7 +270,7 @@ df2 <- data.frame(Y_miss = Y, X1 = X1, X2 = X2, Z = Z)
 df2$Y_miss[!R] <- NA_real_
 
 # X1 and X2 are instruments, Z is a response covariate
-fit_cov <- nmar(Y_miss ~ X1 + X2 + Z | Z, data = df2, engine = el_engine())
+fit_cov <- nmar(Y_miss ~ X1 + X2 + Z | Z, data = df2, method = method_el())
 summary(fit_cov)
 #> NMAR Result
 #> ------------
@@ -296,7 +296,7 @@ alone, often poorly:
 
 ``` r
 
-fit_resp_only <- nmar(Y_miss ~ X1 + X2 | Z, data = df2, engine = el_engine())
+fit_resp_only <- nmar(Y_miss ~ X1 + X2 | Z, data = df2, method = method_el())
 c(both_blocks = se(fit_cov), response_only = se(fit_resp_only))
 #>   both_blocks response_only 
 #>     0.1074472     0.3039034
@@ -318,7 +318,7 @@ The estimator supports complex surveys via
 This chunk runs only if the `survey` package is available. If the survey
 weights were normalized (for example, rescaled to sum to the sample
 size), pass an appropriate population total via
-`el_engine(n_total = ...)` so that population-scale EL weights are on
+`method_el(n_total = ...)` so that population-scale EL weights are on
 the intended scale.
 
 ``` r
@@ -334,14 +334,14 @@ miss <- runif(nrow(apiclus1)) > prob
 apiclus1$api00_miss[miss] <- NA_real_
 
 dclus1 <- svydesign(id = ~dnum, weights = ~pw, data = apiclus1, fpc = ~fpc)
-# The engine can infer design-weighted auxiliary means from the full design, 
+# The method can infer design-weighted auxiliary means from the full design, 
 # or you can supply known population means via auxiliary_means.
-engine <- el_engine(auxiliary_means = NULL)
+el_options <- method_el(auxiliary_means = NULL)
 
 fit_svy <- nmar(
   formula = api00_miss ~ ell + meals | ell,
   data = dclus1,
-  engine = engine
+  method = el_options
 )
 summary(fit_svy)
 #> NMAR Result
@@ -422,18 +422,17 @@ sessionInfo()
 #> [8] base     
 #> 
 #> other attached packages:
-#> [1] survey_4.5      survival_3.8-12 Matrix_1.7-6    NMAR_0.6.0     
+#> [1] survey_4.5      survival_3.8-12 Matrix_1.7-6    NMAR_0.7.0     
 #> 
 #> loaded via a namespace (and not attached):
-#>  [1] jsonlite_2.1.0    compiler_4.6.2    Rcpp_1.1.2        nleqslv_3.4.0    
-#>  [5] parallel_4.6.2    jquerylib_0.1.4   globals_0.21.0    splines_4.6.2    
-#>  [9] systemfonts_1.3.6 textshaping_1.1.0 yaml_2.3.12       fastmap_1.2.0    
-#> [13] lattice_0.23-1    R6_2.6.1          generics_0.1.4    Formula_1.2-6    
-#> [17] knitr_1.53        future_1.83.0     desc_1.4.3        DBI_1.4.0        
-#> [21] bslib_0.12.0      rlang_1.3.0       cachem_1.1.0      xfun_0.64        
-#> [25] fs_2.1.0          sass_0.5.0        otel_0.3.0        cli_3.6.6        
-#> [29] pkgdown_2.2.1     progressr_1.2.0   digest_0.6.39     lifecycle_1.0.5  
-#> [33] evaluate_1.0.5    listenv_1.2.0     codetools_0.2-20  ragg_1.6.0       
-#> [37] mitools_2.7       parallelly_1.50.0 rmarkdown_2.33    tools_4.6.2      
-#> [41] htmltools_0.5.9
+#>  [1] jsonlite_2.1.0    compiler_4.6.2    Rcpp_1.1.2        parallel_4.6.2   
+#>  [5] jquerylib_0.1.4   globals_0.21.0    splines_4.6.2     systemfonts_1.3.6
+#>  [9] textshaping_1.1.0 yaml_2.3.12       fastmap_1.2.0     lattice_0.23-1   
+#> [13] R6_2.6.1          generics_0.1.4    Formula_1.2-6     knitr_1.53       
+#> [17] future_1.83.0     desc_1.4.3        DBI_1.4.0         bslib_0.12.0     
+#> [21] rlang_1.3.0       cachem_1.1.0      xfun_0.64         fs_2.1.0         
+#> [25] sass_0.5.0        otel_0.3.0        cli_3.6.6         pkgdown_2.2.1    
+#> [29] progressr_1.2.0   digest_0.6.39     lifecycle_1.0.5   evaluate_1.0.5   
+#> [33] listenv_1.2.0     codetools_0.2-20  ragg_1.6.0        mitools_2.7      
+#> [37] parallelly_1.50.0 rmarkdown_2.33    tools_4.6.2       htmltools_0.5.9
 ```

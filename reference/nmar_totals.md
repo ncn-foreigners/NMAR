@@ -2,9 +2,9 @@
 
 Marks totals as known, as estimated from the sample, or as estimated
 from another survey, for `totals` of
-[`calib_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/calib_engine.md)
+[`method_calib`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_calib.md)
 and
-[`selection_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md).
+[`method_selection`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_selection.md).
 The source matters for the standard errors.
 
 ## Usage
@@ -40,7 +40,7 @@ Object of class `"nmar_totals"`.
 - a named vector: known totals;
 
 - `"sample"`: the weighted totals of the sample (the default of the
-  engines), which need the covariates of nonrespondents;
+  methods), which need the covariates of nonrespondents;
 
 - a survey design of another, independent survey that has the
   covariates: the totals, the population size and their covariance
@@ -56,7 +56,7 @@ Object of class `"nmar_totals"`.
   example `list(c("(Intercept)" = 38e6), other_survey)`.
 
 For
-[`el_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md)
+[`method_el`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_el.md)
 the function describes means instead of totals:
 `auxiliary_means = nmar_totals(means, vcov = )`.
 
@@ -83,7 +83,7 @@ d$y <- 7 + 0.03 * d$age - 0.1 * d$size + rnorm(1000, 0, 0.4)
 d$y[runif(1000) > plogis(6.3 - 0.8 * d$y + 0.1 * d$size)] <- NA
 known <- c("(Intercept)" = 1e5, size = 2.5e5)
 age <- nmar_totals(c(age = 44.5e5), vcov = 20000^2)       # estimate with standard error 20000
-nmar(y ~ age + size | size, d, engine = calib_engine(totals = list(known, age)))
+nmar(y ~ age + size | size, d, method = method_calib(totals = list(known, age)))
 #> NMAR Result
 #> ------------
 #> Estimator: calibration weighting

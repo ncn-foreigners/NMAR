@@ -1,6 +1,6 @@
-# Extract engine configuration
+# Options of a method as a list
 
-Extract engine configuration
+Options of a method as a list
 
 ## Usage
 
@@ -12,7 +12,7 @@ engine_config(x)
 
 - x:
 
-  An object inheriting from class \`nmar_engine\`.
+  Result of a function `method_*()`.
 
 ## Value
 

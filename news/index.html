@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -22,13 +22,13 @@
     <li><h6 class="dropdown-header" data-toc-skip>Tutorials</h6></li>
     <li><a class="dropdown-item" href="../articles/tutorial_empirical_likelihood.html">Empirical Likelihood</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial_exptilt.html">Exponential Tilting</a></li>
-    <li><a class="dropdown-item" href="../articles/tutorial_exptilt_nonparam.html">Exponential Tilting (Nonparametric)</a></li>
+    <li><a class="dropdown-item" href="../articles/tutorial_exptilt_categorical.html">Exponential Tilting for Categorical Outcomes</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial_induced_logit.html">Induced Logistic Regression</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Theory</h6></li>
     <li><a class="dropdown-item" href="../articles/el_empirical_likelihood_theory.html">Empirical Likelihood Theory for NMAR</a></li>
     <li><a class="dropdown-item" href="../articles/exptilt_theory.html">Exponential Tilting Theory</a></li>
-    <li><a class="dropdown-item" href="../articles/exptilt_nonparam_theory.html">Nonparametric Exponential Tilting Theory</a></li>
+    <li><a class="dropdown-item" href="../articles/exptilt_categorical_theory.html">Exponential Tilting for Categorical Outcomes: Theory</a></li>
     <li><a class="dropdown-item" href="../articles/induced_logit_theory.html">Induced Logistic Regression Theory for NMAR</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
@@ -49,29 +49,55 @@
     </div>
 
     <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.7.0" id="nmar-070">NMAR 0.7.0<a class="anchor" aria-label="anchor" href="#nmar-070"></a></h2>
+<p>New interface. The old names do not work any more. Estimates of the methods that remain do not change.</p>
+<ul><li>The estimation method is given in <code>method</code>, by its name or by its function with options: <code>nmar(y ~ x1 + x2 | x2, data, method = "exptilt")</code> or <code>method = method_exptilt(score = "riddles")</code>.</li>
+<li>New names: <code>calib_engine()</code>, <code>el_engine()</code>, <code>selection_engine()</code>, <code>semiparametric_engine()</code>, <code>induced_logit_engine()</code> and <code>multirobust_engine()</code> are now <code><a href="../reference/method_calib.html">method_calib()</a></code> and so on. <code>tilt_engine()</code> is <code><a href="../reference/method_exptilt.html">method_exptilt()</a></code>, <code>categorical_engine()</code> is <code><a href="../reference/method_exptilt_categorical.html">method_exptilt_categorical()</a></code>, and <code>mbc_engine()</code> is <code><a href="../reference/method_multibc.html">method_multibc()</a></code>.</li>
+<li>One function for exponential tilting: <code><a href="../reference/method_exptilt.html">method_exptilt()</a></code> has the features of <code>tilt_engine()</code> and of the older <code>exptilt_engine()</code>, which was removed.
+<ul><li>
+<code>expectation = "fractional"</code> computes the expectations of nonrespondents over the outcomes of respondents, as Riddles, Kim and Im (2016), with a grid of outcomes for large samples; <code>exact = TRUE</code> uses all outcomes. Estimates and bootstrap standard errors are those of <code>exptilt_engine()</code> in 0.6.0. There is no <code>sample_size</code> any more: large samples are computed in blocks, one million rows took 70 seconds.</li>
+<li>
+<code>bootstrap_reps</code>: bootstrap standard errors, the default for <code>"fractional"</code> (50 samples). Otherwise they are analytic.</li>
+<li>
+<code>family = "lognormal"</code> and <code>family = "exponential"</code>, without the package distributions3 and also for <code><a href="../reference/method_selection.html">method_selection()</a></code>.</li>
+</ul></li>
+<li>
+<code>nmar(counts = )</code>: data with one row for each combination of values and the number of units, for all methods. It replaces the wide table of <code>exptilt_nonparam_engine()</code>, which was removed; its model is <code>method_exptilt_categorical(interactions = TRUE)</code>.</li>
+<li>The outcome can be written right of <code>|</code> to show that response depends on it: <code>y ~ x1 + x2 | y + x2</code> is the same model as <code>y ~ x1 + x2 | x2</code>. Leaving it out does not mean response at random.</li>
+<li>
+<code><a href="../reference/nmar.html">nmar()</a></code> lists the available methods if <code>method</code> is missing or unknown.</li>
+<li>README: which method to choose, which methods weight and which use expected values, and how to extract the weights.</li>
+<li>
+<code>nleqslv</code> is not needed any more.</li>
+<li>
+<code><a href="../reference/method_exptilt.html">method_exptilt()</a></code> and <code><a href="../reference/method_selection.html">method_selection()</a></code>: an outcome model that was solved, but whose deviance still changed by rounding errors, was reported as not converged and the result was <code>NA</code>. This happened for binary outcomes with many equal rows.</li>
+<li>
+<code><a href="../reference/method_exptilt_categorical.html">method_exptilt_categorical()</a></code> finds the solution of small tables in which a group has only respondents of a category that is estimated to respond always. Before, the result was <code>NA</code>, for example for the data of Riddles, Kim and Im (2016, Appendix 3).</li>
+</ul></div>
+    <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.6.0" id="nmar-060">NMAR 0.6.0<a class="anchor" aria-label="anchor" href="#nmar-060"></a></h2>
-<ul><li>New engine <code><a href="../reference/semiparametric_engine.html">semiparametric_engine()</a></code>: the log odds of response are g(b) + gamma y with an unknown function g of the covariates right of <code>|</code> (Kim and Yu, 2011; Shao and Wang, 2016; Shetty, Ma and Zhao, 2025). The other engines assume that they are linear. <code>b</code> can have any number of categorical and up to two continuous covariates. Analytic standard errors, also for survey designs. In simulations with a nonlinear g, 95% intervals covered the true mean in 94% to 95% of samples, those of <code><a href="../reference/tilt_engine.html">tilt_engine()</a></code> with linear effects in 15% to 77%.</li>
+<ul><li>New engine <code>semiparametric_engine()</code>: the log odds of response are g(b) + gamma y with an unknown function g of the covariates right of <code>|</code> (Kim and Yu, 2011; Shao and Wang, 2016; Shetty, Ma and Zhao, 2025). The other engines assume that they are linear. <code>b</code> can have any number of categorical and up to two continuous covariates. Analytic standard errors, also for survey designs. In simulations with a nonlinear g, 95% intervals covered the true mean in 94% to 95% of samples, those of <code>tilt_engine()</code> with linear effects in 15% to 77%.</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.5.1" id="nmar-051">NMAR 0.5.1<a class="anchor" aria-label="anchor" href="#nmar-051"></a></h2>
-<p><code><a href="../reference/exptilt_engine.html">exptilt_engine()</a></code>:</p>
+<p><code>exptilt_engine()</code>:</p>
 <ul><li>Large samples: the expectations of nonrespondents use a grid of outcomes instead of the outcomes of all respondents. A sample of 4000 households takes 0.1 instead of 3 seconds, and all 32,451 households of <code>hbsurvey</code> 1 second. The difference to the exact sums is much smaller than the standard error, see the help page. <code>exact = TRUE</code> uses all outcomes. Estimates of small samples do not change (up to one million pairs of nonrespondents and distinct outcomes, about 2000 units); their bootstrap standard errors change by a factor below 1.000001.</li>
 <li>The default of <code>sample_size</code> is 100000 instead of 2000. Before, larger data were replaced by a random subsample of 2000 rows. <strong>Estimates for data with more than 2000 rows change:</strong> they use all rows now, and their standard errors are smaller. <code>sample_size = 2000</code> gives a subsample as before.</li>
 <li>The default of <code>bootstrap_reps</code> is 50 instead of 10. With 10 replicates the standard error is unstable, and 95% intervals covered the true mean in 86% to 89% of simulated samples; with 50 in 91% (1000 units). In 400 samples of 3000 households from <code>hbsurvey</code>, coverage was 93.5% with the new defaults.</li>
 <li>Results no longer contain the matrices of the fit. A saved result for 2000 households has 3 instead of 11 MB.</li>
-<li>Errors for <code>NA</code> or more than one value in logical arguments of <code><a href="../reference/exptilt_engine.html">exptilt_engine()</a></code> and <code><a href="../reference/el_engine.html">el_engine()</a></code>.</li>
+<li>Errors for <code>NA</code> or more than one value in logical arguments of <code>exptilt_engine()</code> and <code>el_engine()</code>.</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.5.0" id="nmar-050">NMAR 0.5.0<a class="anchor" aria-label="anchor" href="#nmar-050"></a></h2>
-<p>Tools for the results of <code><a href="../reference/nmar.html">nmar()</a></code>. They work with <code><a href="../reference/calib_engine.html">calib_engine()</a></code>, <code><a href="../reference/el_engine.html">el_engine()</a></code>, <code><a href="../reference/tilt_engine.html">tilt_engine()</a></code> and <code><a href="../reference/selection_engine.html">selection_engine()</a></code>; the help pages list exceptions.</p>
+<p>Tools for the results of <code><a href="../reference/nmar.html">nmar()</a></code>. They work with <code>calib_engine()</code>, <code>el_engine()</code>, <code>tilt_engine()</code> and <code>selection_engine()</code>; the help pages list exceptions.</p>
 <ul><li><p><code><a href="../reference/nmar_diagnostics.html">nmar_diagnostics()</a></code>: strength of the instruments (F statistic), test of extra totals, distribution of the weights.</p></li>
 <li><p><code><a href="../reference/nmar_weak_ci.html">nmar_weak_ci()</a></code>: confidence sets that are valid with weak instruments (Anderson and Rubin, 1949). In simulations 95% sets covered the true mean in 94% to 99% of samples also with an instrument that is not related to the outcome; the usual interval in 76%.</p></li>
 <li><p><code><a href="../reference/nmar_sensitivity.html">nmar_sensitivity()</a></code>: the mean if the instruments affect response directly, from the assumption of the engine to response at random.</p></li>
 <li><p><code><a href="../reference/nmar_bias.html">nmar_bias()</a></code>: difference between the mean under response at random and the mean of <code><a href="../reference/nmar.html">nmar()</a></code>, with a standard error and a test.</p></li>
 <li><p><code><a href="../reference/nmar_replicate.html">nmar_replicate()</a></code>: a replicate design of the <code>survey</code> package with the final weights, for domain means, quantiles, regressions and the mean of <code>y</code> if the formula has <code>log(y)</code>. Standard errors include the estimation of the response model.</p></li>
-<li><p><code><a href="../reference/nmar_gof.html">nmar_gof()</a></code>, <code><a href="../reference/nmar_select.html">nmar_select()</a></code>, <code><a href="../reference/nmar_impute.html">nmar_impute()</a></code>, <code><a href="../reference/nmar_boot.html">nmar_boot()</a></code>: goodness of fit of the outcome model, comparison of response models, imputed values for nonrespondents, and a parametric bootstrap. For <code><a href="../reference/tilt_engine.html">tilt_engine()</a></code> and <code><a href="../reference/selection_engine.html">selection_engine()</a></code>.</p></li>
+<li><p><code><a href="../reference/nmar_gof.html">nmar_gof()</a></code>, <code><a href="../reference/nmar_select.html">nmar_select()</a></code>, <code><a href="../reference/nmar_impute.html">nmar_impute()</a></code>, <code><a href="../reference/nmar_boot.html">nmar_boot()</a></code>: goodness of fit of the outcome model, comparison of response models, imputed values for nonrespondents, and a parametric bootstrap. For <code>tilt_engine()</code> and <code>selection_engine()</code>.</p></li>
 <li><p><code>nmar_impute(covariates = "impute")</code> imputes the covariates of nonrespondents too, if only population totals are known (Pfeffermann and Sikov, 2011). For <code>selection_engine(totals = )</code>.</p></li>
-<li><p><code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> and <code><a href="https://rdrr.io/r/stats/residuals.html" class="external-link">residuals()</a></code> for results of <code><a href="../reference/tilt_engine.html">tilt_engine()</a></code> and <code><a href="../reference/selection_engine.html">selection_engine()</a></code>.</p></li>
+<li><p><code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> and <code><a href="https://rdrr.io/r/stats/residuals.html" class="external-link">residuals()</a></code> for results of <code>tilt_engine()</code> and <code>selection_engine()</code>.</p></li>
 <li><p>New data <code>hbsurvey</code>: the 32,451 households with complete data of the Polish Household Budget Survey 2005, with labels of the categories (<a href="https://github.com/ncn-foreigners/NMAR/issues/79" class="external-link">#79</a>). Use them as a population: draw samples, generate nonresponse and compare estimates with the values of the population.</p></li>
 <li><p><code>polish_households</code> was removed. It contained only the respondents of a simulated nonresponse on the same survey, 19,330 households with too low expenditure. Use <code>hbsurvey</code>; the old variables are <code>y_exp = expenditure / mean(expenditure)</code> and <code>resp = plogis(1 - 0.6 * y_exp)</code>.</p></li>
 </ul><p>Changes in the engines:</p>
@@ -81,30 +107,30 @@
 <code>el_engine(auxiliary_means = )</code>: means can come from another survey, as the result of <code><a href="https://rdrr.io/pkg/survey/man/surveysummary.html" class="external-link">survey::svymean()</a></code> or from <code><a href="../reference/nmar_totals.html">nmar_totals()</a></code>, with the same effect on the standard error. In 1000 simulated samples 95% intervals covered the true mean in 94% of samples; with the means taken as known in 72%.</li>
 <li>
 <code>el_engine(family = "cloglog")</code>: complementary log-log link, as in the other engines.</li>
-<li>Shorter computing time of <code><a href="../reference/exptilt_engine.html">exptilt_engine()</a></code>, <code><a href="../reference/tilt_engine.html">tilt_engine()</a></code>, <code>selection_engine(estimator = "likelihood")</code>, <code><a href="../reference/el_engine.html">el_engine()</a></code>, <code><a href="../reference/nmar_select.html">nmar_select()</a></code>, <code><a href="../reference/nmar_sensitivity.html">nmar_sensitivity()</a></code> and <code><a href="../reference/nmar_weak_ci.html">nmar_weak_ci()</a></code>, with the same results.</li>
+<li>Shorter computing time of <code>exptilt_engine()</code>, <code>tilt_engine()</code>, <code>selection_engine(estimator = "likelihood")</code>, <code>el_engine()</code>, <code><a href="../reference/nmar_select.html">nmar_select()</a></code>, <code><a href="../reference/nmar_sensitivity.html">nmar_sensitivity()</a></code> and <code><a href="../reference/nmar_weak_ci.html">nmar_weak_ci()</a></code>, with the same results.</li>
 <li>
-<code><a href="../reference/tilt_engine.html">tilt_engine()</a></code>, <code><a href="../reference/selection_engine.html">selection_engine()</a></code> and <code><a href="../reference/categorical_engine.html">categorical_engine()</a></code> accept splines, polynomials and combined factors of a response covariate left of <code>|</code>, for example <code>y ~ splines::ns(x1, 4) + x2 | x1</code>. They stopped with “Linearly dependent terms in the outcome model”, because <code>x1</code> is a combination of the columns of <code>ns(x1, 4)</code>.</li>
+<code>tilt_engine()</code>, <code>selection_engine()</code> and <code>categorical_engine()</code> accept splines, polynomials and combined factors of a response covariate left of <code>|</code>, for example <code>y ~ splines::ns(x1, 4) + x2 | x1</code>. They stopped with “Linearly dependent terms in the outcome model”, because <code>x1</code> is a combination of the columns of <code>ns(x1, 4)</code>.</li>
 <li>Interactions: R can name the same term <code>x1:x2</code> left of <code>|</code> and <code>x2:x1</code> right of it, also for <code>y ~ x1 + z | x2 + x1:x2</code>. <code>selection_engine("calibration")</code> and <code>nmar_bias(adjust = "response")</code> then stopped, and results listed the term as an instrument. <code>totals</code> and <code>auxiliary_means</code> can use either name.</li>
-<li>Names with a space in <code><a href="../reference/induced_logit_engine.html">induced_logit_engine()</a></code>, such as <code>my x</code>: with a survey design the mean was <code>NA</code>. With a data frame and <code>standardize = TRUE</code> the mean was correct, but the coefficient of such a covariate in the response model was not on the original scale, with a warning about the scaling recipe.</li>
+<li>Names with a space in <code>induced_logit_engine()</code>, such as <code>my x</code>: with a survey design the mean was <code>NA</code>. With a data frame and <code>standardize = TRUE</code> the mean was correct, but the coefficient of such a covariate in the response model was not on the original scale, with a warning about the scaling recipe.</li>
 <li>
 <code>exptilt_engine(sample_size = )</code>: printed results, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> and <code>glance()</code> combined the number of all units with the respondents of the subsample, for example “Sample size: 900 (respondents: 204)”. They show the subsample now: “Sample size: 300 of 900 (respondents: 204)”. The messages of <code>trace_level</code> had the wrong size of the subsample and exchanged the percentages of respondents and nonrespondents.</li>
-<li>Help page of <code><a href="../reference/exptilt_engine.html">exptilt_engine()</a></code>: <code>y_dens = "auto"</code> was listed, but the engine never accepted it.</li>
+<li>Help page of <code>exptilt_engine()</code>: <code>y_dens = "auto"</code> was listed, but the engine never accepted it.</li>
 <li>
-<code><a href="../reference/exptilt_nonparam_engine.html">exptilt_nonparam_engine()</a></code>: the default of <code>max_iter</code> is 20000 instead of 100. With 100 iterations the EM algorithm converged in 2 of 400 simulated samples (Simulation II of Riddles, Kim and Im, 2016), and shares were off by 0.03 on average, with a warning.</li>
+<code>exptilt_nonparam_engine()</code>: the default of <code>max_iter</code> is 20000 instead of 100. With 100 iterations the EM algorithm converged in 2 of 400 simulated samples (Simulation II of Riddles, Kim and Im, 2016), and shares were off by 0.03 on average, with a warning.</li>
 <li>
-<code><a href="../reference/categorical_engine.html">categorical_engine()</a></code>: the solver tries more steps before it reports that there is no solution. With weak instruments it returned <code>NA</code> in 13 of 400 simulated samples that have a solution. Other results do not change.</li>
-<li>The help page of <code><a href="../reference/tilt_engine.html">tilt_engine()</a></code> explains when a categorical covariate or a nonlinear term, such as an interaction, is enough to identify the model, with simulations.</li>
+<code>categorical_engine()</code>: the solver tries more steps before it reports that there is no solution. With weak instruments it returned <code>NA</code> in 13 of 400 simulated samples that have a solution. Other results do not change.</li>
+<li>The help page of <code>tilt_engine()</code> explains when a categorical covariate or a nonlinear term, such as an interaction, is enough to identify the model, with simulations.</li>
 <li>
 <code>tilt_engine(family = )</code> and <code>selection_engine(family = )</code>: <code><a href="../reference/nmar_family.html">nmar_family()</a></code> makes a family from a distribution of the package <code>distributions3</code>, for example the negative binomial.</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.4.2" id="nmar-042">NMAR 0.4.2<a class="anchor" aria-label="anchor" href="#nmar-042"></a></h2>
 <ul><li>
-<code><a href="../reference/nmar.html">nmar()</a></code> has the argument <code>weights</code> for the sampling weights of a data frame: <code>nmar(y ~ x1 | x2, data, calib_engine(), weights = w)</code>. The result is the same as with <code>data = survey::svydesign(ids = ~1, weights = ~w, data = data)</code>. <code><a href="../reference/mbc_engine.html">mbc_engine()</a></code> and <code><a href="../reference/multirobust_engine.html">multirobust_engine()</a></code> do not support weights.</li>
+<code><a href="../reference/nmar.html">nmar()</a></code> has the argument <code>weights</code> for the sampling weights of a data frame: <code>nmar(y ~ x1 | x2, data, calib_engine(), weights = w)</code>. The result is the same as with <code>data = survey::svydesign(ids = ~1, weights = ~w, data = data)</code>. <code>mbc_engine()</code> and <code>multirobust_engine()</code> do not support weights.</li>
 <li>
 <code>polish_households</code>: the help page describes the variables, the source and which households the data contain. It named the package <code>RClas</code> as the source, which was wrong.</li>
 <li>
-<code><a href="../reference/exptilt_engine.html">exptilt_engine()</a></code> and <code><a href="../reference/exptilt_nonparam_engine.html">exptilt_nonparam_engine()</a></code>: messages about unusable data name the variables, for example “Missing values in: x1.” instead of “Validation Error (4): X contains NA values.”</li>
+<code>exptilt_engine()</code> and <code>exptilt_nonparam_engine()</code>: messages about unusable data name the variables, for example “Missing values in: x1.” instead of “Validation Error (4): X contains NA values.”</li>
 <li>Slow tests are skipped on CRAN.</li>
 </ul></div>
     <div class="section level2">
@@ -113,50 +139,50 @@
 <div class="section level3">
 <h3 id="results-that-change-0-4-1">Results that change<a class="anchor" aria-label="anchor" href="#results-that-change-0-4-1"></a></h3>
 <ul><li>
-<code><a href="../reference/exptilt_engine.html">exptilt_engine()</a></code>: with an outcome or a covariate far from zero the solver could stop at a wrong estimate without a warning. For <code>y + 1e5</code> the estimate was off by 0.26 (median of 120 samples) and up to 0.96. The equations are now solved for centred variables.</li>
+<code>exptilt_engine()</code>: with an outcome or a covariate far from zero the solver could stop at a wrong estimate without a warning. For <code>y + 1e5</code> the estimate was off by 0.26 (median of 120 samples) and up to 0.96. The equations are now solved for centred variables.</li>
 <li>
-<code><a href="../reference/exptilt_engine.html">exptilt_engine()</a></code>: the solver could run to a solution with extreme coefficients, mostly with few respondents. In 48 simulated samples of 600 units with 8% response the root mean square error was 1.26; with shorter steps it is 0.31. With 34% to 76% response it happened in 1 of 480 fits: the share of a 0/1 outcome was 1.00, now 0.56 (0.50 in the full sample).</li>
+<code>exptilt_engine()</code>: the solver could run to a solution with extreme coefficients, mostly with few respondents. In 48 simulated samples of 600 units with 8% response the root mean square error was 1.26; with shorter steps it is 0.31. With 34% to 76% response it happened in 1 of 480 fits: the share of a 0/1 outcome was 1.00, now 0.56 (0.50 in the full sample).</li>
 <li>
-<code><a href="../reference/categorical_engine.html">categorical_engine()</a></code>: <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> and <code>tidy()</code> compute the intervals of shares on the logit scale, so they stay between 0 and 1. In simulations their width and coverage are the same as before.</li>
+<code>categorical_engine()</code>: <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> and <code>tidy()</code> compute the intervals of shares on the logit scale, so they stay between 0 and 1. In simulations their width and coverage are the same as before.</li>
 <li>
-<code><a href="../reference/calib_engine.html">calib_engine()</a></code>, <code><a href="../reference/tilt_engine.html">tilt_engine()</a></code>, <code><a href="../reference/selection_engine.html">selection_engine()</a></code> and <code><a href="../reference/categorical_engine.html">categorical_engine()</a></code> refuse formulas without an intercept, for example <code>y ~ x1 - 1 | x2</code>. They added it without a message.</li>
+<code>calib_engine()</code>, <code>tilt_engine()</code>, <code>selection_engine()</code> and <code>categorical_engine()</code> refuse formulas without an intercept, for example <code>y ~ x1 - 1 | x2</code>. They added it without a message.</li>
 <li>All engines refuse designs with negative weights. The new engines left these units out without a message.</li>
-<li>All engines refuse an outcome that is a date or a time difference, and <code><a href="../reference/exptilt_engine.html">exptilt_engine()</a></code> also a factor or text, which it used as codes.</li>
+<li>All engines refuse an outcome that is a date or a time difference, and <code>exptilt_engine()</code> also a factor or text, which it used as codes.</li>
 <li>
 <code>control = list(tol = )</code> above <code>1e-8</code> is reduced to it with a warning. With <code>tol = 1</code> the starting values were reported as the solution.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="warnings-and-messages-0-4-1">Warnings and messages<a class="anchor" aria-label="anchor" href="#warnings-and-messages-0-4-1"></a></h3>
 <ul><li>
-<code><a href="../reference/exptilt_engine.html">exptilt_engine()</a></code> warns if there is no instrument, if one respondent has a large share of the total weight, and if the errors of the outcome model are so small that most nonrespondents have fewer than three respondents with an outcome that the model allows.</li>
+<code>exptilt_engine()</code> warns if there is no instrument, if one respondent has a large share of the total weight, and if the errors of the outcome model are so small that most nonrespondents have fewer than three respondents with an outcome that the model allows.</li>
 <li>
-<code><a href="../reference/induced_logit_engine.html">induced_logit_engine()</a></code> gives a warning with the reason if it has no estimate. It returned <code>NA</code>, and only <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> showed why.</li>
+<code>induced_logit_engine()</code> gives a warning with the reason if it has no estimate. It returned <code>NA</code>, and only <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> showed why.</li>
 <li>
 <code>nmar(trace_level = )</code> prints the steps of the engines added in 0.4.0.</li>
-<li>Clear errors for data without nonrespondents, options that are not <code>TRUE</code> or <code>FALSE</code>, totals and auxiliary means that are not finite, a wrong confidence level, <code>bootstrap_reps</code> that is not a whole number, a wrong <code>start</code> in <code><a href="../reference/el_engine.html">el_engine()</a></code>, variables missing in the validation sample of <code><a href="../reference/mbc_engine.html">mbc_engine()</a></code>, and an engine without parentheses, such as <code>nmar(f, d, calib_engine)</code>.</li>
-<li>Warnings of <code><a href="../reference/selection_engine.html">selection_engine()</a></code> name the means (“weighted mean”, “mean with imputed values”) instead of Y1, Y2 and Y3.</li>
+<li>Clear errors for data without nonrespondents, options that are not <code>TRUE</code> or <code>FALSE</code>, totals and auxiliary means that are not finite, a wrong confidence level, <code>bootstrap_reps</code> that is not a whole number, a wrong <code>start</code> in <code>el_engine()</code>, variables missing in the validation sample of <code>mbc_engine()</code>, and an engine without parentheses, such as <code>nmar(f, d, calib_engine)</code>.</li>
+<li>Warnings of <code>selection_engine()</code> name the means (“weighted mean”, “mean with imputed values”) instead of Y1, Y2 and Y3.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="other-changes-0-4-1">Other changes<a class="anchor" aria-label="anchor" href="#other-changes-0-4-1"></a></h3>
-<ul><li>The help pages of <code><a href="../reference/tilt_engine.html">tilt_engine()</a></code>, <code><a href="../reference/categorical_engine.html">categorical_engine()</a></code> and <code><a href="https://rdrr.io/r/stats/weights.html" class="external-link">weights()</a></code> say which means the weights reproduce.</li>
+<ul><li>The help pages of <code>tilt_engine()</code>, <code>categorical_engine()</code> and <code><a href="https://rdrr.io/r/stats/weights.html" class="external-link">weights()</a></code> say which means the weights reproduce.</li>
 <li>R 4.0.0 or later is required. The code already used functions of this version.</li>
 </ul></div>
 </div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.4.0" id="nmar-040">NMAR 0.4.0<a class="anchor" aria-label="anchor" href="#nmar-040"></a></h2>
-<p>New engines. Their standard errors are analytic and include the estimation of the response model, except for <code><a href="../reference/mbc_engine.html">mbc_engine()</a></code> and <code><a href="../reference/multirobust_engine.html">multirobust_engine()</a></code>, which use a bootstrap. These two do not support survey designs. The formula is <code>y ~ a | b</code> with the response covariates <code>b</code>. For these two it is <code>y ~ a</code>, and the models are given in lists.</p>
+<p>New engines. Their standard errors are analytic and include the estimation of the response model, except for <code>mbc_engine()</code> and <code>multirobust_engine()</code>, which use a bootstrap. These two do not support survey designs. The formula is <code>y ~ a | b</code> with the response covariates <code>b</code>. For these two it is <code>y ~ a</code>, and the models are given in lists.</p>
 <ul><li>
-<code><a href="../reference/calib_engine.html">calib_engine()</a></code>: calibration weighting (Chang and Kott, 2008; Kott and Liao, 2017). Needs no model for the outcome.</li>
+<code>calib_engine()</code>: calibration weighting (Chang and Kott, 2008; Kott and Liao, 2017). Needs no model for the outcome.</li>
 <li>
-<code><a href="../reference/tilt_engine.html">tilt_engine()</a></code>: exponential tilting with the score of Morikawa and Kim (2021) or of Riddles, Kim and Im (2016). For a normal outcome with a logit link the first is the default, because its estimates stay consistent if the outcome model is wrong. The help page compares both.</li>
+<code>tilt_engine()</code>: exponential tilting with the score of Morikawa and Kim (2021) or of Riddles, Kim and Im (2016). For a normal outcome with a logit link the first is the default, because its estimates stay consistent if the outcome model is wrong. The help page compares both.</li>
 <li>
-<code><a href="../reference/selection_engine.html">selection_engine()</a></code>: selection models by calibration (Pfeffermann and Sikov, 2011), by maximum likelihood, or of Heckman (1979). The mean is weighted; <code>imputation = TRUE</code> imputes the values of nonrespondents and is the default for Heckman’s model.</li>
+<code>selection_engine()</code>: selection models by calibration (Pfeffermann and Sikov, 2011), by maximum likelihood, or of Heckman (1979). The mean is weighted; <code>imputation = TRUE</code> imputes the values of nonrespondents and is the default for Heckman’s model.</li>
 <li>
-<code><a href="../reference/mbc_engine.html">mbc_engine()</a></code>: multiple bias calibration (Cho, Kim and Qiu, 2025) with several response models and a validation sample: <code>mbc_engine(response = list(~ y + x1, ~ y + x2), validation = v)</code>.</li>
+<code>mbc_engine()</code>: multiple bias calibration (Cho, Kim and Qiu, 2025) with several response models and a validation sample: <code>mbc_engine(response = list(~ y + x1, ~ y + x2), validation = v)</code>.</li>
 <li>
-<code><a href="../reference/multirobust_engine.html">multirobust_engine()</a></code>: multiply robust calibration (Han, 2018) to several pairs of a response model and a model of the outcome among respondents. One pair in which both models are correct is enough. Pairs are made with <code><a href="../reference/model_pair.html">model_pair()</a></code>: <code>multirobust_engine(pairs = list(model_pair(response = ~ y + x2, outcome = ~ x1 + x2), model_pair(response = ~ y + x1, outcome = ~ x1)))</code>. A pair can have its own link and family.</li>
+<code>multirobust_engine()</code>: multiply robust calibration (Han, 2018) to several pairs of a response model and a model of the outcome among respondents. One pair in which both models are correct is enough. Pairs are made with <code><a href="../reference/model_pair.html">model_pair()</a></code>: <code>multirobust_engine(pairs = list(model_pair(response = ~ y + x2, outcome = ~ x1 + x2), model_pair(response = ~ y + x1, outcome = ~ x1)))</code>. A pair can have its own link and family.</li>
 <li>
-<code><a href="../reference/categorical_engine.html">categorical_engine()</a></code>: shares of an outcome with two or more categories (Riddles, Kim and Im, 2016). With <code>interactions = TRUE</code> and covariates that form cells it gives the estimates of <code><a href="../reference/exptilt_nonparam_engine.html">exptilt_nonparam_engine()</a></code>, but solves the equations directly and has standard errors. <code>y_hat</code> and <code>se</code> have one element per category. At a boundary solution (response probability 1 for a category) the shares are given without standard errors.</li>
+<code>categorical_engine()</code>: shares of an outcome with two or more categories (Riddles, Kim and Im, 2016). With <code>interactions = TRUE</code> and covariates that form cells it gives the estimates of <code>exptilt_nonparam_engine()</code>, but solves the equations directly and has standard errors. <code>y_hat</code> and <code>se</code> have one element per category. At a boundary solution (response probability 1 for a category) the shares are given without standard errors.</li>
 </ul><p>Means of the new engines are divided by the sum of the weights. If the population size is given in <code>totals</code>, <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> shows both.</p>
 <div class="section level3">
 <h3 id="el_engine-0-4-0"><code>el_engine()</code><a class="anchor" aria-label="anchor" href="#el_engine-0-4-0"></a></h3>
@@ -185,7 +211,7 @@
 <ul><li>The repository has the standard layout of an R package: sources are in <code>R/</code>, and <code>man/</code>, <code>NAMESPACE</code> and <code>README.md</code> are committed. The package can be installed from GitHub without a build script. Results are the same as in 0.2.0.</li>
 <li>Formulas are displayed on the help pages of the website.</li>
 <li>
-<code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> and <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> of <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> return the response-model coefficients for <code><a href="../reference/exptilt_engine.html">exptilt_engine()</a></code>. They returned <code>NULL</code>.</li>
+<code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> and <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> of <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> return the response-model coefficients for <code>exptilt_engine()</code>. They returned <code>NULL</code>.</li>
 <li>
 <code>el_engine(start = )</code> accepts coefficients without <code>(Intercept)</code>, which then starts at 0, and asks for names if there are none. Both stopped with “subscript out of bounds”.</li>
 <li>Clear errors for a formula without an outcome and for <code>bootstrap_reps</code> that is infinite or has several values.</li>
@@ -194,11 +220,11 @@
 <h2 class="pkg-version" data-toc-text="0.2.0" id="nmar-020">NMAR 0.2.0<a class="anchor" aria-label="anchor" href="#nmar-020"></a></h2>
 <div class="section level3">
 <h3 id="new-0-2-0">New<a class="anchor" aria-label="anchor" href="#new-0-2-0"></a></h3>
-<ul><li>Add induced logistic regression estimator via <code><a href="../reference/induced_logit_engine.html">induced_logit_engine()</a></code>, implementing the induced-logit approach of Li, Qin and Liu (2023) for NMAR outcomes (with a weight-based extension for <code>survey::survey.design</code> objects).</li>
+<ul><li>Add induced logistic regression estimator via <code>induced_logit_engine()</code>, implementing the induced-logit approach of Li, Qin and Liu (2023) for NMAR outcomes (with a weight-based extension for <code>survey::survey.design</code> objects).</li>
 </ul></div>
 <div class="section level3">
 <h3 id="results-that-change-0-2-0">Results that change<a class="anchor" aria-label="anchor" href="#results-that-change-0-2-0"></a></h3>
-<p>Parametric tilting (<code><a href="../reference/exptilt_engine.html">exptilt_engine()</a></code>):</p>
+<p>Parametric tilting (<code>exptilt_engine()</code>):</p>
 <ul><li>Response covariates (right of <code>|</code>) now also enter the outcome density. Without them the estimate was biased whenever the outcome depended on them. A covariate may stand in both blocks.</li>
 <li>Survey weights enter the outcome density. They were ignored, which gave biased estimates when weights were related to the outcome.</li>
 <li>The exponential density used the linear predictor in place of the mean.</li>
@@ -210,34 +236,34 @@
 <code><a href="https://rdrr.io/r/stats/weights.html" class="external-link">weights()</a></code> returns the design weight divided by the response probability, for respondents, instead of the design weights.</li>
 </ul><p>Other engines:</p>
 <ul><li>
-<code><a href="../reference/exptilt_nonparam_engine.html">exptilt_nonparam_engine()</a></code>: rows of the same cell share its nonrespondents. Before, each row received all of them.</li>
+<code>exptilt_nonparam_engine()</code>: rows of the same cell share its nonrespondents. Before, each row received all of them.</li>
 <li>
-<code><a href="../reference/exptilt_nonparam_engine.html">exptilt_nonparam_engine()</a></code>: response covariates with more than two categories are accepted, and so is a formula without an instrument. Both stopped with an error.</li>
+<code>exptilt_nonparam_engine()</code>: response covariates with more than two categories are accepted, and so is a formula without an instrument. Both stopped with an error.</li>
 <li>
-<code><a href="../reference/exptilt_nonparam_engine.html">exptilt_nonparam_engine()</a></code>: cells with nonrespondents but no respondents are an error. Their nonrespondents were lost.</li>
+<code>exptilt_nonparam_engine()</code>: cells with nonrespondents but no respondents are an error. Their nonrespondents were lost.</li>
 <li>
-<code><a href="../reference/el_engine.html">el_engine()</a></code>: bootstrap replicates respect <code>strata_augmentation</code> and add stratum shares once.</li>
+<code>el_engine()</code>: bootstrap replicates respect <code>strata_augmentation</code> and add stratum shares once.</li>
 <li>
-<code><a href="../reference/el_engine.html">el_engine()</a></code>: a stratum may stand in the formula and in the design; the result was <code>NA</code>.</li>
+<code>el_engine()</code>: a stratum may stand in the formula and in the design; the result was <code>NA</code>.</li>
 <li>
-<code><a href="../reference/el_engine.html">el_engine()</a></code>: with respondents-only survey data, stratum shares are no longer added, with a warning. They were computed from respondents and biased the estimate. Known shares can be given in <code>auxiliary_means</code>.</li>
+<code>el_engine()</code>: with respondents-only survey data, stratum shares are no longer added, with a warning. They were computed from respondents and biased the estimate. Known shares can be given in <code>auxiliary_means</code>.</li>
 <li>
-<code><a href="../reference/el_engine.html">el_engine()</a></code>: stratum shares added to <code>auxiliary_means</code> refer to the sum of the weights, not to <code>n_total</code>.</li>
+<code>el_engine()</code>: stratum shares added to <code>auxiliary_means</code> refer to the sum of the weights, not to <code>n_total</code>.</li>
 <li>
-<code><a href="../reference/induced_logit_engine.html">induced_logit_engine()</a></code>: standard errors of the response coefficients include the estimation of the outcome regression. They were 9-17% too small.</li>
+<code>induced_logit_engine()</code>: standard errors of the response coefficients include the estimation of the outcome regression. They were 9-17% too small.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="new-warnings-and-messages-0-2-0">New warnings and messages<a class="anchor" aria-label="anchor" href="#new-warnings-and-messages-0-2-0"></a></h3>
 <ul><li>
-<code><a href="../reference/el_engine.html">el_engine()</a></code> warns when the response model is not identified, for example <code>y ~ x1 | x1</code>. The estimate then depends on the starting value.</li>
+<code>el_engine()</code> warns when the response model is not identified, for example <code>y ~ x1 | x1</code>. The estimate then depends on the starting value.</li>
 <li>
-<code><a href="../reference/exptilt_nonparam_engine.html">exptilt_nonparam_engine()</a></code> warns when the response model is not identified, for example with an instrument of two categories and three outcomes.</li>
+<code>exptilt_nonparam_engine()</code> warns when the response model is not identified, for example with an instrument of two categories and three outcomes.</li>
 <li>
-<code><a href="../reference/exptilt_nonparam_engine.html">exptilt_nonparam_engine()</a></code> warns when the EM algorithm did not converge; <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> shows the true status.</li>
+<code>exptilt_nonparam_engine()</code> warns when the EM algorithm did not converge; <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> shows the true status.</li>
 <li>
-<code><a href="../reference/exptilt_engine.html">exptilt_engine()</a></code> tells when it uses a subsample (<code>sample_size</code>).</li>
+<code>exptilt_engine()</code> tells when it uses a subsample (<code>sample_size</code>).</li>
 <li>
-<code><a href="../reference/induced_logit_engine.html">induced_logit_engine()</a></code> warns when the outcome is binary. Its help page states that the errors must be independent of the covariates.</li>
+<code>induced_logit_engine()</code> warns when the outcome is binary. Its help page states that the errors must be independent of the covariates.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="other-fixes-0-2-0">Other fixes<a class="anchor" aria-label="anchor" href="#other-fixes-0-2-0"></a></h3>
@@ -245,7 +271,7 @@
 <li>Tilting results contain <code>n_total</code> and <code>n_respondents</code>.</li>
 <li>
 <code>el_engine(control = list(allowSingular = TRUE))</code> is accepted.</li>
-<li>The examples of <code><a href="../reference/exptilt_nonparam_engine.html">exptilt_nonparam_engine()</a></code> use age as the response covariate and gender as the instrument, as in Riddles, Kim and Im (2016). They were reversed.</li>
+<li>The examples of <code>exptilt_nonparam_engine()</code> use age as the response covariate and gender as the instrument, as in Riddles, Kim and Im (2016). They were reversed.</li>
 <li>The tilting tutorial described the block right of <code>|</code> as the instrument. It holds the response covariates.</li>
 <li>The induced-logit example in the README was not identified and returned <code>NA</code>.</li>
 </ul></div>
@@ -270,7 +296,7 @@
 <div class="section level3">
 <h3 id="methods-0-1-0">Methods<a class="anchor" aria-label="anchor" href="#methods-0-1-0"></a></h3>
 <ul><li>
-<strong>Empirical Likelihood (EL):</strong> Added <code><a href="../reference/el_engine.html">el_engine()</a></code> implementing the estimator of Qin, Leung, and Shao (2002). This method uses empirical likelihood weights satisfying response mechanism equations and auxiliary moment constraints.</li>
+<strong>Empirical Likelihood (EL):</strong> Added <code>el_engine()</code> implementing the estimator of Qin, Leung, and Shao (2002). This method uses empirical likelihood weights satisfying response mechanism equations and auxiliary moment constraints.</li>
 <li>
 <strong>Exponential Tilting (Parametric &amp; Nonparametric):</strong> Included robust implementations for both microdata (<code>exptilt_engine</code>) and aggregated contingency tables (<code>exptilt_nonparam_engine</code>) based on Riddles, Kim, and Im (2016).</li>
 </ul></div>

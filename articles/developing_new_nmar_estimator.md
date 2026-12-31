@@ -54,8 +54,12 @@ separation of concerns:
 
 ### 0.1) Minimal developer checklist
 
-- Add an engine constructor `<method>_engine()` with `@export` and
-  `@keywords engine`.
+- Add a function `method_<method>()` with `@export` and
+  `@keywords engine`. It checks the options and returns them as an
+  object of class `nmar_engine_<method>`, called engine below.
+- Add its name to `.methods_plain` in `R/nmar.R` if it works without
+  options, otherwise to `.methods_options`, and its label to
+  `.method_of_label()` in `R/S3_nmar_engine_methods.R`.
 - Add `run_engine.nmar_engine_<method>()` with
   `@exportS3Method run_engine nmar_engine_<method>`.
 - Implement a method generic `<method>()` and class methods
@@ -76,8 +80,11 @@ separation of concerns:
 
 User workflow:
 
-1.  User creates an engine configuration (e.g., `el_engine(...)`).
-2.  User calls `nmar(formula = ..., data = ..., engine = <engine>)`.
+1.  User calls `nmar(formula = ..., data = ..., method = "<method>")`,
+    or `method = method_<method>(...)` with options.
+2.  [`nmar()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md)
+    creates the engine object if `method` is a name, and removes the
+    outcome from the right side of `|` if it stands there on its own.
 3.  [`nmar()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md)
     validates inputs and dispatches to
     `run_engine(engine, formula, data, trace_level)` by S3.
@@ -103,11 +110,11 @@ Create the following files. Each name below gets the prefix
 `R/engines_<method>_`, and `impl/` becomes `impl_` (for example
 `R/engines_<method>_impl_constructors.R`):
 
-#### 1) `engine.R` - engine constructor
+#### 1) `engine.R` - function with the options
 
 ``` r
 
-method_engine <- function(
+method_name <- function(   # method_<method>
   standardize = TRUE,
   variance_method = c("bootstrap", "none"),
   bootstrap_reps = 500,

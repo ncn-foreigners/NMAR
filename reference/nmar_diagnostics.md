@@ -17,11 +17,11 @@ nmar_diagnostics(object)
   Result of
   [`nmar`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md)
   with
-  [`calib_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/calib_engine.md),
-  [`el_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md),
-  [`tilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
+  [`method_calib`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_calib.md),
+  [`method_el`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_el.md),
+  [`method_exptilt`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md)
   or
-  [`selection_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md)
+  [`method_selection`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_selection.md)
   (not `"heckman"`).
 
 ## Value
@@ -29,7 +29,7 @@ nmar_diagnostics(object)
 Object of class `"nmar_diagnostics"`: lists `first_stage` and `J`,
 `weights` (smallest response probability, largest weight and its share,
 effective sample size), `rcond` (condition of the equations of
-[`selection_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md))
+[`method_selection()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_selection.md))
 and, where available, `el_ratio` and `informative` (statistic, degrees
 of freedom, p-value).
 
@@ -47,7 +47,7 @@ then. The same holds if the instrument is a nonlinear term, such as
 `x1:x2`: in simulations in which it was not related to `y`, F was below
 10 in 175 of 176 samples. With several covariates in the response model
 that have no total, as
-[`el_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md)
+[`method_el`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_el.md)
 allows, F for the outcome alone has no meaning and is `NA`.
 
 **Extra totals.** With more totals than response parameters, the J test
@@ -57,16 +57,16 @@ instrument affects response directly. A large one does not prove the
 model: the test cannot detect errors that other values of the
 coefficients make up for. With a survey design the p-value uses the F
 distribution.
-[`tilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
+[`method_exptilt`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md)
 uses no totals, so there is no such test.
 
 **Sampling weights.** If the weights are unequal and the outcome model
 is fitted without them, a test shows whether the weights are related to
 the outcome given the covariates (Pfeffermann, 1993). A small p-value
 calls for `informative = TRUE` in
-[`tilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
+[`method_exptilt`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md)
 or
-[`selection_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md),
+[`method_selection`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_selection.md),
 or shows a wrong outcome model.
 
 ## References
@@ -87,7 +87,7 @@ set.seed(1)
 d <- data.frame(age = runif(1000, 25, 64), size = 1 + rpois(1000, 1.5))
 d$y <- 7 + 0.03 * d$age - 0.1 * d$size + rnorm(1000, 0, 0.4)
 d$y[runif(1000) > plogis(6.3 - 0.8 * d$y + 0.1 * d$size)] <- NA
-fit <- nmar(y ~ age + size | size, d, engine = calib_engine())
+fit <- nmar(y ~ age + size | size, d, method = method_calib())
 nmar_diagnostics(fit)
 #> Diagnostics for the response model
 #> 

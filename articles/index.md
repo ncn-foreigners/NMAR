@@ -17,17 +17,8 @@ both data.frame and survey design objects
 - [Exponential
   Tilting](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/articles/tutorial_exptilt.md):
 
-  Minsun Kim Riddles, Jae Kwang Kim, Jongho Im  
-  A Propensity-score-adjustment Method for Nonignorable Nonresponse  
-  <https://doi.org/10.1093/jssam/smv047>
-
-- [Exponential Tilting
-  (Nonparametric)](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/articles/tutorial_exptilt_nonparam.md):
-
-  Minsun Kim Riddles, Jae Kwang Kim, Jongho Im  
-  A Propensity-score-adjustment Method for Nonignorable Nonresponse  
-  Appendix 2  
-  <https://doi.org/10.1093/jssam/smv047>
+- [Exponential Tilting for Categorical
+  Outcomes](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/articles/tutorial_exptilt_categorical.md):
 
 - [Induced Logistic
   Regression](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/articles/tutorial_induced_logit.md):
@@ -50,14 +41,14 @@ both data.frame and survey design objects
   NMAR](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/articles/el_empirical_likelihood_theory.md):
 
   The empirical likelihood estimator of Qin, Leung and Shao (2002) as
-  computed by el_engine(): likelihood, solution, survey weights and
+  computed by method_el(): likelihood, solution, survey weights and
   standard errors.
 
 - [Exponential Tilting
   Theory](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/articles/exptilt_theory.md):
 
-- [Nonparametric Exponential Tilting
-  Theory](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/articles/exptilt_nonparam_theory.md):
+- [Exponential Tilting for Categorical Outcomes:
+  Theory](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/articles/exptilt_categorical_theory.md):
 
 - [Induced Logistic Regression Theory for
   NMAR](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/articles/induced_logit_theory.md):

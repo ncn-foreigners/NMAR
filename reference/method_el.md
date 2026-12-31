@@ -1,4 +1,4 @@
-# Empirical likelihood engine for NMAR
+# Empirical likelihood
 
 Estimates a population mean under nonignorable nonresponse by empirical
 likelihood (Qin, Leung and Shao, 2002). No model for the outcome is
@@ -8,7 +8,7 @@ needed. Use it with
 ## Usage
 
 ``` r
-el_engine(
+method_el(
   standardize = TRUE,
   trim_cap = Inf,
   on_failure = c("return", "error"),
@@ -92,7 +92,7 @@ el_engine(
 
 ## Value
 
-An engine object for
+An object for the argument `method` of
 [`nmar`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md).
 
 ## Details
@@ -122,7 +122,7 @@ means, and the response coefficients minimize an empirical likelihood
 distance of \\k_i\\ from 1. With as many auxiliary variables as response
 coefficients besides the intercept all \\k_i = 1\\, and the result
 equals
-[`calib_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/calib_engine.md).
+[`method_calib`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_calib.md).
 The mean is divided by the sum of the weights.
 
 For data frames this is the estimator of Qin, Leung and Shao (2002). For
@@ -171,9 +171,9 @@ likelihood method in survey sampling. Survey Methodology, 31(2),
 
 ## See also
 
-[`calib_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/calib_engine.md),
-[`tilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md),
-[`selection_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md)
+[`method_calib`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_calib.md),
+[`method_exptilt`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md),
+[`method_selection`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_selection.md)
 
 ## Examples
 
@@ -185,7 +185,7 @@ x3 <- rnorm(1000)
 y <- 1 + x1 + x2 + x3 + rnorm(1000)
 y[runif(1000) > plogis(1.5 - 0.5 * y)] <- NA
 d <- data.frame(y, x1, x2, x3)
-fit <- nmar(y ~ x1 + x2 + x3 | x1, d, engine = el_engine())
+fit <- nmar(y ~ x1 + x2 + x3 | x1, d, method = method_el())
 summary(fit)
 #> NMAR Result
 #> ------------
@@ -206,7 +206,7 @@ summary(fit)
 
 # Known population means
 nmar(y ~ x1 + x2 + x3 | x1, d,
-     engine = el_engine(auxiliary_means = c(x1 = 0, x2 = 0, x3 = 0)))
+     method = method_el(auxiliary_means = c(x1 = 0, x2 = 0, x3 = 0)))
 #> NMAR Result
 #> ------------
 #> Estimator: empirical likelihood
@@ -218,7 +218,7 @@ nmar(y ~ x1 + x2 + x3 | x1, d,
 
 if (requireNamespace("survey", quietly = TRUE)) {
   des <- survey::svydesign(ids = ~1, weights = rep(50, 1000), data = d)
-  nmar(y ~ x1 + x2 + x3 | x1, des, engine = el_engine())
+  nmar(y ~ x1 + x2 + x3 | x1, des, method = method_el())
 }
 #> NMAR Result
 #> ------------

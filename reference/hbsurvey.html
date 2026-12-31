@@ -11,7 +11,7 @@ the whole data set."><meta property="og:image" content="https://ncn-foreigners.u
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -26,13 +26,13 @@ the whole data set."><meta property="og:image" content="https://ncn-foreigners.u
     <li><h6 class="dropdown-header" data-toc-skip>Tutorials</h6></li>
     <li><a class="dropdown-item" href="../articles/tutorial_empirical_likelihood.html">Empirical Likelihood</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial_exptilt.html">Exponential Tilting</a></li>
-    <li><a class="dropdown-item" href="../articles/tutorial_exptilt_nonparam.html">Exponential Tilting (Nonparametric)</a></li>
+    <li><a class="dropdown-item" href="../articles/tutorial_exptilt_categorical.html">Exponential Tilting for Categorical Outcomes</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial_induced_logit.html">Induced Logistic Regression</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Theory</h6></li>
     <li><a class="dropdown-item" href="../articles/el_empirical_likelihood_theory.html">Empirical Likelihood Theory for NMAR</a></li>
     <li><a class="dropdown-item" href="../articles/exptilt_theory.html">Exponential Tilting Theory</a></li>
-    <li><a class="dropdown-item" href="../articles/exptilt_nonparam_theory.html">Nonparametric Exponential Tilting Theory</a></li>
+    <li><a class="dropdown-item" href="../articles/exptilt_categorical_theory.html">Exponential Tilting for Categorical Outcomes: Theory</a></li>
     <li><a class="dropdown-item" href="../articles/induced_logit_theory.html">Induced Logistic Regression Theory for NMAR</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
@@ -131,7 +131,7 @@ the whole data set.</p>
 weights, so the means of the data are not estimates for households in Poland.</p>
 <p>In 200 samples of 3,000 households with nonresponse as in the example (63% response), the
 mean of <code>log(expenditure)</code> among respondents was too low by 0.099. The bias of
-<code><a href="calib_engine.html">calib_engine</a></code>, <code><a href="tilt_engine.html">tilt_engine</a></code> and <code><a href="selection_engine.html">selection_engine</a></code> was
+<code><a href="method_calib.html">method_calib</a></code>, <code><a href="method_exptilt.html">method_exptilt</a></code> and <code><a href="method_selection.html">method_selection</a></code> was
 between -0.001 and 0.003, and 95% intervals covered the mean of the population in 93.5% to
 94% of the samples.</p>
     </div>
@@ -154,7 +154,7 @@ between -0.001 and 0.003, and 95% intervals covered the mean of the population i
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"survey"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
 <span class="r-in"><span>  <span class="va">des</span> <span class="op">&lt;-</span> <span class="fu">survey</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/survey/man/svydesign.html" class="external-link">svydesign</a></span><span class="op">(</span>ids <span class="op">=</span> <span class="op">~</span><span class="fl">1</span>, fpc <span class="op">=</span> <span class="op">~</span><span class="va">N</span>, data <span class="op">=</span> <span class="va">s</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="nmar.html">nmar</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">type</span> <span class="op">+</span> <span class="va">d36</span> <span class="op">+</span> <span class="va">d61</span> <span class="op">+</span> <span class="va">noper</span> <span class="op">|</span> <span class="va">noper</span>, data <span class="op">=</span> <span class="va">des</span>, engine <span class="op">=</span> <span class="fu"><a href="calib_engine.html">calib_engine</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="nmar.html">nmar</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">type</span> <span class="op">+</span> <span class="va">d36</span> <span class="op">+</span> <span class="va">d61</span> <span class="op">+</span> <span class="va">noper</span> <span class="op">|</span> <span class="va">noper</span>, data <span class="op">=</span> <span class="va">des</span>, method <span class="op">=</span> <span class="fu"><a href="method_calib.html">method_calib</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> NMAR Result</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ------------</span>

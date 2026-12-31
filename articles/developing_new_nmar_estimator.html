@@ -30,7 +30,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -47,13 +47,13 @@
     <li><h6 class="dropdown-header" data-toc-skip>Tutorials</h6></li>
     <li><a class="dropdown-item" href="../articles/tutorial_empirical_likelihood.html">Empirical Likelihood</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial_exptilt.html">Exponential Tilting</a></li>
-    <li><a class="dropdown-item" href="../articles/tutorial_exptilt_nonparam.html">Exponential Tilting (Nonparametric)</a></li>
+    <li><a class="dropdown-item" href="../articles/tutorial_exptilt_categorical.html">Exponential Tilting for Categorical Outcomes</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial_induced_logit.html">Induced Logistic Regression</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Theory</h6></li>
     <li><a class="dropdown-item" href="../articles/el_empirical_likelihood_theory.html">Empirical Likelihood Theory for NMAR</a></li>
     <li><a class="dropdown-item" href="../articles/exptilt_theory.html">Exponential Tilting Theory</a></li>
-    <li><a class="dropdown-item" href="../articles/exptilt_nonparam_theory.html">Nonparametric Exponential Tilting Theory</a></li>
+    <li><a class="dropdown-item" href="../articles/exptilt_categorical_theory.html">Exponential Tilting for Categorical Outcomes: Theory</a></li>
     <li><a class="dropdown-item" href="../articles/induced_logit_theory.html">Induced Logistic Regression Theory for NMAR</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
@@ -151,8 +151,14 @@ and multi-modal behavior (KISS/YAGNI).</li>
 <h3 id="minimal-developer-checklist">0.1) Minimal developer checklist<a class="anchor" aria-label="anchor" href="#minimal-developer-checklist"></a>
 </h3>
 <ul>
-<li>Add an engine constructor <code>&lt;method&gt;_engine()</code> with
-<code>@export</code> and <code>@keywords engine</code>.</li>
+<li>Add a function <code>method_&lt;method&gt;()</code> with
+<code>@export</code> and <code>@keywords engine</code>. It checks the
+options and returns them as an object of class
+<code>nmar_engine_&lt;method&gt;</code>, called engine below.</li>
+<li>Add its name to <code>.methods_plain</code> in <code>R/nmar.R</code>
+if it works without options, otherwise to <code>.methods_options</code>,
+and its label to <code>.method_of_label()</code> in
+<code>R/S3_nmar_engine_methods.R</code>.</li>
 <li>Add <code>run_engine.nmar_engine_&lt;method&gt;()</code> with
 <code>@exportS3Method run_engine nmar_engine_&lt;method&gt;</code>.</li>
 <li>Implement a method generic <code>&lt;method&gt;()</code> and class
@@ -176,10 +182,13 @@ still be built into the pkgdown site from source.</li>
 </h3>
 <p>User workflow:</p>
 <ol style="list-style-type: decimal">
-<li>User creates an engine configuration (e.g.,
-<code>el_engine(...)</code>).</li>
 <li>User calls
-<code>nmar(formula = ..., data = ..., engine = &lt;engine&gt;)</code>.</li>
+<code>nmar(formula = ..., data = ..., method = "&lt;method&gt;")</code>,
+or <code>method = method_&lt;method&gt;(...)</code> with options.</li>
+<li>
+<code><a href="../reference/nmar.html">nmar()</a></code> creates the engine object if <code>method</code>
+is a name, and removes the outcome from the right side of <code>|</code>
+if it stands there on its own.</li>
 <li>
 <code><a href="../reference/nmar.html">nmar()</a></code> validates inputs and dispatches to
 <code>run_engine(engine, formula, data, trace_level)</code> by S3.</li>
@@ -210,10 +219,10 @@ containing the primary estimand and supporting data for S3 methods.</li>
 <code>impl_</code> (for example
 <code>R/engines_&lt;method&gt;_impl_constructors.R</code>):</p>
 <div class="section level4">
-<h4 id="engine-r---engine-constructor">1) <code>engine.R</code> - engine constructor<a class="anchor" aria-label="anchor" href="#engine-r---engine-constructor"></a>
+<h4 id="engine-r---function-with-the-options">1) <code>engine.R</code> - function with the options<a class="anchor" aria-label="anchor" href="#engine-r---function-with-the-options"></a>
 </h4>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">method_engine</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span></span>
+<code class="sourceCode R"><span><span class="va">method_name</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span>   <span class="co"># method_&lt;method&gt;</span></span>
 <span>  <span class="va">standardize</span> <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  <span class="va">variance_method</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"bootstrap"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
 <span>  <span class="va">bootstrap_reps</span> <span class="op">=</span> <span class="fl">500</span>,</span>

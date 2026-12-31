@@ -1,11 +1,11 @@
 # Predicted values and residuals for NMAR results
 
 Expected values of the outcome and response probabilities given the
-covariates, and residuals of respondents, for engines with an outcome
+covariates, and residuals of respondents, for methods with an outcome
 model:
-[`tilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
+[`method_exptilt`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md)
 and
-[`selection_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md).
+[`method_selection`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_selection.md).
 
 ## Usage
 
@@ -29,9 +29,9 @@ residuals(object, type = c("response", "pit"), ...)
   Result of
   [`nmar`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md)
   with
-  [`tilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
+  [`method_exptilt()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md)
   or
-  [`selection_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md).
+  [`method_selection()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_selection.md).
 
 - newdata:
 
@@ -88,7 +88,7 @@ set.seed(1)
 d <- data.frame(x1 = rnorm(500), x2 = rnorm(500))
 d$y <- 1 + d$x1 + d$x2 + rnorm(500)
 d$y[runif(500) > plogis(1.5 - 0.5 * d$y)] <- NA
-fit <- nmar(y ~ x1 + x2 | x2, d, engine = tilt_engine())
+fit <- nmar(y ~ x1 + x2 | x2, d, method = method_exptilt())
 head(cbind(d, predicted = predict(fit), p = predict(fit, type = "response")))
 #>           x1          x2         y  predicted         p
 #> 1 -0.6264538  0.07730312        NA  0.9300547 0.7575927

@@ -1,4 +1,4 @@
-# Print method for engines
+# Print method for the options of a method
 
 Compact summary for \`nmar_engine\` objects.
 
@@ -13,7 +13,7 @@ print(x, ...)
 
 - x:
 
-  An engine object inheriting from \`nmar_engine\`.
+  Result of a function `method_*()`.
 
 - ...:
 

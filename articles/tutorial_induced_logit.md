@@ -69,7 +69,8 @@ library(NMAR)
     1).
   - Right of `|`: covariates used in the induced response model (Step
     2). If omitted, the missingness block defaults to `| 1`.
-- Choose the engine: `induced_logit_engine(...)`.
+- Choose the method: `method = "induced_logit"`, or with options
+  `method_induced_logit(...)`.
 - Fit with `nmar(...)` and inspect with
   [`summary()`](https://rdrr.io/r/base/summary.html),
   [`coef()`](https://rdrr.io/r/stats/coef.html),
@@ -80,8 +81,8 @@ Minimal example:
 
 ``` r
 
-eng <- induced_logit_engine(variance_method = "none", standardize = TRUE)
-fit <- nmar(y_miss ~ x1 + x2 | x1, data = df, engine = eng)
+eng <- method_induced_logit(variance_method = "none", standardize = TRUE)
+fit <- nmar(y_miss ~ x1 + x2 | x1, data = df, method = eng)
 summary(fit)
 ```
 
@@ -119,7 +120,7 @@ Fit induced-logit:
 
 ``` r
 
-eng <- induced_logit_engine(
+eng <- method_induced_logit(
   variance_method = "none",
   standardize = TRUE,
   on_failure = "error"
@@ -128,7 +129,7 @@ eng <- induced_logit_engine(
 fit <- nmar(
   formula = y_miss ~ x1 + x2 | x1,
   data = df,
-  engine = eng
+  method = eng
 )
 
 summary(fit)
@@ -140,7 +141,7 @@ summary(fit)
 #> Variance notes: Variance skipped (variance_method='none') 
 #> Total units: 400 
 #> Respondents: 135 
-#> Call: nmar(y_miss ~ x1 + x2 | x1, data = <data.frame: N=400>, engine = induced_logistic)
+#> Call: nmar(y_miss ~ x1 + x2 | x1, data = <data.frame: N=400>, method = "induced_logit")
 #> 
 #> Induced-logit diagnostics:
 #>   eta_hat: 0.337500 
@@ -257,7 +258,7 @@ generics::glance(fit)
 
 ## Understanding the formula blocks
 
-The induced-logit engine uses the two RHS blocks:
+The induced-logit method uses the two RHS blocks:
 
 - Left block (mu): `y_miss ~ mu_covariates | ...` fits \hat\mu(x) on
   respondents only.
@@ -286,7 +287,7 @@ If you omit the `|` block, the response model uses only an intercept and
 fit_int_only <- nmar(
   formula = y_miss ~ x1 + x2,
   data = df,
-  engine = eng
+  method = eng
 )
 summary(fit_int_only)
 #> NMAR Model Summary
@@ -297,7 +298,7 @@ summary(fit_int_only)
 #> Variance notes: Variance skipped (variance_method='none') 
 #> Total units: 400 
 #> Respondents: 135 
-#> Call: nmar(y_miss ~ x1 + x2, data = <data.frame: N=400>, engine = induced_logistic)
+#> Call: nmar(y_miss ~ x1 + x2, data = <data.frame: N=400>, method = "induced_logit")
 #> 
 #> Induced-logit diagnostics:
 #>   eta_hat: 0.337500 
@@ -316,7 +317,7 @@ summary(fit_int_only)
 ```
 
 No-intercept mu models are allowed. When `standardize = TRUE`, the
-engine scales but does not center mu predictors if the mu model omits
+method scales but does not center mu predictors if the mu model omits
 the intercept so that fitted values are invariant:
 
 ``` r
@@ -324,7 +325,7 @@ the intercept so that fitted values are invariant:
 fit_no_int <- nmar(
   formula = y_miss ~ x1 + x2 - 1 | x1,
   data = df,
-  engine = eng
+  method = eng
 )
 summary(fit_no_int)
 #> NMAR Model Summary
@@ -335,7 +336,7 @@ summary(fit_no_int)
 #> Variance notes: Variance skipped (variance_method='none') 
 #> Total units: 400 
 #> Respondents: 135 
-#> Call: nmar(y_miss ~ x1 + x2 - 1 | x1, data = <data.frame: N=400>, engine = induced_logistic)
+#> Call: nmar(y_miss ~ x1 + x2 - 1 | x1, data = <data.frame: N=400>, method = "induced_logit")
 #> 
 #> Induced-logit diagnostics:
 #>   eta_hat: 0.337500 
@@ -367,7 +368,7 @@ is unstable in some resamples.
 ``` r
 
 set.seed(123)
-eng_boot <- induced_logit_engine(
+eng_boot <- method_induced_logit(
   variance_method = "bootstrap",
   bootstrap_reps = 10,
   standardize = TRUE,
@@ -376,7 +377,7 @@ eng_boot <- induced_logit_engine(
 fit_boot <- nmar(
   formula = y_miss ~ x1 + x2 | x1,
   data = df,
-  engine = eng_boot
+  method = eng_boot
 )
 se(fit_boot)
 #> [1] 0.3528417
@@ -402,7 +403,7 @@ options(nmar.bootstrap_apply = "future") # requires future.apply
 
 ## Survey design example
 
-The engine supports `survey::survey.design` objects via a weight-based
+The method supports `survey::survey.design` objects via a weight-based
 pseudo-likelihood extension. This survey path is not derived in the
 Li-Qin-Liu IID theory; it should be viewed as a pragmatic generalization
 that treats analysis weights as multiplicities in the estimating
@@ -416,7 +417,7 @@ set.seed(456)
 w <- runif(nrow(df), 0.5, 2)
 des <- svydesign(ids = ~1, weights = ~w, data = df)
 
-eng_svy <- induced_logit_engine(
+eng_svy <- method_induced_logit(
   variance_method = "none",
   standardize = TRUE,
   on_failure = "error",
@@ -426,7 +427,7 @@ eng_svy <- induced_logit_engine(
 fit_svy <- nmar(
   formula = y_miss ~ x1 + x2 | x1,
   data = des,
-  engine = eng_svy
+  method = eng_svy
 )
 summary(fit_svy)
 #> NMAR Model Summary
@@ -437,7 +438,7 @@ summary(fit_svy)
 #> Variance notes: Variance skipped (variance_method='none') 
 #> Total units: 503.2098 
 #> Respondents: 135 
-#> Call: nmar(y_miss ~ x1 + x2 | x1, data = <survey.design: N=503.210>, engine = induced_logistic)
+#> Call: nmar(y_miss ~ x1 + x2 | x1, data = <survey.design: N=503.210>, method = "induced_logit")
 #> 
 #> Induced-logit diagnostics:
 #>   eta_hat: 0.329391 
@@ -475,7 +476,7 @@ df_fpc <- df
 df_fpc$fpc <- rep(nrow(df_fpc) + 100L, nrow(df_fpc))
 des_fpc <- survey::svydesign(ids = ~1, weights = ~w, fpc = ~fpc, data = df_fpc)
 
-eng_strict <- induced_logit_engine(
+eng_strict <- method_induced_logit(
   variance_method = "none",
   standardize = TRUE,
   on_failure = "error",
@@ -483,20 +484,20 @@ eng_strict <- induced_logit_engine(
 )
 
 strict_try <- try(
-  nmar(y_miss ~ x1 + x2 | x1, data = des_fpc, engine = eng_strict),
+  nmar(y_miss ~ x1 + x2 | x1, data = des_fpc, method = eng_strict),
   silent = TRUE
 )
 inherits(strict_try, "try-error")
 #> [1] TRUE
 
-eng_warn <- induced_logit_engine(
+eng_warn <- method_induced_logit(
   variance_method = "none",
   standardize = TRUE,
   on_failure = "error",
   survey_design_policy = "warn"
 )
 
-fit_warn <- nmar(y_miss ~ x1 + x2 | x1, data = des_fpc, engine = eng_warn)
+fit_warn <- nmar(y_miss ~ x1 + x2 | x1, data = des_fpc, method = eng_warn)
 #> Warning: induced-logit survey path: induced-logit survey implementation assumes weight-based estimating equations.
 #>   Detected design features: FPC.
 #>   These features can require additional probability/FPC handling beyond analysis weights.
@@ -510,7 +511,7 @@ the suggested package `svrep`:
 ``` r
 
 set.seed(456)
-eng_svy_boot <- induced_logit_engine(
+eng_svy_boot <- method_induced_logit(
   variance_method = "bootstrap",
   bootstrap_reps = 10,
   standardize = TRUE,
@@ -520,7 +521,7 @@ eng_svy_boot <- induced_logit_engine(
 fit_svy_boot <- nmar(
   formula = y_miss ~ x1 + x2 | x1,
   data = des,
-  engine = eng_svy_boot
+  method = eng_svy_boot
 )
 se(fit_svy_boot)
 #> [1] 0.3521416
@@ -603,13 +604,13 @@ fit$diagnostics$warnings
 
 ``` r
 
-eng_ctrl <- induced_logit_engine(
+eng_ctrl <- method_induced_logit(
   variance_method = "none",
   standardize = TRUE,
   control = list(maxit = 100),
   on_failure = "error"
 )
-fit_ctrl <- nmar(y_miss ~ x1 + x2 | x1, data = df, engine = eng_ctrl)
+fit_ctrl <- nmar(y_miss ~ x1 + x2 | x1, data = df, method = eng_ctrl)
 ```
 
 - Survey designs: The survey path is a pseudo-likelihood extension.
@@ -684,19 +685,18 @@ sessionInfo()
 #> [8] base     
 #> 
 #> other attached packages:
-#> [1] survey_4.5      survival_3.8-12 Matrix_1.7-6    NMAR_0.6.0     
+#> [1] survey_4.5      survival_3.8-12 Matrix_1.7-6    NMAR_0.7.0     
 #> 
 #> loaded via a namespace (and not attached):
-#>  [1] jsonlite_2.1.0    compiler_4.6.2    Rcpp_1.1.2        nleqslv_3.4.0    
-#>  [5] parallel_4.6.2    jquerylib_0.1.4   globals_0.21.0    splines_4.6.2    
-#>  [9] systemfonts_1.3.6 textshaping_1.1.0 yaml_2.3.12       fastmap_1.2.0    
-#> [13] lattice_0.23-1    R6_2.6.1          generics_0.1.4    Formula_1.2-6    
-#> [17] knitr_1.53        MASS_7.3-66       future_1.83.0     desc_1.4.3       
-#> [21] DBI_1.4.0         bslib_0.12.0      rlang_1.3.0       cachem_1.1.0     
-#> [25] xfun_0.64         fs_2.1.0          sass_0.5.0        svrep_0.9.2      
-#> [29] otel_0.3.0        cli_3.6.6         pkgdown_2.2.1     progressr_1.2.0  
-#> [33] digest_0.6.39     lifecycle_1.0.5   evaluate_1.0.5    lpSolve_5.6.23   
-#> [37] listenv_1.2.0     codetools_0.2-20  ragg_1.6.0        mitools_2.7      
-#> [41] parallelly_1.50.0 rmarkdown_2.33    tools_4.6.2       htmltools_0.5.9  
-#> [45] sampling_2.11
+#>  [1] jsonlite_2.1.0    compiler_4.6.2    Rcpp_1.1.2        parallel_4.6.2   
+#>  [5] jquerylib_0.1.4   globals_0.21.0    splines_4.6.2     systemfonts_1.3.6
+#>  [9] textshaping_1.1.0 yaml_2.3.12       fastmap_1.2.0     lattice_0.23-1   
+#> [13] R6_2.6.1          generics_0.1.4    Formula_1.2-6     knitr_1.53       
+#> [17] MASS_7.3-66       future_1.83.0     desc_1.4.3        DBI_1.4.0        
+#> [21] bslib_0.12.0      rlang_1.3.0       cachem_1.1.0      xfun_0.64        
+#> [25] fs_2.1.0          sass_0.5.0        svrep_0.9.2       otel_0.3.0       
+#> [29] cli_3.6.6         pkgdown_2.2.1     progressr_1.2.0   digest_0.6.39    
+#> [33] lifecycle_1.0.5   evaluate_1.0.5    lpSolve_5.6.23    listenv_1.2.0    
+#> [37] codetools_0.2-20  ragg_1.6.0        mitools_2.7       parallelly_1.50.0
+#> [41] rmarkdown_2.33    tools_4.6.2       htmltools_0.5.9   sampling_2.11
 ```

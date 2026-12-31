@@ -1,4 +1,4 @@
-# Calibration engine for NMAR
+# Calibration weighting
 
 Estimates the response model by calibration: respondents weighted by the
 inverse of their response probability must reproduce known totals (Chang
@@ -8,7 +8,7 @@ and Kott, 2008). No model for the outcome is needed. Use it with
 ## Usage
 
 ``` r
-calib_engine(
+method_calib(
   link = c("logit", "probit", "cloglog"),
   totals = NULL,
   reduce = c("gmm", "regression"),
@@ -48,7 +48,7 @@ calib_engine(
 
 ## Value
 
-An engine object for
+An object for the argument `method` of
 [`nmar`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md).
 
 ## Details
@@ -59,7 +59,7 @@ covariates in `a` and `b` and the population size are reproduced. At
 least one covariate must stand only left of `|` (instrument). An
 instrument can also be categorical or a nonlinear term, see
 Identification in
-[`tilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md).
+[`method_exptilt`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md).
 
 **Assumptions:**
 
@@ -100,11 +100,11 @@ Methodology, 5(2), 159–174.
 
 ## See also
 
-[`tilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md),
-[`selection_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md),
-[`mbc_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/mbc_engine.md),
-[`el_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md),
-[`categorical_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/categorical_engine.md)
+[`method_exptilt`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md),
+[`method_selection`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_selection.md),
+[`method_multibc`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_multibc.md),
+[`method_el`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_el.md),
+[`method_exptilt_categorical`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt_categorical.md)
 for categorical outcomes
 
 Tools for the result:
@@ -122,7 +122,7 @@ x1 <- rnorm(1000)
 x2 <- rnorm(1000)
 y <- 1 + x1 + x2 + rnorm(1000)
 y[runif(1000) > plogis(1.5 - 0.5 * y)] <- NA
-fit <- nmar(y ~ x1 + x2 | x2, data.frame(y, x1, x2), engine = calib_engine())
+fit <- nmar(y ~ x1 + x2 | x2, data.frame(y, x1, x2), method = method_calib())
 fit
 #> NMAR Result
 #> ------------

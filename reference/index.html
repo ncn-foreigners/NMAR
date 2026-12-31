@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -22,13 +22,13 @@
     <li><h6 class="dropdown-header" data-toc-skip>Tutorials</h6></li>
     <li><a class="dropdown-item" href="../articles/tutorial_empirical_likelihood.html">Empirical Likelihood</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial_exptilt.html">Exponential Tilting</a></li>
-    <li><a class="dropdown-item" href="../articles/tutorial_exptilt_nonparam.html">Exponential Tilting (Nonparametric)</a></li>
+    <li><a class="dropdown-item" href="../articles/tutorial_exptilt_categorical.html">Exponential Tilting for Categorical Outcomes</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial_induced_logit.html">Induced Logistic Regression</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Theory</h6></li>
     <li><a class="dropdown-item" href="../articles/el_empirical_likelihood_theory.html">Empirical Likelihood Theory for NMAR</a></li>
     <li><a class="dropdown-item" href="../articles/exptilt_theory.html">Exponential Tilting Theory</a></li>
-    <li><a class="dropdown-item" href="../articles/exptilt_nonparam_theory.html">Nonparametric Exponential Tilting Theory</a></li>
+    <li><a class="dropdown-item" href="../articles/exptilt_categorical_theory.html">Exponential Tilting for Categorical Outcomes: Theory</a></li>
     <li><a class="dropdown-item" href="../articles/induced_logit_theory.html">Induced Logistic Regression Theory for NMAR</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
@@ -48,7 +48,7 @@
     </div>
 
     <div class="section level2">
-      <h2 id="engines">Engines<a class="anchor" aria-label="anchor" href="#engines"></a></h2>
+      <h2 id="methods">Methods<a class="anchor" aria-label="anchor" href="#methods"></a></h2>
 
 
 
@@ -59,52 +59,66 @@
 
       <dl><dt>
 
-          <code><a href="calib_engine.html">calib_engine()</a></code>
+          <code><a href="method_calib.html">method_calib()</a></code>
 
         </dt>
-        <dd>Calibration engine for NMAR</dd>
+        <dd>Calibration weighting</dd>
 
         <dt>
 
-          <code><a href="categorical_engine.html">categorical_engine()</a></code>
+          <code><a href="method_el.html">method_el()</a></code>
 
         </dt>
-        <dd>Engine for categorical outcomes</dd>
+        <dd>Empirical likelihood</dd>
 
         <dt>
 
-          <code><a href="el_engine.html">el_engine()</a></code>
+          <code><a href="method_exptilt.html">method_exptilt()</a></code>
 
         </dt>
-        <dd>Empirical likelihood engine for NMAR</dd>
+        <dd>Exponential tilting</dd>
 
         <dt>
 
-          <code><a href="exptilt_engine.html">exptilt_engine()</a></code>
+          <code><a href="method_exptilt_categorical.html">method_exptilt_categorical()</a></code>
 
         </dt>
-        <dd>Exponential tilting engine for NMAR</dd>
+        <dd>Exponential tilting for categorical outcomes</dd>
 
         <dt>
 
-          <code><a href="exptilt_nonparam_engine.html">exptilt_nonparam_engine()</a></code>
+          <code><a href="method_induced_logit.html">method_induced_logit()</a></code>
 
         </dt>
-        <dd>Nonparametric exponential tilting engine for NMAR</dd>
+        <dd>Induced logistic regression</dd>
 
         <dt>
 
-          <code><a href="induced_logit_engine.html">induced_logit_engine()</a></code>
+          <code><a href="method_multibc.html">method_multibc()</a></code>
 
         </dt>
-        <dd>Induced logistic regression engine for NMAR</dd>
+        <dd>Multiple bias calibration</dd>
 
         <dt>
 
-          <code><a href="mbc_engine.html">mbc_engine()</a></code>
+          <code><a href="method_multirobust.html">method_multirobust()</a></code>
 
         </dt>
-        <dd>Multiple bias calibration engine for NMAR</dd>
+        <dd>Multiply robust calibration</dd>
+
+        <dt>
+
+          <code><a href="method_selection.html">method_selection()</a></code>
+
+        </dt>
+        <dd>Selection models</dd>
+
+        <dt>
+
+          <code><a href="method_semiparametric.html">method_semiparametric()</a></code>
+
+        </dt>
+        <dd>Semiparametric response model</dd>
 
         <dt>
 
@@ -112,13 +126,6 @@
 
         </dt>
         <dd>Pair of models for multiply robust calibration</dd>
-
-        <dt>
-
-          <code><a href="multirobust_engine.html">multirobust_engine()</a></code>
-
-        </dt>
-        <dd>Multiply robust calibration engine for NMAR</dd>
 
         <dt>
 
@@ -133,27 +140,6 @@
 
         </dt>
         <dd>Population totals and their source</dd>
-
-        <dt>
-
-          <code><a href="selection_engine.html">selection_engine()</a></code>
-
-        </dt>
-        <dd>Selection model engine for NMAR</dd>
-
-        <dt>
-
-          <code><a href="semiparametric_engine.html">semiparametric_engine()</a></code>
-
-        </dt>
-        <dd>Semiparametric response model</dd>
-
-        <dt>
-
-          <code><a href="tilt_engine.html">tilt_engine()</a></code>
-
-        </dt>
-        <dd>Exponential tilting engine with analytic standard errors</dd>
       </dl></div><div class="section level2">
       <h2 id="nmar">NMAR<a class="anchor" aria-label="anchor" href="#nmar"></a></h2>
 
@@ -169,7 +155,7 @@
           <code><a href="nmar.html">nmar()</a></code>
 
         </dt>
-        <dd>Not Missing at Random Estimation</dd>
+        <dd>Estimation with nonresponse that is not missing at random</dd>
       </dl></div><div class="section level2">
       <h2 id="result-analysis">Result analysis<a class="anchor" aria-label="anchor" href="#result-analysis"></a></h2>
 
@@ -210,13 +196,6 @@
 
         <dt>
 
-          <code><a href="print.nmar_result_exptilt.html">print(<i>&lt;nmar_result_exptilt&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Print method for Exponential Tilting results (engine-specific)</dd>
-
-        <dt>
-
           <code><a href="print.nmar_result_induced_logit.html">print(<i>&lt;nmar_result_induced_logit&gt;</i>)</a></code>
 
         </dt>
@@ -238,13 +217,6 @@
 
         <dt>
 
-          <code><a href="summary.nmar_result_exptilt.html">summary(<i>&lt;nmar_result_exptilt&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Summary method for Exponential Tilting results (engine-specific)</dd>
-
-        <dt>
-
           <code><a href="summary.nmar_result_induced_logit.html">summary(<i>&lt;nmar_result_induced_logit&gt;</i>)</a></code>
 
         </dt>
@@ -257,7 +229,7 @@
         </dt>
         <dd>Tidy summary for NMAR results</dd>
       </dl></div><div class="section level2">
-      <h2 id="engine-analysis">Engine analysis<a class="anchor" aria-label="anchor" href="#engine-analysis"></a></h2>
+      <h2 id="options-of-a-method">Options of a method<a class="anchor" aria-label="anchor" href="#options-of-a-method"></a></h2>
 
 
 
@@ -271,28 +243,28 @@
           <code><a href="engine_config.html">engine_config()</a></code>
 
         </dt>
-        <dd>Extract engine configuration</dd>
+        <dd>Options of a method as a list</dd>
 
         <dt>
 
           <code><a href="engine_name.html">engine_name()</a></code>
 
         </dt>
-        <dd>Canonical engine name</dd>
+        <dd>Identifier of a method</dd>
 
         <dt>
 
           <code><a href="format.nmar_engine.html">format(<i>&lt;nmar_engine&gt;</i>)</a></code>
 
         </dt>
-        <dd>Formatter for engines</dd>
+        <dd>One line with the options of a method</dd>
 
         <dt>
 
           <code><a href="print.nmar_engine.html">print(<i>&lt;nmar_engine&gt;</i>)</a></code>
 
         </dt>
-        <dd>Print method for engines</dd>
+        <dd>Print method for the options of a method</dd>
       </dl></div><div class="section level2">
       <h2 id="result-params">Result params<a class="anchor" aria-label="anchor" href="#result-params"></a></h2>
 

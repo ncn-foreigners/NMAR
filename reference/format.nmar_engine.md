@@ -1,6 +1,6 @@
-# Formatter for engines
+# One line with the options of a method
 
-Returns a single concise line summarizing an engine configuration.
+Returns a single line with the options of a method.
 
 ## Usage
 
@@ -13,7 +13,7 @@ format(x, ...)
 
 - x:
 
-  An engine object inheriting from \`nmar_engine\`.
+  Result of a function `method_*()`.
 
 - ...:
 

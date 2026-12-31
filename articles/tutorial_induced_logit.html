@@ -30,7 +30,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -47,13 +47,13 @@
     <li><h6 class="dropdown-header" data-toc-skip>Tutorials</h6></li>
     <li><a class="dropdown-item" href="../articles/tutorial_empirical_likelihood.html">Empirical Likelihood</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial_exptilt.html">Exponential Tilting</a></li>
-    <li><a class="dropdown-item" href="../articles/tutorial_exptilt_nonparam.html">Exponential Tilting (Nonparametric)</a></li>
+    <li><a class="dropdown-item" href="../articles/tutorial_exptilt_categorical.html">Exponential Tilting for Categorical Outcomes</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial_induced_logit.html">Induced Logistic Regression</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Theory</h6></li>
     <li><a class="dropdown-item" href="../articles/el_empirical_likelihood_theory.html">Empirical Likelihood Theory for NMAR</a></li>
     <li><a class="dropdown-item" href="../articles/exptilt_theory.html">Exponential Tilting Theory</a></li>
-    <li><a class="dropdown-item" href="../articles/exptilt_nonparam_theory.html">Nonparametric Exponential Tilting Theory</a></li>
+    <li><a class="dropdown-item" href="../articles/exptilt_categorical_theory.html">Exponential Tilting for Categorical Outcomes: Theory</a></li>
     <li><a class="dropdown-item" href="../articles/induced_logit_theory.html">Induced Logistic Regression Theory for NMAR</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
@@ -157,15 +157,16 @@ model (Step 2). If omitted, the missingness block defaults to
 <code>| 1</code>.</li>
 </ul>
 </li>
-<li>Choose the engine: <code>induced_logit_engine(...)</code>.</li>
+<li>Choose the method: <code>method = "induced_logit"</code>, or with
+options <code>method_induced_logit(...)</code>.</li>
 <li>Fit with <code>nmar(...)</code> and inspect with
 <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted()</a></code>, and
 <code>fit$diagnostics</code>.</li>
 </ul>
 <p>Minimal example:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">eng</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/induced_logit_engine.html">induced_logit_engine</a></span><span class="op">(</span>variance_method <span class="op">=</span> <span class="st">"none"</span>, standardize <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">y_miss</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x1</span>, data <span class="op">=</span> <span class="va">df</span>, engine <span class="op">=</span> <span class="va">eng</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">eng</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/method_induced_logit.html">method_induced_logit</a></span><span class="op">(</span>variance_method <span class="op">=</span> <span class="st">"none"</span>, standardize <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">y_miss</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x1</span>, data <span class="op">=</span> <span class="va">df</span>, method <span class="op">=</span> <span class="va">eng</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
@@ -199,7 +200,7 @@ assumptions.</p>
 <span><span class="op">)</span></span></code></pre></div>
 <p>Fit induced-logit:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">eng</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/induced_logit_engine.html">induced_logit_engine</a></span><span class="op">(</span></span>
+<code class="sourceCode R"><span><span class="va">eng</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/method_induced_logit.html">method_induced_logit</a></span><span class="op">(</span></span>
 <span>  variance_method <span class="op">=</span> <span class="st">"none"</span>,</span>
 <span>  standardize <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  on_failure <span class="op">=</span> <span class="st">"error"</span></span>
@@ -208,7 +209,7 @@ assumptions.</p>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span></span>
 <span>  formula <span class="op">=</span> <span class="va">y_miss</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x1</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">df</span>,</span>
-<span>  engine <span class="op">=</span> <span class="va">eng</span></span>
+<span>  method <span class="op">=</span> <span class="va">eng</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
@@ -220,7 +221,7 @@ assumptions.</p>
 <span><span class="co">#&gt; Variance notes: Variance skipped (variance_method='none') </span></span>
 <span><span class="co">#&gt; Total units: 400 </span></span>
 <span><span class="co">#&gt; Respondents: 135 </span></span>
-<span><span class="co">#&gt; Call: nmar(y_miss ~ x1 + x2 | x1, data = &lt;data.frame: N=400&gt;, engine = induced_logistic)</span></span>
+<span><span class="co">#&gt; Call: nmar(y_miss ~ x1 + x2 | x1, data = &lt;data.frame: N=400&gt;, method = "induced_logit")</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Induced-logit diagnostics:</span></span>
 <span><span class="co">#&gt;   eta_hat: 0.337500 </span></span>
@@ -335,7 +336,7 @@ defined as <code>-coef(mu_hat)</code>.</p>
 <div class="section level2">
 <h2 id="understanding-the-formula-blocks">Understanding the formula blocks<a class="anchor" aria-label="anchor" href="#understanding-the-formula-blocks"></a>
 </h2>
-<p>The induced-logit engine uses the two RHS blocks:</p>
+<p>The induced-logit method uses the two RHS blocks:</p>
 <ul>
 <li>Left block (mu): <code>y_miss ~ mu_covariates | ...</code> fits
 <span class="math inline">\hat\mu(x)</span> on respondents only.</li>
@@ -363,7 +364,7 @@ intercept and <span class="math inline">\hat\mu(x)</span>:</p>
 <code class="sourceCode R"><span><span class="va">fit_int_only</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span></span>
 <span>  formula <span class="op">=</span> <span class="va">y_miss</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">df</span>,</span>
-<span>  engine <span class="op">=</span> <span class="va">eng</span></span>
+<span>  method <span class="op">=</span> <span class="va">eng</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit_int_only</span><span class="op">)</span></span>
 <span><span class="co">#&gt; NMAR Model Summary</span></span>
@@ -374,7 +375,7 @@ intercept and <span class="math inline">\hat\mu(x)</span>:</p>
 <span><span class="co">#&gt; Variance notes: Variance skipped (variance_method='none') </span></span>
 <span><span class="co">#&gt; Total units: 400 </span></span>
 <span><span class="co">#&gt; Respondents: 135 </span></span>
-<span><span class="co">#&gt; Call: nmar(y_miss ~ x1 + x2, data = &lt;data.frame: N=400&gt;, engine = induced_logistic)</span></span>
+<span><span class="co">#&gt; Call: nmar(y_miss ~ x1 + x2, data = &lt;data.frame: N=400&gt;, method = "induced_logit")</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Induced-logit diagnostics:</span></span>
 <span><span class="co">#&gt;   eta_hat: 0.337500 </span></span>
@@ -391,14 +392,14 @@ intercept and <span class="math inline">\hat\mu(x)</span>:</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Gamma (paper; = -coef(mu_hat)): -0.671868</span></span></code></pre></div>
 <p>No-intercept mu models are allowed. When
-<code>standardize = TRUE</code>, the engine scales but does not center
+<code>standardize = TRUE</code>, the method scales but does not center
 mu predictors if the mu model omits the intercept so that fitted values
 are invariant:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_no_int</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span></span>
 <span>  formula <span class="op">=</span> <span class="va">y_miss</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">-</span> <span class="fl">1</span> <span class="op">|</span> <span class="va">x1</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">df</span>,</span>
-<span>  engine <span class="op">=</span> <span class="va">eng</span></span>
+<span>  method <span class="op">=</span> <span class="va">eng</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit_no_int</span><span class="op">)</span></span>
 <span><span class="co">#&gt; NMAR Model Summary</span></span>
@@ -409,7 +410,7 @@ are invariant:</p>
 <span><span class="co">#&gt; Variance notes: Variance skipped (variance_method='none') </span></span>
 <span><span class="co">#&gt; Total units: 400 </span></span>
 <span><span class="co">#&gt; Respondents: 135 </span></span>
-<span><span class="co">#&gt; Call: nmar(y_miss ~ x1 + x2 - 1 | x1, data = &lt;data.frame: N=400&gt;, engine = induced_logistic)</span></span>
+<span><span class="co">#&gt; Call: nmar(y_miss ~ x1 + x2 - 1 | x1, data = &lt;data.frame: N=400&gt;, method = "induced_logit")</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Induced-logit diagnostics:</span></span>
 <span><span class="co">#&gt;   eta_hat: 0.337500 </span></span>
@@ -439,7 +440,7 @@ response rate is very low or when the Step 2 induced logistic regression
 is unstable in some resamples.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">123</span><span class="op">)</span></span>
-<span><span class="va">eng_boot</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/induced_logit_engine.html">induced_logit_engine</a></span><span class="op">(</span></span>
+<span><span class="va">eng_boot</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/method_induced_logit.html">method_induced_logit</a></span><span class="op">(</span></span>
 <span>  variance_method <span class="op">=</span> <span class="st">"bootstrap"</span>,</span>
 <span>  bootstrap_reps <span class="op">=</span> <span class="fl">10</span>,</span>
 <span>  standardize <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -448,7 +449,7 @@ is unstable in some resamples.</p>
 <span><span class="va">fit_boot</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span></span>
 <span>  formula <span class="op">=</span> <span class="va">y_miss</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x1</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">df</span>,</span>
-<span>  engine <span class="op">=</span> <span class="va">eng_boot</span></span>
+<span>  method <span class="op">=</span> <span class="va">eng_boot</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/se.html">se</a></span><span class="op">(</span><span class="va">fit_boot</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 0.3528417</span></span>
@@ -469,7 +470,7 @@ this via:</p>
 <div class="section level2">
 <h2 id="survey-design-example">Survey design example<a class="anchor" aria-label="anchor" href="#survey-design-example"></a>
 </h2>
-<p>The engine supports <code>survey::survey.design</code> objects via a
+<p>The method supports <code>survey::survey.design</code> objects via a
 weight-based pseudo-likelihood extension. This survey path is not
 derived in the Li-Qin-Liu IID theory; it should be viewed as a pragmatic
 generalization that treats analysis weights as multiplicities in the
@@ -481,7 +482,7 @@ estimating equations.</p>
 <span><span class="va">w</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">df</span><span class="op">)</span>, <span class="fl">0.5</span>, <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="va">des</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/survey/man/svydesign.html" class="external-link">svydesign</a></span><span class="op">(</span>ids <span class="op">=</span> <span class="op">~</span><span class="fl">1</span>, weights <span class="op">=</span> <span class="op">~</span><span class="va">w</span>, data <span class="op">=</span> <span class="va">df</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">eng_svy</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/induced_logit_engine.html">induced_logit_engine</a></span><span class="op">(</span></span>
+<span><span class="va">eng_svy</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/method_induced_logit.html">method_induced_logit</a></span><span class="op">(</span></span>
 <span>  variance_method <span class="op">=</span> <span class="st">"none"</span>,</span>
 <span>  standardize <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  on_failure <span class="op">=</span> <span class="st">"error"</span>,</span>
@@ -491,7 +492,7 @@ estimating equations.</p>
 <span><span class="va">fit_svy</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span></span>
 <span>  formula <span class="op">=</span> <span class="va">y_miss</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x1</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">des</span>,</span>
-<span>  engine <span class="op">=</span> <span class="va">eng_svy</span></span>
+<span>  method <span class="op">=</span> <span class="va">eng_svy</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit_svy</span><span class="op">)</span></span>
 <span><span class="co">#&gt; NMAR Model Summary</span></span>
@@ -502,7 +503,7 @@ estimating equations.</p>
 <span><span class="co">#&gt; Variance notes: Variance skipped (variance_method='none') </span></span>
 <span><span class="co">#&gt; Total units: 503.2098 </span></span>
 <span><span class="co">#&gt; Respondents: 135 </span></span>
-<span><span class="co">#&gt; Call: nmar(y_miss ~ x1 + x2 | x1, data = &lt;survey.design: N=503.210&gt;, engine = induced_logistic)</span></span>
+<span><span class="co">#&gt; Call: nmar(y_miss ~ x1 + x2 | x1, data = &lt;survey.design: N=503.210&gt;, method = "induced_logit")</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Induced-logit diagnostics:</span></span>
 <span><span class="co">#&gt;   eta_hat: 0.329391 </span></span>
@@ -541,7 +542,7 @@ warning.</li>
 <span><span class="va">df_fpc</span><span class="op">$</span><span class="va">fpc</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">df_fpc</span><span class="op">)</span> <span class="op">+</span> <span class="fl">100L</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">df_fpc</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">des_fpc</span> <span class="op">&lt;-</span> <span class="fu">survey</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/survey/man/svydesign.html" class="external-link">svydesign</a></span><span class="op">(</span>ids <span class="op">=</span> <span class="op">~</span><span class="fl">1</span>, weights <span class="op">=</span> <span class="op">~</span><span class="va">w</span>, fpc <span class="op">=</span> <span class="op">~</span><span class="va">fpc</span>, data <span class="op">=</span> <span class="va">df_fpc</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">eng_strict</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/induced_logit_engine.html">induced_logit_engine</a></span><span class="op">(</span></span>
+<span><span class="va">eng_strict</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/method_induced_logit.html">method_induced_logit</a></span><span class="op">(</span></span>
 <span>  variance_method <span class="op">=</span> <span class="st">"none"</span>,</span>
 <span>  standardize <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  on_failure <span class="op">=</span> <span class="st">"error"</span>,</span>
@@ -549,20 +550,20 @@ warning.</li>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">strict_try</span> <span class="op">&lt;-</span> <span class="kw"><a href="https://rdrr.io/r/base/try.html" class="external-link">try</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">y_miss</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x1</span>, data <span class="op">=</span> <span class="va">des_fpc</span>, engine <span class="op">=</span> <span class="va">eng_strict</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">y_miss</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x1</span>, data <span class="op">=</span> <span class="va">des_fpc</span>, method <span class="op">=</span> <span class="va">eng_strict</span><span class="op">)</span>,</span>
 <span>  silent <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">inherits</a></span><span class="op">(</span><span class="va">strict_try</span>, <span class="st">"try-error"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span>
 <span></span>
-<span><span class="va">eng_warn</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/induced_logit_engine.html">induced_logit_engine</a></span><span class="op">(</span></span>
+<span><span class="va">eng_warn</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/method_induced_logit.html">method_induced_logit</a></span><span class="op">(</span></span>
 <span>  variance_method <span class="op">=</span> <span class="st">"none"</span>,</span>
 <span>  standardize <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  on_failure <span class="op">=</span> <span class="st">"error"</span>,</span>
 <span>  survey_design_policy <span class="op">=</span> <span class="st">"warn"</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">fit_warn</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">y_miss</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x1</span>, data <span class="op">=</span> <span class="va">des_fpc</span>, engine <span class="op">=</span> <span class="va">eng_warn</span><span class="op">)</span></span>
+<span><span class="va">fit_warn</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">y_miss</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x1</span>, data <span class="op">=</span> <span class="va">des_fpc</span>, method <span class="op">=</span> <span class="va">eng_warn</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning: induced-logit survey path: induced-logit survey implementation assumes weight-based estimating equations.</span></span>
 <span><span class="co">#&gt;   Detected design features: FPC.</span></span>
 <span><span class="co">#&gt;   These features can require additional probability/FPC handling beyond analysis weights.</span></span>
@@ -572,7 +573,7 @@ warning.</li>
 requires the suggested package <code>svrep</code>:</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">456</span><span class="op">)</span></span>
-<span><span class="va">eng_svy_boot</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/induced_logit_engine.html">induced_logit_engine</a></span><span class="op">(</span></span>
+<span><span class="va">eng_svy_boot</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/method_induced_logit.html">method_induced_logit</a></span><span class="op">(</span></span>
 <span>  variance_method <span class="op">=</span> <span class="st">"bootstrap"</span>,</span>
 <span>  bootstrap_reps <span class="op">=</span> <span class="fl">10</span>,</span>
 <span>  standardize <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -582,7 +583,7 @@ requires the suggested package <code>svrep</code>:</p>
 <span><span class="va">fit_svy_boot</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span></span>
 <span>  formula <span class="op">=</span> <span class="va">y_miss</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x1</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">des</span>,</span>
-<span>  engine <span class="op">=</span> <span class="va">eng_svy_boot</span></span>
+<span>  method <span class="op">=</span> <span class="va">eng_svy_boot</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/se.html">se</a></span><span class="op">(</span><span class="va">fit_svy_boot</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 0.3521416</span></span></code></pre></div>
@@ -677,13 +678,13 @@ numerical stability.</li>
 <code>control = list(maxit = ..., epsilon = ...)</code>.</li>
 </ul>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">eng_ctrl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/induced_logit_engine.html">induced_logit_engine</a></span><span class="op">(</span></span>
+<code class="sourceCode R"><span><span class="va">eng_ctrl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/method_induced_logit.html">method_induced_logit</a></span><span class="op">(</span></span>
 <span>  variance_method <span class="op">=</span> <span class="st">"none"</span>,</span>
 <span>  standardize <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>maxit <span class="op">=</span> <span class="fl">100</span><span class="op">)</span>,</span>
 <span>  on_failure <span class="op">=</span> <span class="st">"error"</span></span>
 <span><span class="op">)</span></span>
-<span><span class="va">fit_ctrl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">y_miss</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x1</span>, data <span class="op">=</span> <span class="va">df</span>, engine <span class="op">=</span> <span class="va">eng_ctrl</span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">fit_ctrl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">y_miss</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x1</span>, data <span class="op">=</span> <span class="va">df</span>, method <span class="op">=</span> <span class="va">eng_ctrl</span><span class="op">)</span></span></code></pre></div>
 <ul>
 <li>Survey designs: The survey path is a pseudo-likelihood extension.
 Calibrated and post-stratified designs are rejected. Designs with
@@ -760,21 +761,20 @@ the package website: <a href="https://ncn-foreigners.ue.poznan.pl/NMAR/articles/
 <span><span class="co">#&gt; [8] base     </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; other attached packages:</span></span>
-<span><span class="co">#&gt; [1] survey_4.5      survival_3.8-12 Matrix_1.7-6    NMAR_0.6.0     </span></span>
+<span><span class="co">#&gt; [1] survey_4.5      survival_3.8-12 Matrix_1.7-6    NMAR_0.7.0     </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
-<span><span class="co">#&gt;  [1] jsonlite_2.1.0    compiler_4.6.2    Rcpp_1.1.2        nleqslv_3.4.0    </span></span>
-<span><span class="co">#&gt;  [5] parallel_4.6.2    jquerylib_0.1.4   globals_0.21.0    splines_4.6.2    </span></span>
-<span><span class="co">#&gt;  [9] systemfonts_1.3.6 textshaping_1.1.0 yaml_2.3.12       fastmap_1.2.0    </span></span>
-<span><span class="co">#&gt; [13] lattice_0.23-1    R6_2.6.1          generics_0.1.4    Formula_1.2-6    </span></span>
-<span><span class="co">#&gt; [17] knitr_1.53        MASS_7.3-66       future_1.83.0     desc_1.4.3       </span></span>
-<span><span class="co">#&gt; [21] DBI_1.4.0         bslib_0.12.0      rlang_1.3.0       cachem_1.1.0     </span></span>
-<span><span class="co">#&gt; [25] xfun_0.64         fs_2.1.0          sass_0.5.0        svrep_0.9.2      </span></span>
-<span><span class="co">#&gt; [29] otel_0.3.0        cli_3.6.6         pkgdown_2.2.1     progressr_1.2.0  </span></span>
-<span><span class="co">#&gt; [33] digest_0.6.39     lifecycle_1.0.5   evaluate_1.0.5    lpSolve_5.6.23   </span></span>
-<span><span class="co">#&gt; [37] listenv_1.2.0     codetools_0.2-20  ragg_1.6.0        mitools_2.7      </span></span>
-<span><span class="co">#&gt; [41] parallelly_1.50.0 rmarkdown_2.33    tools_4.6.2       htmltools_0.5.9  </span></span>
-<span><span class="co">#&gt; [45] sampling_2.11</span></span></code></pre></div>
+<span><span class="co">#&gt;  [1] jsonlite_2.1.0    compiler_4.6.2    Rcpp_1.1.2        parallel_4.6.2   </span></span>
+<span><span class="co">#&gt;  [5] jquerylib_0.1.4   globals_0.21.0    splines_4.6.2     systemfonts_1.3.6</span></span>
+<span><span class="co">#&gt;  [9] textshaping_1.1.0 yaml_2.3.12       fastmap_1.2.0     lattice_0.23-1   </span></span>
+<span><span class="co">#&gt; [13] R6_2.6.1          generics_0.1.4    Formula_1.2-6     knitr_1.53       </span></span>
+<span><span class="co">#&gt; [17] MASS_7.3-66       future_1.83.0     desc_1.4.3        DBI_1.4.0        </span></span>
+<span><span class="co">#&gt; [21] bslib_0.12.0      rlang_1.3.0       cachem_1.1.0      xfun_0.64        </span></span>
+<span><span class="co">#&gt; [25] fs_2.1.0          sass_0.5.0        svrep_0.9.2       otel_0.3.0       </span></span>
+<span><span class="co">#&gt; [29] cli_3.6.6         pkgdown_2.2.1     progressr_1.2.0   digest_0.6.39    </span></span>
+<span><span class="co">#&gt; [33] lifecycle_1.0.5   evaluate_1.0.5    lpSolve_5.6.23    listenv_1.2.0    </span></span>
+<span><span class="co">#&gt; [37] codetools_0.2-20  ragg_1.6.0        mitools_2.7       parallelly_1.50.0</span></span>
+<span><span class="co">#&gt; [41] rmarkdown_2.33    tools_4.6.2       htmltools_0.5.9   sampling_2.11</span></span></code></pre></div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

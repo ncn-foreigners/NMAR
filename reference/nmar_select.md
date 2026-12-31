@@ -17,9 +17,9 @@ nmar_select(object, ..., data = NULL)
   Result of
   [`nmar`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md)
   with
-  [`tilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
+  [`method_exptilt`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md)
   or
-  [`selection_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md)
+  [`method_selection`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_selection.md)
   (not `"heckman"`). It supplies the data, the outcome model and the
   link. The covariates of all nonrespondents must be observed.
 
@@ -96,7 +96,7 @@ set.seed(1)
 d <- data.frame(age = runif(1000, 25, 64), size = 1 + rpois(1000, 1.5))
 d$y <- 7 + 0.03 * d$age - 0.1 * d$size + rnorm(1000, 0, 0.4)
 d$y[runif(1000) > plogis(6.3 - 0.8 * d$y + 0.1 * d$size)] <- NA
-fit <- nmar(y ~ age + size | size, d, engine = tilt_engine())
+fit <- nmar(y ~ age + size | size, d, method = method_exptilt())
 nmar_select(fit, "without y" = ~ size, "with y" = ~ size + y, interaction = ~ size * y)
 #> Response models compared on the observed likelihood (n = 1000, r = 515)
 #> 

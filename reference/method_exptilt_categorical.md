@@ -1,4 +1,4 @@
-# Engine for categorical outcomes
+# Exponential tilting for categorical outcomes
 
 Estimates the shares of the categories of an outcome with two or more
 categories. Combines a response model that contains the outcome with the
@@ -9,7 +9,7 @@ distribution of the categories among respondents (Riddles, Kim and Im,
 ## Usage
 
 ``` r
-categorical_engine(
+method_exptilt_categorical(
   outcome_model = c("auto", "cells", "logit"),
   interactions = FALSE,
   link = c("logit", "probit", "cloglog"),
@@ -27,9 +27,9 @@ categorical_engine(
 - interactions:
 
   If `TRUE`, the effect of the outcome on response differs between the
-  values of `b`, as in
-  [`exptilt_nonparam_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_nonparam_engine.md).
-  This needs more categories of the instruments.
+  values of `b`. With `outcome_model = "cells"` this is the fully
+  nonparametric approach of Riddles, Kim and Im (2016, Appendix 2). It
+  needs more categories of the instruments.
 
 - link:
 
@@ -48,7 +48,7 @@ categorical_engine(
 
 ## Value
 
-An engine object for
+An object for the argument `method` of
 [`nmar`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md).
 The fitted object has one estimate per category: `y_hat` and `se` are
 vectors, [`vcov()`](https://rdrr.io/r/stats/vcov.html) returns their
@@ -60,9 +60,7 @@ covariance matrix.
 is `NA` for nonrespondents, and on the covariates `b`. The distribution
 of `y` among respondents depends on `a` and `b`. At least one covariate
 must stand only left of `|` (instrument). All covariates must be
-observed for nonrespondents. This order is the opposite of that in
-[`exptilt_nonparam_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_nonparam_engine.md),
-where the covariates of the response model stand left of `|`.
+observed for nonrespondents.
 
 The outcome is a factor or character variable; other outcomes are
 converted to a factor. Tables of counts must have one row per unit, see
@@ -127,13 +125,13 @@ of Survey Statistics and Methodology, 4(2), 215–245.
 
 ## See also
 
-[`tilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
+[`method_exptilt`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md)
 for numeric outcomes
 
 ## Examples
 
 ``` r
-# Exit poll: from counts to one row per voter, NA for refusals
+# Exit poll: one row for each combination with the number of voters, NA for refusals
 data(voting)
 parties <- c("Voted_A", "Voted_B", "Other", "Refusal")
 polls <- data.frame(
@@ -141,16 +139,23 @@ polls <- data.frame(
   vote = rep(c("A", "B", "Other", NA), each = 8),
   n = unlist(voting[parties])
 )
-polls <- polls[rep(1:32, polls$n), ]
+head(polls)
+#>   Gender Age_group vote   n
+#> 1   Male     20-29    A  93
+#> 2   Male     30-39    A 104
+#> 3   Male     40-49    A 146
+#> 4   Male       50+    A 560
+#> 5 Female     20-29    A 106
+#> 6 Female     30-39    A 129
 
 # Response depends on the vote and gender, age is the instrument. All voters of B
 # are estimated to respond, hence the warning.
-fit <- nmar(vote ~ Age_group | Gender, polls, engine = categorical_engine())
+fit <- nmar(vote ~ Age_group | Gender, polls, method = "exptilt_categorical", counts = n)
 #> Warning: Boundary solution: all units of B are estimated to respond. The shares can be used; standard errors are not available at a boundary solution and are NA.
 fit
 #> NMAR Result
 #> ------------
-#> Estimator: tilting for a categorical outcome, shares of respondents in cells
+#> Estimator: exponential tilting, categorical outcome, shares of respondents in cells
 #> Response model: logit, voteB + voteOther + GenderMale
 #> Instruments: Age_group
 #> Respondents: 3728 of 4473

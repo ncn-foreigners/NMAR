@@ -5,12 +5,12 @@ effect of the outcome has a given form (Kim and Yu, 2011; Shao and Wang,
 2016). Use it with
 [`nmar`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md)
 if the log odds of response may not be linear in the covariates, as the
-other engines assume.
+other methods assume.
 
 ## Usage
 
 ``` r
-semiparametric_engine(bandwidth = NULL, variance = NULL, control = list())
+method_semiparametric(bandwidth = NULL, variance = NULL, control = list())
 ```
 
 ## Arguments
@@ -38,7 +38,7 @@ semiparametric_engine(bandwidth = NULL, variance = NULL, control = list())
 
 ## Value
 
-An engine object for
+An object for the argument `method` of
 [`nmar`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md).
 
 ## Details
@@ -48,7 +48,7 @@ An engine object for
 function \\g\\. **You do not specify** \\g\\: it is estimated from the
 data, and you only choose its covariates, those right of `|`. For a
 function with a form that you choose, use
-[`tilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
+[`method_exptilt`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md)
 with, for example, `poly(b, 2)` right of `|`. The outcome is numeric or
 0/1. At least one covariate must stand only left of `|` (instrument);
 functions of `b`, such as `I(b^2)`, are no instruments here. All
@@ -96,7 +96,7 @@ model of `y` is correct.
 coverage of 95% intervals in 400 simulated samples of 1000 units. The
 mean of `y` contains the same \\g\\; the respondents' mean had a bias
 between -0.30 and -0.15. The other two columns are
-[`tilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
+[`method_exptilt`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md)
 with linear effects and with natural splines without interactions (4
 degrees of freedom, 3 for each of two covariates) on both sides of `|`:
 
@@ -140,7 +140,7 @@ in two ways:
 
 - If the covariates of nonrespondents are not known, but their totals
   are, use
-  [`calib_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/calib_engine.md)`(totals = )`.
+  [`method_calib`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_calib.md)`(totals = )`.
   For categories in `b` it has the same response model:
   `y ~ a + region | region`.
 
@@ -160,7 +160,7 @@ mean of `y` with these weights is slightly different from the reported
 one. The functions
 [`nmar_diagnostics()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_diagnostics.md),
 [`nmar_replicate()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_replicate.md)
-and other tools for results do not support this engine.
+and other tools for results do not support this method.
 
 ## References
 
@@ -185,8 +185,8 @@ Statistics, 50(4), 1795–1817.
 
 ## See also
 
-[`tilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md),
-[`calib_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/calib_engine.md)
+[`method_exptilt`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md),
+[`method_calib`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_calib.md)
 
 ## Examples
 
@@ -199,7 +199,7 @@ g <- 1 + 1.2 * sin(2 * x2)
 y <- g + 0.8 * x1 + rnorm(n)
 y[runif(n) > plogis(g - 0.5 * y)] <- NA
 d <- data.frame(y, x1, x2, region = sample(c("a", "b"), n, TRUE))
-fit <- nmar(y ~ x1 | x2, d, engine = semiparametric_engine())
+fit <- nmar(y ~ x1 | x2, d, method = method_semiparametric())
 fit
 #> NMAR Result
 #> ------------
@@ -217,7 +217,7 @@ curve(1 + 1.2 * sin(2 * x), add = TRUE, col = 2)
 
 
 # another function in each region
-nmar(y ~ x1 | x2 + region, d, engine = semiparametric_engine())
+nmar(y ~ x1 | x2 + region, d, method = method_semiparametric())
 #> NMAR Result
 #> ------------
 #> Estimator: semiparametric response model, normal working model

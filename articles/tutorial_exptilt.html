@@ -16,15 +16,6 @@
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Exponential Tilting">
-<meta name="description" content="Minsun Kim Riddles, Jae Kwang Kim, Jongho Im &lt;br&gt;
-A Propensity-score-adjustment Method for Nonignorable Nonresponse &lt;br&gt;
-https://doi.org/10.1093/jssam/smv047
-">
-<meta property="og:description" content="Minsun Kim Riddles, Jae Kwang Kim, Jongho Im &lt;br&gt;
-A Propensity-score-adjustment Method for Nonignorable Nonresponse &lt;br&gt;
-https://doi.org/10.1093/jssam/smv047
-">
-<meta property="og:image" content="https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/logo.png">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -34,7 +25,7 @@ https://doi.org/10.1093/jssam/smv047
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -51,13 +42,13 @@ https://doi.org/10.1093/jssam/smv047
     <li><h6 class="dropdown-header" data-toc-skip>Tutorials</h6></li>
     <li><a class="dropdown-item" href="../articles/tutorial_empirical_likelihood.html">Empirical Likelihood</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial_exptilt.html">Exponential Tilting</a></li>
-    <li><a class="dropdown-item" href="../articles/tutorial_exptilt_nonparam.html">Exponential Tilting (Nonparametric)</a></li>
+    <li><a class="dropdown-item" href="../articles/tutorial_exptilt_categorical.html">Exponential Tilting for Categorical Outcomes</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial_induced_logit.html">Induced Logistic Regression</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Theory</h6></li>
     <li><a class="dropdown-item" href="../articles/el_empirical_likelihood_theory.html">Empirical Likelihood Theory for NMAR</a></li>
     <li><a class="dropdown-item" href="../articles/exptilt_theory.html">Exponential Tilting Theory</a></li>
-    <li><a class="dropdown-item" href="../articles/exptilt_nonparam_theory.html">Nonparametric Exponential Tilting Theory</a></li>
+    <li><a class="dropdown-item" href="../articles/exptilt_categorical_theory.html">Exponential Tilting for Categorical Outcomes: Theory</a></li>
     <li><a class="dropdown-item" href="../articles/induced_logit_theory.html">Induced Logistic Regression Theory for NMAR</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
@@ -93,283 +84,275 @@ https://doi.org/10.1093/jssam/smv047
     
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/ncn-foreigners/NMAR" class="external-link">NMAR</a></span><span class="op">)</span></span></code></pre></div>
+<p><code>method = "exptilt"</code> estimates a mean when response
+depends on the outcome itself. It combines</p>
+<ul>
+<li>a <strong>response model</strong>: the probability of response
+depends on the outcome and on some covariates,</li>
+<li>an <strong>outcome model</strong> for the respondents, for example a
+normal linear regression.</li>
+</ul>
+<p>Together they give the distribution of the outcome for
+nonrespondents: it is the respondents’ distribution, tilted by the
+response model. The equations are in the vignette <em>Exponential
+Tilting Theory</em>.</p>
+<p>The covariates must be known for all nonrespondents. If only totals
+are known, use <code>method = "calib"</code>.</p>
 <div class="section level2">
-<h2 id="overview">Overview<a class="anchor" aria-label="anchor" href="#overview"></a>
+<h2 id="formula">Formula<a class="anchor" aria-label="anchor" href="#formula"></a>
 </h2>
-<p>This vignette demonstrates the Parametric Exponential Tilting
-estimator for handling Not Missing at Random (NMAR). This method
-implements the maximum likelihood approach described in Riddles, Kim,
-and Im (2016)</p>
-</div>
-<div class="section level2">
-<h2 id="input-data">Input data<a class="anchor" aria-label="anchor" href="#input-data"></a>
-</h2>
-<p>This method is applicable when: - Data is individual-level with both
-the outcome variable and auxiliary covariates. - The outcome variable
-follows a known distribution (e.g., normal).</p>
-<div class="section level3">
-<h3 id="required-structure">Required Structure<a class="anchor" aria-label="anchor" href="#required-structure"></a>
-</h3>
+<p><code>y ~ a | b</code></p>
 <ul>
 <li>
-<strong>Outcome Variable</strong>: A continuous variable subject to
-nonresponse (e.g., <code>y</code>).</li>
+<code>y</code> is the outcome, <code>NA</code> for
+nonrespondents.</li>
 <li>
-<strong>Outcome covariates</strong>: Variables related to the
-outcome (e.g., <code>x</code>).</li>
+<code>a</code>, left of <code>|</code>: covariates of the outcome
+model.</li>
 <li>
-<strong>Response covariates</strong>: (optional) Variables that
-affect response directly, besides the outcome.</li>
+<code>b</code>, right of <code>|</code>: covariates of the response
+model. They enter the outcome model too. The outcome is always in the
+response model; you can write it, <code>y ~ a | y + b</code>.</li>
 <li>
-<strong>Instrument</strong>: At least one outcome covariate that is
-not a response covariate. It is related to the outcome, but not to
-response given the outcome and the response covariates.</li>
+<strong>Instrument</strong>: at least one covariate must stand only
+left of <code>|</code>. It is related to <code>y</code>, but does not
+affect response given <code>y</code> and <code>b</code>. Without it the
+effect of <code>y</code> on response cannot be estimated.</li>
 </ul>
+</div>
+<div class="section level2">
+<h2 id="first-example">First example<a class="anchor" aria-label="anchor" href="#first-example"></a>
+</h2>
+<p>The data <code>riddles_case1</code> are simulated as in Riddles, Kim
+and Im (2016). Response depends only on the outcome, and <code>x</code>
+is the instrument. The column <code>y_true</code> has the values of all
+units.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1108</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">riddles_case1</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">riddles_case1</span><span class="op">)</span></span>
 <span><span class="co">#&gt;            x          y     y_true delta</span></span>
 <span><span class="co">#&gt; 1 0.45763402 -1.7736289 -1.7736289     1</span></span>
 <span><span class="co">#&gt; 2 0.51906283         NA -0.4653327     0</span></span>
 <span><span class="co">#&gt; 3 0.46298539         NA -0.5328213     0</span></span>
 <span><span class="co">#&gt; 4 1.59425312         NA -0.7447774     0</span></span>
 <span><span class="co">#&gt; 5 1.33728505  0.6900794  0.6900794     1</span></span>
-<span><span class="co">#&gt; 6 0.07122291  0.7444041  0.7444041     1</span></span></code></pre></div>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">y_original</span> <span class="op">&lt;-</span> <span class="va">riddles_case1</span><span class="op">$</span><span class="va">y_true</span> <span class="co"># to compare with true values</span></span></code></pre></div>
-</div>
-</div>
-<div class="section level2">
-<h2 id="engine-configuration">Engine Configuration<a class="anchor" aria-label="anchor" href="#engine-configuration"></a>
-</h2>
-<p>The estimation is configured using <code>exptilt_engine</code>.
-Critical parameters include the assumed outcome density for respondents
-and the variance estimation method</p>
-<p>The model is specified via a formula:
-<code>Outcome ~ Outcome_Covariates | Response_Covariates</code>.</p>
-<ul>
-<li>
-<strong>LHS</strong>: The outcome variable (<code>Y</code>)
-containing missing values. It always enters the response model.</li>
-<li>
-<strong>RHS, left of <code>|</code></strong>: Covariates of the
-outcome model. Those that are not repeated right of <code>|</code> are
-the instruments.</li>
-<li>
-<strong>RHS, right of <code>|</code></strong>: Covariates of the
-response model. They also enter the outcome model. Without
-<code>|</code>, response depends on the outcome only.</li>
-</ul>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Exptilt engine configuration</span></span>
-<span><span class="va">exptilt_config</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/exptilt_engine.html">exptilt_engine</a></span><span class="op">(</span></span>
-<span>  y_dens <span class="op">=</span> <span class="st">'normal'</span>, <span class="co"># Assume f(y|x, delta=1) is Normal</span></span>
-<span>  family <span class="op">=</span> <span class="st">'logit'</span>, <span class="co"># Logit link for response probability</span></span>
-<span>  variance_method <span class="op">=</span> <span class="st">'bootstrap'</span>, <span class="co"># 50 replicates, see bootstrap_reps</span></span>
-<span>  standardize <span class="op">=</span> <span class="cn">FALSE</span></span>
-<span><span class="op">)</span></span>
+<span><span class="co">#&gt; 6 0.07122291  0.7444041  0.7444041     1</span></span>
 <span></span>
-<span><span class="va">formula</span> <span class="op">=</span> <span class="va">y</span> <span class="op">~</span><span class="va">x</span></span>
-<span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span>formula <span class="op">=</span> <span class="va">formula</span>, data <span class="op">=</span> <span class="va">riddles_case1</span>, engine <span class="op">=</span> <span class="va">exptilt_config</span>, trace_level <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="results">Results<a class="anchor" aria-label="anchor" href="#results"></a>
-</h2>
-<p>The function returns an object containing the estimated coefficients
-for the response model and the adjusted mean estimate for the
-outcome.</p>
-<p>The adjusted mean is calculated using propensity score weighting,
-where the weights are derived from the fitted nonignorable response
-model</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span>
-<span><span class="co">#&gt; NMAR Result (Exponential tilting)</span></span>
-<span><span class="co">#&gt; -------------------------------</span></span>
-<span><span class="co">#&gt; y mean: -1.003283 (0.070639)</span></span>
-<span><span class="co">#&gt; Converged: TRUE </span></span>
-<span><span class="co">#&gt; Variance method: bootstrap </span></span>
-<span><span class="co">#&gt; Estimator: exponential_tilting </span></span>
-<span><span class="co">#&gt; Sample size: 500 (respondents: 368)</span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x</span>, data <span class="op">=</span> <span class="va">riddles_case1</span>, method <span class="op">=</span> <span class="st">"exptilt"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
+<span><span class="co">#&gt; NMAR Result</span></span>
+<span><span class="co">#&gt; ------------</span></span>
+<span><span class="co">#&gt; Estimator: exponential tilting, Morikawa-Kim score</span></span>
+<span><span class="co">#&gt; Response model: logit, y</span></span>
+<span><span class="co">#&gt; Instruments: x</span></span>
+<span><span class="co">#&gt; Respondents: 368 of 500</span></span>
+<span><span class="co">#&gt; Mean of respondents: -1.071569</span></span>
+<span><span class="co">#&gt; Mean of y: -1.001803 (se 0.067356, 95% CI: -1.133818, -0.869788)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Exptilt diagnostics:</span></span>
-<span><span class="co">#&gt;   Loss value: 0.000000 -0.000000 </span></span>
-<span><span class="co">#&gt;   Iterations: 4 </span></span>
-<span><span class="co">#&gt;   Variance method: bootstrap </span></span>
-<span><span class="co">#&gt;   Bootstrap reps: 50 </span></span>
-<span><span class="co">#&gt;   Stopping threshold: 1e-06</span></span></code></pre></div>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span>
-<span><span class="co">#&gt; (Intercept)           y </span></span>
-<span><span class="co">#&gt;   0.8631302  -0.1720469</span></span></code></pre></div>
-<p>Comparing the results to the true population mean (known from the
-synthetic generation) demonstrates the bias correction.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">y_true_mean</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">riddles_case1</span><span class="op">$</span><span class="va">y_true</span><span class="op">)</span></span>
-<span><span class="va">est_mean</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">y_hat</span><span class="op">)</span></span>
-<span><span class="va">se</span> <span class="op">&lt;-</span> <span class="va">res</span><span class="op">$</span><span class="va">se</span></span>
+<span><span class="co">#&gt; Response model:</span></span>
+<span><span class="co">#&gt;              Estimate Std. Error   z value Pr(&gt;|z|)</span></span>
+<span><span class="co">#&gt; (Intercept)  0.859845   0.148657  5.784069 0.000000</span></span>
+<span><span class="co">#&gt; y           -0.176190   0.129215 -1.363543 0.172711</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">'Estimated (NMAR) Mean:'</span>, <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">'%.4f'</span>, <span class="va">est_mean</span><span class="op">)</span>,</span>
-<span>    <span class="st">' (SE:'</span>, <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">'%.4f'</span>, <span class="va">se</span><span class="op">)</span>, <span class="st">')\n'</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Estimated (NMAR) Mean: -1.0033  (SE: 0.0706 )</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">'True Y Mean:          '</span>, <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">'%.4f'</span>, <span class="va">y_true_mean</span><span class="op">)</span>, <span class="st">'\n'</span><span class="op">)</span></span>
-<span><span class="co">#&gt; True Y Mean:           -1.0105</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">'Naive (MCAR) Mean:     '</span>, <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">'%.4f'</span>, <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">riddles_case1</span><span class="op">$</span><span class="va">y</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span>, <span class="st">'\n'</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Naive (MCAR) Mean:      -1.0716</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>all_units <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">riddles_case1</span><span class="op">$</span><span class="va">y_true</span><span class="op">)</span>,</span>
+<span>  respondents <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">riddles_case1</span><span class="op">$</span><span class="va">y</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
+<span>  exptilt <span class="op">=</span> <span class="va">fit</span><span class="op">$</span><span class="va">y_hat</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   all_units respondents     exptilt </span></span>
+<span><span class="co">#&gt;   -1.010526   -1.071569   -1.001803</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="response-covariates">Response covariates<a class="anchor" aria-label="anchor" href="#response-covariates"></a>
+<h2 id="covariates-in-the-response-model">Covariates in the response model<a class="anchor" aria-label="anchor" href="#covariates-in-the-response-model"></a>
 </h2>
 <p>Here response depends on the outcome and on <code>x1</code>, and
 <code>x2</code> is the instrument. The true mean is 1.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">1500</span></span>
 <span><span class="va">x1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span>
 <span><span class="va">x2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span>
 <span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fl">1</span> <span class="op">+</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="va">x1</span> <span class="op">+</span> <span class="fl">0.8</span> <span class="op">*</span> <span class="va">x2</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span>, sd <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span></span>
 <span><span class="va">observed</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="fl">0.9</span> <span class="op">+</span> <span class="fl">0.3</span> <span class="op">*</span> <span class="va">x1</span> <span class="op">-</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="va">y</span><span class="op">)</span></span>
-<span><span class="va">dat</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">observed</span>, <span class="va">y</span>, <span class="cn">NA</span><span class="op">)</span>, <span class="va">x1</span>, <span class="va">x2</span><span class="op">)</span></span>
+<span><span class="va">dat</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">observed</span>, <span class="va">y</span>, <span class="cn">NA</span><span class="op">)</span>, <span class="va">x1</span>, <span class="va">x2</span>, w <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="va">n</span>, <span class="fl">1</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x1</span>, data <span class="op">=</span> <span class="va">dat</span>, engine <span class="op">=</span> <span class="fu"><a href="../reference/exptilt_engine.html">exptilt_engine</a></span><span class="op">(</span>variance_method <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>respondents <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">dat</span><span class="op">$</span><span class="va">y</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, tilting <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">y_hat</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; respondents     tilting </span></span>
-<span><span class="co">#&gt;   0.7719791   0.9971366</span></span></code></pre></div>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x1</span>, data <span class="op">=</span> <span class="va">dat</span>, method <span class="op">=</span> <span class="st">"exptilt"</span><span class="op">)</span></span>
+<span><span class="va">fit</span></span>
+<span><span class="co">#&gt; NMAR Result</span></span>
+<span><span class="co">#&gt; ------------</span></span>
+<span><span class="co">#&gt; Estimator: exponential tilting, Morikawa-Kim score</span></span>
+<span><span class="co">#&gt; Response model: logit, y + x1</span></span>
+<span><span class="co">#&gt; Instruments: x2</span></span>
+<span><span class="co">#&gt; Respondents: 915 of 1500</span></span>
+<span><span class="co">#&gt; Mean of respondents: 0.771979</span></span>
+<span><span class="co">#&gt; Mean of y: 1.002682 (se 0.042159, 95% CI: 0.920051, 1.085312)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
+<span><span class="co">#&gt; (Intercept)           y          x1 </span></span>
+<span><span class="co">#&gt;   0.9338144  -0.4520102   0.2934464</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
+<span><span class="co">#&gt;       2.5 %   97.5 %</span></span>
+<span><span class="co">#&gt; y 0.9200514 1.085312</span></span></code></pre></div>
+<p><code><a href="../reference/nmar_diagnostics.html">nmar_diagnostics()</a></code> shows whether the instrument is
+strong enough, <code><a href="../reference/nmar_gof.html">nmar_gof()</a></code> whether the outcome model fits
+the respondents:</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/nmar_diagnostics.html">nmar_diagnostics</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Diagnostics for the response model</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; First-stage F for the excluded covariates (x2):</span></span>
+<span><span class="co">#&gt;   F(1, 912) = 658, partial correlation with y 0.723</span></span>
+<span><span class="co">#&gt; Weights w/p: smallest p 0.293, largest share of the total 0.00227, effective sample size 873 of 915</span></span>
+<span><span class="fu"><a href="../reference/nmar_gof.html">nmar_gof</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Goodness of fit of the respondents' model; parametric bootstrap, B = 500 </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;                KS     CM     AD</span></span>
+<span><span class="co">#&gt; statistic 0.01503 0.0292 0.2171</span></span>
+<span><span class="co">#&gt; p.value   0.92610 0.8762 0.8782</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="survey-designs">Survey designs<a class="anchor" aria-label="anchor" href="#survey-designs"></a>
+<h2 id="options">Options<a class="anchor" aria-label="anchor" href="#options"></a>
 </h2>
-<p>The engine supports survey.design objects. When provided, the
-algorithm incorporates sampling weights into the likelihood estimation
-and the final propensity score weighting.</p>
-<p>The weights affect both the estimation of the respondent density
-f(y∣x) and the solution to the mean score equation, ensuring
-population-level inference</p>
+<p>Options are given with <code><a href="../reference/method_exptilt.html">method_exptilt()</a></code>.</p>
+<p><strong>Score.</strong> <code>"morikawa"</code> (Morikawa and Kim,
+2021) is the default for a normal outcome and a logit link. The response
+model must be correct, but a wrong outcome model only costs precision.
+<code>"riddles"</code> (Riddles, Kim and Im, 2016) is used for other
+outcomes and links and needs both models to be correct.</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x1</span>, data <span class="op">=</span> <span class="va">dat</span>, method <span class="op">=</span> <span class="fu"><a href="../reference/method_exptilt.html">method_exptilt</a></span><span class="op">(</span>score <span class="op">=</span> <span class="st">"riddles"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; NMAR Result</span></span>
+<span><span class="co">#&gt; ------------</span></span>
+<span><span class="co">#&gt; Estimator: exponential tilting, Riddles-Kim-Im score</span></span>
+<span><span class="co">#&gt; Response model: logit, y + x1</span></span>
+<span><span class="co">#&gt; Instruments: x2</span></span>
+<span><span class="co">#&gt; Respondents: 915 of 1500</span></span>
+<span><span class="co">#&gt; Mean of respondents: 0.771979</span></span>
+<span><span class="co">#&gt; Mean of y: 1.002912 (se 0.042233, 95% CI: 0.920137, 1.085686)</span></span></code></pre></div>
+<p><strong>Other outcomes.</strong> <code>family</code> gives the
+outcome model: <code><a href="https://rdrr.io/r/stats/family.html" class="external-link">binomial()</a></code>, <code><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson()</a></code>,
+<code>Gamma("log")</code>, <code>"lognormal"</code>,
+<code>"exponential"</code> or a distribution made with
+<code><a href="../reference/nmar_family.html">nmar_family()</a></code>.</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">dat</span><span class="op">$</span><span class="va">high</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">dat</span><span class="op">$</span><span class="va">y</span> <span class="op">&gt;</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">high</span> <span class="op">~</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x1</span>, data <span class="op">=</span> <span class="va">dat</span>, method <span class="op">=</span> <span class="fu"><a href="../reference/method_exptilt.html">method_exptilt</a></span><span class="op">(</span>family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">binomial</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; NMAR Result</span></span>
+<span><span class="co">#&gt; ------------</span></span>
+<span><span class="co">#&gt; Estimator: exponential tilting, Riddles-Kim-Im score</span></span>
+<span><span class="co">#&gt; Response model: logit, high + x1</span></span>
+<span><span class="co">#&gt; Instruments: x2</span></span>
+<span><span class="co">#&gt; Respondents: 915 of 1500</span></span>
+<span><span class="co">#&gt; Mean of respondents: 0.424044</span></span>
+<span><span class="co">#&gt; Mean of high: 0.527932 (se 0.017915, 95% CI: 0.492819, 0.563044)</span></span></code></pre></div>
+<p>For an outcome with several categories use
+<code>method = "exptilt_categorical"</code>.</p>
+<p><strong>Skewed outcomes and fractional weights.</strong> Incomes are
+often log-normal, and response often falls with income. Then the
+expected values of nonrespondents under the model do not exist. With
+<code>expectation = "fractional"</code>, the default for
+<code>"lognormal"</code> and <code>"exponential"</code>, they are
+weighted means over the outcomes of respondents, as in Riddles, Kim and
+Im (2016). The standard error comes from a bootstrap with 50 samples;
+use <code>bootstrap_reps</code> for another number and
+<code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> to reproduce it.</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2</span><span class="op">)</span></span>
+<span><span class="va">income</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fl">0.5</span> <span class="op">+</span> <span class="fl">0.3</span> <span class="op">*</span> <span class="va">x1</span> <span class="op">+</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="va">x2</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span>, sd <span class="op">=</span> <span class="fl">0.4</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">dat</span><span class="op">$</span><span class="va">income</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="fl">1.5</span> <span class="op">-</span> <span class="fl">0.4</span> <span class="op">*</span> <span class="va">income</span><span class="op">)</span>, <span class="va">income</span>, <span class="cn">NA</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">income</span> <span class="op">~</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x1</span>, data <span class="op">=</span> <span class="va">dat</span>, method <span class="op">=</span> <span class="fu"><a href="../reference/method_exptilt.html">method_exptilt</a></span><span class="op">(</span>family <span class="op">=</span> <span class="st">"lognormal"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; NMAR Result</span></span>
+<span><span class="co">#&gt; ------------</span></span>
+<span><span class="co">#&gt; Estimator: exponential tilting, Riddles-Kim-Im score, fractional weights</span></span>
+<span><span class="co">#&gt; Response model: logit, income + x1</span></span>
+<span><span class="co">#&gt; Instruments: x2</span></span>
+<span><span class="co">#&gt; Respondents: 983 of 1500</span></span>
+<span><span class="co">#&gt; Mean of respondents: 1.791376</span></span>
+<span><span class="co">#&gt; Mean of income: 2.179767 (se 0.060059, 95% CI: 2.062053, 2.297481)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">income</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 2.196629</span></span></code></pre></div>
+<p><strong>Large samples.</strong> With fractional weights the outcomes
+of respondents are replaced by a grid of points if the sample is large.
+The number of points is in the output. <code>exact = TRUE</code> uses
+all outcomes, which takes much more time and changes the mean by much
+less than its standard error:</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">large</span> <span class="op">&lt;-</span> <span class="va">hbsurvey</span><span class="op">[</span><span class="va">hbsurvey</span><span class="op">$</span><span class="va">income</span> <span class="op">&gt;</span> <span class="fl">0</span> <span class="op">&amp;</span> <span class="va">hbsurvey</span><span class="op">$</span><span class="va">expenditure</span> <span class="op">&gt;</span> <span class="fl">0</span>, <span class="op">]</span></span>
+<span><span class="va">large</span><span class="op">$</span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">large</span><span class="op">$</span><span class="va">expenditure</span><span class="op">)</span></span>
+<span><span class="va">large</span><span class="op">$</span><span class="va">z</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">large</span><span class="op">$</span><span class="va">income</span><span class="op">)</span></span>
+<span><span class="va">large</span><span class="op">$</span><span class="va">y</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">large</span><span class="op">)</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="fl">7</span> <span class="op">-</span> <span class="fl">0.8</span> <span class="op">*</span> <span class="va">large</span><span class="op">$</span><span class="va">y</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA</span></span>
+<span><span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">z</span> <span class="op">+</span> <span class="va">noper</span> <span class="op">|</span> <span class="va">noper</span>, data <span class="op">=</span> <span class="va">large</span>,</span>
+<span>     method <span class="op">=</span> <span class="fu"><a href="../reference/method_exptilt.html">method_exptilt</a></span><span class="op">(</span>expectation <span class="op">=</span> <span class="st">"fractional"</span>, bootstrap_reps <span class="op">=</span> <span class="fl">0</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; NMAR Result</span></span>
+<span><span class="co">#&gt; ------------</span></span>
+<span><span class="co">#&gt; Estimator: exponential tilting, Riddles-Kim-Im score, fractional weights (216 grid points)</span></span>
+<span><span class="co">#&gt; Response model: logit, y + noper</span></span>
+<span><span class="co">#&gt; Instruments: z</span></span>
+<span><span class="co">#&gt; Respondents: 23634 of 32291</span></span>
+<span><span class="co">#&gt; Mean of respondents: 7.344276</span></span>
+<span><span class="co">#&gt; Mean of y: 7.417692</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="sampling-weights-and-survey-designs">Sampling weights and survey designs<a class="anchor" aria-label="anchor" href="#sampling-weights-and-survey-designs"></a>
+</h2>
+<p>Weights are given in <code>weights</code>, a complex sample as a
+design of the <code>survey</code> package. The standard errors then
+refer to the finite population.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># if survey is installed</span></span>
-<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"survey"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span></span>
-<span>  <span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="st"><a href="http://r-survey.r-forge.r-project.org/survey/" class="external-link">'survey'</a></span><span class="op">)</span></span>
-<span>  <span class="va">surv_test_weights</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">riddles_case1</span><span class="op">$</span><span class="va">y</span><span class="op">)</span>, <span class="fl">0.9</span>, <span class="fl">1.1</span><span class="op">)</span></span>
-<span>  <span class="va">surv_test_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/survey/man/svydesign.html" class="external-link">svydesign</a></span><span class="op">(</span>ids <span class="op">=</span> <span class="op">~</span><span class="fl">1</span>, data <span class="op">=</span> <span class="va">riddles_case1</span>, weights <span class="op">=</span> <span class="op">~</span><span class="va">surv_test_weights</span><span class="op">)</span></span>
-<span></span>
-<span>  <span class="va">exptilt_config</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/exptilt_engine.html">exptilt_engine</a></span><span class="op">(</span></span>
-<span>     standardize <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>     on_failure <span class="op">=</span> <span class="st">"error"</span>,</span>
-<span>     supress_warnings <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>     family <span class="op">=</span> <span class="st">"logit"</span>,</span>
-<span>     y_dens <span class="op">=</span> <span class="st">"normal"</span>,</span>
-<span>     variance_method <span class="op">=</span> <span class="st">"bootstrap"</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span></span>
-<span>  <span class="va">formula</span> <span class="op">=</span> <span class="va">y</span> <span class="op">~</span> <span class="va">x</span></span>
-<span>  <span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span>formula <span class="op">=</span> <span class="va">formula</span>, data <span class="op">=</span> <span class="va">surv_test_data</span>, engine <span class="op">=</span> <span class="va">exptilt_config</span>, trace_level <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span>
-<span></span>
-<span><span class="op">}</span></span>
-<span><span class="co">#&gt; Loading required package: grid</span></span>
-<span><span class="co">#&gt; Loading required package: Matrix</span></span>
-<span><span class="co">#&gt; Loading required package: survival</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Attaching package: 'survey'</span></span>
-<span><span class="co">#&gt; The following object is masked from 'package:graphics':</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;     dotchart</span></span>
-<span><span class="co">#&gt; [STEP-1] ============================================================ </span></span>
-<span><span class="co">#&gt; [STEP-1]   EXPTILT ESTIMATION STARTED </span></span>
-<span><span class="co">#&gt; [STEP-1] ============================================================ </span></span>
-<span><span class="co">#&gt; [INFO] Running with trace_level = 3 </span></span>
-<span><span class="co">#&gt; [INFO] Formula: y ~ x </span></span>
-<span><span class="co">#&gt; [INFO]  </span></span>
-<span><span class="co">#&gt; [INFO] -- DATA SUMMARY -- </span></span>
-<span><span class="co">#&gt; [INFO]   Total observations:      500 </span></span>
-<span><span class="co">#&gt; [INFO]   Respondents:             368 (73.6%) </span></span>
-<span><span class="co">#&gt; [INFO]   Non-respondents:         132 (26.4%) </span></span>
-<span><span class="co">#&gt; [INFO]  </span></span>
-<span><span class="co">#&gt; [INFO] -- MODEL SPECIFICATION -- </span></span>
-<span><span class="co">#&gt; [INFO]   Outcome variable:        y </span></span>
-<span><span class="co">#&gt; [INFO]   Auxiliary variables:     x </span></span>
-<span><span class="co">#&gt; [INFO]   Missingness predictors:  (intercept only) </span></span>
-<span><span class="co">#&gt; [INFO]   Response model:          logit </span></span>
-<span><span class="co">#&gt; [INFO]   Outcome density:         normal </span></span>
-<span><span class="co">#&gt; [INFO]   Standardization:         disabled </span></span>
-<span><span class="co">#&gt; [INFO]  </span></span>
-<span><span class="co">#&gt; [INFO] -- PARAMETER INITIALIZATION -- </span></span>
-<span><span class="co">#&gt; [INFO]   Number of parameters:    2 </span></span>
-<span><span class="co">#&gt; [DETAIL-3]  </span></span>
-<span><span class="co">#&gt; [INFO]   Initial values: </span></span>
-<span><span class="co">#&gt; [INFO]     (Intercept)               =  0.0000  [response model intercept] </span></span>
-<span><span class="co">#&gt; [INFO]     y                         =  0.0000  [outcome effect on response] </span></span>
-<span><span class="co">#&gt; [INFO]  </span></span>
-<span><span class="co">#&gt; [INFO] -- CONDITIONAL DENSITY ESTIMATION -- </span></span>
-<span><span class="co">#&gt; [INFO]   Selected distribution:   normal </span></span>
-<span><span class="co">#&gt; [INFO]   Density parameters:      3 </span></span>
-<span><span class="co">#&gt; [INFO]   Fitted density model summary: </span></span>
-<span><span class="co">#&gt; [INFO]  </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Call:</span></span>
-<span><span class="co">#&gt; glm(formula = y ~ M - 1, family = gaussian(), weights = w)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Coefficients:</span></span>
-<span><span class="co">#&gt;              Estimate Std. Error t value Pr(&gt;|t|)    </span></span>
-<span><span class="co">#&gt; M(Intercept) -1.06440    0.04864  -21.88   &lt;2e-16 ***</span></span>
-<span><span class="co">#&gt; Mx            1.11698    0.06711   16.64   &lt;2e-16 ***</span></span>
-<span><span class="co">#&gt; ---</span></span>
-<span><span class="co">#&gt; Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; (Dispersion parameter for gaussian family taken to be 0.8704937)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;     Null deviance: 981.97  on 368  degrees of freedom</span></span>
-<span><span class="co">#&gt; Residual deviance: 318.60  on 366  degrees of freedom</span></span>
-<span><span class="co">#&gt; AIC: 997.89</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Number of Fisher Scoring iterations: 2</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; [INFO]   Computing density matrices... </span></span>
-<span><span class="co">#&gt; [INFO]   Outcomes in the sums:    368 </span></span>
-<span><span class="co">#&gt; [INFO]  </span></span>
-<span><span class="co">#&gt; [INFO] -- NONLINEAR SOLVER (nleqslv) -- </span></span>
-<span><span class="co">#&gt; [INFO]   Score tolerance:          1e-06 </span></span>
-<span><span class="co">#&gt; [INFO]   Solving... </span></span>
-<span><span class="co">#&gt; [INFO]  </span></span>
-<span><span class="co">#&gt; [INFO]   OK Converged </span></span>
-<span><span class="co">#&gt; [INFO]   Iterations:               4 </span></span>
-<span><span class="co">#&gt; [INFO]   Termination code:         1 </span></span>
-<span><span class="co">#&gt; [INFO]   Max |score|:              0.000000 </span></span>
-<span><span class="co">#&gt; [INFO]   Final parameter estimates (scaled): </span></span>
-<span><span class="co">#&gt; [INFO]     (Intercept)          =  0.868226  [response intercept] </span></span>
-<span><span class="co">#&gt; [INFO]     y                    = -0.167347  [outcome -&gt; response] </span></span>
-<span><span class="co">#&gt; [INFO]  </span></span>
-<span><span class="co">#&gt; [INFO] -- VARIANCE ESTIMATION (Bootstrap) -- </span></span>
-<span><span class="co">#&gt; [INFO]   Bootstrap replications:   50 </span></span>
-<span><span class="co">#&gt; [INFO]   OK Bootstrap complete </span></span>
-<span><span class="co">#&gt; [INFO]   Standard error:           0.068138 </span></span>
-<span><span class="co">#&gt; [INFO]  </span></span>
-<span><span class="co">#&gt; [RESULT] ============================================================ </span></span>
-<span><span class="co">#&gt; [RESULT]   ESTIMATION COMPLETE </span></span>
-<span><span class="co">#&gt; [RESULT] ============================================================ </span></span>
-<span><span class="co">#&gt; [RESULT]   Mean estimate:            -1.004595 </span></span>
-<span><span class="co">#&gt; [RESULT]   Standard error:           0.068138 </span></span>
-<span><span class="co">#&gt; [RESULT]   95% CI:                   [-1.138146, -0.871044] </span></span>
-<span><span class="co">#&gt; [INFO]  </span></span>
-<span><span class="co">#&gt; [INFO]   Response model coefficients: </span></span>
-<span><span class="co">#&gt; [INFO]     (Intercept)         :  0.868226  (Intercept) </span></span>
-<span><span class="co">#&gt; [INFO]     y                   : -0.167347  (Effect of y on response prob.) </span></span>
-<span><span class="co">#&gt; [RESULT] ============================================================ </span></span>
-<span><span class="co">#&gt; NMAR Result (Exponential tilting)</span></span>
-<span><span class="co">#&gt; -------------------------------</span></span>
-<span><span class="co">#&gt; y mean: -1.004595 (0.068138)</span></span>
-<span><span class="co">#&gt; Converged: TRUE </span></span>
-<span><span class="co">#&gt; Variance method: bootstrap </span></span>
-<span><span class="co">#&gt; Estimator: exponential_tilting </span></span>
-<span><span class="co">#&gt; Sum of design weights: 501 (respondents: 368)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Exptilt diagnostics:</span></span>
-<span><span class="co">#&gt;   Loss value: 0.000000 -0.000000 </span></span>
-<span><span class="co">#&gt;   Iterations: 4 </span></span>
-<span><span class="co">#&gt;   Variance method: bootstrap </span></span>
-<span><span class="co">#&gt;   Bootstrap reps: 50 </span></span>
-<span><span class="co">#&gt;   Stopping threshold: 1e-06</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x1</span>, data <span class="op">=</span> <span class="va">dat</span>, method <span class="op">=</span> <span class="st">"exptilt"</span>, weights <span class="op">=</span> <span class="va">w</span><span class="op">)</span></span>
+<span><span class="co">#&gt; NMAR Result</span></span>
+<span><span class="co">#&gt; ------------</span></span>
+<span><span class="co">#&gt; Estimator: exponential tilting, Morikawa-Kim score</span></span>
+<span><span class="co">#&gt; Response model: logit, y + x1</span></span>
+<span><span class="co">#&gt; Instruments: x2</span></span>
+<span><span class="co">#&gt; Respondents: 915 of 1500</span></span>
+<span><span class="co">#&gt; Population size: 3004.534675 (sum of weights)</span></span>
+<span><span class="co">#&gt; Mean of respondents: 0.772952</span></span>
+<span><span class="co">#&gt; Mean of y: 0.988357 (se 0.042625, 95% CI: 0.904746, 1.071968)</span></span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">design</span> <span class="op">&lt;-</span> <span class="fu">survey</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/survey/man/svydesign.html" class="external-link">svydesign</a></span><span class="op">(</span>ids <span class="op">=</span> <span class="op">~</span><span class="fl">1</span>, weights <span class="op">=</span> <span class="op">~</span><span class="va">w</span>, data <span class="op">=</span> <span class="va">dat</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x1</span>, data <span class="op">=</span> <span class="va">design</span>, method <span class="op">=</span> <span class="st">"exptilt"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; NMAR Result</span></span>
+<span><span class="co">#&gt; ------------</span></span>
+<span><span class="co">#&gt; Estimator: exponential tilting, Morikawa-Kim score</span></span>
+<span><span class="co">#&gt; Response model: logit, y + x1</span></span>
+<span><span class="co">#&gt; Instruments: x2</span></span>
+<span><span class="co">#&gt; Respondents: 915 of 1500</span></span>
+<span><span class="co">#&gt; Population size: 3004.534675 (sum of weights)</span></span>
+<span><span class="co">#&gt; Mean of respondents: 0.772952</span></span>
+<span><span class="co">#&gt; Mean of y: 0.988357 (se 0.042625, 95% CI: 0.904746, 1.071968)</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="weights-and-imputed-values">Weights and imputed values<a class="anchor" aria-label="anchor" href="#weights-and-imputed-values"></a>
+</h2>
+<p><code><a href="https://rdrr.io/r/stats/weights.html" class="external-link">weights()</a></code> gives the respondents’ weights, corrected for
+nonresponse. Use them for other variables; the reported mean of
+<code>y</code> also uses expected values for nonrespondents and differs
+slightly from the weighted mean. <code><a href="../reference/nmar_impute.html">nmar_impute()</a></code> draws values
+for the nonrespondents.</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">w</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/weights.html" class="external-link">weights</a></span><span class="op">(</span><span class="va">fit</span>, scale <span class="op">=</span> <span class="st">"population"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>reported <span class="op">=</span> <span class="va">fit</span><span class="op">$</span><span class="va">y_hat</span>, weighted <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/weighted.mean.html" class="external-link">weighted.mean</a></span><span class="op">(</span><span class="va">dat</span><span class="op">$</span><span class="va">y</span><span class="op">[</span><span class="va">observed</span><span class="op">]</span>, <span class="va">w</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;  reported  weighted </span></span>
+<span><span class="co">#&gt; 1.0026818 0.9981321</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="../reference/nmar_impute.html">nmar_impute</a></span><span class="op">(</span><span class="va">fit</span>, M <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   row imp           y         x2         x1</span></span>
+<span><span class="co">#&gt; 1   1   1  1.03899971  0.8500435 -0.6264538</span></span>
+<span><span class="co">#&gt; 2   2   1  0.67578438 -0.9253130  0.1836433</span></span>
+<span><span class="co">#&gt; 3   6   1 -0.07865087 -0.1819744 -0.8204684</span></span>
+<span><span class="co">#&gt; 4   8   1  3.95739643  1.3292082  0.7383247</span></span>
+<span><span class="co">#&gt; 5  12   1  1.44668659 -0.2627051  0.3898432</span></span>
+<span><span class="co">#&gt; 6  13   1 -0.80040402 -1.2101419 -0.6212406</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
+</h2>
+<ul>
+<li>Morikawa, K., and Kim, J. K. (2021). Semiparametric optimal
+estimation with nonignorable nonresponse data. The Annals of Statistics,
+49(5), 2991-3014. <a href="https://doi.org/10.1214/21-AOS2070" class="external-link uri">https://doi.org/10.1214/21-AOS2070</a>
+</li>
+<li>Riddles, M. K., Kim, J. K., and Im, J. (2016). A
+propensity-score-adjustment method for nonignorable nonresponse. Journal
+of Survey Statistics and Methodology, 4(2), 215-245. <a href="https://doi.org/10.1093/jssam/smv047" class="external-link uri">https://doi.org/10.1093/jssam/smv047</a>
+</li>
+</ul>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

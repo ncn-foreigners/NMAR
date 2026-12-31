@@ -30,11 +30,11 @@ nmar_replicate(
   Result of
   [`nmar`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md)
   with
-  [`calib_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/calib_engine.md),
-  [`el_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md),
-  [`tilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
+  [`method_calib`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_calib.md),
+  [`method_el`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_el.md),
+  [`method_exptilt`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md)
   or
-  [`selection_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md)`(estimator = "calibration")`.
+  [`method_selection`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_selection.md)`(estimator = "calibration")`.
   Weights of all sampled units are needed.
 
 - replicates:
@@ -102,12 +102,12 @@ The weights need only the response model, not the outcome model. The
 mean of the outcome with these weights is that of
 [`nmar`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md)
 for
-[`calib_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/calib_engine.md),
-[`el_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md)
+[`method_calib`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_calib.md),
+[`method_el`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_el.md)
 and
-[`selection_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md)
+[`method_selection`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_selection.md)
 without imputation.
-[`tilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
+[`method_exptilt`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md)
 and imputation use expected values for nonrespondents, so there both
 means differ slightly; `estimates` and `se` then have those of
 [`nmar()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md).
@@ -127,7 +127,7 @@ Patak, 2012).
 correction miss a part of the variance that comes from response. With
 `response_phase = TRUE`, the default if this part is not zero, it is
 added with random signs. This is not available for
-[`tilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md).
+[`method_exptilt()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md).
 
 ## References
 
@@ -148,7 +148,7 @@ d <- data.frame(age = runif(1000, 25, 64), size = 1 + rpois(1000, 1.5), w = 20,
 d$income <- exp(7 + 0.03 * d$age - 0.1 * d$size + rnorm(1000, 0, 0.4))
 d$income[runif(1000) > plogis(6.3 - 0.8 * log(d$income) + 0.1 * d$size)] <- NA
 des <- survey::svydesign(ids = ~psu, weights = ~w, data = d)
-fit <- nmar(log(income) ~ age + size | size, des, engine = calib_engine())
+fit <- nmar(log(income) ~ age + size | size, des, method = method_calib())
 r <- nmar_replicate(fit, refit = FALSE)
 r
 #> Replicate estimates under NMAR nonresponse: 50 replicate weights (JK1)

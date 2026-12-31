@@ -17,9 +17,9 @@ nmar_gof(object, B = 500L, seed = NULL, cores = 1L, G = 10L)
   Result of
   [`nmar`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md)
   with
-  [`tilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
+  [`method_exptilt`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md)
   or
-  [`selection_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md)`(estimator = "calibration")`.
+  [`method_selection`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_selection.md)`(estimator = "calibration")`.
 
 - B:
 
@@ -48,7 +48,7 @@ of bootstrap samples with a solution and their statistics `boot`.
 each outcome should be uniform on (0, 1). The statistics of Kolmogorov
 and Smirnov (KS), Cramer and von Mises (CM) and Anderson and Darling
 (AD) measure deviations. For
-[`selection_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md)
+[`method_selection()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_selection.md)
 with a normal outcome, C3 and C4 compare the third and fourth moments of
 the residuals with those of the normal distribution. All p-values come
 from a parametric bootstrap that repeats the estimation (Pfeffermann and
@@ -57,7 +57,7 @@ Sikov, 2011).
 **Binary outcomes and counts.** Respondents are grouped by fitted value,
 and observed and expected totals are compared (HL; Hosmer and Lemeshow,
 1980). For counts and
-[`tilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md),
+[`method_exptilt()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md),
 `Dispersion` tests the variance of the Poisson model.
 
 **Clusters and `informative = TRUE`.** The bootstrap needs independent
@@ -101,7 +101,7 @@ set.seed(1)
 d <- data.frame(x1 = rnorm(500), x2 = rnorm(500))
 d$y <- 1 + d$x1 + d$x2 + rnorm(500)
 d$y[runif(500) > plogis(1.5 - 0.5 * d$y)] <- NA
-fit <- nmar(y ~ x1 + x2 | x2, d, engine = tilt_engine())
+fit <- nmar(y ~ x1 + x2 | x2, d, method = method_exptilt())
 nmar_gof(fit, B = 100, seed = 1)
 #> Goodness of fit of the respondents' model; parametric bootstrap, B = 100 
 #> 

@@ -1,22 +1,78 @@
 # Changelog
 
+## NMAR 0.7.0
+
+New interface. The old names do not work any more. Estimates of the
+methods that remain do not change.
+
+- The estimation method is given in `method`, by its name or by its
+  function with options:
+  `nmar(y ~ x1 + x2 | x2, data, method = "exptilt")` or
+  `method = method_exptilt(score = "riddles")`.
+- New names: `calib_engine()`, `el_engine()`, `selection_engine()`,
+  `semiparametric_engine()`, `induced_logit_engine()` and
+  `multirobust_engine()` are now
+  [`method_calib()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_calib.md)
+  and so on. `tilt_engine()` is
+  [`method_exptilt()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md),
+  `categorical_engine()` is
+  [`method_exptilt_categorical()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt_categorical.md),
+  and `mbc_engine()` is
+  [`method_multibc()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_multibc.md).
+- One function for exponential tilting:
+  [`method_exptilt()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md)
+  has the features of `tilt_engine()` and of the older
+  `exptilt_engine()`, which was removed.
+  - `expectation = "fractional"` computes the expectations of
+    nonrespondents over the outcomes of respondents, as Riddles, Kim and
+    Im (2016), with a grid of outcomes for large samples; `exact = TRUE`
+    uses all outcomes. Estimates and bootstrap standard errors are those
+    of `exptilt_engine()` in 0.6.0. There is no `sample_size` any more:
+    large samples are computed in blocks, one million rows took 70
+    seconds.
+  - `bootstrap_reps`: bootstrap standard errors, the default for
+    `"fractional"` (50 samples). Otherwise they are analytic.
+  - `family = "lognormal"` and `family = "exponential"`, without the
+    package distributions3 and also for
+    [`method_selection()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_selection.md).
+- `nmar(counts = )`: data with one row for each combination of values
+  and the number of units, for all methods. It replaces the wide table
+  of `exptilt_nonparam_engine()`, which was removed; its model is
+  `method_exptilt_categorical(interactions = TRUE)`.
+- The outcome can be written right of `|` to show that response depends
+  on it: `y ~ x1 + x2 | y + x2` is the same model as `y ~ x1 + x2 | x2`.
+  Leaving it out does not mean response at random.
+- [`nmar()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md)
+  lists the available methods if `method` is missing or unknown.
+- README: which method to choose, which methods weight and which use
+  expected values, and how to extract the weights.
+- `nleqslv` is not needed any more.
+- [`method_exptilt()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md)
+  and
+  [`method_selection()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_selection.md):
+  an outcome model that was solved, but whose deviance still changed by
+  rounding errors, was reported as not converged and the result was
+  `NA`. This happened for binary outcomes with many equal rows.
+- [`method_exptilt_categorical()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt_categorical.md)
+  finds the solution of small tables in which a group has only
+  respondents of a category that is estimated to respond always. Before,
+  the result was `NA`, for example for the data of Riddles, Kim and Im
+  (2016, Appendix 3).
+
 ## NMAR 0.6.0
 
-- New engine
-  [`semiparametric_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/semiparametric_engine.md):
-  the log odds of response are g(b) + gamma y with an unknown function g
-  of the covariates right of `|` (Kim and Yu, 2011; Shao and Wang, 2016;
-  Shetty, Ma and Zhao, 2025). The other engines assume that they are
-  linear. `b` can have any number of categorical and up to two
-  continuous covariates. Analytic standard errors, also for survey
-  designs. In simulations with a nonlinear g, 95% intervals covered the
-  true mean in 94% to 95% of samples, those of
-  [`tilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
-  with linear effects in 15% to 77%.
+- New engine `semiparametric_engine()`: the log odds of response are
+  g(b) + gamma y with an unknown function g of the covariates right of
+  `|` (Kim and Yu, 2011; Shao and Wang, 2016; Shetty, Ma and Zhao,
+  2025). The other engines assume that they are linear. `b` can have any
+  number of categorical and up to two continuous covariates. Analytic
+  standard errors, also for survey designs. In simulations with a
+  nonlinear g, 95% intervals covered the true mean in 94% to 95% of
+  samples, those of `tilt_engine()` with linear effects in 15% to 77%.
 
 ## NMAR 0.5.1
 
-[`exptilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_engine.md):
+`exptilt_engine()`:
 
 - Large samples: the expectations of nonrespondents use a grid of
   outcomes instead of the outcomes of all respondents. A sample of 4000
@@ -40,21 +96,14 @@
 - Results no longer contain the matrices of the fit. A saved result for
   2000 households has 3 instead of 11 MB.
 - Errors for `NA` or more than one value in logical arguments of
-  [`exptilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_engine.md)
-  and
-  [`el_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md).
+  `exptilt_engine()` and `el_engine()`.
 
 ## NMAR 0.5.0
 
 Tools for the results of
 [`nmar()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md).
-They work with
-[`calib_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/calib_engine.md),
-[`el_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md),
-[`tilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
-and
-[`selection_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md);
-the help pages list exceptions.
+They work with `calib_engine()`, `el_engine()`, `tilt_engine()` and
+`selection_engine()`; the help pages list exceptions.
 
 - [`nmar_diagnostics()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_diagnostics.md):
   strength of the instruments (F statistic), test of extra totals,
@@ -87,9 +136,7 @@ the help pages list exceptions.
   [`nmar_boot()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_boot.md):
   goodness of fit of the outcome model, comparison of response models,
   imputed values for nonrespondents, and a parametric bootstrap. For
-  [`tilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
-  and
-  [`selection_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md).
+  `tilt_engine()` and `selection_engine()`.
 
 - `nmar_impute(covariates = "impute")` imputes the covariates of
   nonrespondents too, if only population totals are known (Pfeffermann
@@ -97,9 +144,7 @@ the help pages list exceptions.
 
 - [`predict()`](https://rdrr.io/r/stats/predict.html) and
   [`residuals()`](https://rdrr.io/r/stats/residuals.html) for results of
-  [`tilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
-  and
-  [`selection_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md).
+  `tilt_engine()` and `selection_engine()`.
 
 - New data `hbsurvey`: the 32,451 households with complete data of the
   Polish Household Budget Survey 2005, with labels of the categories
@@ -131,20 +176,14 @@ Changes in the engines:
   taken as known in 72%.
 - `el_engine(family = "cloglog")`: complementary log-log link, as in the
   other engines.
-- Shorter computing time of
-  [`exptilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_engine.md),
-  [`tilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md),
-  `selection_engine(estimator = "likelihood")`,
-  [`el_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md),
+- Shorter computing time of `exptilt_engine()`, `tilt_engine()`,
+  `selection_engine(estimator = "likelihood")`, `el_engine()`,
   [`nmar_select()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_select.md),
   [`nmar_sensitivity()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_sensitivity.md)
   and
   [`nmar_weak_ci()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_weak_ci.md),
   with the same results.
-- [`tilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md),
-  [`selection_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md)
-  and
-  [`categorical_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/categorical_engine.md)
+- `tilt_engine()`, `selection_engine()` and `categorical_engine()`
   accept splines, polynomials and combined factors of a response
   covariate left of `|`, for example `y ~ splines::ns(x1, 4) + x2 | x1`.
   They stopped with “Linearly dependent terms in the outcome model”,
@@ -154,12 +193,11 @@ Changes in the engines:
   `selection_engine("calibration")` and `nmar_bias(adjust = "response")`
   then stopped, and results listed the term as an instrument. `totals`
   and `auxiliary_means` can use either name.
-- Names with a space in
-  [`induced_logit_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/induced_logit_engine.md),
-  such as `my x`: with a survey design the mean was `NA`. With a data
-  frame and `standardize = TRUE` the mean was correct, but the
-  coefficient of such a covariate in the response model was not on the
-  original scale, with a warning about the scaling recipe.
+- Names with a space in `induced_logit_engine()`, such as `my x`: with a
+  survey design the mean was `NA`. With a data frame and
+  `standardize = TRUE` the mean was correct, but the coefficient of such
+  a covariate in the response model was not on the original scale, with
+  a warning about the scaling recipe.
 - `exptilt_engine(sample_size = )`: printed results,
   [`summary()`](https://rdrr.io/r/base/summary.html) and `glance()`
   combined the number of all units with the respondents of the
@@ -167,22 +205,19 @@ Changes in the engines:
   show the subsample now: “Sample size: 300 of 900 (respondents: 204)”.
   The messages of `trace_level` had the wrong size of the subsample and
   exchanged the percentages of respondents and nonrespondents.
-- Help page of
-  [`exptilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_engine.md):
-  `y_dens = "auto"` was listed, but the engine never accepted it.
-- [`exptilt_nonparam_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_nonparam_engine.md):
-  the default of `max_iter` is 20000 instead of 100. With 100 iterations
-  the EM algorithm converged in 2 of 400 simulated samples (Simulation
-  II of Riddles, Kim and Im, 2016), and shares were off by 0.03 on
-  average, with a warning.
-- [`categorical_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/categorical_engine.md):
-  the solver tries more steps before it reports that there is no
-  solution. With weak instruments it returned `NA` in 13 of 400
-  simulated samples that have a solution. Other results do not change.
-- The help page of
-  [`tilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
-  explains when a categorical covariate or a nonlinear term, such as an
-  interaction, is enough to identify the model, with simulations.
+- Help page of `exptilt_engine()`: `y_dens = "auto"` was listed, but the
+  engine never accepted it.
+- `exptilt_nonparam_engine()`: the default of `max_iter` is 20000
+  instead of 100. With 100 iterations the EM algorithm converged in 2 of
+  400 simulated samples (Simulation II of Riddles, Kim and Im, 2016),
+  and shares were off by 0.03 on average, with a warning.
+- `categorical_engine()`: the solver tries more steps before it reports
+  that there is no solution. With weak instruments it returned `NA` in
+  13 of 400 simulated samples that have a solution. Other results do not
+  change.
+- The help page of `tilt_engine()` explains when a categorical covariate
+  or a nonlinear term, such as an interaction, is enough to identify the
+  model, with simulations.
 - `tilt_engine(family = )` and `selection_engine(family = )`:
   [`nmar_family()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_family.md)
   makes a family from a distribution of the package `distributions3`,
@@ -195,19 +230,13 @@ Changes in the engines:
   `nmar(y ~ x1 | x2, data, calib_engine(), weights = w)`. The result is
   the same as with
   `data = survey::svydesign(ids = ~1, weights = ~w, data = data)`.
-  [`mbc_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/mbc_engine.md)
-  and
-  [`multirobust_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/multirobust_engine.md)
-  do not support weights.
+  `mbc_engine()` and `multirobust_engine()` do not support weights.
 - `polish_households`: the help page describes the variables, the source
   and which households the data contain. It named the package `RClas` as
   the source, which was wrong.
-- [`exptilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_engine.md)
-  and
-  [`exptilt_nonparam_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_nonparam_engine.md):
-  messages about unusable data name the variables, for example “Missing
-  values in: x1.” instead of “Validation Error (4): X contains NA
-  values.”
+- `exptilt_engine()` and `exptilt_nonparam_engine()`: messages about
+  unusable data name the variables, for example “Missing values in: x1.”
+  instead of “Validation Error (4): X contains NA values.”
 - Slow tests are skipped on CRAN.
 
 ## NMAR 0.4.1
@@ -217,116 +246,93 @@ results change only in the cases listed here.
 
 ### Results that change
 
-- [`exptilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_engine.md):
-  with an outcome or a covariate far from zero the solver could stop at
-  a wrong estimate without a warning. For `y + 1e5` the estimate was off
-  by 0.26 (median of 120 samples) and up to 0.96. The equations are now
-  solved for centred variables.
-- [`exptilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_engine.md):
-  the solver could run to a solution with extreme coefficients, mostly
-  with few respondents. In 48 simulated samples of 600 units with 8%
-  response the root mean square error was 1.26; with shorter steps it is
-  0.31. With 34% to 76% response it happened in 1 of 480 fits: the share
-  of a 0/1 outcome was 1.00, now 0.56 (0.50 in the full sample).
-- [`categorical_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/categorical_engine.md):
+- `exptilt_engine()`: with an outcome or a covariate far from zero the
+  solver could stop at a wrong estimate without a warning. For `y + 1e5`
+  the estimate was off by 0.26 (median of 120 samples) and up to 0.96.
+  The equations are now solved for centred variables.
+- `exptilt_engine()`: the solver could run to a solution with extreme
+  coefficients, mostly with few respondents. In 48 simulated samples of
+  600 units with 8% response the root mean square error was 1.26; with
+  shorter steps it is 0.31. With 34% to 76% response it happened in 1 of
+  480 fits: the share of a 0/1 outcome was 1.00, now 0.56 (0.50 in the
+  full sample).
+- `categorical_engine()`:
   [`confint()`](https://rdrr.io/r/stats/confint.html) and `tidy()`
   compute the intervals of shares on the logit scale, so they stay
   between 0 and 1. In simulations their width and coverage are the same
   as before.
-- [`calib_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/calib_engine.md),
-  [`tilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md),
-  [`selection_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md)
-  and
-  [`categorical_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/categorical_engine.md)
-  refuse formulas without an intercept, for example `y ~ x1 - 1 | x2`.
-  They added it without a message.
+- `calib_engine()`, `tilt_engine()`, `selection_engine()` and
+  `categorical_engine()` refuse formulas without an intercept, for
+  example `y ~ x1 - 1 | x2`. They added it without a message.
 - All engines refuse designs with negative weights. The new engines left
   these units out without a message.
 - All engines refuse an outcome that is a date or a time difference, and
-  [`exptilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_engine.md)
-  also a factor or text, which it used as codes.
+  `exptilt_engine()` also a factor or text, which it used as codes.
 - `control = list(tol = )` above `1e-8` is reduced to it with a warning.
   With `tol = 1` the starting values were reported as the solution.
 
 ### Warnings and messages
 
-- [`exptilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_engine.md)
-  warns if there is no instrument, if one respondent has a large share
-  of the total weight, and if the errors of the outcome model are so
-  small that most nonrespondents have fewer than three respondents with
-  an outcome that the model allows.
-- [`induced_logit_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/induced_logit_engine.md)
-  gives a warning with the reason if it has no estimate. It returned
-  `NA`, and only [`print()`](https://rdrr.io/r/base/print.html) showed
-  why.
+- `exptilt_engine()` warns if there is no instrument, if one respondent
+  has a large share of the total weight, and if the errors of the
+  outcome model are so small that most nonrespondents have fewer than
+  three respondents with an outcome that the model allows.
+- `induced_logit_engine()` gives a warning with the reason if it has no
+  estimate. It returned `NA`, and only
+  [`print()`](https://rdrr.io/r/base/print.html) showed why.
 - `nmar(trace_level = )` prints the steps of the engines added in 0.4.0.
 - Clear errors for data without nonrespondents, options that are not
   `TRUE` or `FALSE`, totals and auxiliary means that are not finite, a
   wrong confidence level, `bootstrap_reps` that is not a whole number, a
-  wrong `start` in
-  [`el_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md),
-  variables missing in the validation sample of
-  [`mbc_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/mbc_engine.md),
-  and an engine without parentheses, such as `nmar(f, d, calib_engine)`.
-- Warnings of
-  [`selection_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md)
-  name the means (“weighted mean”, “mean with imputed values”) instead
-  of Y1, Y2 and Y3.
+  wrong `start` in `el_engine()`, variables missing in the validation
+  sample of `mbc_engine()`, and an engine without parentheses, such as
+  `nmar(f, d, calib_engine)`.
+- Warnings of `selection_engine()` name the means (“weighted mean”,
+  “mean with imputed values”) instead of Y1, Y2 and Y3.
 
 ### Other changes
 
-- The help pages of
-  [`tilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md),
-  [`categorical_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/categorical_engine.md)
-  and [`weights()`](https://rdrr.io/r/stats/weights.html) say which
-  means the weights reproduce.
+- The help pages of `tilt_engine()`, `categorical_engine()` and
+  [`weights()`](https://rdrr.io/r/stats/weights.html) say which means
+  the weights reproduce.
 - R 4.0.0 or later is required. The code already used functions of this
   version.
 
 ## NMAR 0.4.0
 
 New engines. Their standard errors are analytic and include the
-estimation of the response model, except for
-[`mbc_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/mbc_engine.md)
-and
-[`multirobust_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/multirobust_engine.md),
-which use a bootstrap. These two do not support survey designs. The
-formula is `y ~ a | b` with the response covariates `b`. For these two
-it is `y ~ a`, and the models are given in lists.
+estimation of the response model, except for `mbc_engine()` and
+`multirobust_engine()`, which use a bootstrap. These two do not support
+survey designs. The formula is `y ~ a | b` with the response covariates
+`b`. For these two it is `y ~ a`, and the models are given in lists.
 
-- [`calib_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/calib_engine.md):
-  calibration weighting (Chang and Kott, 2008; Kott and Liao, 2017).
-  Needs no model for the outcome.
-- [`tilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md):
-  exponential tilting with the score of Morikawa and Kim (2021) or of
-  Riddles, Kim and Im (2016). For a normal outcome with a logit link the
-  first is the default, because its estimates stay consistent if the
-  outcome model is wrong. The help page compares both.
-- [`selection_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md):
-  selection models by calibration (Pfeffermann and Sikov, 2011), by
-  maximum likelihood, or of Heckman (1979). The mean is weighted;
-  `imputation = TRUE` imputes the values of nonrespondents and is the
-  default for Heckman’s model.
-- [`mbc_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/mbc_engine.md):
-  multiple bias calibration (Cho, Kim and Qiu, 2025) with several
-  response models and a validation sample:
+- `calib_engine()`: calibration weighting (Chang and Kott, 2008; Kott
+  and Liao, 2017). Needs no model for the outcome.
+- `tilt_engine()`: exponential tilting with the score of Morikawa and
+  Kim (2021) or of Riddles, Kim and Im (2016). For a normal outcome with
+  a logit link the first is the default, because its estimates stay
+  consistent if the outcome model is wrong. The help page compares both.
+- `selection_engine()`: selection models by calibration (Pfeffermann and
+  Sikov, 2011), by maximum likelihood, or of Heckman (1979). The mean is
+  weighted; `imputation = TRUE` imputes the values of nonrespondents and
+  is the default for Heckman’s model.
+- `mbc_engine()`: multiple bias calibration (Cho, Kim and Qiu, 2025)
+  with several response models and a validation sample:
   `mbc_engine(response = list(~ y + x1, ~ y + x2), validation = v)`.
-- [`multirobust_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/multirobust_engine.md):
-  multiply robust calibration (Han, 2018) to several pairs of a response
-  model and a model of the outcome among respondents. One pair in which
-  both models are correct is enough. Pairs are made with
+- `multirobust_engine()`: multiply robust calibration (Han, 2018) to
+  several pairs of a response model and a model of the outcome among
+  respondents. One pair in which both models are correct is enough.
+  Pairs are made with
   [`model_pair()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/model_pair.md):
   `multirobust_engine(pairs = list(model_pair(response = ~ y + x2, outcome = ~ x1 + x2), model_pair(response = ~ y + x1, outcome = ~ x1)))`.
   A pair can have its own link and family.
-- [`categorical_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/categorical_engine.md):
-  shares of an outcome with two or more categories (Riddles, Kim and Im,
-  2016). With `interactions = TRUE` and covariates that form cells it
-  gives the estimates of
-  [`exptilt_nonparam_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_nonparam_engine.md),
-  but solves the equations directly and has standard errors. `y_hat` and
-  `se` have one element per category. At a boundary solution (response
-  probability 1 for a category) the shares are given without standard
-  errors.
+- `categorical_engine()`: shares of an outcome with two or more
+  categories (Riddles, Kim and Im, 2016). With `interactions = TRUE` and
+  covariates that form cells it gives the estimates of
+  `exptilt_nonparam_engine()`, but solves the equations directly and has
+  standard errors. `y_hat` and `se` have one element per category. At a
+  boundary solution (response probability 1 for a category) the shares
+  are given without standard errors.
 
 Means of the new engines are divided by the sum of the weights. If the
 population size is given in `totals`,
@@ -387,9 +393,8 @@ estimates are the same as in 0.3.0.
 - [`coef()`](https://rdrr.io/r/stats/coef.html) and
   [`confint()`](https://rdrr.io/r/stats/confint.html) of
   [`summary()`](https://rdrr.io/r/base/summary.html) return the
-  response-model coefficients for
-  [`exptilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_engine.md).
-  They returned `NULL`.
+  response-model coefficients for `exptilt_engine()`. They returned
+  `NULL`.
 - `el_engine(start = )` accepts coefficients without `(Intercept)`,
   which then starts at 0, and asks for names if there are none. Both
   stopped with “subscript out of bounds”.
@@ -401,15 +406,13 @@ estimates are the same as in 0.3.0.
 ### New
 
 - Add induced logistic regression estimator via
-  [`induced_logit_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/induced_logit_engine.md),
-  implementing the induced-logit approach of Li, Qin and Liu (2023) for
-  NMAR outcomes (with a weight-based extension for
-  `survey::survey.design` objects).
+  `induced_logit_engine()`, implementing the induced-logit approach of
+  Li, Qin and Liu (2023) for NMAR outcomes (with a weight-based
+  extension for `survey::survey.design` objects).
 
 ### Results that change
 
-Parametric tilting
-([`exptilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_engine.md)):
+Parametric tilting (`exptilt_engine()`):
 
 - Response covariates (right of `|`) now also enter the outcome density.
   Without them the estimate was biased whenever the outcome depended on
@@ -431,48 +434,41 @@ Parametric tilting
 
 Other engines:
 
-- [`exptilt_nonparam_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_nonparam_engine.md):
-  rows of the same cell share its nonrespondents. Before, each row
-  received all of them.
-- [`exptilt_nonparam_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_nonparam_engine.md):
-  response covariates with more than two categories are accepted, and so
-  is a formula without an instrument. Both stopped with an error.
-- [`exptilt_nonparam_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_nonparam_engine.md):
-  cells with nonrespondents but no respondents are an error. Their
-  nonrespondents were lost.
-- [`el_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md):
-  bootstrap replicates respect `strata_augmentation` and add stratum
-  shares once.
-- [`el_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md):
-  a stratum may stand in the formula and in the design; the result was
-  `NA`.
-- [`el_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md):
-  with respondents-only survey data, stratum shares are no longer added,
-  with a warning. They were computed from respondents and biased the
-  estimate. Known shares can be given in `auxiliary_means`.
-- [`el_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md):
-  stratum shares added to `auxiliary_means` refer to the sum of the
-  weights, not to `n_total`.
-- [`induced_logit_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/induced_logit_engine.md):
-  standard errors of the response coefficients include the estimation of
-  the outcome regression. They were 9-17% too small.
+- `exptilt_nonparam_engine()`: rows of the same cell share its
+  nonrespondents. Before, each row received all of them.
+- `exptilt_nonparam_engine()`: response covariates with more than two
+  categories are accepted, and so is a formula without an instrument.
+  Both stopped with an error.
+- `exptilt_nonparam_engine()`: cells with nonrespondents but no
+  respondents are an error. Their nonrespondents were lost.
+- `el_engine()`: bootstrap replicates respect `strata_augmentation` and
+  add stratum shares once.
+- `el_engine()`: a stratum may stand in the formula and in the design;
+  the result was `NA`.
+- `el_engine()`: with respondents-only survey data, stratum shares are
+  no longer added, with a warning. They were computed from respondents
+  and biased the estimate. Known shares can be given in
+  `auxiliary_means`.
+- `el_engine()`: stratum shares added to `auxiliary_means` refer to the
+  sum of the weights, not to `n_total`.
+- `induced_logit_engine()`: standard errors of the response coefficients
+  include the estimation of the outcome regression. They were 9-17% too
+  small.
 
 ### New warnings and messages
 
-- [`el_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md)
-  warns when the response model is not identified, for example
-  `y ~ x1 | x1`. The estimate then depends on the starting value.
-- [`exptilt_nonparam_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_nonparam_engine.md)
-  warns when the response model is not identified, for example with an
-  instrument of two categories and three outcomes.
-- [`exptilt_nonparam_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_nonparam_engine.md)
-  warns when the EM algorithm did not converge;
-  [`print()`](https://rdrr.io/r/base/print.html) shows the true status.
-- [`exptilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_engine.md)
-  tells when it uses a subsample (`sample_size`).
-- [`induced_logit_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/induced_logit_engine.md)
-  warns when the outcome is binary. Its help page states that the errors
-  must be independent of the covariates.
+- `el_engine()` warns when the response model is not identified, for
+  example `y ~ x1 | x1`. The estimate then depends on the starting
+  value.
+- `exptilt_nonparam_engine()` warns when the response model is not
+  identified, for example with an instrument of two categories and three
+  outcomes.
+- `exptilt_nonparam_engine()` warns when the EM algorithm did not
+  converge; [`print()`](https://rdrr.io/r/base/print.html) shows the
+  true status.
+- `exptilt_engine()` tells when it uses a subsample (`sample_size`).
+- `induced_logit_engine()` warns when the outcome is binary. Its help
+  page states that the errors must be independent of the covariates.
 
 ### Other fixes
 
@@ -480,10 +476,9 @@ Other engines:
   functions defined inside other functions.
 - Tilting results contain `n_total` and `n_respondents`.
 - `el_engine(control = list(allowSingular = TRUE))` is accepted.
-- The examples of
-  [`exptilt_nonparam_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_nonparam_engine.md)
-  use age as the response covariate and gender as the instrument, as in
-  Riddles, Kim and Im (2016). They were reversed.
+- The examples of `exptilt_nonparam_engine()` use age as the response
+  covariate and gender as the instrument, as in Riddles, Kim and Im
+  (2016). They were reversed.
 - The tilting tutorial described the block right of `|` as the
   instrument. It holds the response covariates.
 - The induced-logit example in the README was not identified and
@@ -519,11 +514,10 @@ CRAN release: 2026-01-16
 
 ### Methods
 
-- **Empirical Likelihood (EL):** Added
-  [`el_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md)
-  implementing the estimator of Qin, Leung, and Shao (2002). This method
-  uses empirical likelihood weights satisfying response mechanism
-  equations and auxiliary moment constraints.
+- **Empirical Likelihood (EL):** Added `el_engine()` implementing the
+  estimator of Qin, Leung, and Shao (2002). This method uses empirical
+  likelihood weights satisfying response mechanism equations and
+  auxiliary moment constraints.
 - **Exponential Tilting (Parametric & Nonparametric):** Included robust
   implementations for both microdata (`exptilt_engine`) and aggregated
   contingency tables (`exptilt_nonparam_engine`) based on Riddles, Kim,

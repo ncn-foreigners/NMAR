@@ -1,41 +1,37 @@
 # Package index
 
-## Engines
+## Methods
 
-- [`calib_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/calib_engine.md)
-  : Calibration engine for NMAR
-- [`categorical_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/categorical_engine.md)
-  : Engine for categorical outcomes
-- [`el_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md)
-  : Empirical likelihood engine for NMAR
-- [`exptilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_engine.md)
-  : Exponential tilting engine for NMAR
-- [`exptilt_nonparam_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_nonparam_engine.md)
-  : Nonparametric exponential tilting engine for NMAR
-- [`induced_logit_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/induced_logit_engine.md)
-  : Induced logistic regression engine for NMAR
-- [`mbc_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/mbc_engine.md)
-  : Multiple bias calibration engine for NMAR
+- [`method_calib()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_calib.md)
+  : Calibration weighting
+- [`method_el()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_el.md)
+  : Empirical likelihood
+- [`method_exptilt()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md)
+  : Exponential tilting
+- [`method_exptilt_categorical()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt_categorical.md)
+  : Exponential tilting for categorical outcomes
+- [`method_induced_logit()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_induced_logit.md)
+  : Induced logistic regression
+- [`method_multibc()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_multibc.md)
+  : Multiple bias calibration
+- [`method_multirobust()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_multirobust.md)
+  : Multiply robust calibration
+- [`method_selection()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_selection.md)
+  : Selection models
+- [`method_semiparametric()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_semiparametric.md)
+  : Semiparametric response model
 - [`model_pair()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/model_pair.md)
   [`print(`*`<nmar_model_pair>`*`)`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/model_pair.md)
   : Pair of models for multiply robust calibration
-- [`multirobust_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/multirobust_engine.md)
-  : Multiply robust calibration engine for NMAR
 - [`nmar_family()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_family.md)
   : Further distributions for the outcome model
 - [`nmar_totals()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_totals.md)
   : Population totals and their source
-- [`selection_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md)
-  : Selection model engine for NMAR
-- [`semiparametric_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/semiparametric_engine.md)
-  : Semiparametric response model
-- [`tilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
-  : Exponential tilting engine with analytic standard errors
 
 ## NMAR
 
 - [`nmar()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md)
-  : Not Missing at Random Estimation
+  : Estimation with nonresponse that is not missing at random
 
 ## Result analysis
 
@@ -47,31 +43,27 @@
   : Glance summary for NMAR results
 - [`print(`*`<nmar_result>`*`)`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/print.nmar_result.md)
   : Print method for nmar_result
-- [`print(`*`<nmar_result_exptilt>`*`)`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/print.nmar_result_exptilt.md)
-  : Print method for Exponential Tilting results (engine-specific)
 - [`print(`*`<nmar_result_induced_logit>`*`)`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/print.nmar_result_induced_logit.md)
   : Print method for induced-logit results
 - [`print(`*`<summary_nmar_result>`*`)`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/print.summary_nmar_result.md)
   : Print method for summary.nmar_result
 - [`summary(`*`<nmar_result>`*`)`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/summary.nmar_result.md)
   : Summary method for nmar_result
-- [`summary(`*`<nmar_result_exptilt>`*`)`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/summary.nmar_result_exptilt.md)
-  : Summary method for Exponential Tilting results (engine-specific)
 - [`summary(`*`<nmar_result_induced_logit>`*`)`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/summary.nmar_result_induced_logit.md)
   : Summary method for induced-logit results
 - [`tidy(`*`<nmar_result>`*`)`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tidy.nmar_result.md)
   : Tidy summary for NMAR results
 
-## Engine analysis
+## Options of a method
 
 - [`engine_config()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/engine_config.md)
-  : Extract engine configuration
+  : Options of a method as a list
 - [`engine_name()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/engine_name.md)
-  : Canonical engine name
+  : Identifier of a method
 - [`format(`*`<nmar_engine>`*`)`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/format.nmar_engine.md)
-  : Formatter for engines
+  : One line with the options of a method
 - [`print(`*`<nmar_engine>`*`)`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/print.nmar_engine.md)
-  : Print method for engines
+  : Print method for the options of a method
 
 ## Result params
 

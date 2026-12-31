@@ -1,7 +1,7 @@
 # Empirical Likelihood Theory for NMAR
 
 This article describes what
-[`el_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md)
+[`method_el()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_el.md)
 computes. For usage see the article “Empirical Likelihood”.
 
 ## Notation
@@ -75,15 +75,15 @@ The estimate is the weighted mean
 ### Number of auxiliary variables
 
 - **Fewer totals than coefficients:** \beta is not identified.
-  Infinitely many response models reproduce the totals. The engine
+  Infinitely many response models reproduce the totals. The method
   returns `NA` with a warning.
 - **As many:** all k_i = 1, and \beta solves \sum\_{R_i = 1} a_i c_i =
   T. This is calibration weighting,
-  [`calib_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/calib_engine.md).
+  [`method_calib()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_calib.md).
 - **More:** the extra totals make \beta more precise. They also give a
   test of the response model (`fit$diagnostics$test`): 2 P(\hat\beta) is
   approximately \chi^2 for a random sample with known means. For other
-  cases the engine uses a test based on the variance of the totals.
+  cases the method uses a test based on the variance of the totals.
 
 Counted here are linearly independent columns of c_i, the constant
 included.
@@ -93,7 +93,7 @@ included.
 P can have several local minima, and with as many totals as coefficients
 the equations can have several solutions. This happens mostly with a
 skewed outcome: a strong effect of y can then put a large part of the
-weight on a few units. The engine uses the solution found from response
+weight on a few units. The method uses the solution found from response
 at random and gives a warning. In simulations it was nearer to the truth
 than the solution with the highest likelihood. All solutions found are
 in `fit$diagnostics$roots`.
@@ -168,7 +168,7 @@ exactly.
 - `weight_max_share`, `weight_top5_share`, `weight_ess`: concentration
   of the weights,
 - `auxiliary_inconsistency_max_z`: distance of \mu from the respondents’
-  mean in standard deviations. Above 8 the engine warns
+  mean in standard deviations. Above 8 the method warns
   (`options(nmar.el_aux_z_threshold = )`),
 - `roots`: all solutions, if there are several,
 - `test`: test of the extra totals.
@@ -177,7 +177,7 @@ exactly.
 
 | File | Content |
 |----|----|
-| `R/engines_el_engine.R` | [`el_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md) |
+| `R/engines_el_engine.R` | [`method_el()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_el.md) |
 | `R/engines_el_impl_input.R`, `R/engines_el_impl_auxiliaries.R` | formula, model matrices, auxiliary means, strata |
 | `R/engines_el_impl_core.R` | calibration variables, checks, trimming, bootstrap |
 | `R/method_el.R` | several starts, standard errors, ratio test |

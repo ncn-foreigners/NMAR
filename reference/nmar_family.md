@@ -2,9 +2,9 @@
 
 Turns a distribution of the package distributions3 into a family for
 `family` of
-[`tilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
+[`method_exptilt`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md)
 and
-[`selection_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md),
+[`method_selection`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_selection.md),
 for example the negative binomial or the beta distribution.
 
 ## Usage
@@ -59,13 +59,13 @@ covariates. All others are constants that are estimated, unless they are
 given in `fixed`.
 
 **Heavy tails.** With
-[`tilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
+[`method_exptilt()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md)
 the distribution of nonrespondents exists only if the mean of \\1/p\\ is
 finite for given covariates. For the logit link \\\exp(-\gamma_y Y)\\
 must have a finite mean, \\\gamma_y\\ the coefficient of the outcome.
 This fails for heavy tails, such as the log-normal distribution, if
 response falls with the outcome. With
-[`selection_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md)
+[`method_selection()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_selection.md)
 the distribution exists, but the weighted mean has no finite variance
 under the same condition. Both give a warning. For a skewed outcome it
 is often more plausible that response depends on its logarithm: write
@@ -88,7 +88,7 @@ set.seed(1)
 d <- data.frame(x = rnorm(800), v = rbinom(800, 1, 0.5))
 d$y <- rnbinom(800, mu = exp(1 + 0.4 * d$x + 0.1 * d$v), size = 2)
 d$y[runif(800) > plogis(1.2 - 0.2 * d$y)] <- NA
-nmar(y ~ x + v | v, d, engine = tilt_engine(family = nb))
+nmar(y ~ x + v | v, d, method = method_exptilt(family = nb))
 #> NMAR Result
 #> ------------
 #> Estimator: exponential tilting, Riddles-Kim-Im score

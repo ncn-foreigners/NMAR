@@ -23,9 +23,9 @@ nmar_boot(
   Result of
   [`nmar`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md)
   with
-  [`tilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
+  [`method_exptilt`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md)
   or
-  [`selection_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md)`(estimator = "calibration")`,
+  [`method_selection`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_selection.md)`(estimator = "calibration")`,
   without `informative = TRUE`.
 
 - B:
@@ -35,7 +35,7 @@ nmar_boot(
 - type:
 
   See Details. The equations of
-  [`tilt_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
+  [`method_exptilt()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md)
   contain the nonrespondents, so for it only `"unconditional"` is
   available, which is then the default.
 
@@ -86,7 +86,7 @@ set.seed(1)
 d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 d$y <- 1 + d$x1 + d$x2 + rnorm(300)
 d$y[runif(300) > plogis(1.5 - 0.5 * d$y)] <- NA
-fit <- nmar(y ~ x1 + x2 | x2, d, engine = tilt_engine())
+fit <- nmar(y ~ x1 + x2 | x2, d, method = method_exptilt())
 nmar_boot(fit, B = 50, seed = 1)
 #> Parametric bootstrap (unconditional), B = 50 (0 failed)
 #> 

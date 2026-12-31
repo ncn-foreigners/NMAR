@@ -9,7 +9,7 @@ depended on covariates only, and tests the difference."><meta property="og:image
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -24,13 +24,13 @@ depended on covariates only, and tests the difference."><meta property="og:image
     <li><h6 class="dropdown-header" data-toc-skip>Tutorials</h6></li>
     <li><a class="dropdown-item" href="../articles/tutorial_empirical_likelihood.html">Empirical Likelihood</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial_exptilt.html">Exponential Tilting</a></li>
-    <li><a class="dropdown-item" href="../articles/tutorial_exptilt_nonparam.html">Exponential Tilting (Nonparametric)</a></li>
+    <li><a class="dropdown-item" href="../articles/tutorial_exptilt_categorical.html">Exponential Tilting for Categorical Outcomes</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial_induced_logit.html">Induced Logistic Regression</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Theory</h6></li>
     <li><a class="dropdown-item" href="../articles/el_empirical_likelihood_theory.html">Empirical Likelihood Theory for NMAR</a></li>
     <li><a class="dropdown-item" href="../articles/exptilt_theory.html">Exponential Tilting Theory</a></li>
-    <li><a class="dropdown-item" href="../articles/exptilt_nonparam_theory.html">Nonparametric Exponential Tilting Theory</a></li>
+    <li><a class="dropdown-item" href="../articles/exptilt_categorical_theory.html">Exponential Tilting for Categorical Outcomes: Theory</a></li>
     <li><a class="dropdown-item" href="../articles/induced_logit_theory.html">Induced Logistic Regression Theory for NMAR</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
@@ -66,15 +66,15 @@ depended on covariates only, and tests the difference.</p>
 
 
 <dl><dt id="arg-object">object<a class="anchor" aria-label="anchor" href="#arg-object"></a></dt>
-<dd><p>Result of <code><a href="nmar.html">nmar</a></code> with <code><a href="calib_engine.html">calib_engine</a></code>,
-<code><a href="el_engine.html">el_engine</a></code>, <code><a href="tilt_engine.html">tilt_engine</a></code> or
-<code><a href="selection_engine.html">selection_engine</a>(estimator = "calibration")</code>.</p></dd>
+<dd><p>Result of <code><a href="nmar.html">nmar</a></code> with <code><a href="method_calib.html">method_calib</a></code>,
+<code><a href="method_el.html">method_el</a></code>, <code><a href="method_exptilt.html">method_exptilt</a></code> or
+<code><a href="method_selection.html">method_selection</a>(estimator = "calibration")</code>.</p></dd>
 
 
 <dt id="arg-adjust">adjust<a class="anchor" aria-label="anchor" href="#arg-adjust"></a></dt>
 <dd><p>Covariates of the estimate under response at random: <code>"all"</code>, or only those
-of the <code>"response"</code> model. Totals are those of the engine, or of the sample if the
-engine uses none.</p></dd>
+of the <code>"response"</code> model. Totals are those of the method, or of the sample if the
+method uses none.</p></dd>
 
 
 <dt id="arg-level">level<a class="anchor" aria-label="anchor" href="#arg-level"></a></dt>
@@ -90,7 +90,7 @@ engine uses none.</p></dd>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The estimate under response at random uses weights that reproduce the totals of the
-covariates, with the same link as the engine but without the outcome in the response model.
+covariates, with the same link as the method but without the outcome in the response model.
 The difference to the mean of <code><a href="nmar.html">nmar()</a></code> is its bias if the response model of
 <code><a href="nmar.html">nmar()</a></code>, including the instruments, is correct. The test therefore does not decide
 between both assumptions: it assumes that the NMAR model is right.</p>
@@ -121,7 +121,7 @@ with application to the Consumer Expenditure Survey. BLS Statistical Survey Pape
 <span class="r-in"><span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>age <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">1000</span>, <span class="fl">25</span>, <span class="fl">64</span><span class="op">)</span>, size <span class="op">=</span> <span class="fl">1</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Poisson.html" class="external-link">rpois</a></span><span class="op">(</span><span class="fl">1000</span>, <span class="fl">1.5</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">d</span><span class="op">$</span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fl">7</span> <span class="op">+</span> <span class="fl">0.03</span> <span class="op">*</span> <span class="va">d</span><span class="op">$</span><span class="va">age</span> <span class="op">-</span> <span class="fl">0.1</span> <span class="op">*</span> <span class="va">d</span><span class="op">$</span><span class="va">size</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">1000</span>, <span class="fl">0</span>, <span class="fl">0.4</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">d</span><span class="op">$</span><span class="va">y</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">1000</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="fl">6.3</span> <span class="op">-</span> <span class="fl">0.8</span> <span class="op">*</span> <span class="va">d</span><span class="op">$</span><span class="va">y</span> <span class="op">+</span> <span class="fl">0.1</span> <span class="op">*</span> <span class="va">d</span><span class="op">$</span><span class="va">size</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA</span></span></span>
-<span class="r-in"><span><span class="fu">nmar_bias</span><span class="op">(</span><span class="fu"><a href="nmar.html">nmar</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">age</span> <span class="op">+</span> <span class="va">size</span> <span class="op">|</span> <span class="va">size</span>, <span class="va">d</span>, engine <span class="op">=</span> <span class="fu"><a href="calib_engine.html">calib_engine</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">nmar_bias</span><span class="op">(</span><span class="fu"><a href="nmar.html">nmar</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">age</span> <span class="op">+</span> <span class="va">size</span> <span class="op">|</span> <span class="va">size</span>, <span class="va">d</span>, method <span class="op">=</span> <span class="fu"><a href="method_calib.html">method_calib</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Bias of the estimate under response at random</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Covariates adjusted for: age, size</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>

@@ -1,6 +1,8 @@
-# Canonical engine name
+# Identifier of a method
 
-Returns identifier for an engine object.
+Returns the identifier of an object made by
+[`method_calib()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_calib.md)
+or another function `method_*()`.
 
 ## Usage
 
@@ -12,7 +14,7 @@ engine_name(x)
 
 - x:
 
-  An object inheriting from class \`nmar_engine\`.
+  Result of a function `method_*()`.
 
 ## Value
 

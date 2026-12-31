@@ -2,7 +2,7 @@
 
 A response model and an outcome model that belong together, for the list
 `pairs` of
-[`multirobust_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/multirobust_engine.md).
+[`method_multirobust`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_multirobust.md).
 
 ## Usage
 
@@ -29,7 +29,7 @@ print(x, ...)
 - link, family:
 
   Link of the response model and family of the outcome model, if they
-  are not those of the engine.
+  are not those of the method.
 
 - x:
 
@@ -45,7 +45,7 @@ An object of class `nmar_model_pair`.
 
 ## See also
 
-[`multirobust_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/multirobust_engine.md)
+[`method_multirobust`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_multirobust.md)
 
 ## Examples
 

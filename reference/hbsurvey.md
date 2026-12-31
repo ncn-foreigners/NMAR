@@ -94,10 +94,10 @@ households in Poland.
 In 200 samples of 3,000 households with nonresponse as in the example
 (63% response), the mean of `log(expenditure)` among respondents was too
 low by 0.099. The bias of
-[`calib_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/calib_engine.md),
-[`tilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
+[`method_calib`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_calib.md),
+[`method_exptilt`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md)
 and
-[`selection_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md)
+[`method_selection`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_selection.md)
 was between -0.001 and 0.003, and 95% intervals covered the mean of the
 population in 93.5% to 94% of the samples.
 
@@ -121,7 +121,7 @@ c(population = mean(pop$y), respondents = mean(s$y, na.rm = TRUE))
 
 if (requireNamespace("survey", quietly = TRUE)) {
   des <- survey::svydesign(ids = ~1, fpc = ~N, data = s)
-  nmar(y ~ type + d36 + d61 + noper | noper, data = des, engine = calib_engine())
+  nmar(y ~ type + d36 + d61 + noper | noper, data = des, method = method_calib())
 }
 #> NMAR Result
 #> ------------

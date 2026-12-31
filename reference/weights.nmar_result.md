@@ -34,15 +34,24 @@ respondents.
 ## Details
 
 The mean of the outcome with these weights is the reported mean for
-[`calib_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/calib_engine.md),
-[`el_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md),
-[`mbc_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/mbc_engine.md),
-[`multirobust_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/multirobust_engine.md),
-[`exptilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/exptilt_engine.md)
+[`method_calib`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_calib.md),
+[`method_el`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_el.md),
+[`method_multibc`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_multibc.md),
+[`method_multirobust`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_multirobust.md)
 and
-[`selection_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md)
+[`method_selection`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_selection.md)
 without imputation.
-[`tilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md),
-[`categorical_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/categorical_engine.md)
-and imputation use expected values for nonrespondents, so there both
-means differ slightly.
+[`method_exptilt`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md),
+[`method_semiparametric`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_semiparametric.md),
+[`method_exptilt_categorical`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt_categorical.md)
+and
+[`method_selection`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_selection.md)
+with imputation also use expected values for nonrespondents, so there
+both means differ.
+[`method_induced_logit`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_induced_logit.md)
+has no weights; the result is `numeric(0)`.
+
+The weights are in the order of the respondents in the data and contain
+the sampling weights. For standard errors that include their estimation
+use
+[`nmar_replicate`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_replicate.md).

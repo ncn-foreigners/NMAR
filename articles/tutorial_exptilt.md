@@ -5,32 +5,42 @@
 library(NMAR)
 ```
 
-## Overview
+`method = "exptilt"` estimates a mean when response depends on the
+outcome itself. It combines
 
-This vignette demonstrates the Parametric Exponential Tilting estimator
-for handling Not Missing at Random (NMAR). This method implements the
-maximum likelihood approach described in Riddles, Kim, and Im (2016)
+- a **response model**: the probability of response depends on the
+  outcome and on some covariates,
+- an **outcome model** for the respondents, for example a normal linear
+  regression.
 
-## Input data
+Together they give the distribution of the outcome for nonrespondents:
+it is the respondents’ distribution, tilted by the response model. The
+equations are in the vignette *Exponential Tilting Theory*.
 
-This method is applicable when: - Data is individual-level with both the
-outcome variable and auxiliary covariates. - The outcome variable
-follows a known distribution (e.g., normal).
+The covariates must be known for all nonrespondents. If only totals are
+known, use `method = "calib"`.
 
-### Required Structure
+## Formula
 
-- **Outcome Variable**: A continuous variable subject to nonresponse
-  (e.g., `y`).
-- **Outcome covariates**: Variables related to the outcome (e.g., `x`).
-- **Response covariates**: (optional) Variables that affect response
-  directly, besides the outcome.
-- **Instrument**: At least one outcome covariate that is not a response
-  covariate. It is related to the outcome, but not to response given the
-  outcome and the response covariates.
+`y ~ a | b`
+
+- `y` is the outcome, `NA` for nonrespondents.
+- `a`, left of `|`: covariates of the outcome model.
+- `b`, right of `|`: covariates of the response model. They enter the
+  outcome model too. The outcome is always in the response model; you
+  can write it, `y ~ a | y + b`.
+- **Instrument**: at least one covariate must stand only left of `|`. It
+  is related to `y`, but does not affect response given `y` and `b`.
+  Without it the effect of `y` on response cannot be estimated.
+
+## First example
+
+The data `riddles_case1` are simulated as in Riddles, Kim and Im (2016).
+Response depends only on the outcome, and `x` is the instrument. The
+column `y_true` has the values of all units.
 
 ``` r
 
-set.seed(1108)
 head(riddles_case1)
 #>            x          y     y_true delta
 #> 1 0.45763402 -1.7736289 -1.7736289     1
@@ -39,97 +49,31 @@ head(riddles_case1)
 #> 4 1.59425312         NA -0.7447774     0
 #> 5 1.33728505  0.6900794  0.6900794     1
 #> 6 0.07122291  0.7444041  0.7444041     1
-```
 
-``` r
-
-y_original <- riddles_case1$y_true # to compare with true values
-```
-
-## Engine Configuration
-
-The estimation is configured using `exptilt_engine`. Critical parameters
-include the assumed outcome density for respondents and the variance
-estimation method
-
-The model is specified via a formula:
-`Outcome ~ Outcome_Covariates | Response_Covariates`.
-
-- **LHS**: The outcome variable (`Y`) containing missing values. It
-  always enters the response model.
-- **RHS, left of `|`**: Covariates of the outcome model. Those that are
-  not repeated right of `|` are the instruments.
-- **RHS, right of `|`**: Covariates of the response model. They also
-  enter the outcome model. Without `|`, response depends on the outcome
-  only.
-
-``` r
-
-# Exptilt engine configuration
-exptilt_config <- exptilt_engine(
-  y_dens = 'normal', # Assume f(y|x, delta=1) is Normal
-  family = 'logit', # Logit link for response probability
-  variance_method = 'bootstrap', # 50 replicates, see bootstrap_reps
-  standardize = FALSE
-)
-
-formula = y ~x
-res <- nmar(formula = formula, data = riddles_case1, engine = exptilt_config, trace_level = 0)
-```
-
-## Results
-
-The function returns an object containing the estimated coefficients for
-the response model and the adjusted mean estimate for the outcome.
-
-The adjusted mean is calculated using propensity score weighting, where
-the weights are derived from the fitted nonignorable response model
-
-``` r
-
-print(res)
-#> NMAR Result (Exponential tilting)
-#> -------------------------------
-#> y mean: -1.003283 (0.070639)
-#> Converged: TRUE 
-#> Variance method: bootstrap 
-#> Estimator: exponential_tilting 
-#> Sample size: 500 (respondents: 368)
+fit <- nmar(y ~ x, data = riddles_case1, method = "exptilt")
+summary(fit)
+#> NMAR Result
+#> ------------
+#> Estimator: exponential tilting, Morikawa-Kim score
+#> Response model: logit, y
+#> Instruments: x
+#> Respondents: 368 of 500
+#> Mean of respondents: -1.071569
+#> Mean of y: -1.001803 (se 0.067356, 95% CI: -1.133818, -0.869788)
 #> 
-#> Exptilt diagnostics:
-#>   Loss value: 0.000000 -0.000000 
-#>   Iterations: 4 
-#>   Variance method: bootstrap 
-#>   Bootstrap reps: 50 
-#>   Stopping threshold: 1e-06
+#> Response model:
+#>              Estimate Std. Error   z value Pr(>|z|)
+#> (Intercept)  0.859845   0.148657  5.784069 0.000000
+#> y           -0.176190   0.129215 -1.363543 0.172711
+
+c(all_units = mean(riddles_case1$y_true),
+  respondents = mean(riddles_case1$y, na.rm = TRUE),
+  exptilt = fit$y_hat)
+#>   all_units respondents     exptilt 
+#>   -1.010526   -1.071569   -1.001803
 ```
 
-``` r
-
-coef(res)
-#> (Intercept)           y 
-#>   0.8631302  -0.1720469
-```
-
-Comparing the results to the true population mean (known from the
-synthetic generation) demonstrates the bias correction.
-
-``` r
-
-y_true_mean <- mean(riddles_case1$y_true)
-est_mean <- as.numeric(res$y_hat)
-se <- res$se
-
-cat('Estimated (NMAR) Mean:', sprintf('%.4f', est_mean),
-    ' (SE:', sprintf('%.4f', se), ')\n')
-#> Estimated (NMAR) Mean: -1.0033  (SE: 0.0706 )
-cat('True Y Mean:          ', sprintf('%.4f', y_true_mean), '\n')
-#> True Y Mean:           -1.0105
-cat('Naive (MCAR) Mean:     ', sprintf('%.4f', mean(riddles_case1$y, na.rm = TRUE)), '\n')
-#> Naive (MCAR) Mean:      -1.0716
-```
-
-## Response covariates
+## Covariates in the response model
 
 Here response depends on the outcome and on `x1`, and `x2` is the
 instrument. The true mean is 1.
@@ -142,149 +86,212 @@ x1 <- rnorm(n)
 x2 <- rnorm(n)
 y <- 1 + 0.5 * x1 + 0.8 * x2 + rnorm(n, sd = 0.8)
 observed <- runif(n) < plogis(0.9 + 0.3 * x1 - 0.5 * y)
-dat <- data.frame(y = ifelse(observed, y, NA), x1, x2)
+dat <- data.frame(y = ifelse(observed, y, NA), x1, x2, w = runif(n, 1, 3))
 
-fit <- nmar(y ~ x2 | x1, data = dat, engine = exptilt_engine(variance_method = "none"))
-c(respondents = mean(dat$y, na.rm = TRUE), tilting = as.numeric(fit$y_hat))
-#> respondents     tilting 
-#>   0.7719791   0.9971366
+fit <- nmar(y ~ x2 | x1, data = dat, method = "exptilt")
+fit
+#> NMAR Result
+#> ------------
+#> Estimator: exponential tilting, Morikawa-Kim score
+#> Response model: logit, y + x1
+#> Instruments: x2
+#> Respondents: 915 of 1500
+#> Mean of respondents: 0.771979
+#> Mean of y: 1.002682 (se 0.042159, 95% CI: 0.920051, 1.085312)
+coef(fit)
+#> (Intercept)           y          x1 
+#>   0.9338144  -0.4520102   0.2934464
+confint(fit)
+#>       2.5 %   97.5 %
+#> y 0.9200514 1.085312
 ```
 
-## Survey designs
-
-The engine supports survey.design objects. When provided, the algorithm
-incorporates sampling weights into the likelihood estimation and the
-final propensity score weighting.
-
-The weights affect both the estimation of the respondent density f(y∣x)
-and the solution to the mean score equation, ensuring population-level
-inference
+[`nmar_diagnostics()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_diagnostics.md)
+shows whether the instrument is strong enough,
+[`nmar_gof()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_gof.md)
+whether the outcome model fits the respondents:
 
 ``` r
 
-# if survey is installed
-if (requireNamespace("survey", quietly = TRUE)) {
-
-  library('survey')
-  surv_test_weights <- runif(length(riddles_case1$y), 0.9, 1.1)
-  surv_test_data <- svydesign(ids = ~1, data = riddles_case1, weights = ~surv_test_weights)
-
-  exptilt_config <- exptilt_engine(
-     standardize = FALSE,
-     on_failure = "error",
-     supress_warnings = FALSE,
-     family = "logit",
-     y_dens = "normal",
-     variance_method = "bootstrap"
-)
-
-
-  formula = y ~ x
-  res <- nmar(formula = formula, data = surv_test_data, engine = exptilt_config, trace_level = 3)
-  print(res)
-
-}
-#> Loading required package: grid
-#> Loading required package: Matrix
-#> Loading required package: survival
+nmar_diagnostics(fit)
+#> Diagnostics for the response model
 #> 
-#> Attaching package: 'survey'
-#> The following object is masked from 'package:graphics':
+#> First-stage F for the excluded covariates (x2):
+#>   F(1, 912) = 658, partial correlation with y 0.723
+#> Weights w/p: smallest p 0.293, largest share of the total 0.00227, effective sample size 873 of 915
+nmar_gof(fit)
+#> Goodness of fit of the respondents' model; parametric bootstrap, B = 500 
 #> 
-#>     dotchart
-#> [STEP-1] ============================================================ 
-#> [STEP-1]   EXPTILT ESTIMATION STARTED 
-#> [STEP-1] ============================================================ 
-#> [INFO] Running with trace_level = 3 
-#> [INFO] Formula: y ~ x 
-#> [INFO]  
-#> [INFO] -- DATA SUMMARY -- 
-#> [INFO]   Total observations:      500 
-#> [INFO]   Respondents:             368 (73.6%) 
-#> [INFO]   Non-respondents:         132 (26.4%) 
-#> [INFO]  
-#> [INFO] -- MODEL SPECIFICATION -- 
-#> [INFO]   Outcome variable:        y 
-#> [INFO]   Auxiliary variables:     x 
-#> [INFO]   Missingness predictors:  (intercept only) 
-#> [INFO]   Response model:          logit 
-#> [INFO]   Outcome density:         normal 
-#> [INFO]   Standardization:         disabled 
-#> [INFO]  
-#> [INFO] -- PARAMETER INITIALIZATION -- 
-#> [INFO]   Number of parameters:    2 
-#> [DETAIL-3]  
-#> [INFO]   Initial values: 
-#> [INFO]     (Intercept)               =  0.0000  [response model intercept] 
-#> [INFO]     y                         =  0.0000  [outcome effect on response] 
-#> [INFO]  
-#> [INFO] -- CONDITIONAL DENSITY ESTIMATION -- 
-#> [INFO]   Selected distribution:   normal 
-#> [INFO]   Density parameters:      3 
-#> [INFO]   Fitted density model summary: 
-#> [INFO]  
-#> 
-#> Call:
-#> glm(formula = y ~ M - 1, family = gaussian(), weights = w)
-#> 
-#> Coefficients:
-#>              Estimate Std. Error t value Pr(>|t|)    
-#> M(Intercept) -1.06440    0.04864  -21.88   <2e-16 ***
-#> Mx            1.11698    0.06711   16.64   <2e-16 ***
-#> ---
-#> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
-#> 
-#> (Dispersion parameter for gaussian family taken to be 0.8704937)
-#> 
-#>     Null deviance: 981.97  on 368  degrees of freedom
-#> Residual deviance: 318.60  on 366  degrees of freedom
-#> AIC: 997.89
-#> 
-#> Number of Fisher Scoring iterations: 2
-#> 
-#> [INFO]   Computing density matrices... 
-#> [INFO]   Outcomes in the sums:    368 
-#> [INFO]  
-#> [INFO] -- NONLINEAR SOLVER (nleqslv) -- 
-#> [INFO]   Score tolerance:          1e-06 
-#> [INFO]   Solving... 
-#> [INFO]  
-#> [INFO]   OK Converged 
-#> [INFO]   Iterations:               4 
-#> [INFO]   Termination code:         1 
-#> [INFO]   Max |score|:              0.000000 
-#> [INFO]   Final parameter estimates (scaled): 
-#> [INFO]     (Intercept)          =  0.868226  [response intercept] 
-#> [INFO]     y                    = -0.167347  [outcome -> response] 
-#> [INFO]  
-#> [INFO] -- VARIANCE ESTIMATION (Bootstrap) -- 
-#> [INFO]   Bootstrap replications:   50 
-#> [INFO]   OK Bootstrap complete 
-#> [INFO]   Standard error:           0.068138 
-#> [INFO]  
-#> [RESULT] ============================================================ 
-#> [RESULT]   ESTIMATION COMPLETE 
-#> [RESULT] ============================================================ 
-#> [RESULT]   Mean estimate:            -1.004595 
-#> [RESULT]   Standard error:           0.068138 
-#> [RESULT]   95% CI:                   [-1.138146, -0.871044] 
-#> [INFO]  
-#> [INFO]   Response model coefficients: 
-#> [INFO]     (Intercept)         :  0.868226  (Intercept) 
-#> [INFO]     y                   : -0.167347  (Effect of y on response prob.) 
-#> [RESULT] ============================================================ 
-#> NMAR Result (Exponential tilting)
-#> -------------------------------
-#> y mean: -1.004595 (0.068138)
-#> Converged: TRUE 
-#> Variance method: bootstrap 
-#> Estimator: exponential_tilting 
-#> Sum of design weights: 501 (respondents: 368)
-#> 
-#> Exptilt diagnostics:
-#>   Loss value: 0.000000 -0.000000 
-#>   Iterations: 4 
-#>   Variance method: bootstrap 
-#>   Bootstrap reps: 50 
-#>   Stopping threshold: 1e-06
+#>                KS     CM     AD
+#> statistic 0.01503 0.0292 0.2171
+#> p.value   0.92610 0.8762 0.8782
 ```
+
+## Options
+
+Options are given with
+[`method_exptilt()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md).
+
+**Score.** `"morikawa"` (Morikawa and Kim, 2021) is the default for a
+normal outcome and a logit link. The response model must be correct, but
+a wrong outcome model only costs precision. `"riddles"` (Riddles, Kim
+and Im, 2016) is used for other outcomes and links and needs both models
+to be correct.
+
+``` r
+
+nmar(y ~ x2 | x1, data = dat, method = method_exptilt(score = "riddles"))
+#> NMAR Result
+#> ------------
+#> Estimator: exponential tilting, Riddles-Kim-Im score
+#> Response model: logit, y + x1
+#> Instruments: x2
+#> Respondents: 915 of 1500
+#> Mean of respondents: 0.771979
+#> Mean of y: 1.002912 (se 0.042233, 95% CI: 0.920137, 1.085686)
+```
+
+**Other outcomes.** `family` gives the outcome model:
+[`binomial()`](https://rdrr.io/r/stats/family.html),
+[`poisson()`](https://rdrr.io/r/stats/family.html), `Gamma("log")`,
+`"lognormal"`, `"exponential"` or a distribution made with
+[`nmar_family()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_family.md).
+
+``` r
+
+dat$high <- as.numeric(dat$y > 1)
+nmar(high ~ x2 | x1, data = dat, method = method_exptilt(family = binomial()))
+#> NMAR Result
+#> ------------
+#> Estimator: exponential tilting, Riddles-Kim-Im score
+#> Response model: logit, high + x1
+#> Instruments: x2
+#> Respondents: 915 of 1500
+#> Mean of respondents: 0.424044
+#> Mean of high: 0.527932 (se 0.017915, 95% CI: 0.492819, 0.563044)
+```
+
+For an outcome with several categories use
+`method = "exptilt_categorical"`.
+
+**Skewed outcomes and fractional weights.** Incomes are often
+log-normal, and response often falls with income. Then the expected
+values of nonrespondents under the model do not exist. With
+`expectation = "fractional"`, the default for `"lognormal"` and
+`"exponential"`, they are weighted means over the outcomes of
+respondents, as in Riddles, Kim and Im (2016). The standard error comes
+from a bootstrap with 50 samples; use `bootstrap_reps` for another
+number and [`set.seed()`](https://rdrr.io/r/base/Random.html) to
+reproduce it.
+
+``` r
+
+set.seed(2)
+income <- exp(0.5 + 0.3 * x1 + 0.5 * x2 + rnorm(n, sd = 0.4))
+dat$income <- ifelse(runif(n) < plogis(1.5 - 0.4 * income), income, NA)
+nmar(income ~ x2 | x1, data = dat, method = method_exptilt(family = "lognormal"))
+#> NMAR Result
+#> ------------
+#> Estimator: exponential tilting, Riddles-Kim-Im score, fractional weights
+#> Response model: logit, income + x1
+#> Instruments: x2
+#> Respondents: 983 of 1500
+#> Mean of respondents: 1.791376
+#> Mean of income: 2.179767 (se 0.060059, 95% CI: 2.062053, 2.297481)
+mean(income)
+#> [1] 2.196629
+```
+
+**Large samples.** With fractional weights the outcomes of respondents
+are replaced by a grid of points if the sample is large. The number of
+points is in the output. `exact = TRUE` uses all outcomes, which takes
+much more time and changes the mean by much less than its standard
+error:
+
+``` r
+
+large <- hbsurvey[hbsurvey$income > 0 & hbsurvey$expenditure > 0, ]
+large$y <- log(large$expenditure)
+large$z <- log(large$income)
+large$y[runif(nrow(large)) > plogis(7 - 0.8 * large$y)] <- NA
+nmar(y ~ z + noper | noper, data = large,
+     method = method_exptilt(expectation = "fractional", bootstrap_reps = 0))
+#> NMAR Result
+#> ------------
+#> Estimator: exponential tilting, Riddles-Kim-Im score, fractional weights (216 grid points)
+#> Response model: logit, y + noper
+#> Instruments: z
+#> Respondents: 23634 of 32291
+#> Mean of respondents: 7.344276
+#> Mean of y: 7.417692
+```
+
+## Sampling weights and survey designs
+
+Weights are given in `weights`, a complex sample as a design of the
+`survey` package. The standard errors then refer to the finite
+population.
+
+``` r
+
+nmar(y ~ x2 | x1, data = dat, method = "exptilt", weights = w)
+#> NMAR Result
+#> ------------
+#> Estimator: exponential tilting, Morikawa-Kim score
+#> Response model: logit, y + x1
+#> Instruments: x2
+#> Respondents: 915 of 1500
+#> Population size: 3004.534675 (sum of weights)
+#> Mean of respondents: 0.772952
+#> Mean of y: 0.988357 (se 0.042625, 95% CI: 0.904746, 1.071968)
+```
+
+``` r
+
+design <- survey::svydesign(ids = ~1, weights = ~w, data = dat)
+nmar(y ~ x2 | x1, data = design, method = "exptilt")
+#> NMAR Result
+#> ------------
+#> Estimator: exponential tilting, Morikawa-Kim score
+#> Response model: logit, y + x1
+#> Instruments: x2
+#> Respondents: 915 of 1500
+#> Population size: 3004.534675 (sum of weights)
+#> Mean of respondents: 0.772952
+#> Mean of y: 0.988357 (se 0.042625, 95% CI: 0.904746, 1.071968)
+```
+
+## Weights and imputed values
+
+[`weights()`](https://rdrr.io/r/stats/weights.html) gives the
+respondents’ weights, corrected for nonresponse. Use them for other
+variables; the reported mean of `y` also uses expected values for
+nonrespondents and differs slightly from the weighted mean.
+[`nmar_impute()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_impute.md)
+draws values for the nonrespondents.
+
+``` r
+
+w <- weights(fit, scale = "population")
+c(reported = fit$y_hat, weighted = weighted.mean(dat$y[observed], w))
+#>  reported  weighted 
+#> 1.0026818 0.9981321
+head(nmar_impute(fit, M = 2, seed = 1))
+#>   row imp           y         x2         x1
+#> 1   1   1  1.03899971  0.8500435 -0.6264538
+#> 2   2   1  0.67578438 -0.9253130  0.1836433
+#> 3   6   1 -0.07865087 -0.1819744 -0.8204684
+#> 4   8   1  3.95739643  1.3292082  0.7383247
+#> 5  12   1  1.44668659 -0.2627051  0.3898432
+#> 6  13   1 -0.80040402 -1.2101419 -0.6212406
+```
+
+## References
+
+- Morikawa, K., and Kim, J. K. (2021). Semiparametric optimal estimation
+  with nonignorable nonresponse data. The Annals of Statistics, 49(5),
+  2991-3014. <https://doi.org/10.1214/21-AOS2070>
+- Riddles, M. K., Kim, J. K., and Im, J. (2016). A
+  propensity-score-adjustment method for nonignorable nonresponse.
+  Journal of Survey Statistics and Methodology, 4(2), 215-245.
+  <https://doi.org/10.1093/jssam/smv047>

@@ -18,17 +18,17 @@ nmar_bias(object, adjust = c("all", "response"), level = 0.95)
   Result of
   [`nmar`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md)
   with
-  [`calib_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/calib_engine.md),
-  [`el_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/el_engine.md),
-  [`tilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
+  [`method_calib`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_calib.md),
+  [`method_el`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_el.md),
+  [`method_exptilt`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md)
   or
-  [`selection_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/selection_engine.md)`(estimator = "calibration")`.
+  [`method_selection`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_selection.md)`(estimator = "calibration")`.
 
 - adjust:
 
   Covariates of the estimate under response at random: `"all"`, or only
-  those of the `"response"` model. Totals are those of the engine, or of
-  the sample if the engine uses none.
+  those of the `"response"` model. Totals are those of the method, or of
+  the sample if the method uses none.
 
 - level:
 
@@ -43,7 +43,7 @@ bias), `bias_ratio`, `relative_bias`, `adjust` and `first_stage`.
 ## Details
 
 The estimate under response at random uses weights that reproduce the
-totals of the covariates, with the same link as the engine but without
+totals of the covariates, with the same link as the method but without
 the outcome in the response model. The difference to the mean of
 [`nmar()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md)
 is its bias if the response model of
@@ -86,7 +86,7 @@ set.seed(1)
 d <- data.frame(age = runif(1000, 25, 64), size = 1 + rpois(1000, 1.5))
 d$y <- 7 + 0.03 * d$age - 0.1 * d$size + rnorm(1000, 0, 0.4)
 d$y[runif(1000) > plogis(6.3 - 0.8 * d$y + 0.1 * d$size)] <- NA
-nmar_bias(nmar(y ~ age + size | size, d, engine = calib_engine()))
+nmar_bias(nmar(y ~ age + size | size, d, method = method_calib()))
 #> Bias of the estimate under response at random
 #> Covariates adjusted for: age, size
 #> 

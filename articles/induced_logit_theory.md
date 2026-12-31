@@ -264,7 +264,7 @@ In the paper, \hat\xi is defined as the least squares estimator
 
 #### Implementation in NMAR
 
-Induced-logit engine fits a linear-in-parameters regression for
+Induced-logit method fits a linear-in-parameters regression for
 \mu(x;\xi) built from a standard model matrix. Concretely:
 
 - Let X\_{\mu} \in \mathbb{R}^{n \times p} be the design matrix
@@ -291,7 +291,7 @@ coefficients).
 
 #### Input constraints enforced before fitting
 
-Before Step 1 is run, the engine enforces constraints that match the
+Before Step 1 is run, the method enforces constraints that match the
 paper setup and protect against silent NA propagation:
 
 - Only the outcome may be missing (nonresponse). All covariates used in
@@ -388,7 +388,7 @@ The implementation enforces:
   near-collinearity.
 - Explicit GLM convergence checks and NA-coefficient checks.
 
-If the checks fail, the induced-logit engine returns a non-converged
+If the checks fail, the induced-logit method returns a non-converged
 result (`on_failure = "return"`) or throws an error
 (`on_failure = "error"`).
 
@@ -462,7 +462,7 @@ computing \log \hat M_1(\hat\gamma) from respondent residuals we form
 
 \hat\alpha\_{0,paper} = \hat\alpha\_{paper} - \log \hat M_1(\hat\gamma).
 
-This derived quantity is included as `alpha0_hat_paper` in engine
+This derived quantity is included as `alpha0_hat_paper` in method
 diagnostics.
 
 ### Stabilized computations
@@ -549,7 +549,7 @@ This avoids overflow/underflow for large values of
 
 ### Standardization as a reparameterization
 
-The engine supports an internal standardization option intended to
+The method supports an internal standardization option intended to
 improve conditioning in Step 1 (mu regression) and Step 2 (induced-logit
 GLM):
 
@@ -627,7 +627,7 @@ cannot recompute those adjustments.
 
 For other design features that may require handling beyond analysis
 weights (multistage probabilities, PPS, FPC, or explicit `probs=`/`pps=`
-arguments), the engine behavior is controlled by `survey_design_policy`:
+arguments), the method behavior is controlled by `survey_design_policy`:
 
 - `survey_design_policy = "strict"` (default) fails fast with an
   informative error.
@@ -651,7 +651,7 @@ Implementation crosswalk:
 ## Variance estimation
 
 The Li-Qin-Liu paper develops asymptotic theory, but the `NMAR`
-induced-logit engine currently provides variance estimates via bootstrap
+induced-logit method currently provides variance estimates via bootstrap
 only.
 
 ### Options
@@ -706,7 +706,7 @@ replicate weights:
 
 Implementation crosswalk:
 
-- Engine variance wrapper: `R/engines_induced_logit_impl_variance.R`
+- Method variance wrapper: `R/engines_induced_logit_impl_variance.R`
   - `il_compute_variance()` calls
     [`bootstrap_variance()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/bootstrap_variance.md)
     with an estimator function that refits induced-logit with
@@ -724,10 +724,10 @@ Implementation crosswalk:
 ## Package interface and workflow
 
 This section summarizes the user-facing interface and the main internal
-objects created by the induced-logit engine.
+objects created by the induced-logit method.
 
-- Engine constructor:
-  [`induced_logit_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/induced_logit_engine.md)
+- Options:
+  [`method_induced_logit()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_induced_logit.md)
 - Formula interface: `y_miss ~ mu_covariates | x1_covariates`
 - Result object: `nmar_result_induced_logit`
   - [`coef()`](https://rdrr.io/r/stats/coef.html) returns induced-logit
@@ -737,10 +737,11 @@ objects created by the induced-logit engine.
   - [`summary()`](https://rdrr.io/r/base/summary.html) prints
     induced-logit diagnostics and response-model table
 
-### Engine configuration
+### Options
 
-The induced-logit estimator is selected by passing an engine created
-with `induced_logit_engine(...)` to `nmar(...)`. Key options:
+The induced-logit estimator is selected with `method = "induced_logit"`
+in `nmar(...)`, or with options as `method = method_induced_logit(...)`.
+Key options:
 
 - `variance_method`: `"none"` or `"bootstrap"`.
 - `bootstrap_reps`: number of bootstrap replicates.
@@ -755,7 +756,7 @@ with `induced_logit_engine(...)` to `nmar(...)`. Key options:
 
 ### Inputs and formula
 
-The engine expects a two-block formula:
+The method expects a two-block formula:
 
 `y_miss ~ mu_covariates | x1_covariates`
 
@@ -789,7 +790,7 @@ which inherits from `nmar_result`. The induced-logit result stores:
 
 Implementation crosswalk:
 
-- Engine: `R/engines_induced_logit_engine.R`
+- Function: `R/engines_induced_logit_engine.R`
 - Run method: `R/engines_induced_logit_run_engine.R`
 - Result builders and S3 view methods:
   `R/engines_induced_logit_impl_result_builders.R` and
@@ -821,8 +822,8 @@ if (all(r == 0L)) r[1] <- 1L
 
 df <- data.frame(y_miss = ifelse(r == 1L, y, NA_real_), x1 = x1, x2 = x2)
 
-eng <- induced_logit_engine(variance_method = "none", standardize = TRUE)
-fit <- nmar(y_miss ~ x1 + x2 | x1, data = df, engine = eng)
+eng <- method_induced_logit(variance_method = "none", standardize = TRUE)
+fit <- nmar(y_miss ~ x1 + x2 | x1, data = df, method = eng)
 summary(fit)
 ```
 
@@ -830,7 +831,7 @@ summary(fit)
 
 if (requireNamespace("survey", quietly = TRUE)) {
   des <- survey::svydesign(ids = ~1, weights = ~1, data = df)
-  fit_svy <- nmar(y_miss ~ x1 + x2 | x1, data = des, engine = eng)
+  fit_svy <- nmar(y_miss ~ x1 + x2 | x1, data = des, method = eng)
   summary(fit_svy)
 }
 ```
@@ -838,13 +839,13 @@ if (requireNamespace("survey", quietly = TRUE)) {
 ``` r
 
 set.seed(2)
-eng_boot <- induced_logit_engine(
+eng_boot <- method_induced_logit(
   variance_method = "bootstrap",
   bootstrap_reps = 50,
   standardize = TRUE,
   on_failure = "error"
 )
-fit_boot <- nmar(y_miss ~ x1 + x2 | x1, data = df, engine = eng_boot)
+fit_boot <- nmar(y_miss ~ x1 + x2 | x1, data = df, method = eng_boot)
 se(fit_boot)
 ```
 
@@ -875,7 +876,7 @@ is not doubly robust.
   other predictors), the Step 2 design matrix is rank deficient and the
   fit fails.
 - Weak identification: if \hat\mu(x) is nearly collinear with x_1, the
-  fit can be numerically unstable. The engine fails fast at an extreme
+  fit can be numerically unstable. The method fails fast at an extreme
   condition number threshold and may emit a warning at a lower
   threshold.
 - Separation / quasi-separation: as with any logistic regression,

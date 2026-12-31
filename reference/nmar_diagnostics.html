@@ -9,7 +9,7 @@ totals agree with the response model, and how unequal the weights are."><meta pr
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -24,13 +24,13 @@ totals agree with the response model, and how unequal the weights are."><meta pr
     <li><h6 class="dropdown-header" data-toc-skip>Tutorials</h6></li>
     <li><a class="dropdown-item" href="../articles/tutorial_empirical_likelihood.html">Empirical Likelihood</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial_exptilt.html">Exponential Tilting</a></li>
-    <li><a class="dropdown-item" href="../articles/tutorial_exptilt_nonparam.html">Exponential Tilting (Nonparametric)</a></li>
+    <li><a class="dropdown-item" href="../articles/tutorial_exptilt_categorical.html">Exponential Tilting for Categorical Outcomes</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial_induced_logit.html">Induced Logistic Regression</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Theory</h6></li>
     <li><a class="dropdown-item" href="../articles/el_empirical_likelihood_theory.html">Empirical Likelihood Theory for NMAR</a></li>
     <li><a class="dropdown-item" href="../articles/exptilt_theory.html">Exponential Tilting Theory</a></li>
-    <li><a class="dropdown-item" href="../articles/exptilt_nonparam_theory.html">Nonparametric Exponential Tilting Theory</a></li>
+    <li><a class="dropdown-item" href="../articles/exptilt_categorical_theory.html">Exponential Tilting for Categorical Outcomes: Theory</a></li>
     <li><a class="dropdown-item" href="../articles/induced_logit_theory.html">Induced Logistic Regression Theory for NMAR</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
@@ -66,8 +66,8 @@ totals agree with the response model, and how unequal the weights are.</p>
 
 
 <dl><dt id="arg-object">object<a class="anchor" aria-label="anchor" href="#arg-object"></a></dt>
-<dd><p>Result of <code><a href="nmar.html">nmar</a></code> with <code><a href="calib_engine.html">calib_engine</a></code>,
-<code><a href="el_engine.html">el_engine</a></code>, <code><a href="tilt_engine.html">tilt_engine</a></code> or <code><a href="selection_engine.html">selection_engine</a></code>
+<dd><p>Result of <code><a href="nmar.html">nmar</a></code> with <code><a href="method_calib.html">method_calib</a></code>,
+<code><a href="method_el.html">method_el</a></code>, <code><a href="method_exptilt.html">method_exptilt</a></code> or <code><a href="method_selection.html">method_selection</a></code>
 (not <code>"heckman"</code>).</p></dd>
 
 </dl></div>
@@ -76,7 +76,7 @@ totals agree with the response model, and how unequal the weights are.</p>
     <p>Object of class <code>"nmar_diagnostics"</code>: lists <code>first_stage</code> and <code>J</code>,
   <code>weights</code> (smallest response probability, largest weight and its share, effective
   sample size), <code>rcond</code> (condition of the equations of
-  <code><a href="selection_engine.html">selection_engine()</a></code>) and, where available, <code>el_ratio</code> and
+  <code><a href="method_selection.html">method_selection()</a></code>) and, where available, <code>el_ratio</code> and
   <code>informative</code> (statistic, degrees of freedom, p-value).</p>
     </div>
     <div class="section level2">
@@ -90,18 +90,18 @@ instrumental variables, the usual confidence intervals are unreliable. Use
 <code><a href="nmar_weak_ci.html">nmar_weak_ci</a></code> then. The same holds if the instrument is a nonlinear term, such
 as <code>x1:x2</code>: in simulations in which it was not related to <code>y</code>, F was below 10 in
 175 of 176 samples. With several covariates in the response model that have no
-total, as <code><a href="el_engine.html">el_engine</a></code> allows, F for the outcome alone has no meaning and is
+total, as <code><a href="method_el.html">method_el</a></code> allows, F for the outcome alone has no meaning and is
 <code>NA</code>.</p>
 <p><strong>Extra totals.</strong> With more totals than response parameters, the J test checks
 whether one response model can reproduce all of them. A small p-value speaks against the
 response model, for example because an instrument affects response directly. A large one
 does not prove the model: the test cannot detect errors that other values of the
 coefficients make up for. With a survey design the p-value uses the F distribution.
-<code><a href="tilt_engine.html">tilt_engine</a></code> uses no totals, so there is no such test.</p>
+<code><a href="method_exptilt.html">method_exptilt</a></code> uses no totals, so there is no such test.</p>
 <p><strong>Sampling weights.</strong> If the weights are unequal and the outcome model is fitted
 without them, a test shows whether the weights are related to the outcome given the
 covariates (Pfeffermann, 1993). A small p-value calls for <code>informative = TRUE</code> in
-<code><a href="tilt_engine.html">tilt_engine</a></code> or <code><a href="selection_engine.html">selection_engine</a></code>, or shows a wrong outcome
+<code><a href="method_exptilt.html">method_exptilt</a></code> or <code><a href="method_selection.html">method_selection</a></code>, or shows a wrong outcome
 model.</p>
     </div>
     <div class="section level2">
@@ -120,7 +120,7 @@ International Statistical Review, 61(2), 317–337. <a href="https://doi.org/10.
 <span class="r-in"><span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>age <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">1000</span>, <span class="fl">25</span>, <span class="fl">64</span><span class="op">)</span>, size <span class="op">=</span> <span class="fl">1</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Poisson.html" class="external-link">rpois</a></span><span class="op">(</span><span class="fl">1000</span>, <span class="fl">1.5</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">d</span><span class="op">$</span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fl">7</span> <span class="op">+</span> <span class="fl">0.03</span> <span class="op">*</span> <span class="va">d</span><span class="op">$</span><span class="va">age</span> <span class="op">-</span> <span class="fl">0.1</span> <span class="op">*</span> <span class="va">d</span><span class="op">$</span><span class="va">size</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">1000</span>, <span class="fl">0</span>, <span class="fl">0.4</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">d</span><span class="op">$</span><span class="va">y</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">1000</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="fl">6.3</span> <span class="op">-</span> <span class="fl">0.8</span> <span class="op">*</span> <span class="va">d</span><span class="op">$</span><span class="va">y</span> <span class="op">+</span> <span class="fl">0.1</span> <span class="op">*</span> <span class="va">d</span><span class="op">$</span><span class="va">size</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA</span></span></span>
-<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="nmar.html">nmar</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">age</span> <span class="op">+</span> <span class="va">size</span> <span class="op">|</span> <span class="va">size</span>, <span class="va">d</span>, engine <span class="op">=</span> <span class="fu"><a href="calib_engine.html">calib_engine</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="nmar.html">nmar</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">age</span> <span class="op">+</span> <span class="va">size</span> <span class="op">|</span> <span class="va">size</span>, <span class="va">d</span>, method <span class="op">=</span> <span class="fu"><a href="method_calib.html">method_calib</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">nmar_diagnostics</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Diagnostics for the response model</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>

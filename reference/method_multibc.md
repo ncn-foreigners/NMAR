@@ -1,4 +1,4 @@
-# Multiple bias calibration engine for NMAR
+# Multiple bias calibration
 
 Empirical likelihood with several response models (Cho, Kim and Qiu,
 2025). The mean is consistent if one of them is correct. Use it with
@@ -7,7 +7,7 @@ Empirical likelihood with several response models (Cho, Kim and Qiu,
 ## Usage
 
 ``` r
-mbc_engine(
+method_multibc(
   response,
   validation,
   outcome = NULL,
@@ -52,7 +52,7 @@ mbc_engine(
 
 ## Value
 
-An engine object for
+An object for the argument `method` of
 [`nmar`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md).
 
 ## Details
@@ -89,9 +89,9 @@ valid statistical inference under nonignorable nonresponse. Biometrics,
 
 ## See also
 
-[`multirobust_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/multirobust_engine.md),
-[`calib_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/calib_engine.md),
-[`tilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
+[`method_multirobust`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_multirobust.md),
+[`method_calib`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_calib.md),
+[`method_exptilt`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md)
 
 ## Examples
 
@@ -104,9 +104,9 @@ sim <- function(n) {
 }
 d <- sim(1000)
 d$y[runif(1000) > plogis(1.5 - 0.5 * d$y)] <- NA
-eng <- mbc_engine(response = list(main = ~ y + x2, other = ~ y + x1, mar = ~ x1 + x2),
+eng <- method_multibc(response = list(main = ~ y + x2, other = ~ y + x1, mar = ~ x1 + x2),
                   validation = sim(100), bootstrap_reps = 20)
-nmar(y ~ x1 + x2, d, engine = eng)
+nmar(y ~ x1 + x2, d, method = eng)
 #> NMAR Result
 #> ------------
 #> Estimator: multiple bias calibration

@@ -1,4 +1,4 @@
-# Selection model engine for NMAR
+# Selection models
 
 Combines a response model with a model for the outcome of the full
 sample, by calibration (Pfeffermann and Sikov, 2011), by maximum
@@ -8,7 +8,7 @@ likelihood, or as the selection model of Heckman (1979). Use it with
 ## Usage
 
 ``` r
-selection_engine(
+method_selection(
   estimator = c("calibration", "likelihood", "heckman"),
   imputation = estimator == "heckman",
   link = c("logit", "probit", "cloglog"),
@@ -39,12 +39,12 @@ selection_engine(
 - family:
 
   Family of the outcome model, as in
-  [`tilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md).
+  [`method_exptilt`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md).
 
 - totals:
 
   Population totals for `estimator = "calibration"`, see
-  [`calib_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/calib_engine.md).
+  [`method_calib`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_calib.md).
 
 - informative:
 
@@ -64,7 +64,7 @@ selection_engine(
 
 ## Value
 
-An engine object for
+An object for the argument `method` of
 [`nmar`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md).
 
 ## Details
@@ -74,7 +74,7 @@ is `NA` for nonrespondents, and on the covariates `b`. The outcome model
 contains `a` and `b`, for `"heckman"` only `a`. The covariate on one
 side only (instrument) can be categorical or a nonlinear term, see
 Identification in
-[`tilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md).
+[`method_exptilt`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md).
 
 **Estimators:**
 
@@ -135,8 +135,8 @@ Econometrica, 47(1), 153–161.
 
 ## See also
 
-[`calib_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/calib_engine.md),
-[`tilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
+[`method_calib`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_calib.md),
+[`method_exptilt`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md)
 
 Tools for the result:
 [`nmar_diagnostics`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_diagnostics.md),
@@ -157,7 +157,7 @@ x1 <- rnorm(1000)
 x2 <- rnorm(1000)
 y <- 1 + x1 + x2 + rnorm(1000)
 y[runif(1000) > plogis(1.5 - 0.5 * y)] <- NA
-nmar(y ~ x1 + x2 | x2, data.frame(y, x1, x2), engine = selection_engine())
+nmar(y ~ x1 + x2 | x2, data.frame(y, x1, x2), method = method_selection())
 #> NMAR Result
 #> ------------
 #> Estimator: selection model, calibration

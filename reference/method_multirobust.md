@@ -1,4 +1,4 @@
-# Multiply robust calibration engine for NMAR
+# Multiply robust calibration
 
 Combines several pairs of an outcome model and a response model (Han,
 2018). The mean is consistent if both models of one pair are correct.
@@ -8,7 +8,7 @@ Use it with
 ## Usage
 
 ``` r
-multirobust_engine(
+method_multirobust(
   pairs,
   link = c("logit", "probit", "cloglog"),
   family = stats::gaussian(),
@@ -45,7 +45,7 @@ multirobust_engine(
 
 ## Value
 
-An engine object for
+An object for the argument `method` of
 [`nmar`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md).
 
 ## Details
@@ -68,16 +68,16 @@ pairs does not matter.
 
 - Both models of one pair are correct. A correct response model does not
   help if its outcome model is wrong;
-  [`calib_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/calib_engine.md)
+  [`method_calib`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_calib.md)
   and the default of
-  [`tilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
+  [`method_exptilt`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md)
   need the response model only.
 
 - All response models are identified, also the wrong ones. Each needs an
   instrument: a covariate related to `y` that is not in the model and
   does not affect response given `y` and the model's covariates. They
   are estimated as in
-  [`calib_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/calib_engine.md)
+  [`method_calib`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_calib.md)
   with `reduce = "regression"`, by calibration to the covariates of the
   formula and their own.
 
@@ -101,7 +101,7 @@ share. Simulated bias of the mean, standard deviation and coverage of
 | one correct, one wrong pair | -0.01 | 0.12 | 98% | 0.00 | 0.06 | 96% |
 | one correct, two wrong pairs | 0.00 | 0.15 | 97% | 0.01 | 0.10 | 91% |
 | two pairs, both wrong | -0.24 | 0.11 | 41% | -0.24 | 0.05 | 0% |
-| [`calib_engine()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/calib_engine.md), correct | -0.01 | 0.09 | 95% | 0.00 | 0.05 | 96% |
+| [`method_calib()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_calib.md), correct | -0.01 | 0.09 | 95% | 0.00 | 0.05 | 96% |
 
 In a second simulation a wrong pair next to the correct one made the
 standard deviation 2–3 times larger, and with n = 500 there was no
@@ -121,9 +121,9 @@ missing not at random. Statistica Sinica, 28(4), 1725–1740.
 ## See also
 
 [`model_pair`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/model_pair.md),
-[`mbc_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/mbc_engine.md),
-[`calib_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/calib_engine.md),
-[`tilt_engine`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/tilt_engine.md)
+[`method_multibc`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_multibc.md),
+[`method_calib`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_calib.md),
+[`method_exptilt`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md)
 
 ## Examples
 
@@ -134,14 +134,14 @@ x2 <- rnorm(1000)
 y <- 1 + x1 + x2 + rnorm(1000)
 y[runif(1000) > plogis(1.5 - 0.5 * y)] <- NA
 d <- data.frame(y, x1, x2)
-eng <- multirobust_engine(
+eng <- method_multirobust(
   pairs = list(
     main = model_pair(response = ~ y + x2, outcome = ~ x1 + x2),
     simple = model_pair(response = ~ y + x1, outcome = ~ x1)
   ),
   bootstrap_reps = 20
 )
-nmar(y ~ x1 + x2, d, engine = eng)
+nmar(y ~ x1 + x2, d, method = eng)
 #> NMAR Result
 #> ------------
 #> Estimator: multiply robust calibration
