@@ -28,7 +28,7 @@ il_reformulate <- function(response, term_labels, intercept = TRUE) {
   }
   if (is.null(term_labels)) term_labels <- character(0)
   if (!is.character(term_labels)) stop("Internal error: `term_labels` must be character().", call. = FALSE)
-  stats::reformulate(termlabels = term_labels, response = response, intercept = isTRUE(intercept))
+  stats::reformulate(termlabels = term_labels, response = as.name(response), intercept = isTRUE(intercept))
 }
 
 #' @keywords internal

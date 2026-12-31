@@ -28,7 +28,7 @@ predict.nmar_il_mu_fit <- function(object, newdata, ...) {
   if (!is.data.frame(newdata)) stop("`newdata` must be a data.frame.", call. = FALSE)
 
   mf <- stats::model.frame(object$mu_rhs, data = newdata, na.action = stats::na.pass, drop.unused.levels = TRUE)
-  mm <- stats::model.matrix(object$mu_rhs, data = mf)
+  mm <- il_unquote_backticked_columns(stats::model.matrix(object$mu_rhs, data = mf))
   if (!is.null(object$recipe)) {
     mm <- apply_nmar_scaling(mm, object$recipe)
   }

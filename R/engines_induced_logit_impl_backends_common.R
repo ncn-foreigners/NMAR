@@ -2,12 +2,26 @@
 #'
 #' @keywords internal
 #' @noRd
+il_unquote <- function(x) if (is.null(x)) NULL else gsub("`", "", x, fixed = TRUE)
+
+#' Names of model matrix columns and coefficients without backticks
+#'
+#' R writes a variable `my x` with backticks in the columns of a model matrix, also inside
+#' interactions and factor levels. All names in the engine are without them, so that columns,
+#' coefficients and scaling recipes match.
+#'
+#' @keywords internal
+#' @noRd
 il_unquote_backticked_names <- function(x) {
-  if (is.null(x)) return(x)
-  nm <- names(x)
-  if (is.null(nm)) return(x)
-  names(x) <- gsub("^`|`$", "", nm)
+  if (!is.null(names(x))) names(x) <- il_unquote(names(x))
   x
+}
+
+#' @keywords internal
+#' @noRd
+il_unquote_backticked_columns <- function(mat) {
+  if (!is.null(colnames(mat))) colnames(mat) <- il_unquote(colnames(mat))
+  mat
 }
 
 #' @keywords internal
@@ -16,9 +30,7 @@ il_unquote_backticked_dimnames <- function(mat) {
   if (!is.matrix(mat)) return(mat)
   dn <- dimnames(mat)
   if (is.null(dn)) return(mat)
-  dn[[1L]] <- if (is.null(dn[[1L]])) NULL else gsub("^`|`$", "", dn[[1L]])
-  dn[[2L]] <- if (is.null(dn[[2L]])) NULL else gsub("^`|`$", "", dn[[2L]])
-  dimnames(mat) <- dn
+  dimnames(mat) <- lapply(dn, il_unquote)
   mat
 }
 
