@@ -115,6 +115,7 @@ departure from ignorable sample selection. Journal of Survey Statistics and Meth
 932--964. \doi{10.1093/jssam/smz023}
 }
 \seealso{
-\code{\link{nmar_sensitivity}} for results of \code{nmar()} with an instrument
+\code{\link{nmar_sensitivity}} for results of \code{nmar()} with an instrument;
+  \code{\link{method_exptilt}}, section on models without an instrument
 }
 \keyword{tool}

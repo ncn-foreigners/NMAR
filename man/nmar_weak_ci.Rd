@@ -11,7 +11,7 @@ nmar_weak_ci(
   type = c("projection", "subset"),
   min_ess = 30,
   range = NULL,
-  assume = c("response", "shadow")
+  assume = c("response", "shadow", "outcome")
 )
 
 \method{plot}{nmar_weak_ci}(
@@ -33,14 +33,14 @@ of the sample are taken.}
 
 \item{type}{Critical value for the mean, see Details.}
 
-\item{min_ess}{Smallest effective number of respondents.}
+\item{min_ess}{Smallest effective number of respondents, for \code{assume = "response"}.}
 
 \item{range}{Optional lower and upper bound of \eqn{\gamma_y}. The level then holds if the
 true value lies between them.}
 
-\item{assume}{\code{"response"}: the response model of the fit; \code{"shadow"}: see
-Details. For the latter only \code{level} is used, and there is no set for
-\eqn{\gamma_y}.}
+\item{assume}{\code{"response"}: the response model of the fit; \code{"outcome"}: also its
+outcome model; \code{"shadow"}: see Details. For the latter only \code{level} is used, and
+there is no set for \eqn{\gamma_y}.}
 
 \item{x}{Object made by \code{nmar_weak_ci()}.}
 
@@ -90,6 +90,18 @@ covariates. The set is often shorter, because the linear relation is extrapolate
 values of the outcome. The linear relation is tested among respondents
 (\code{reset}).
 
+\strong{With the outcome model, \code{assume = "outcome"},} for \code{\link{method_exptilt}}.
+For each value of \eqn{\gamma_y} the outcome model of respondents and the response model
+give the response probability of every unit given its covariates. The set contains the values
+for which these probabilities agree with the units that responded. Both models must be correct,
+but no instrument is needed, and no total. This is the default for results with
+\code{identification = "model"}. The test always has one degree of freedom. In simulations
+with 500 and 2000 units and count, gamma, exponential and binary outcomes, the test
+accepted the true \eqn{\gamma_y} in 92--98\% of samples (300 for each of 48 cases), also if
+the covariate was not related to the outcome. For skewed outcomes the upper end of the mean
+is often infinite: a gamma distribution allows very large values of nonrespondents, unless
+\code{range} excludes a response probability that falls with the outcome.
+
 \strong{Simulations.} With 1000 units, 60\% response and 400 samples for each case, the 95\%
 sets covered the true mean and the true coefficient in 94--99\% of the samples, for strong,
 weak and useless instruments. The usual interval of the mean covered it in 94\% with strong or
@@ -98,7 +110,8 @@ a solution left out).
 
 \strong{Range.} With a very strong effect of the outcome a few respondents carry all the
 weight, and no large-sample test is reliable. The search ends where the effective number of
-respondents falls below \code{min_ess}. If the set reaches this limit, its end is reported
+respondents falls below \code{min_ess}, or with \code{assume = "outcome"} where the
+expected mean of nonrespondents leaves the range of the data by more than its width. If the set reaches this limit, its end is reported
 as infinite. If the set has separate pieces and some values can be excluded from subject
 knowledge, give \code{range}. \eqn{\gamma_y} times the standard deviation of the outcome is
 the change of the linear predictor per standard deviation.

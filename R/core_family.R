@@ -103,7 +103,7 @@
         if (top > 20000) stop("Poisson support too large to enumerate.")
         y <- 0:top
         Y <- matrix(y, n, length(y), byrow = TRUE)
-        om <- outer(mu, y, function(m, k) stats::dpois(k, m))
+        om <- exp(outer(log(pmax(mu, 1e-300)), y) - mu - rep(lgamma(y + 1), each = n))
       })
     list(Y = Y, om = om)
   }

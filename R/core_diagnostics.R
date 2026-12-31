@@ -4,13 +4,17 @@
 # among respondents, weights w F' / F^2 (the weights of the calibration
 # Jacobian; for the logit link w (1 - p) / p, which turns respondents into
 # nonrespondents). Heteroskedasticity-robust, or cluster-robust with a design.
+# For identification = "model" of method_exptilt() the regressor is E_0(y | z): its part that
+# is not linear in v identifies gamma_y, since d log{(1 - pi) / pi} / d gamma_y = -E_0(y | z).
 .first_stage <- function(object) {
   d <- object$d
   x <- unname(object$xi)
   eo <- .eta_obs(x, d)
   om <- d$w * d$link$ip(eo) * d$link$r1(eo)
   om <- om / mean(om)
-  Z <- if (d$method == "mip") d$X else object$cal$C
+  Z <- if (isTRUE(object$by_model)) {
+    cbind("E(y | x)" = .mom_Rc(x, d, d$X, d$V)$m0)
+  } else if (d$method == "mip") d$X else object$cal$C
   M <- cbind(d$V, Z)
   colnames(M) <- make.unique(c(colnames(d$V), colnames(Z)))
   M <- M[, setdiff(colnames(M), .aliased(M)), drop = FALSE]
@@ -111,7 +115,9 @@
 #' as \code{x1:x2}: in simulations in which it was not related to \code{y}, F was below 10 in
 #' 175 of 176 samples. With several covariates in the response model that have no
 #' total, as \code{\link{method_el}} allows, F for the outcome alone has no meaning and is
-#' \code{NA}.
+#' \code{NA}. For \code{method_exptilt(identification = "model")} F measures the part of the
+#' expected outcome that is not linear in the covariates of the response model. It should be
+#' above 30, see \code{\link{method_exptilt}}.
 #'
 #' \strong{Extra totals.} With more totals than response parameters, the J test checks
 #' whether one response model can reproduce all of them. A small p-value speaks against the
@@ -176,13 +182,17 @@ print.nmar_diagnostics <- function(x, digits = 3L, ...) {
   f <- x$first_stage
   cat("Diagnostics for the response model\n\n")
   if (!is.null(f)) {
-    cat("First-stage F for the excluded covariates (",
-        paste(f$instruments, collapse = ", "), "):\n  F(", f$df1, ", ", f$df2,
+    none <- identical(f$instruments, "E(y | x)")
+    cat(if (none) paste0("F for the part of E(y | x) that is not linear in the covariates\n",
+                         "of the response model") else
+      paste0("First-stage F for the excluded covariates (",
+             paste(f$instruments, collapse = ", "), ")"), ":\n  F(", f$df1, ", ", f$df2,
         ") = ", signif(f$F, digits), ", partial correlation with y ",
         signif(f$partial_r, digits), "\n", sep = "")
     if (!is.null(f$note)) cat("  no F: ", f$note, "\n", sep = "")
-    if (isTRUE(f$F < 10)) cat("  Weak identification of gamma_y (F < 10): Wald ",
-                               "intervals are unreliable, see nmar_weak_ci().\n", sep = "")
+    lo <- if (none) .curvature_min else 10
+    if (isTRUE(f$F < lo)) cat("  Weak identification of gamma_y (F < ", lo, "): Wald ",
+                              "intervals are unreliable, see nmar_weak_ci().\n", sep = "")
   }
   if (x$calibrated) {
     cat("Over-identification (", length(x$J$totals), " totals):\n", sep = "")

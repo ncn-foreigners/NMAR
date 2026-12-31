@@ -103,7 +103,8 @@
 #' Little, R. J. A., West, B. T., Boonstra, P. S., and Hu, J. (2020). Measures of the degree of
 #' departure from ignorable sample selection. Journal of Survey Statistics and Methodology, 8(5),
 #' 932--964. \doi{10.1093/jssam/smz023}
-#' @seealso \code{\link{nmar_sensitivity}} for results of \code{nmar()} with an instrument
+#' @seealso \code{\link{nmar_sensitivity}} for results of \code{nmar()} with an instrument;
+#'   \code{\link{method_exptilt}}, section on models without an instrument
 #' @examples
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(1000), x2 = rnorm(1000))

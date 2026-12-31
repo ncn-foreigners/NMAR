@@ -156,7 +156,7 @@
        cal = list(C = matrix(1, length(d$y), 1L, dimnames = list(NULL, "(Intercept)")),
                   tot = d$N),
        pop_totals = c("(Intercept)" = d$N), terms = .ps_terms(x),
-       full = .ps_full(x, x$X, x$V, NULL))
+       full = .ps_full(x, x$X, x$V, NULL), by_model = fit$options$score == "likelihood")
 }
 
 .ps_selection <- function(fit, x) {
@@ -205,7 +205,7 @@
       f <- d$fam$fit(d$X, d$y, d$m)
       if (!f$conv) return(no)
       start[.idx_theta(d)] <- f$phi
-      if (is.null(d$score)) .gamma_mip(start, d, ctl) else .gamma_mk(start, d, ctl)
+      if (.is_mk(d)) .gamma_mk(start, d, ctl) else .gamma_mip(start, d, ctl)
     } else if (isTRUE(d$el)) {
       s <- .gamma_el(start, d, ctl)
       if (s$conv) s else .gamma_el(.gamma_ck(start, d, ctl)$xi, d, ctl)
@@ -227,7 +227,7 @@
   } else if (e != "exptilt") {
     a <- .a_obs(xi, d) * .el_k(xi, d)
     sum(a * d$y) / sum(a)
-  } else if (is.null(d$score)) {
+  } else if (!.is_mk(d)) {
     (sum(d$w * d$y) + sum(nr$w * .mom_Rc(xi, d, nr$X, nr$V)$m0)) / d$N
   } else .row_mk(xi, d, nr)$est)
 }
@@ -284,7 +284,7 @@
   nr <- o$nr
   xi <- unname(o$xi)
   m <- o$estimates[["mean"]]
-  if (o$engine == "exptilt" && !is.null(d$score)) return(c(.row_mk(xi, d, nr), origin = 0))
+  if (o$engine == "exptilt" && .is_mk(d)) return(c(.row_mk(xi, d, nr), origin = 0))
   if (o$engine %in% c("exptilt", "selection")) {
     k <- o$which %||% "Y2"
     r <- .mean_rows(xi, d, nr, o$parts)$rows[[k]]

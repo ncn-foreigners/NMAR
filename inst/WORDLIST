@@ -19,6 +19,7 @@ Biometrika
 biomtc
 BLS
 boldsymbol
+Boonstra
 Broyden
 broyden
 Buecker
@@ -28,6 +29,7 @@ cdots
 centred
 checkmark
 Cho
+Choi
 circ
 cloglog
 CMD
@@ -48,12 +50,12 @@ Discretizing
 displaystyle
 doi
 ds
-dw
 dW
+dw
 dy
 Econometrica
-el
 EL
+el
 EL's
 eps
 Eq
@@ -62,8 +64,8 @@ Eqs
 Erciulescu
 estimand
 et
-exptilt
 EXPTILT
+exptilt
 factorizations
 finiteness
 formatter
@@ -81,6 +83,8 @@ Heckman’s
 HL
 Hoshino
 Hosmer
+Hu
+ignorable
 iint
 ij
 Im
@@ -106,6 +110,7 @@ lambda'T
 ldots
 le
 leftarrow
+Leiton
 Lemeshow
 Leung
 Liao
@@ -130,13 +135,14 @@ Minsun
 Mises
 misspecification
 misspecified
-misspecifying
 Misspecifying
+misspecifying
 Mitigations
 Molenberghs
-morikawa
 Morikawa
+morikawa
 msg
+MUBP
 multicollinearity
 multisession
 multiway
@@ -170,8 +176,8 @@ plogis
 pmatrix
 Podlaskie
 positivity
-pre
 Pre
+pre
 propto
 PSA
 Qin
@@ -201,6 +207,8 @@ Shao
 Shetty
 Sikov
 Sinica
+SMAB
+SMUB
 smv
 Socio
 socio
@@ -227,8 +235,8 @@ underrepresented
 unnormalised
 Unscale
 unscale
-unscaling
 Unscaling
+unscaling
 untrim
 validator
 validators

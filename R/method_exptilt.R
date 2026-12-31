@@ -7,8 +7,8 @@
 #   respondents y | z, R = 1 follows a GLM f_1(y | x). Nonrespondents then follow
 #               f_0 prop. to f_1 (1 - p) / p, a tilted version of f_1;
 #   data        the covariates of all nonrespondents are observed.
-# Without instruments gamma_y is identified only through the form of f_1 and F;
-# such models are errors.
+# Without instruments gamma_y is identified only through the form of f_1 and F. Such
+# models are errors unless the user asks for them, see method_exptilt_model.R.
 #
 # The outcome model is fitted to the respondents. gamma then solves
 #   score = "riddles":  the mean-score equations of Riddles, Kim and Im (2016)
@@ -46,16 +46,18 @@
 # variances.
 .fit_tilt <- function(x, control, score = c("auto", "morikawa", "riddles"),
                       informative = FALSE, expectation = c("quadrature", "fractional"),
-                      exact = FALSE, start = NULL) {
+                      exact = FALSE, identification = "instrument", start = NULL) {
   score <- match.arg(score)
   frac <- match.arg(expectation) == "fractional"
   if (frac) score <- "riddles"
-  o <- .tilt_design(x, control, isTRUE(informative) || frac)
+  by_model <- identification == "model"           # method_exptilt_model.R
+  o <- .tilt_design(x, control, isTRUE(informative) || frac, by_model)
   d <- o$d
   nr <- o$nr
   mk_ok <- d$fam$name == "gaussian" && identical(d$fam$glm$link, "identity") &&
     d$link$name == "logit"
-  if (score == "auto") score <- if (mk_ok) "morikawa" else "riddles"
+  if (score == "auto") score <- if (by_model) "likelihood" else if (mk_ok) "morikawa" else
+    "riddles"
   mk <- score == "morikawa"
   if (mk && (d$fam$name != "gaussian" || d$link$name != "logit")) {
     stop("score = \"morikawa\" is available for a normal outcome and a logit link ",
@@ -73,6 +75,7 @@
             " the outcome model.", call. = FALSE)
     return(out)
   }
+  if (by_model) return(.fit_ml(out, x, xi, o$pos, control, start))
   solve <- function(st, once) {
     if (frac) {
       s <- .frac_solve(st, xi, d, control, isTRUE(exact), once)
@@ -100,7 +103,7 @@
 # Design object `d` of core_model.R for model = "respondents", method = "mip",
 # and nonrespondents `nr`. `pos`: positions of the coefficients in the order of
 # the response formula among gamma = (gamma_v, gamma_y).
-.tilt_design <- function(x, control, informative) {
+.tilt_design <- function(x, control, informative, by_model = FALSE) {
   R <- x$R
   if (!is.null(x$C)) stop("`calib` is not used by method = \"exptilt\".", call. = FALSE)
   if (all(R)) stop("There are no nonrespondents in the data.", call. = FALSE)
@@ -120,7 +123,7 @@
   if (anyNA(x$w)) stop("method = \"exptilt\" needs the weights of all ",
                        "nonrespondents.", call. = FALSE)
   inst <- setdiff(colnames(x$X), .aliased(Z[R, ]))
-  if (!length(inst)) {
+  if (!length(inst) && !by_model) {
     stop("The outcome model has no covariate outside the response model: the ",
          "effect of the outcome on response is identified only through the ",
          "functional form.", call. = FALSE)
@@ -332,6 +335,7 @@
 }
 
 .mk_score <- list(name = "morikawa", q = .q_mk, jac = .jac_mk)
+.is_mk <- function(d) identical(d$score$name, "morikawa")
 
 # g* is of the order exp(-1.5 g^2 s2): all terms of the equations vanish as
 # |gamma_y| grows, and a solver of the equations as they are can run away to
@@ -411,7 +415,7 @@
   out$weights <- .a_obs(xi, d)
   names(out$xi) <- .tilt_names(d, x)
   nr <- out$nr
-  mk <- !is.null(d$score)
+  mk <- .is_mk(d)
   if (!se) {
     out$mean_y <- if (mk) .row_mk(xi, d, nr)$est else
       (sum(d$w * d$y) + sum(nr$w * .mom_Rc(xi, d, nr$X, nr$V)$m0)) / d$N

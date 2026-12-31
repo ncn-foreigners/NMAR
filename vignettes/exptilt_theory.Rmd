@@ -137,12 +137,39 @@ replicate weights of a survey design.
 
 The data determine $\gamma_y$ through the instruments: they shift the distribution of $y$, but not response
 given $y$ and $v$. Without an instrument $\gamma_y$ rests only on the assumed form of $f_1$ and $F$, and
-`method_exptilt()` stops. With a weak instrument the equations can have no solution, and the estimate is
+`method_exptilt()` stops, unless `identification = "model"` is given. With a weak instrument the equations can have no solution, and the estimate is
 `NA`. The help page of `method_exptilt()` shows simulations, and `nmar_diagnostics()` measures the strength
 of the instruments.
 
+## Without an instrument
+
+With `identification = "model"` all covariates can be in the response model, $v = x$ (Beppu et al., 2026).
+The two models give the response probability given the covariates only,
+
+$$\pi(x) = P(R = 1 \mid x) = \frac{1}{1 + E_1\{O(v, Y) \mid x\}}, \qquad
+\text{logit}\, \pi(x) = v^T \gamma_v - \log E_1\{\exp(-\gamma_y Y) \mid x\} \ \text{(logit link)}.$$
+
+$x$ and $R$ are known for all units. So $\gamma_y$ is identified if the last term is not a linear function
+of $v$. Its derivative with respect to $\gamma_y$ is $E_0(Y \mid x)$, which is $E_1(Y \mid x)$ at
+$\gamma_y = 0$. For a normal $f_1$ with a linear mean the term is linear, and
+$\gamma_y$ is not identified. For a Poisson $f_1$ it is $\mu(x) \{\exp(-\gamma_y) - 1\}$ and identifies
+$\gamma_y$ if $\mu(x)$ is not linear.
+
+**Estimator.** $\gamma$ maximizes $\sum_i R_i \log \pi(x_i) + (1 - R_i) \log\{1 - \pi(x_i)\}$ with $f_1$
+fitted to the respondents. The method computes the maximum over $\gamma_v$ for a grid of values of $\gamma_y$
+and so finds the global one. If the likelihood still grows at the end of the grid, the estimate is `NA`. The
+mean is that of `"riddles"`.
+
+**Confidence sets.** For the true $\gamma_y$, $\sum_i \{R_i - \pi(x_i)\} u(x_i)$ has mean zero for any function
+$u$. `nmar_weak_ci()` solves these equations with $u = v$ for $\gamma_v$, which works for any strength of
+identification, and tests $\gamma_y$ with $u = \log E_1\{\exp(-\gamma_y Y) \mid x\} / \gamma_y$. The set contains
+the values of $\gamma_y$ that this test does not reject, and the means that belong to them.
+
 ## References
 
+- Beppu, K., Choi, J., Morikawa, K., and Im, J. (2026). Identifying enhanced generalized linear
+  model estimation with nonignorable missing outcomes. Journal of the Royal Statistical Society
+  Series A, 189(3), 1546-1568. <https://doi.org/10.1093/jrsssa/qnaf129>
 - Morikawa, K., and Kim, J. K. (2021). Semiparametric optimal estimation with nonignorable
   nonresponse data. The Annals of Statistics, 49(5), 2991-3014. <https://doi.org/10.1214/21-AOS2070>
 - Riddles, M. K., Kim, J. K., and Im, J. (2016). A propensity-score-adjustment method for
