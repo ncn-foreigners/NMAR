@@ -801,8 +801,12 @@ multirobust_engine <- function(pairs, link = c("logit", "probit", "cloglog"),
   .check_vars(formula, if (.is_design(data)) names(data$variables) else names(data))
   .check_intercept(a, b)
   lab <- function(e) attr(stats::terms(stats::as.formula(call("~", e))), "term.labels")
-  la <- lab(a)
-  lb <- lab(b)
+  again <- function(l) if (length(l)) lab(stats::reformulate(l)[[2L]]) else l
+  # names that the terms of `b` have in the response model, also for `a`: x2:x1 or x1:x2
+  lb <- again(lab(b))
+  la <- .match_terms(lab(a), lb)
+  both <- union(la, lb)
+  if (!all(lb %in% again(both))) both <- union(lb, la)
   cat <- engine$method == "categorical"
   v <- eval(y, if (.is_design(data)) data$variables else data, environment(formula))
   if (cat) {
@@ -838,11 +842,11 @@ multirobust_engine <- function(pairs, link = c("logit", "probit", "cloglog"),
               instruments = if (heck) setdiff(lb, la) else setdiff(la, lb))
   m <- engine$method
   if (m == "calib" || identical(engine$options$estimator, "calibration")) {
-    out$calib <- f(NULL, union(la, lb))
+    out$calib <- f(NULL, both)
   }
-  if (m != "calib") out$outcome <- f(y, if (heck) la else union(la, lb))
+  if (m != "calib") out$outcome <- f(y, if (heck) la else both)
   if (cat) {
-    x <- stats::model.frame(f(NULL, union(la, lb)), if (.is_design(data)) data$variables else
+    x <- stats::model.frame(f(NULL, both), if (.is_design(data)) data$variables else
       data, na.action = stats::na.pass)
     out$cells <- !any(vapply(x, is.numeric, TRUE))
   }

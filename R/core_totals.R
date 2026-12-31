@@ -157,6 +157,7 @@ print.nmar_totals <- function(x, digits = 5L, ...) {
       own <- c(own, colnames(M))
       next
     }
+    names(p$total) <- .match_terms(names(p$total), colnames(mats))
     i <- !names(p$total) %in% names(tot) & !duplicated(names(p$total))
     nm <- names(p$total)[i]
     tot <- c(tot, p$total[i])

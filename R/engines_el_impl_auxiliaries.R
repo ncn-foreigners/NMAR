@@ -22,6 +22,7 @@ el_resolve_auxiliaries <- function(aux_design_full,
   aux_resp <- aux_design_full[respondent_mask, , drop = FALSE]
 
   if (!is.null(auxiliary_means)) {
+    names(auxiliary_means) <- .match_terms(names(auxiliary_means), colnames(aux_resp))
     provided_names <- names(auxiliary_means)
     missing_names <- setdiff(colnames(aux_resp), provided_names)
     if (length(missing_names) > 0) {

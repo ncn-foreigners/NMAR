@@ -128,6 +128,7 @@ el_model_input <- function(inputs, means, own, weights, args) {
   x$tot <- tot[k]
   x$own <- intersect(own, k)
   V <- attr(args$auxiliary_means, "vcov")
+  if (!is.null(V)) dimnames(V) <- rep(list(.match_terms(rownames(V), colnames(A))), 2L)
   i <- setdiff(intersect(k, rownames(V)), own)
   if (length(i)) x$TV <- x$N^2 * V[i, i, drop = FALSE]
   x$short <- length(k) < ncol(U)
