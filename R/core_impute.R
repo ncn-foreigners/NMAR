@@ -121,7 +121,7 @@
 #' substitute.
 #'
 #' \strong{Nonrespondents without covariates} (Pfeffermann and Sikov, 2011, Section 4). Fit
-#' \code{\link{selection_engine}} with \code{totals} of the population and use
+#' \code{\link{method_selection}} with \code{totals} of the population and use
 #' \code{covariates = "impute"}. Each nonrespondent gets all covariates of one respondent, the
 #' donor, drawn with probability proportional to the odds of nonresponse given the covariates (and
 #' to the sampling weight). The outcome is then drawn given these covariates. The data need a row
@@ -137,8 +137,8 @@
 #' The values are on the scale of the outcome in the formula: with \code{log(y)} apply
 #' \code{exp()} to them.
 #'
-#' @param object Result of \code{\link{nmar}} with \code{\link{tilt_engine}} or
-#'   \code{\link{selection_engine}}.
+#' @param object Result of \code{\link{nmar}} with \code{\link{method_exptilt}} or
+#'   \code{\link{method_selection}}.
 #' @param M Number of values for each nonrespondent.
 #' @param covariates \code{"observed"}: use the covariates of the nonrespondents. \code{"impute"}:
 #'   impute them too, see Details.
@@ -156,7 +156,7 @@
 #' d <- data.frame(x1 = rnorm(500), x2 = rnorm(500))
 #' d$y <- 1 + d$x1 + d$x2 + rnorm(500)
 #' d$y[runif(500) > plogis(1.5 - 0.5 * d$y)] <- NA
-#' fit <- nmar(y ~ x1 + x2 | x2, d, engine = tilt_engine())
+#' fit <- nmar(y ~ x1 + x2 | x2, d, method = method_exptilt())
 #' i <- nmar_impute(fit, M = 1, seed = 1)
 #' d$y[i$row] <- i$y
 #' mean(d$y)
@@ -168,7 +168,7 @@
 #' nonrespondent <- runif(2000) > plogis(1.5 - 0.5 * d$y)
 #' colMeans(d[nonrespondent, ])
 #' d[nonrespondent, ] <- NA
-#' fit <- nmar(y ~ x1 + x2 | x2, d, engine = selection_engine(totals = totals))
+#' fit <- nmar(y ~ x1 + x2 | x2, d, method = method_selection(totals = totals))
 #' i <- nmar_impute(fit, M = 5, covariates = "impute", seed = 1)
 #' head(i)
 #' colMeans(i[c("x1", "x2", "y")])

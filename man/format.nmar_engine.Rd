@@ -2,12 +2,12 @@
 % Please edit documentation in R/S3_nmar_engine_methods.R
 \name{format.nmar_engine}
 \alias{format.nmar_engine}
-\title{Formatter for engines}
+\title{One line with the options of a method}
 \usage{
 \method{format}{nmar_engine}(x, ...)
 }
 \arguments{
-\item{x}{An engine object inheriting from `nmar_engine`.}
+\item{x}{Result of a function \code{method_*()}.}
 
 \item{...}{Unused.}
 }
@@ -15,6 +15,6 @@
 A length-1 character vector.
 }
 \description{
-Returns a single concise line summarizing an engine configuration.
+Returns a single line with the options of a method.
 }
 \keyword{engine_view}

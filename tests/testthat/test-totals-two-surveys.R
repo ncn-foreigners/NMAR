@@ -13,8 +13,8 @@ two_surveys <- function() {
 test_that("totals of two surveys: the surveys are independent", {
   skip_if_not_installed("survey")
   a <- two_surveys()
-  for (e in list(calib_engine, function(...) selection_engine("calibration", ...))) {
-    fit <- function(totals) nmar(y ~ x + z | x, a$d, engine = e(totals = totals))
+  for (e in list(method_calib, function(...) method_selection("calibration", ...))) {
+    fit <- function(totals) nmar(y ~ x + z | x, a$d, method = e(totals = totals))
     two <- fit(list(a$N, a$t1, a$t2))
     one <- fit(list(a$N, nmar_totals(a$est, a$V)))
     known <- fit(c(a$N, a$est))
@@ -27,7 +27,7 @@ test_that("totals of two surveys: the surveys are independent", {
 test_that("weak-instrument intervals with estimated totals", {
   skip_if_not_installed("survey")
   a <- two_surveys()
-  fit <- function(totals) nmar(y ~ x + z | x, a$d, engine = calib_engine(totals = totals))
+  fit <- function(totals) nmar(y ~ x + z | x, a$d, method = method_calib(totals = totals))
   known <- fit(c(a$N, a$est))
   tiny <- fit(list(a$N, nmar_totals(a$est, a$V * 1e-10)))
   est <- fit(list(a$N, nmar_totals(a$est, a$V)))

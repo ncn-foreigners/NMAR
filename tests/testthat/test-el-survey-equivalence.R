@@ -11,10 +11,10 @@ test_that("EL survey vs iid equivalence for iid-like design", {
     trim_cap = Inf
   )
 
-  fit_df <- nmar(Y_miss ~ X + Z | X, data = df, engine = eng, trace_level = 0)
+  fit_df <- nmar(Y_miss ~ X + Z | X, data = df, method = eng, trace_level = 0)
 
   design <- survey::svydesign(ids = ~1, weights = ~1, data = df)
-  fit_svy <- nmar(Y_miss ~ X + Z | X, data = design, engine = eng, trace_level = 0)
+  fit_svy <- nmar(Y_miss ~ X + Z | X, data = design, method = eng, trace_level = 0)
 
   expect_true(isTRUE(fit_df$converged))
   expect_true(isTRUE(fit_svy$converged))
@@ -53,7 +53,7 @@ test_that("survey EL constraints (including Wu strata auxiliaries) are near zero
     trim_cap = Inf
   )
 
-  fit <- nmar(Y_miss ~ X | X, data = design, engine = eng, trace_level = 0)
+  fit <- nmar(Y_miss ~ X | X, data = design, method = eng, trace_level = 0)
   expect_true(isTRUE(fit$converged))
 
   diag <- fit$diagnostics
@@ -89,7 +89,7 @@ test_that("survey EL constraints (including Wu strata auxiliaries) are near zero
     trim_cap = Inf
   )
 
-  fit_w <- nmar(Y_miss ~ X | X, data = design_w, engine = eng_w, trace_level = 0)
+  fit_w <- nmar(Y_miss ~ X | X, data = design_w, method = eng_w, trace_level = 0)
   expect_true(isTRUE(fit_w$converged))
 
   diag_w <- fit_w$diagnostics

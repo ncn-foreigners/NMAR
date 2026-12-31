@@ -28,8 +28,8 @@ test_that("EL survey strata extraction prefers design$strata over getCall", {
   des <- survey::svydesign(ids = ~1, strata = ~strata, weights = ~w, data = df)
   des$call <- NULL
 
-  eng <- el_engine(variance_method = "none", strata_augmentation = TRUE)
-  fit <- nmar(y_miss ~ 1, data = des, engine = eng)
+  eng <- method_el(variance_method = "none", strata_augmentation = TRUE)
+  fit <- nmar(y_miss ~ 1, data = des, method = eng)
 
   expect_true(any(grepl("^strata_", names(fit$diagnostics$auxiliary_means))))
 })

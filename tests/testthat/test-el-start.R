@@ -8,7 +8,7 @@ el_start_data <- function() {
 
 test_that("reasonable starting values, also without an intercept, give the same estimate", {
   d <- el_start_data()
-  f <- function(...) suppressWarnings(nmar(Y ~ X, d, el_engine(  # has 2 solutions
+  f <- function(...) suppressWarnings(nmar(Y ~ X, d, method_el(  # has 2 solutions
     variance_method = "none", auxiliary_means = c(X = 0), ...)))$y_hat
   ref <- f()
   for (std in c(TRUE, FALSE)) {

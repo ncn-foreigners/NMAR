@@ -3,7 +3,7 @@ test_that("EL weights normalize correctly (probability and population)", {
   df <- make_iid_nmar(n = 300, alpha = 0.5, seed = 9101)
 
   eng <- make_engine(auxiliary_means = c(X = 0), variance_method = "none", standardize = TRUE, trim_cap = Inf)
-  fit <- nmar(Y_miss ~ X, data = df, engine = eng)
+  fit <- nmar(Y_miss ~ X, data = df, method = eng)
   expect_true(fit$converged)
 
 # Probability weights sum to 1
@@ -25,7 +25,7 @@ test_that("Trimming caps EL masses and normalization still holds", {
 
 # Pilot fit without trimming to estimate a cap that activates trimming
   eng0 <- make_engine(auxiliary_means = c(X = 0), variance_method = "none", standardize = TRUE, trim_cap = Inf)
-  fit0 <- nmar(Y_miss ~ X, data = df, engine = eng0)
+  fit0 <- nmar(Y_miss ~ X, data = df, method = eng0)
   info0 <- nmar_result_get_weights_info(fit0)
   base_masses <- as.numeric(info0$values)
   expect_true(length(base_masses) > 0)
@@ -34,7 +34,7 @@ test_that("Trimming caps EL masses and normalization still holds", {
   cap <- as.numeric(stats::quantile(base_masses, probs = 0.90, na.rm = TRUE))
 
   eng <- make_engine(auxiliary_means = c(X = 0), variance_method = "none", standardize = TRUE, trim_cap = cap)
-  fit <- nmar(Y_miss ~ X, data = df, engine = eng)
+  fit <- nmar(Y_miss ~ X, data = df, method = eng)
   expect_true(fit$converged)
 
 # Extract trimmed (unnormalized) masses from result internals

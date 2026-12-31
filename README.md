@@ -89,36 +89,84 @@ $Y$ and $\boldsymbol{X}_2$. The data cannot confirm this assumption.
 All estimators are called through `nmar()`:
 
 ``` r
-nmar(y ~ x1 + x2 | x2, data = data, engine = calib_engine())
+nmar(y ~ x1 + x2 | x2, data = data, method = "calib")
+nmar(y ~ x1 + x2 | x2, data = data, method = method_calib(link = "probit")) # with options
 ```
 
-`y` is `NA` for nonrespondents. For the engines below, except
-`exptilt_nonparam_engine()`, the response model contains `y` and the
-variables right of `|`. The variables left of `|` are used for
-calibration or in the outcome model. The instrument `x1` stands only
-left of `|`; in Heckman’s model it stands only right of it.
-`mbc_engine()` and `multirobust_engine()` combine several models. They
-take them as a list, and the formula is `y ~ x1 + x2`.
+- `y` is `NA` for nonrespondents.
+- Left of `|` are the covariates of the outcome model, or the ones used
+  for calibration.
+- Right of `|` are the covariates of the selection (response) model. It
+  always contains `y` too: `y ~ x1 + x2 | x2` and `y ~ x1 + x2 | y + x2`
+  are the same model. Leaving out `y` does not mean response at random.
+- The instrument `x1` stands only left of `|`; in Heckman’s model only
+  right of it.
 
-| Engine | Besides the response model it needs | Outcome | Standard errors |
+`method_multibc()` and `method_multirobust()` combine several models.
+They take them as a list, and the formula is `y ~ x1 + x2`.
+
+| Method | Besides the response model it needs | Outcome | Standard errors |
 |----|----|----|----|
-| `calib_engine()` | nothing | any | analytic |
-| `el_engine()` | nothing | any | analytic |
-| `tilt_engine()` | model of $Y$ among respondents | normal, binary, count, gamma, others with `nmar_family()` | analytic |
-| `exptilt_engine()` | model of $Y$ among respondents | normal, log-normal, exponential, binary | bootstrap |
-| `semiparametric_engine()` | nothing; covariates can affect response in any form | numeric, binary | analytic |
-| `selection_engine()` | model of $Y$ in the full sample | normal, binary, count, gamma, others with `nmar_family()` | analytic |
-| `mbc_engine()` | several response models, normal model of $Y$, validation sample | continuous | bootstrap |
-| `multirobust_engine()` | several pairs of a response model and a model of $Y$ among respondents | normal, binary, count, gamma | bootstrap |
-| `induced_logit_engine()` | linear model of $Y$ among respondents, errors independent of $\boldsymbol{X}$ | continuous | bootstrap |
-| `categorical_engine()` | shares of $Y$ among respondents in cells, or their multinomial logit model | categorical | analytic |
-| `exptilt_nonparam_engine()` | table of counts | categorical | none |
+| `method_calib()` | nothing | any | analytic |
+| `method_el()` | nothing | any | analytic |
+| `method_exptilt()` | model of $Y$ among respondents | normal, log-normal, exponential, binary, count, gamma, others with `nmar_family()` | analytic, or bootstrap |
+| `method_semiparametric()` | nothing; covariates can affect response in any form | numeric, binary | analytic |
+| `method_selection()` | model of $Y$ in the full sample | normal, binary, count, gamma, others with `nmar_family()` | analytic |
+| `method_multibc()` | several response models, normal model of $Y$, validation sample | continuous | bootstrap |
+| `method_multirobust()` | several pairs of a response model and a model of $Y$ among respondents | normal, binary, count, gamma | bootstrap |
+| `method_induced_logit()` | linear model of $Y$ among respondents, errors independent of $\boldsymbol{X}$ | continuous | bootstrap |
+| `method_exptilt_categorical()` | shares of $Y$ among respondents in cells, or their multinomial logit model | categorical | analytic |
 
-`tilt_engine()` is a new implementation of `exptilt_engine()` with
-analytic standard errors, and `categorical_engine()` of
-`exptilt_nonparam_engine()`. With as many instruments as needed, as in
-the examples below, `el_engine()` and `calib_engine()` give the same
-estimates. With more instruments they weigh them differently.
+With as many instruments as needed, as in the examples below,
+`method_el()` and `method_calib()` give the same estimates. With more
+instruments they weigh them differently.
+
+## Which method to choose?
+
+All methods need an instrument and a correct response model.
+`method_multibc()` needs one correct model in its list,
+`method_multirobust()` one pair in which both models are correct. The
+methods differ in what else they use:
+
+| Your data or aim | Method |
+|----|----|
+| Final weights for the whole questionnaire, without a model of the outcome | `"calib"` or `"el"` |
+| Only population totals of the covariates are known, not the values of nonrespondents | `"calib"`, `"el"` or `"selection"` with totals |
+| Covariates of nonrespondents are known and predict the outcome well | `"exptilt"` |
+| Covariates may affect response in a way that is not linear on the logit scale | `"semiparametric"` |
+| The outcome has several categories | `"exptilt_categorical"` |
+| Imputed values for nonrespondents, also of their covariates | `"selection"` with `nmar_impute()` |
+| A covariate affects response, but not the outcome | `method_selection("heckman")` |
+| Several response models are plausible | `method_multirobust()`; `method_multibc()` with a validation sample |
+
+If you are not sure, start with `"calib"`, check the instrument with
+`nmar_diagnostics()`, and compare the result with `"exptilt"`. If the
+means differ by much more than their standard errors, one of the models
+or the instrument is probably wrong.
+
+### Weights or imputation?
+
+A method can estimate the mean in two ways: weight the respondents, or
+also use expected values of `y` for the nonrespondents, given their
+covariates and the fact that they did not respond. The data are not
+changed in either case.
+
+| Method | The mean uses | `weights()` | Weighted mean of respondents is the reported mean | `nmar_impute()` |
+|----|----|:--:|:--:|:--:|
+| `"calib"`, `"el"` | weights | yes | yes |  |
+| `method_multibc()`, `method_multirobust()` | weights | yes | yes |  |
+| `"selection"` | weights | yes | yes | yes |
+| `method_selection(imputation = TRUE)`, `method_selection("heckman")` | expected values | yes | no | yes |
+| `"exptilt"` | weights and expected values | yes | no | yes |
+| `method_exptilt(expectation = "fractional")` | weights | yes | yes |  |
+| `"semiparametric"`, `"exptilt_categorical"` | weights and expected values | yes | no |  |
+| `"induced_logit"` | the model only | no |  |  |
+
+Where the answer is “no” in the fourth column, use the reported mean for
+`y`, and the weights for other variables. [How to extract the
+weights](#extracting-weights-and-imputed-values) is shown below.
+
+## Example code
 
 ### Auxiliary variables are known for nonrespondents
 
@@ -151,7 +199,7 @@ Calibration weighting
 nmar(
   y ~ x1 + x2 | x2,
   data = data,
-  engine = calib_engine()
+  method = "calib"
 )
 ```
 
@@ -172,7 +220,7 @@ Empirical likelihood
 nmar(
   y ~ x1 + x2 | x2,
   data = data,
-  engine = el_engine()
+  method = "el"
 )
 ```
 
@@ -193,7 +241,7 @@ Exponential tilting, Morikawa and Kim (normal outcome, logit link)
 nmar(
   y ~ x1 + x2 | x2,
   data = data,
-  engine = tilt_engine(score = "morikawa")
+  method = method_exptilt(score = "morikawa")
 )
 ```
 
@@ -214,7 +262,7 @@ Exponential tilting, Riddles, Kim and Im
 nmar(
   y ~ x1 + x2 | x2,
   data = data,
-  engine = tilt_engine(score = "riddles", family = gaussian())
+  method = method_exptilt(score = "riddles", family = gaussian())
 )
 ```
 
@@ -235,7 +283,7 @@ Semiparametric response model: any function of <code>x2</code>
 nmar(
   y ~ x1 | x2,
   data = data,
-  engine = semiparametric_engine()
+  method = "semiparametric"
 )
 ```
 
@@ -256,7 +304,7 @@ Selection model by calibration, weighted mean
 nmar(
   y ~ x1 + x2 | x2,
   data = data,
-  engine = selection_engine()
+  method = "selection"
 )
 ```
 
@@ -277,7 +325,7 @@ Selection model by calibration, imputed values for nonrespondents
 nmar(
   y ~ x1 + x2 | x2,
   data = data,
-  engine = selection_engine(imputation = TRUE)
+  method = method_selection(imputation = TRUE)
 )
 ```
 
@@ -298,7 +346,7 @@ Selection model by maximum likelihood
 nmar(
   y ~ x1 + x2 | x2,
   data = data,
-  engine = selection_engine(estimator = "likelihood")
+  method = method_selection(estimator = "likelihood")
 )
 ```
 
@@ -319,7 +367,7 @@ Heckman’s model (instrument right of <code>\|</code>)
 nmar(
   y ~ x2 | x1 + x2,
   data = data,
-  engine = selection_engine(estimator = "heckman")
+  method = method_selection(estimator = "heckman")
 )
 ```
 
@@ -340,7 +388,7 @@ Multiple bias calibration with a validation sample
 nmar(
   y ~ x1 + x2,
   data = data,
-  engine = mbc_engine(
+  method = method_multibc(
     response = list(~ y + x2, ~ y + x1, ~ x1 + x2),
     validation = validation
   )
@@ -364,7 +412,7 @@ Multiply robust calibration with two pairs of models
 nmar(
   y ~ x1 + x2,
   data = data,
-  engine = multirobust_engine(pairs = list(
+  method = method_multirobust(pairs = list(
     main = model_pair(response = ~ y + x2, outcome = ~ x1 + x2),
     simple = model_pair(response = ~ y + x1, outcome = ~ x1)
   ))
@@ -388,7 +436,7 @@ Shares of a categorical outcome
 nmar(
   vote ~ region + age | age,
   data = data,
-  engine = categorical_engine()
+  method = "exptilt_categorical"
 )
 ```
 
@@ -409,7 +457,7 @@ Induced logistic regression
 nmar(
   y ~ x1 + x2 | x2,
   data = data,
-  engine = induced_logit_engine(variance_method = "bootstrap")
+  method = method_induced_logit(variance_method = "bootstrap")
 )
 ```
 
@@ -450,7 +498,7 @@ Calibration weighting
 nmar(
   y ~ x1 + x2 | x2,
   data = data,
-  engine = calib_engine(
+  method = method_calib(
     totals = c("(Intercept)" = N, x1 = tx1, x2 = tx2)
   )
 )
@@ -473,7 +521,7 @@ Empirical likelihood
 nmar(
   y ~ x1 + x2 | x2,
   data = data,
-  engine = el_engine(
+  method = method_el(
     auxiliary_means = c(x1 = tx1 / N, x2 = tx2 / N)
   )
 )
@@ -496,7 +544,7 @@ Selection model by calibration
 nmar(
   y ~ x1 + x2 | x2,
   data = data,
-  engine = selection_engine(
+  method = method_selection(
     totals = c("(Intercept)" = N, x1 = tx1, x2 = tx2)
   )
 )
@@ -509,7 +557,7 @@ nmar(
 </table>
 
 Totals can also come from another survey: give its `survey` design, or
-estimates with their variances in `nmar_totals()`. For `el_engine()`
+estimates with their variances in `nmar_totals()`. For `method_el()`
 give the result of `survey::svymean()`. The standard errors then include
 the sampling error of the other survey.
 
@@ -518,16 +566,16 @@ sample (strata, clusters, finite population correction) is given as a
 `survey` design in `data`:
 
 ``` r
-nmar(y ~ x1 + x2 | x2, data = data, engine = calib_engine(), weights = w)
+nmar(y ~ x1 + x2 | x2, data = data, method = "calib", weights = w)
 
 design <- survey::svydesign(ids = ~psu, strata = ~h, weights = ~w, data = data)
-nmar(y ~ x1 + x2 | x2, data = design, engine = calib_engine())
+nmar(y ~ x1 + x2 | x2, data = design, method = "calib")
 ```
 
 ## Exponential tilting: Riddles or Morikawa?
 
-`tilt_engine()` offers two scores. Both use the same response model and
-the same model for the outcome among respondents, but they need the
+`method_exptilt()` offers two scores. Both use the same response model
+and the same model for the outcome among respondents, but they need the
 outcome model for different things:
 
 - **Riddles, Kim and Im (2016)** replace the unknown values of
@@ -555,6 +603,26 @@ links. In small samples it can still have the smaller error: with
 right-skewed errors and $n = 500$ its root mean squared error was 0.080,
 against 0.098 for Morikawa–Kim. Neither method protects against a wrong
 response model.
+
+The Riddles–Kim–Im equations need expectations for the nonrespondents.
+By default they are integrals over the outcome model.
+`expectation = "fractional"` uses weighted means over the outcomes of
+respondents, as in the paper, with bootstrap standard errors. This also
+works for skewed outcomes where the integral does not exist, and is the
+default for them:
+
+``` r
+nmar(
+  income ~ x1 + x2 | x2,
+  data = data,
+  method = method_exptilt(family = "lognormal")
+)
+```
+
+In large samples the outcomes of respondents are replaced by a grid of
+points; `exact = TRUE` uses all of them. The 32,291 households of
+`hbsurvey` with positive income and expenditure take 3 seconds without
+standard errors, and the grid has 216 points.
 
 ## Examples
 
@@ -614,7 +682,7 @@ Calibration weighting. Response depends on `y1` and `x2`; `x1` is the
 instrument.
 
 ``` r
-result_calib <- nmar(y1 ~ x1 + x2 | x2, data = sample_prob, engine = calib_engine())
+result_calib <- nmar(y1 ~ x1 + x2 | x2, data = sample_prob, method = "calib")
 summary(result_calib)
 #> NMAR Result
 #> ------------
@@ -637,7 +705,7 @@ The same with known population totals
 
 ``` r
 totals <- c("(Intercept)" = N, x1 = sum(x1), x2 = sum(x2))
-nmar(y1 ~ x1 + x2 | x2, data = sample_prob, engine = calib_engine(totals = totals))
+nmar(y1 ~ x1 + x2 | x2, data = sample_prob, method = method_calib(totals = totals))
 #> NMAR Result
 #> ------------
 #> Estimator: calibration weighting
@@ -652,7 +720,7 @@ nmar(y1 ~ x1 + x2 | x2, data = sample_prob, engine = calib_engine(totals = total
 Exponential tilting. The outcome model contains `x1` and `x2`.
 
 ``` r
-nmar(y1 ~ x1 + x2 | x2, data = sample_prob, engine = tilt_engine())
+nmar(y1 ~ x1 + x2 | x2, data = sample_prob, method = "exptilt")
 #> NMAR Result
 #> ------------
 #> Estimator: exponential tilting, Morikawa-Kim score
@@ -667,7 +735,7 @@ nmar(y1 ~ x1 + x2 | x2, data = sample_prob, engine = tilt_engine())
 Selection model
 
 ``` r
-nmar(y1 ~ x1 + x2 | x2, data = sample_prob, engine = selection_engine())
+nmar(y1 ~ x1 + x2 | x2, data = sample_prob, method = "selection")
 #> NMAR Result
 #> ------------
 #> Estimator: selection model, calibration
@@ -683,33 +751,34 @@ All of them for both variables. A linear outcome model fits `y1`, but
 not `y2`. Maximum likelihood relies on it most.
 
 ``` r
-engines <- list(
-  calib = calib_engine(),
-  tilt_morikawa = tilt_engine(score = "morikawa"),
-  tilt_riddles = tilt_engine(score = "riddles"),
-  semiparametric = semiparametric_engine(),
-  selection = selection_engine(),
-  selection_imputation = selection_engine(imputation = TRUE),
-  selection_likelihood = selection_engine(estimator = "likelihood")
+estimators <- list(
+  calib = method_calib(),
+  exptilt_morikawa = method_exptilt(score = "morikawa"),
+  exptilt_riddles = method_exptilt(score = "riddles"),
+  semiparametric = method_semiparametric(),
+  selection = method_selection(),
+  selection_imputation = method_selection(imputation = TRUE),
+  selection_likelihood = method_selection(estimator = "likelihood")
 )
-results <- sapply(engines, function(e) {
-  a <- nmar(y1 ~ x1 + x2 | x2, data = sample_prob, engine = e)
-  b <- nmar(y2 ~ x1 + x2 | x2, data = sample_prob, engine = e)
+results <- sapply(estimators, function(e) {
+  a <- nmar(y1 ~ x1 + x2 | x2, data = sample_prob, method = e)
+  b <- nmar(y2 ~ x1 + x2 | x2, data = sample_prob, method = e)
   c(y1 = a$y_hat, se_y1 = se(a), y2 = b$y_hat, se_y2 = se(b))
 })
 round(t(results), 3)
 #>                         y1 se_y1    y2 se_y2
 #> calib                3.139 0.067 1.738 0.085
-#> tilt_morikawa        3.141 0.066 1.752 0.097
-#> tilt_riddles         3.133 0.064 1.747 0.095
+#> exptilt_morikawa     3.141 0.066 1.752 0.097
+#> exptilt_riddles      3.133 0.064 1.747 0.095
 #> semiparametric       3.134 0.063 1.750 0.092
 #> selection            3.139 0.067 1.738 0.085
 #> selection_imputation 3.132 0.066 1.670 0.070
 #> selection_likelihood 3.145 0.067 1.911 0.196
 ```
 
-An outcome with several categories: the exit poll `voting` with one row
-per voter. Response depends on the vote and gender, age is the
+An outcome with several categories: the exit poll `voting`. The data
+have one row for each combination of values, and `counts` gives the
+number of voters. Response depends on the vote and gender, age is the
 instrument. The model estimates that all voters of B responded. This is
 a boundary solution: the shares are given with a warning and without
 standard errors.
@@ -721,14 +790,13 @@ polls <- data.frame(
   vote = rep(c("A", "B", "Other", NA), each = 8),
   n = unlist(voting[parties])
 )
-polls <- polls[rep(1:32, polls$n), ]
-nmar(vote ~ Age_group | Gender, data = polls, engine = categorical_engine())
+nmar(vote ~ Age_group | Gender, data = polls, method = "exptilt_categorical", counts = n)
 #> Warning: Boundary solution: all units of B are estimated to respond. The shares
 #> can be used; standard errors are not available at a boundary solution and are
 #> NA.
 #> NMAR Result
 #> ------------
-#> Estimator: tilting for a categorical outcome, shares of respondents in cells
+#> Estimator: exponential tilting, categorical outcome, shares of respondents in cells
 #> Response model: logit, voteB + voteOther + GenderMale
 #> Instruments: Age_group
 #> Respondents: 3728 of 4473
@@ -743,9 +811,48 @@ nmar(vote ~ Age_group | Gender, data = polls, engine = categorical_engine())
 Results support `summary()`, `coef()`, `confint()`, `se()`, `weights()`,
 `fitted()`, `tidy()` and `glance()`.
 
+## Extracting weights and imputed values
+
+`weights()` gives one weight for each respondent, in the order of the
+data. The weights contain the design weights and the correction for
+nonresponse. They sum to 1, or with `scale = "population"` to the size
+of the population:
+
+``` r
+respondent <- !is.na(sample_srs$y1)
+sample_srs$weight <- 0
+sample_srs$weight[respondent] <- weights(result_calib, scale = "population")
+
+sum(sample_srs$weight)
+#> [1] 1e+06
+weighted.mean(sample_srs$y1[respondent], sample_srs$weight[respondent])
+#> [1] 3.139469
+result_calib$y_hat
+#> [1] 3.139469
+```
+
+These weights can be used for other variables observed for the
+respondents. Standard errors computed with them as if they were design
+weights ignore that they were estimated. Use `nmar_replicate()` instead,
+see the next section.
+
+`nmar_impute()` draws values for the nonrespondents, here five for each:
+
+``` r
+result_exptilt <- nmar(y1 ~ x1 + x2 | x2, data = sample_prob, method = "exptilt")
+head(nmar_impute(result_exptilt, M = 5, seed = 1))
+#>   row imp        y         x1         x2
+#> 1   6   1 2.939410  1.8990991 0.24031294
+#> 2  10   1 3.625126  1.8900349 0.15251581
+#> 3  14   1 2.031243  1.3256255 0.08421392
+#> 4  18   1 3.622484 -0.1773975 0.72443007
+#> 5  19   1 5.424368  3.4551771 0.31972690
+#> 6  22   1 3.186536  0.8194010 1.65267722
+```
+
 ## Checking a result and using it for other statistics
 
-| Question | Function | `calib` | `el` | `tilt` | `selection` |
+| Question | Function | `calib` | `el` | `exptilt` | `selection` |
 |----|----|:--:|:--:|:--:|:--:|
 | Is the instrument strong enough? Do extra totals agree with the model? | `nmar_diagnostics()` | x | x | x | x |
 | Which interval is valid with a weak instrument? | `nmar_weak_ci()` | x | x | x | x |
@@ -757,7 +864,7 @@ Results support `summary()`, `coef()`, `confint()`, `se()`, `weights()`,
 | Imputed outcomes and covariates of nonrespondents | `nmar_impute()` |  |  | x | x |
 | Bootstrap from the fitted model | `nmar_boot()` |  |  | x | x |
 
-For `selection_engine()` some of them need `estimator = "calibration"`,
+For `method_selection()` some of them need `estimator = "calibration"`,
 the default.
 
 The instrument is strong (F well above 10):
@@ -836,7 +943,7 @@ design_missing <- svydesign(ids = ~1, weights = ~base_w_srs, data = sample_missi
                             fpc = ~pop_size)
 
 result_selection <- nmar(y1 ~ x1 + x2 | x2, data = design_missing,
-                         engine = selection_engine(imputation = TRUE, totals = totals))
+                         method = method_selection(imputation = TRUE, totals = totals))
 result_selection
 #> NMAR Result
 #> ------------

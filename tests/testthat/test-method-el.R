@@ -46,7 +46,7 @@ test_that("as many totals as parameters: the EL engine and calibration weighting
     expect_equal(a$cal_factor, rep(1, sum(d$responded)))
     expect_identical(unname(a$el_ratio), c(0, 0, NA))
     if (l == "cloglog") next                     # not in the engine
-    e <- nmar(y ~ x1 + x2 | x1, d, el_engine(variance_method = "none", family = l,
+    e <- nmar(y ~ x1 + x2 | x1, d, method_el(variance_method = "none", family = l,
                                              auxiliary_means = mu))
     expect_equal(fm(a, ~y)$mean, unname(e$y_hat), tolerance = 1e-6)
     expect_equal(unname(coef(a)[c("(Intercept)", "x1", "y")]),

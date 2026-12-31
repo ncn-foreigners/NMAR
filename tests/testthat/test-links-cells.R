@@ -10,7 +10,7 @@ test_that("less common links equal the canonical link in a saturated outcome mod
   d$yb <- observed(rbinom(n, 1, plogis(-0.2 + 1.2 * p)), -0.8)
   d$yp <- observed(rpois(n, exp(0.2 + 0.8 * p)), -0.4)
   fit <- function(y, family) {
-    mean_se(nmar(stats::reformulate("g * h | g", y), d, engine = tilt_engine("riddles", family = family)))
+    mean_se(nmar(stats::reformulate("g * h | g", y), d, method = method_exptilt("riddles", family = family)))
   }
   for (l in c("inverse", "identity")) {
     expect_equal(fit("yg", stats::Gamma(l)), fit("yg", stats::Gamma("log")), tolerance = 1e-6, info = l)

@@ -84,15 +84,15 @@ library(NMAR)
   - Left of `|`: covariates used for the respondent mu regression (Step 1).
   - Right of `|`: covariates used in the induced response model (Step 2). If
     omitted, the missingness block defaults to `| 1`.
-- Choose the engine: `induced_logit_engine(...)`.
+- Choose the method: `method = "induced_logit"`, or with options `method_induced_logit(...)`.
 - Fit with `nmar(...)` and inspect with `summary()`, `coef()`, `fitted()`, and
   `fit$diagnostics`.
 
 Minimal example:
 
 ```{r, eval = FALSE}
-eng <- induced_logit_engine(variance_method = "none", standardize = TRUE)
-fit <- nmar(y_miss ~ x1 + x2 | x1, data = df, engine = eng)
+eng <- method_induced_logit(variance_method = "none", standardize = TRUE)
+fit <- nmar(y_miss ~ x1 + x2 | x1, data = df, method = eng)
 summary(fit)
 ```
 
@@ -128,7 +128,7 @@ df <- data.frame(
 Fit induced-logit:
 
 ```{r}
-eng <- induced_logit_engine(
+eng <- method_induced_logit(
   variance_method = "none",
   standardize = TRUE,
   on_failure = "error"
@@ -137,7 +137,7 @@ eng <- induced_logit_engine(
 fit <- nmar(
   formula = y_miss ~ x1 + x2 | x1,
   data = df,
-  engine = eng
+  method = eng
 )
 
 summary(fit)
@@ -200,7 +200,7 @@ generics::glance(fit)
 
 # Understanding the formula blocks
 
-The induced-logit engine uses the two RHS blocks:
+The induced-logit method uses the two RHS blocks:
 
 - Left block (mu): `y_miss ~ mu_covariates | ...` fits $\hat\mu(x)$ on
   respondents only.
@@ -226,12 +226,12 @@ $\hat\mu(x)$:
 fit_int_only <- nmar(
   formula = y_miss ~ x1 + x2,
   data = df,
-  engine = eng
+  method = eng
 )
 summary(fit_int_only)
 ```
 
-No-intercept mu models are allowed. When `standardize = TRUE`, the engine scales
+No-intercept mu models are allowed. When `standardize = TRUE`, the method scales
 but does not center mu predictors if the mu model omits the intercept so that
 fitted values are invariant:
 
@@ -239,7 +239,7 @@ fitted values are invariant:
 fit_no_int <- nmar(
   formula = y_miss ~ x1 + x2 - 1 | x1,
   data = df,
-  engine = eng
+  method = eng
 )
 summary(fit_no_int)
 ```
@@ -256,7 +256,7 @@ resamples.
 
 ```{r}
 set.seed(123)
-eng_boot <- induced_logit_engine(
+eng_boot <- method_induced_logit(
   variance_method = "bootstrap",
   bootstrap_reps = 10,
   standardize = TRUE,
@@ -265,7 +265,7 @@ eng_boot <- induced_logit_engine(
 fit_boot <- nmar(
   formula = y_miss ~ x1 + x2 | x1,
   data = df,
-  engine = eng_boot
+  method = eng_boot
 )
 se(fit_boot)
 confint(fit_boot)
@@ -284,7 +284,7 @@ options(nmar.bootstrap_apply = "future") # requires future.apply
 
 # Survey design example
 
-The engine supports `survey::survey.design` objects via a weight-based
+The method supports `survey::survey.design` objects via a weight-based
 pseudo-likelihood extension. This survey path is not derived in the Li-Qin-Liu
 IID theory; it should be viewed as a pragmatic generalization that treats
 analysis weights as multiplicities in the estimating equations.
@@ -296,7 +296,7 @@ set.seed(456)
 w <- runif(nrow(df), 0.5, 2)
 des <- svydesign(ids = ~1, weights = ~w, data = df)
 
-eng_svy <- induced_logit_engine(
+eng_svy <- method_induced_logit(
   variance_method = "none",
   standardize = TRUE,
   on_failure = "error",
@@ -306,7 +306,7 @@ eng_svy <- induced_logit_engine(
 fit_svy <- nmar(
   formula = y_miss ~ x1 + x2 | x1,
   data = des,
-  engine = eng_svy
+  method = eng_svy
 )
 summary(fit_svy)
 ```
@@ -328,7 +328,7 @@ df_fpc <- df
 df_fpc$fpc <- rep(nrow(df_fpc) + 100L, nrow(df_fpc))
 des_fpc <- survey::svydesign(ids = ~1, weights = ~w, fpc = ~fpc, data = df_fpc)
 
-eng_strict <- induced_logit_engine(
+eng_strict <- method_induced_logit(
   variance_method = "none",
   standardize = TRUE,
   on_failure = "error",
@@ -336,19 +336,19 @@ eng_strict <- induced_logit_engine(
 )
 
 strict_try <- try(
-  nmar(y_miss ~ x1 + x2 | x1, data = des_fpc, engine = eng_strict),
+  nmar(y_miss ~ x1 + x2 | x1, data = des_fpc, method = eng_strict),
   silent = TRUE
 )
 inherits(strict_try, "try-error")
 
-eng_warn <- induced_logit_engine(
+eng_warn <- method_induced_logit(
   variance_method = "none",
   standardize = TRUE,
   on_failure = "error",
   survey_design_policy = "warn"
 )
 
-fit_warn <- nmar(y_miss ~ x1 + x2 | x1, data = des_fpc, engine = eng_warn)
+fit_warn <- nmar(y_miss ~ x1 + x2 | x1, data = des_fpc, method = eng_warn)
 fit_warn$diagnostics$survey_design_policy
 ```
 
@@ -357,7 +357,7 @@ suggested package `svrep`:
 
 ```{r, eval = requireNamespace("survey", quietly = TRUE) && requireNamespace("svrep", quietly = TRUE)}
 set.seed(456)
-eng_svy_boot <- induced_logit_engine(
+eng_svy_boot <- method_induced_logit(
   variance_method = "bootstrap",
   bootstrap_reps = 10,
   standardize = TRUE,
@@ -367,7 +367,7 @@ eng_svy_boot <- induced_logit_engine(
 fit_svy_boot <- nmar(
   formula = y_miss ~ x1 + x2 | x1,
   data = des,
-  engine = eng_svy_boot
+  method = eng_svy_boot
 )
 se(fit_svy_boot)
 ```
@@ -420,13 +420,13 @@ fit$diagnostics$warnings
   `control = list(maxit = ..., epsilon = ...)`.
 
 ```{r, eval = FALSE}
-eng_ctrl <- induced_logit_engine(
+eng_ctrl <- method_induced_logit(
   variance_method = "none",
   standardize = TRUE,
   control = list(maxit = 100),
   on_failure = "error"
 )
-fit_ctrl <- nmar(y_miss ~ x1 + x2 | x1, data = df, engine = eng_ctrl)
+fit_ctrl <- nmar(y_miss ~ x1 + x2 | x1, data = df, method = eng_ctrl)
 ```
 
 - Survey designs: The survey path is a pseudo-likelihood extension. Calibrated

@@ -1,0 +1,126 @@
+---
+title: "Exponential Tilting for Categorical Outcomes"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Exponential Tilting for Categorical Outcomes}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+```{r setup}
+library(NMAR)
+```
+
+`method = "exptilt_categorical"` estimates the shares of the categories of an outcome when
+response depends on the category. The equations are in the vignette *Exponential Tilting for
+Categorical Outcomes: Theory*.
+
+## Data
+
+The data `voting` are the exit poll of Riddles, Kim and Im (2016): numbers of votes and refusals by
+gender and age.
+
+```{r}
+voting
+```
+
+The method needs one row for each combination of values, with the outcome in one column, `NA` for
+refusals:
+
+```{r}
+parties <- c("Voted_A", "Voted_B", "Other", "Refusal")
+polls <- data.frame(
+  voting[rep(1:8, 4), c("Gender", "Age_group")],
+  vote = rep(c("A", "B", "Other", NA), each = 8),
+  n = unlist(voting[parties])
+)
+head(polls)
+```
+
+`counts = n` tells `nmar()` how many persons each row stands for. Data with one row per person need no
+counts.
+
+## Formula
+
+`y ~ a | b`: response depends on `y` and `b`. The covariates `a` that stand only left of `|` are the
+instruments. They are related to `y`, but do not affect response given `y` and `b`.
+
+Here response depends on the vote and on gender, and age is the instrument. For party A against
+all others:
+
+```{r}
+polls$A <- factor(ifelse(polls$vote == "A", "A", "other"))
+fit <- nmar(A ~ Age_group | Gender, data = polls, method = "exptilt_categorical", counts = n)
+summary(fit)
+```
+
+`fit$y_hat` and `fit$se` have one value for each category.
+
+## Boundary solutions
+
+With three parties the model estimates that all voters of party B responded. The response
+probability is then 1, at the boundary of its range. The shares are given with a warning and
+without standard errors.
+
+```{r, warning = TRUE}
+nmar(vote ~ Age_group | Gender, data = polls, method = "exptilt_categorical", counts = n)
+```
+
+## Different effects of the outcome
+
+By default the effect of the outcome on response is the same for all values of `b`. With
+`interactions = TRUE` it differs. This is the fully nonparametric approach of Riddles, Kim and Im
+(2016, Appendix 2). For every value of `b` the instruments then need at least as many categories
+as the outcome.
+
+The paper uses age in the response model and gender as the instrument. Two genders are enough for
+party A against all others:
+
+```{r, warning = TRUE}
+fit <- nmar(A ~ Gender | Age_group, data = polls, counts = n,
+            method = method_exptilt_categorical(interactions = TRUE))
+round(100 * fit$y_hat, 1)
+```
+
+The official result of party A was 51.2 percent, and the paper reports 51.0 percent (Table 10). It
+does not say how it treated the third category.
+
+## Many covariates
+
+The distribution of the outcome among respondents is estimated by the shares in all combinations of
+the covariates (`"cells"`), or by a multinomial logit model (`"logit"`). Every combination with
+nonrespondents needs respondents for `"cells"`. For many or continuous covariates use `"logit"`:
+
+```{r}
+fit <- nmar(A ~ Age_group | Gender, data = polls, counts = n,
+            method = method_exptilt_categorical(outcome_model = "logit"))
+round(cbind(share = fit$y_hat, se = fit$se), 3)
+```
+
+## Survey designs
+
+Survey weights are given in `weights`. With `counts` it is the weight of one person of the row, here a
+different weight for each age group:
+
+```{r, eval = requireNamespace("survey", quietly = TRUE)}
+polls$w <- c(1, 1.5, 2, 1.2)[as.integer(factor(polls$Age_group))]
+nmar(A ~ Age_group | Gender, data = polls, method = "exptilt_categorical", counts = n, weights = w)
+```
+
+A complex sample needs one row per person and is given as a design of the `survey` package:
+
+```{r, eval = requireNamespace("survey", quietly = TRUE)}
+persons <- polls[rep(seq_len(nrow(polls)), polls$n), ]
+design <- survey::svydesign(ids = ~1, strata = ~Age_group, weights = ~w, data = persons)
+nmar(A ~ Age_group | Gender, data = design, method = "exptilt_categorical")
+```
+
+## Reference
+
+Riddles, M. K., Kim, J. K., and Im, J. (2016). A propensity-score-adjustment method for nonignorable
+nonresponse. Journal of Survey Statistics and Methodology, 4(2), 215-245.
+<https://doi.org/10.1093/jssam/smv047>

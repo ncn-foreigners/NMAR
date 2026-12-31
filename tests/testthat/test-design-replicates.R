@@ -13,7 +13,7 @@ test_that("two-stage designs: linearization agrees with replicates", {
     first = suppressWarnings(survey::svydesign(ids = ~ psu + ssu, fpc = ~N1, weights = ~ww, data = d))
   )
   for (k in names(des)) {
-    f <- nmar(y ~ x + z | x, des[[k]], engine = calib_engine())
+    f <- nmar(y ~ x + z | x, des[[k]], method = method_calib())
     r <- nmar_replicate(f, seed = 1, B = 100)
     expect_equal(r$se[["mean"]], se(f), tolerance = 0.15, info = k)
   }
@@ -28,7 +28,7 @@ test_that("nmar_select() with a finite population correction", {
   p <- lapply(list(none = NULL, huge = ~huge, half = ~half), function(fpc) {
     s <- if (is.null(fpc)) survey::svydesign(ids = ~1, weights = ~one, data = d) else
       survey::svydesign(ids = ~1, fpc = fpc, data = d)
-    f <- nmar(y ~ x + z | x, s, engine = tilt_engine())
+    f <- nmar(y ~ x + z | x, s, method = method_exptilt())
     list(se = se(f), tests = nmar_select(f, ~ y + x + g, ~x)$tests)
   })
   # a tiny sampling fraction is no correction

@@ -1,11 +1,11 @@
 # Errors a user can cause; the message must name the problem.
 test_that("the number of bootstrap replicates must be one positive integer", {
   for (b in list(Inf, NA, 2.5, "a", c(5, 6), 0, -1, NULL)) {
-    expect_error(el_engine(variance_method = "bootstrap", bootstrap_reps = b), "'bootstrap_reps' must be", info = deparse(b))
+    expect_error(method_el(variance_method = "bootstrap", bootstrap_reps = b), "'bootstrap_reps' must be", info = deparse(b))
   }
-  expect_no_warning(el_engine(bootstrap_reps = 10))
+  expect_no_warning(method_el(bootstrap_reps = 10))
   for (b in list(NA, c(TRUE, FALSE), "yes", NULL)) {
-    expect_error(el_engine(standardize = b), "'standardize' should be", info = deparse(b))
+    expect_error(method_el(standardize = b), "'standardize' should be", info = deparse(b))
   }
 })
 
@@ -25,8 +25,8 @@ test_that("argument checks accept valid values and refuse others", {
   expect_error(ns$validator_assert_matrix_ncol(diag(2), 3, "a"), "expected 3")
   expect_error(ns$validator_assert_named_numeric(1:2, "a"), "names")
   expect_error(ns$validator_assert_named_numeric(NULL, "a", allow_null = FALSE), "not NULL")
-  expect_error(nmar(~x, data.frame(x = 1), el_engine()), "two-sided")
-  expect_error(nmar(y ~ x, list(x = 1), el_engine()), "data.frame or survey.design")
+  expect_error(nmar(~x, data.frame(x = 1), method_el()), "two-sided")
+  expect_error(nmar(y ~ x, list(x = 1), method_el()), "data.frame or survey.design")
 })
 
 test_that("tilting refuses unusable outcomes and covariates", {
@@ -35,17 +35,17 @@ test_that("tilting refuses unusable outcomes and covariates", {
   d$y <- d$x + rnorm(50)
   full <- d
   d$y[1:15] <- NA
-  e <- exptilt_engine(variance_method = "none")
+  e <- method_exptilt()
   expect_error(nmar(y ~ x, full, e), "no nonrespondents")
-  expect_error(nmar(y ~ x | z, transform(d, z = replace(z, 1, NA)), e), "^Missing values in: z\\.")
+  expect_error(nmar(y ~ x | z, transform(d, z = replace(z, 1, NA)), e), "nonrespondents; missing values in z\\.")
   expect_error(nmar(y ~ x | z, transform(d, x = replace(x, 1, Inf)), e), "^Infinite values in: x\\.")
   expect_error(nmar(y ~ x, transform(d, y = replace(y, 20, Inf)), e), "^Infinite values in: y\\.")
-  expect_error(nmar(y + z ~ x, d, e), "single outcome|outcome")
+  expect_error(nmar(y + z ~ x, d, e), "must contain the outcome")
 })
 
 test_that("EL refuses unusable outcomes and formulas", {
   d <- data.frame(x = c(1, 3, 2, 5, 4), y = c(1, 2, NA, 4, 3), g = c("a", "b", NA, "a", "b"))
-  f <- function(formula, data = d) nmar(formula, data, el_engine(variance_method = "none"))
+  f <- function(formula, data = d) nmar(formula, data, method_el(variance_method = "none"))
   expect_error(f(nope ~ x), "not found")
   expect_error(f(y ~ x | x | x), "at most two")
   expect_error(f(I(y + x) ~ x), "only one outcome")
@@ -53,7 +53,8 @@ test_that("EL refuses unusable outcomes and formulas", {
   expect_error(f(g ~ x), "numeric")
   expect_error(f(y ~ x, transform(d, y = NA_real_)), "No respondents")
   expect_error(f(y ~ x + y), "outcome cannot appear")
-  expect_error(f(y ~ x | y), "Outcome cannot appear")
+  expect_error(f(y ~ x | y:x), "Outcome cannot appear")
+  expect_equal(f(y ~ x | y)$y_hat, f(y ~ x)$y_hat)      # y alone: the same model
   expect_error(f(y ~ x + offset(x)), "ffset")
 })
 
@@ -63,7 +64,7 @@ test_that("induced logit refuses unusable outcomes and formulas", {
   d$y <- 1 + d$x + rnorm(40)
   full <- d
   d$y[1:12] <- NA
-  f <- function(formula, data = d, ...) nmar(formula, data, induced_logit_engine(on_failure = "error", ...))
+  f <- function(formula, data = d, ...) nmar(formula, data, method_induced_logit(on_failure = "error", ...))
   expect_error(f(y ~ x, full), "No nonrespondents")
   expect_error(f(y ~ x, transform(d, y = NA_real_)), "No respondents")
   expect_error(f(y ~ x, transform(d, y = y > 0)), "logical")

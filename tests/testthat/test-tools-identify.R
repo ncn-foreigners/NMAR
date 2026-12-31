@@ -23,7 +23,7 @@ test_that("nmar_diagnostics() has the first stage and the test of the totals", {
   expect_equal(nmar_diagnostics(fits$el)$weights[["n_eff"]],
                1 / sum(weights(fits$el)^2), tolerance = 1e-8)
   # a covariate of the response model without a total: F has no meaning
-  x <- quiet(nmar(ly ~ age + earners | hhsize, d, el_engine(variance_method = "none")))
+  x <- quiet(nmar(ly ~ age + earners | hhsize, d, method_el(variance_method = "none")))
   expect_true(is.na(nmar_diagnostics(x)$first_stage$F))
   expect_output(print(nmar_diagnostics(x)), "without a total")
 })
@@ -40,17 +40,17 @@ test_that("nmar_weak_ci() gives the sets of ps_nmar() and works without a soluti
   t <- nmar_weak_ci(fits$riddles)
   expect_equal(t$mean, nmar_weak_ci(ps(model = "respondents", method = "mip"))$mean, tolerance = 1e-5)
   expect_equal(t$estimate[["mean"]], fits$riddles$y_hat)
-  expect_equal(nmar_weak_ci(fits$tilt)$mean, t$mean, tolerance = 1e-5)
+  expect_equal(nmar_weak_ci(fits$exptilt)$mean, t$mean, tolerance = 1e-5)
   sh <- nmar_weak_ci(fits$calib, assume = "shadow")
   expect_equal(sh$mean, nmar_weak_ci(ps(model = "respondents", method = "chang_kott"),
                               assume = "shadow")$mean, tolerance = 1e-6)
   expect_output(print(sh), "nmar\\(\\)")
   # survey design: t instead of normal quantiles
-  x <- quiet(nmar(f, des, calib_engine()))
+  x <- quiet(nmar(f, des, method_calib()))
   expect_equal(unname(nmar_weak_ci(x)$wald["mean", ]), unname(drop(confint(x))), tolerance = 1e-6)
-  for (e in list(calib_engine(control = list(maxit = 1)),
-                 tilt_engine(control = list(maxit = 1)),
-                 el_engine(variance_method = "none", control = list(maxit = 1)))) {
+  for (e in list(method_calib(control = list(maxit = 1)),
+                 method_exptilt(control = list(maxit = 1)),
+                 method_el(variance_method = "none", control = list(maxit = 1)))) {
     x <- quiet(nmar(f, d, e))
     expect_true(is.na(x$y_hat))
     o <- nmar_weak_ci(x)
@@ -62,17 +62,17 @@ test_that("nmar_weak_ci() gives the sets of ps_nmar() and works without a soluti
 
 test_that("tools without a meaning for an engine say so", {
   expect_error(nmar_weak_ci(1), "result of nmar")
-  expect_error(nmar_gof(fits$calib), "tilt_engine")
+  expect_error(nmar_gof(fits$calib), "method_exptilt")
   expect_error(nmar_impute(fits$el), "outcome model")
   expect_error(predict(fits$calib), "outcome model")
   expect_error(residuals(fits$el), "outcome model")
-  old <- quiet(nmar(ly ~ gender + age + hhsize + distB | gender + hhsize + distB, d,
-                    exptilt_engine(variance_method = "none")))
-  expect_error(nmar_weak_ci(old), "calib_engine")
-  cat <- quiet(nmar(factor(ly > 7.5) ~ gender + distB | gender, d, categorical_engine()))
-  expect_error(nmar_diagnostics(cat), "calib_engine")
-  x <- quiet(nmar(ly ~ age + earners | hhsize, d, el_engine(variance_method = "none")))
+  old <- quiet(nmar(ly ~ gender + age | gender, d,
+                    method_semiparametric()))
+  expect_error(nmar_weak_ci(old), "method_calib")
+  cat <- quiet(nmar(factor(ly > 7.5) ~ gender + distB | gender, d, method_exptilt_categorical()))
+  expect_error(nmar_diagnostics(cat), "method_calib")
+  x <- quiet(nmar(ly ~ age + earners | hhsize, d, method_el(variance_method = "none")))
   expect_error(nmar_weak_ci(x), "totals of all response-model covariates")
-  x <- quiet(nmar(f, d, el_engine(variance_method = "none", trim_cap = 2.6)))
+  x <- quiet(nmar(f, d, method_el(variance_method = "none", trim_cap = 2.6)))
   expect_warning(nmar_diagnostics(x), "trimmed")
 })

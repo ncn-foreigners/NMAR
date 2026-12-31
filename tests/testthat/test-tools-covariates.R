@@ -14,7 +14,7 @@ cov_data <- function(n, seed) {
 test_that("imputed covariates are columns of the result", {
   s <- cov_data(1200, 1)
   fit <- quiet(nmar(log(inc) ~ x + I(z^2) + z + g | z, s$data,
-                    selection_engine(totals = c(s$totals, "I(z^2)" = sum(s$full$z^2)))))
+                    method_selection(totals = c(s$totals, "I(z^2)" = sum(s$full$z^2)))))
   i <- nmar_impute(fit, M = 2, covariates = "impute", seed = 1)
   expect_named(i, c("row", "imp", "y", "x", "z", "g", "donor_row"))
   expect_equal(nrow(i), 2 * sum(!s$r))
@@ -29,14 +29,14 @@ test_that("observed covariates are those of the nonrespondent, also in a domain"
   s <- cov_data(1200, 2)
   d <- s$full
   d$inc[!s$r] <- NA
-  fit <- quiet(nmar(log(inc) ~ x + z + g | z, d, tilt_engine()))
+  fit <- quiet(nmar(log(inc) ~ x + z + g | z, d, method_exptilt()))
   i <- nmar_impute(fit, M = 2, seed = 1)
   expect_named(i, c("row", "imp", "y", "x", "z", "g"))
   expect_equal(i$x, d$x[i$row])
   expect_identical(i$g, d$g[i$row])
   skip_if_not_installed("survey")
   des <- survey::svydesign(ids = ~1, weights = ~w, data = transform(d, w = 2))
-  fit <- quiet(nmar(log(inc) ~ x + z | z, subset(des, g == "b"), tilt_engine()))
+  fit <- quiet(nmar(log(inc) ~ x + z | z, subset(des, g == "b"), method_exptilt()))
   i <- nmar_impute(fit, M = 1, seed = 1)
   expect_equal(i$z, d$z[d$g == "b"][i$row])
 })
@@ -46,7 +46,7 @@ test_that("covariates with the names of other columns are kept", {
   d <- s$full
   d$inc[!s$r] <- NA
   names(d)[1:2] <- c("y", "row")
-  i <- nmar_impute(quiet(nmar(log(inc) ~ y + row | row, d, tilt_engine())), M = 1, seed = 1)
+  i <- nmar_impute(quiet(nmar(log(inc) ~ y + row | row, d, method_exptilt())), M = 1, seed = 1)
   expect_named(i, c("row", "imp", "y", "y.1", "row.1"))
   expect_equal(i$y.1, d$y[i$row])
 })
@@ -55,7 +55,7 @@ test_that("imputed values have the distribution of the nonrespondents", {
   skip_on_cran()
   e <- vapply(1:40, function(b) {
     s <- cov_data(1500, 100 + b)
-    fit <- quiet(nmar(log(inc) ~ x + z + g | z, s$data, selection_engine(totals = s$totals)))
+    fit <- quiet(nmar(log(inc) ~ x + z + g | z, s$data, method_selection(totals = s$totals)))
     i <- nmar_impute(fit, M = 5, covariates = "impute", seed = b)
     t <- s$full[!s$r, ]
     c(mean(i$x) - mean(t$x), mean(i$g == "b") - mean(t$g == "b"), mean(i$y) - mean(log(t$inc)),

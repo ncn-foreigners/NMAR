@@ -8,8 +8,8 @@ r41 <- function(n = 600, seed = 1) {
   d
 }
 r41_f <- y ~ x1 + x2 | x2
-r41_engines <- list(calib = calib_engine, tilt = tilt_engine, selection = selection_engine,
-                    el = el_engine)
+r41_engines <- list(calib = method_calib, exptilt = method_exptilt, selection = method_selection,
+                    el = method_el)
 
 test_that("17: a loose tolerance is reduced, and wrong control values are errors", {
   skip_on_cran() # slow
@@ -32,27 +32,27 @@ test_that("17: a loose tolerance is reduced, and wrong control values are errors
     expect_error(f(control = list(n_gh = 3)), "n_gh must be a whole number of at least 5")
     expect_error(f(control = list(multistart = NA)), "multistart must be TRUE or FALSE")
   }
-  expect_no_warning(calib_engine(control = list(tol = 1e-8, maxit = 200)))
+  expect_no_warning(method_calib(control = list(tol = 1e-8, maxit = 200)))
 })
 
 test_that("18: options that must be TRUE or FALSE are checked", {
   for (v in list("yes", NA, c(TRUE, FALSE), 1, NULL)) {
-    expect_error(selection_engine(imputation = v), "`imputation` must be TRUE or FALSE")
-    expect_error(tilt_engine(informative = v), "`informative` must be TRUE or FALSE")
-    expect_error(categorical_engine(interactions = v), "`interactions` must be TRUE or FALSE")
+    expect_error(method_selection(imputation = v), "`imputation` must be TRUE or FALSE")
+    expect_error(method_exptilt(informative = v), "`informative` must be TRUE or FALSE")
+    expect_error(method_exptilt_categorical(interactions = v), "`interactions` must be TRUE or FALSE")
     if (!is.null(v)) {
-      expect_error(selection_engine(informative = v), "`informative` must be TRUE or FALSE")
+      expect_error(method_selection(informative = v), "`informative` must be TRUE or FALSE")
     }
   }
-  expect_identical(selection_engine("heckman")$options$imputation, TRUE)
-  expect_identical(selection_engine(informative = TRUE)$options$informative, TRUE)
-  expect_null(selection_engine()$options$informative)
+  expect_identical(method_selection("heckman")$options$imputation, TRUE)
+  expect_identical(method_selection(informative = TRUE)$options$informative, TRUE)
+  expect_null(method_selection()$options$informative)
 })
 
 test_that("19: totals that are not finite or a population size that is not positive", {
   d <- r41()
   tot <- function(N = 1000, x1 = 0, x2 = 0) c("(Intercept)" = N, x1 = x1, x2 = x2)
-  for (f in list(calib_engine, selection_engine)) {
+  for (f in list(method_calib, method_selection)) {
     fit <- function(t) nmar(r41_f, d, f(totals = t))
     expect_error(fit(tot(x1 = Inf)), "`totals` must be finite: x1")
     expect_error(fit(tot(x2 = NA)), "`totals` must be finite: x2")
@@ -61,9 +61,9 @@ test_that("19: totals that are not finite or a population size that is not posit
     expect_error(fit(unname(tot())), "`totals` must be named")
     expect_error(fit("a"), "`totals` must be a named vector")
   }
-  expect_error(nmar(r41_f, d, el_engine(auxiliary_means = c(x1 = Inf, x2 = 0))),
+  expect_error(nmar(r41_f, d, method_el(auxiliary_means = c(x1 = Inf, x2 = 0))),
                "`auxiliary_means` must be finite: x1")
-  expect_error(nmar(r41_f, d, el_engine(auxiliary_means = c(x1 = 0, x2 = NA))),
+  expect_error(nmar(r41_f, d, method_el(auxiliary_means = c(x1 = 0, x2 = NA))),
                "`auxiliary_means` must be finite: x2")
 })
 
@@ -72,14 +72,14 @@ test_that("20: a formula without intercept is an error and not silently changed"
   v <- transform(d[1:100, ], y = full)
   for (f in list(y ~ x1 + x2 - 1 | x2, y ~ 0 + x1 | x2, y ~ x1 | 0, y ~ x1 + x2 | x2 - 1,
                  y ~ x1 - 1)) {
-    for (e in list(calib_engine(), tilt_engine(), selection_engine())) {
+    for (e in list(method_calib(), method_exptilt(), method_selection())) {
       expect_error(nmar(f, d, e), "have an intercept")
     }
-    expect_error(nmar(f, transform(d, y = cut(y, 3)), categorical_engine()), "have an intercept")
+    expect_error(nmar(f, transform(d, y = cut(y, 3)), method_exptilt_categorical()), "have an intercept")
   }
-  expect_error(nmar(y ~ x1 + x2 - 1, d, mbc_engine(~ y + x1, v)), "have an intercept")
+  expect_error(nmar(y ~ x1 + x2 - 1, d, method_multibc(~ y + x1, v)), "have an intercept")
   # `| 1`, no response covariates, is a model with an intercept
-  expect_equal(nmar(y ~ x1 | 1, d, calib_engine())$y_hat, nmar(y ~ x1, d, calib_engine())$y_hat)
+  expect_equal(nmar(y ~ x1 | 1, d, method_calib())$y_hat, nmar(y ~ x1, d, method_calib())$y_hat)
 })
 
 test_that("21: negative weights of a design are an error for all engines", {
@@ -89,19 +89,19 @@ test_that("21: negative weights of a design are an error for all engines", {
   des <- function(w) survey::svydesign(ids = ~1, weights = w, data = d)
   bad <- des(replace(w, 1:3, -1))
   y3 <- transform(d, y = cut(y, 3))
-  for (e in list(calib_engine(), tilt_engine(), selection_engine(), el_engine())) {
+  for (e in list(method_calib(), method_exptilt(), method_selection(), method_el())) {
     expect_error(nmar(r41_f, bad, e), "negative")
   }
   expect_error(nmar(r41_f, survey::svydesign(ids = ~1, weights = replace(w, 1:3, -1), data = y3),
-                    categorical_engine()), "negative")
+                    method_exptilt_categorical()), "negative")
   # zero weights are units outside a domain
   zero <- des(replace(w, 1:3, 0))
-  expect_equal(nmar(r41_f, zero, calib_engine())$y_hat,
-               nmar(r41_f, d[-(1:3), ], calib_engine())$y_hat, tolerance = 1e-8)
+  expect_equal(nmar(r41_f, zero, method_calib())$y_hat,
+               nmar(r41_f, d[-(1:3), ], method_calib())$y_hat, tolerance = 1e-8)
 })
 
 test_that("22: the confidence level must be one number between 0 and 1", {
-  a <- nmar(r41_f, r41(), calib_engine())
+  a <- nmar(r41_f, r41(), method_calib())
   for (l in list(c(0.9, 0.95), 1.5, 0, 1, -1, "a", NA, NULL)) {
     expect_error(confint(a, level = l), "confidence level must be a number between 0 and 1")
     expect_error(confint(summary(a), level = l), "confidence level must be")
@@ -115,20 +115,20 @@ test_that("23: fractions of bootstrap samples and starting values of the wrong f
   v <- transform(r41(100), y = full)
   p <- list(model_pair(~ y + x1, ~ x1 + x2))
   for (B in list(2.5, "5", NA, -1, c(5, 6), Inf, NULL)) {
-    expect_error(mbc_engine(~ y + x1, v, bootstrap_reps = B), "non-negative whole number")
-    expect_error(multirobust_engine(p, bootstrap_reps = B), "non-negative whole number")
+    expect_error(method_multibc(~ y + x1, v, bootstrap_reps = B), "non-negative whole number")
+    expect_error(method_multirobust(p, bootstrap_reps = B), "non-negative whole number")
   }
-  expect_identical(multirobust_engine(p, bootstrap_reps = 5)$options$B, 5L)
+  expect_identical(method_multirobust(p, bootstrap_reps = 5)$options$B, 5L)
   for (s in list(c(0, 0, 0), "a", list(1, 2))) {
-    expect_error(el_engine(start = s), "`start` must be a list with `beta`")
+    expect_error(method_el(start = s), "`start` must be a list with `beta`")
   }
   d <- r41()
   for (b in list("a", c(0, 0), c(y = NA_real_), c(y = Inf))) {
-    expect_error(nmar(r41_f, d, el_engine(start = list(beta = b))),
+    expect_error(nmar(r41_f, d, method_el(start = list(beta = b))),
                  "start\\$beta must be a named vector of finite numbers")
   }
-  expect_equal(nmar(r41_f, d, el_engine(start = list(beta = c(y = 0.1))))$y_hat,
-               nmar(r41_f, d, el_engine())$y_hat, tolerance = 1e-8)
+  expect_equal(nmar(r41_f, d, method_el(start = list(beta = c(y = 0.1))))$y_hat,
+               nmar(r41_f, d, method_el())$y_hat, tolerance = 1e-8)
 })
 
 test_that("24: trace_level prints the steps of the new engines", {
@@ -137,11 +137,11 @@ test_that("24: trace_level prints the steps of the new engines", {
   v <- transform(r41(100, 2), y = full)
   y3 <- transform(d, y = cut(y, c(-Inf, 0, 2, Inf), labels = c("a", "b", "c")))
   run <- list(
-    list(r41_f, d, calib_engine()), list(r41_f, d, tilt_engine()),
-    list(r41_f, d, selection_engine()), list(r41_f, d, selection_engine("likelihood")),
-    list(r41_f, d, el_engine()), list(r41_f, y3, categorical_engine()),
-    list(y ~ x1 + x2, d, mbc_engine(~ y + x2, v, bootstrap_reps = 3)),
-    list(y ~ x1 + x2, d, multirobust_engine(list(model_pair(~ y + x2, ~ x1 + x2)),
+    list(r41_f, d, method_calib()), list(r41_f, d, method_exptilt()),
+    list(r41_f, d, method_selection()), list(r41_f, d, method_selection("likelihood")),
+    list(r41_f, d, method_el()), list(r41_f, y3, method_exptilt_categorical()),
+    list(y ~ x1 + x2, d, method_multibc(~ y + x2, v, bootstrap_reps = 3)),
+    list(y ~ x1 + x2, d, method_multirobust(list(model_pair(~ y + x2, ~ x1 + x2)),
                                             bootstrap_reps = 3)))
   for (r in run) {
     lab <- class(r[[3L]])[1L]
@@ -162,14 +162,14 @@ test_that("24: trace_level prints the steps of the new engines", {
   }
   out <- capture.output(suppressWarnings(
     nmar(r41_f, transform(d, y = ifelse(is.na(y), NA, ifelse(x2 > 0, 100, 0) + 1e-9 * x1)),
-         calib_engine(control = list(maxit = 1)), trace_level = 1)))
+         method_calib(control = list(maxit = 1)), trace_level = 1)))
   expect_match(out, "No solution", all = FALSE)
 })
 
 test_that("25: `validation` with missing values or without a variable", {
   d <- r41()
   v <- transform(r41(100, 2), y = full)
-  fit <- function(v, f = y ~ x1 + x2) nmar(f, d, mbc_engine(~ y + x1, v, bootstrap_reps = 0))
+  fit <- function(v, f = y ~ x1 + x2) nmar(f, d, method_multibc(~ y + x1, v, bootstrap_reps = 0))
   expect_error(fit(transform(v, y = replace(y, 3, NA))), "`validation` has missing values in y\\.")
   expect_error(fit(transform(v, y = replace(y, 3, NA), x2 = replace(x2, 1, NA))),
                "`validation` has missing values in y, x2\\.")
@@ -186,33 +186,32 @@ test_that("26: an outcome that is not numeric is refused by all engines", {
               Date = transform(d, y = as.Date("2020-01-01") + y),
               complex = transform(d, y = complex(real = y, imaginary = 0)))
   for (k in names(bad)) {
-    for (e in list(calib_engine(), tilt_engine(), selection_engine(),
-                   selection_engine("likelihood"))) {
+    for (e in list(method_calib(), method_exptilt(), method_selection(),
+                   method_selection("likelihood"))) {
       expect_error(nmar(r41_f, bad[[k]], e), paste("The outcome is of class", k), info = k)
     }
-    expect_error(nmar(y ~ x1 + x2, bad[[k]], mbc_engine(~ y + x1, v)), "The outcome is of class")
-    expect_error(nmar(r41_f, bad[[k]], el_engine()), "must be numeric")
+    expect_error(nmar(y ~ x1 + x2, bad[[k]], method_multibc(~ y + x1, v)), "The outcome is of class")
+    expect_error(nmar(r41_f, bad[[k]], method_el()), "must be numeric")
   }
-  a <- nmar(as.numeric(y, units = "days") ~ x1 + x2 | x2, bad$difftime, calib_engine())
-  expect_equal(a$y_hat, nmar(r41_f, d, calib_engine())$y_hat)
+  a <- nmar(as.numeric(y, units = "days") ~ x1 + x2 | x2, bad$difftime, method_calib())
+  expect_equal(a$y_hat, nmar(r41_f, d, method_calib())$y_hat)
 })
 
-test_that("27: an engine without parentheses", {
+test_that("27: a method without parentheses", {
   d <- r41()
-  expect_error(nmar(r41_f, d, calib_engine), "`engine` must be .*calib_engine\\(\\)")
-  expect_error(nmar(r41_f, d, "calib"), "`engine` must be")
-  expect_error(nmar(r41_f, d), "`engine` must be")
+  expect_equal(nmar(r41_f, d, method_calib)$y_hat, nmar(r41_f, d, method_calib())$y_hat)
+  expect_error(nmar(r41_f, d), "`method` is missing")
 })
 
 test_that("28: which means are the respondents' mean with weights()", {
   d <- r41()
   wm <- function(a) sum(weights(a) * d$y[!is.na(d$y)])
-  for (e in list(calib_engine(), el_engine(), selection_engine(),
-                 selection_engine("likelihood"))) {
+  for (e in list(method_calib(), method_el(), method_selection(),
+                 method_selection("likelihood"))) {
     a <- nmar(r41_f, d, e)
     expect_equal(wm(a), a$y_hat, tolerance = 1e-10)
   }
-  for (e in list(tilt_engine(), tilt_engine("riddles"), selection_engine(imputation = TRUE))) {
+  for (e in list(method_exptilt(), method_exptilt("riddles"), method_selection(imputation = TRUE))) {
     a <- nmar(r41_f, d, e)
     expect_gt(abs(wm(a) - a$y_hat), 1e-4)        # expected values of nonrespondents
     expect_lt(abs(wm(a) - a$y_hat), a$se)
@@ -230,7 +229,7 @@ test_that("29: messages do not use the names of the core, Y1 to Y3", {
   d$y[runif(nrow(d)) > plogis(1.5 - 0.5 * d$y + 0.3 * d$x2)] <- NA
   des <- survey::svydesign(ids = ~1, probs = ~pr, data = d)
   msg <- character()
-  a <- withCallingHandlers(nmar(r41_f, des, selection_engine(imputation = TRUE)),
+  a <- withCallingHandlers(nmar(r41_f, des, method_selection(imputation = TRUE)),
                            warning = function(w) {
                              msg <<- c(msg, conditionMessage(w))
                              invokeRestart("muffleWarning")
@@ -246,17 +245,17 @@ test_that("31: a clear message if there are no nonrespondents", {
   y3 <- transform(d, y = cut(full, 3))
   p <- list(model_pair(~ y + x1, ~ x1 + x2))
   only <- "There are no nonrespondents: the outcome has no missing values\\.$"
-  expect_error(nmar(r41_f, d, tilt_engine()), only)
-  expect_error(nmar(r41_f, d, selection_engine("likelihood")), only)
-  expect_error(nmar(y ~ x1 | x2, d, selection_engine("heckman")), only)
-  expect_error(nmar(r41_f, y3, categorical_engine()), only)
-  expect_error(nmar(y ~ x1 + x2, d, mbc_engine(~ y + x1, v)), only)
-  expect_error(nmar(y ~ x1 + x2, d, multirobust_engine(p)), only)
-  for (e in list(calib_engine(), selection_engine())) {
+  expect_error(nmar(r41_f, d, method_exptilt()), only)
+  expect_error(nmar(r41_f, d, method_selection("likelihood")), only)
+  expect_error(nmar(y ~ x1 | x2, d, method_selection("heckman")), only)
+  expect_error(nmar(r41_f, y3, method_exptilt_categorical()), only)
+  expect_error(nmar(y ~ x1 + x2, d, method_multibc(~ y + x1, v)), only)
+  expect_error(nmar(y ~ x1 + x2, d, method_multirobust(p)), only)
+  for (e in list(method_calib(), method_selection())) {
     expect_error(nmar(r41_f, d, e), "no nonrespondents.*give the population totals in `totals`")
   }
   tot <- c("(Intercept)" = 1000, x1 = 0, x2 = 0)
-  expect_true(nmar(r41_f, d[!is.na(r41()$y), ], calib_engine(totals = tot))$converged)
+  expect_true(nmar(r41_f, d[!is.na(r41()$y), ], method_calib(totals = tot))$converged)
 })
 
 test_that("33: intervals of shares stay between 0 and 1", {
@@ -266,7 +265,7 @@ test_that("33: intervals of shares stay between 0 and 1", {
   e <- cbind(1, exp(-3.2 + 0.6 * g), exp(1.5 - 1.1 * g))
   k <- 1 + rowSums(runif(n) > t(apply(e / rowSums(e), 1, cumsum)))
   d <- data.frame(y = ifelse(runif(n) < plogis(c(0.6, -0.3, 1)[k]), letters[k], NA), g = factor(g))
-  a <- nmar(y ~ g | 1, d, categorical_engine())
+  a <- nmar(y ~ g | 1, d, method_exptilt_categorical())
   expect_true(all(is.finite(a$se)))
   expect_true(any(a$y_hat - qnorm(0.975) * a$se < 0))     # the old interval
   ci <- confint(a)
@@ -279,85 +278,19 @@ test_that("33: intervals of shares stay between 0 and 1", {
   expect_equal(t$conf.high[1:3], unname(ci[, 2]))
   expect_equal(unname(summary(a)$ci), unname(ci))
   # means keep the symmetric interval
-  b <- nmar(r41_f, r41(), calib_engine())
+  b <- nmar(r41_f, r41(), method_calib())
   expect_equal(unname(confint(b)[1, ]), b$y_hat + c(-1, 1) * qnorm(0.975) * b$se)
 })
 
 test_that("34: induced logit without an estimate gives a warning with the reason", {
   d <- r41()
-  e <- induced_logit_engine()
+  e <- method_induced_logit()
   expect_warning(a <- nmar(y ~ nothere | x2, d, e), "No induced logit estimate: .*nothere")
   expect_true(is.na(a$y_hat))
   expect_warning(nmar(log(y + 10) ~ x1 | x2, d, e), "No induced logit estimate: .*single variable")
   expect_warning(nmar(y ~ x1 | x2, transform(d, y = full), e), "No nonrespondents")
   expect_warning(nmar(y ~ x1 | x2, transform(d, x1 = replace(x1, 1, NA)), e), "fully observed")
-  expect_error(nmar(y ~ nothere | x2, d, induced_logit_engine(on_failure = "error")), "nothere")
+  expect_error(nmar(y ~ nothere | x2, d, method_induced_logit(on_failure = "error")), "nothere")
   expect_no_warning(b <- nmar(r41_f, d, e))
   expect_true(b$converged)
-})
-
-test_that("35: exptilt_engine() refuses outcomes that are not numbers", {
-  skip_on_cran() # slow
-  d <- r41()
-  fit <- function(d, f = r41_f, ...) nmar(f, d, exptilt_engine(variance_method = "none", ...))
-  expect_error(fit(transform(d, y = factor(y > 1))), "factor or text")
-  expect_error(fit(transform(d, y = as.character(y > 1))), "factor or text")
-  expect_error(fit(transform(d, y = as.difftime(y, units = "days"))), "class difftime")
-  expect_equal(fit(transform(d, y = y > 1), y_dens = "binomial")$y_hat,
-               fit(transform(d, y = as.numeric(y > 1)), y_dens = "binomial")$y_hat)
-  expect_error(fit(transform(d, y = full)), "^There are no nonrespondents")
-})
-
-test_that("35: exptilt_engine() does not depend on the origin of the variables", {
-  skip_on_cran() # slow
-  d <- r41()
-  fit <- function(d) nmar(r41_f, d, exptilt_engine(variance_method = "none"))
-  ref <- fit(d)
-  for (k in c(1e3, 1e5, 1e6)) {
-    a <- fit(transform(d, y = y + k))
-    expect_lt(abs(a$y_hat - k - ref$y_hat), 1e-4)
-    expect_lt(abs(coef(a)[["y"]] - coef(ref)[["y"]]), 1e-4)
-  }
-  expect_lt(abs(fit(transform(d, x2 = x2 - 1e5))$y_hat - ref$y_hat), 1e-4)
-})
-
-test_that("35: exptilt_engine() does not run into extreme solutions with few respondents", {
-  skip_on_cran() # slow
-  gen <- function(seed) {
-    set.seed(seed)
-    d <- data.frame(x1 = rnorm(600), x2 = rnorm(600))
-    d$y <- 1 + d$x1 + d$x2 + rnorm(600)
-    d$y[runif(600) > plogis(-2 - 0.5 * d$y + 0.3 * d$x2)] <- NA
-    d
-  }
-  # 0.4.0 differed by more than 1 from tilt_engine() in 6 of 45 such samples
-  dif <- vapply(101:148, function(s) {
-    d <- gen(s)
-    suppressWarnings(nmar(r41_f, d, exptilt_engine(variance_method = "none"))$y_hat -
-                       nmar(r41_f, d, tilt_engine("riddles"))$y_hat)
-  }, 0)
-  expect_true(all(is.finite(dif)))
-  expect_lt(max(abs(dif)), 1)
-})
-
-test_that("35: exptilt_engine() does not run into an extreme solution for a 0/1 outcome", {
-  # 0.4.0 gave a share of 1 with a coefficient of -355; 0.5 is the share in the full sample
-  set.seed(119)
-  d <- data.frame(x1 = rnorm(600), x2 = rnorm(600))
-  y <- 1 + d$x1 + d$x2 + rnorm(600)
-  d$y <- ifelse(runif(600) < plogis(-0.5 * y + 0.3 * d$x2), as.numeric(y > 1), NA)
-  a <- nmar(r41_f, d, exptilt_engine(y_dens = "binomial", variance_method = "none"))
-  expect_equal(a$y_hat, 0.5583, tolerance = 1e-3)
-  expect_lt(abs(coef(a)[["y"]]), 5)
-})
-
-test_that("35: exptilt_engine() warns when its estimate is not reliable", {
-  skip_on_cran() # slow
-  d <- r41()
-  fit <- function(d, f = r41_f) nmar(f, d, exptilt_engine(variance_method = "none"))
-  expect_no_warning(fit(d))
-  expect_warning(fit(d, y ~ x1 | x1), "There is no instrument")
-  expect_warning(fit(transform(d, x1 = 3)), "There is no instrument")
-  exact <- transform(d, y = ifelse(is.na(y), NA, 1 + x1 + x2 + 1e-4 * (y - 1 - x1 - x2)))
-  expect_warning(fit(exact), "fewer than 3 respondents")
 })

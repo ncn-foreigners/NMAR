@@ -19,7 +19,7 @@
 A numeric matrix with confidence limits, one row per estimate.
 }
 \description{
-The interval of a mean is symmetric. For shares of \code{\link{categorical_engine}} it is
+The interval of a mean is symmetric. For shares of \code{\link{method_exptilt_categorical}} it is
 computed on the logit scale, so that it lies between 0 and 1.
 }
 \keyword{result_param}

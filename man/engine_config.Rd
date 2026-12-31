@@ -2,17 +2,17 @@
 % Please edit documentation in R/S3_nmar_engine_methods.R
 \name{engine_config}
 \alias{engine_config}
-\title{Extract engine configuration}
+\title{Options of a method as a list}
 \usage{
 engine_config(x)
 }
 \arguments{
-\item{x}{An object inheriting from class `nmar_engine`.}
+\item{x}{Result of a function \code{method_*()}.}
 }
 \value{
 A named list of configuration fields.
 }
 \description{
-Extract engine configuration
+Options of a method as a list
 }
 \keyword{engine_view}

@@ -3,7 +3,7 @@ test_that("el engine accepts valid inputs", {
   el_base <- nmar(
     formula = Y_miss ~ X,
     data = df,
-    engine = el_engine(auxiliary_means = c(X = 0.1), variance_method = 'none')
+    method = method_el(auxiliary_means = c(X = 0.1), variance_method = 'none')
   )
   expect_s3_class(el_base, "nmar_result_el")
   expect_true(el_base$converged)
@@ -11,7 +11,7 @@ test_that("el engine accepts valid inputs", {
   el_resp_extra <- nmar(
     formula = Y_miss ~ X + Z | Z,
     data = df,
-    engine = el_engine(auxiliary_means = c(X = 0.1, Z = 0), variance_method = 'none')
+    method = method_el(auxiliary_means = c(X = 0.1, Z = 0), variance_method = 'none')
   )
   expect_s3_class(el_resp_extra, "nmar_result_el")
   expect_true(el_resp_extra$converged)
@@ -21,7 +21,7 @@ test_that("el engine accepts valid inputs", {
   el_svy <- nmar(
     formula = Y_miss ~ X + Z | Z,
     data = design,
-    engine = el_engine(auxiliary_means = c(X = 0.1, Z = 0), variance_method = 'none')
+    method = method_el(auxiliary_means = c(X = 0.1, Z = 0), variance_method = 'none')
   )
   expect_s3_class(el_svy, "nmar_result_el")
   expect_equal(el_svy$y_hat, el_resp_extra$y_hat, tolerance = 1e-8)
@@ -30,7 +30,7 @@ test_that("el engine accepts valid inputs", {
 
 test_that("el engine rejects faulty inputs", {
   base_df <- make_el_test_data()
-  good_engine <- el_engine(auxiliary_means = c(X = 0), variance_method = 'none')
+  good_engine <- method_el(auxiliary_means = c(X = 0), variance_method = 'none')
 
   bad_cases <- list(
     list(
@@ -80,7 +80,7 @@ test_that("el engine rejects faulty inputs", {
         nmar(
           formula = case$formula,
           data = case$data,
-          engine = good_engine
+          method = good_engine
         ),
         info = case$name
       )
@@ -89,7 +89,7 @@ test_that("el engine rejects faulty inputs", {
         nmar(
           formula = case$formula,
           data = case$data,
-          engine = good_engine
+          method = good_engine
         ),
         regexp = case$message,
         info = case$name

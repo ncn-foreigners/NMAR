@@ -1,8 +1,9 @@
-#' Canonical engine name
+#' Identifier of a method
 #'
-#' Returns identifier for an engine object.
+#' Returns the identifier of an object made by \code{method_calib()} or another function
+#' \code{method_*()}.
 #'
-#' @param x An object inheriting from class `nmar_engine`.
+#' @param x Result of a function \code{method_*()}.
 #' @return A single character string, e.g. "empirical_likelihood".
 #'
 #' @keywords engine_view
@@ -22,14 +23,6 @@ engine_name.nmar_engine_el <- function(x) "empirical_likelihood"
 
 #' @keywords engine_view
 #' @export
-engine_name.nmar_engine_exptilt <- function(x) "exponential_tilting"
-
-#' @keywords engine_view
-#' @export
-engine_name.nmar_engine_exptilt_nonparam <- function(x) "exponential_tilting_nonparam"
-
-#' @keywords engine_view
-#' @export
 engine_name.nmar_engine_induced_logit <- function(x) "induced_logistic"
 
 
@@ -37,17 +30,27 @@ engine_name.nmar_engine_induced_logit <- function(x) "induced_logistic"
 s3_engine_label <- function(name) {
   switch(name,
     empirical_likelihood = "Empirical Likelihood (EL)",
-    exponential_tilting = "Exponential Tilting (ET)",
-    exponential_tilting_nonparam = "Exponential Tilting (nonparametric)",
     induced_logistic = "Induced Logistic Regression",
     calibration = "Calibration Weighting",
-    tilting = "Exponential Tilting (analytic variance)",
+    exponential_tilting = "Exponential Tilting",
     selection = "Selection Model",
-    categorical_tilting = "Exponential Tilting (categorical outcome)",
+    exponential_tilting_categorical = "Exponential Tilting (categorical outcome)",
     multiple_bias_calibration = "Multiple Bias Calibration",
     multiply_robust_calibration = "Multiply Robust Calibration",
+    semiparametric = "Semiparametric Response Model",
     name
   )
+}
+
+# Name of the method for the results of engine_name(), for the line with the call.
+.method_of_label <- function(name) {
+  k <- c(empirical_likelihood = "el", induced_logistic = "induced_logit",
+         calibration = "calib", exponential_tilting = "exptilt", selection = "selection",
+         semiparametric = "semiparametric", exponential_tilting_categorical = "exptilt_categorical",
+         multiple_bias_calibration = "multibc", multiply_robust_calibration = "multirobust")
+  if (is.null(name) || !name %in% names(k)) return("<method>")
+  m <- k[[name]]
+  if (m %in% .methods_plain) paste0("\"", m, "\"") else paste0("method_", m, "(...)")
 }
 
 #' @keywords internal
@@ -76,10 +79,6 @@ s3_engine_display_keys <- function(x) {
   out <- c("standardize", "variance_method")
   if ("nmar_engine_el" %in% cls) {
     out <- c(out, "family", "trim_cap")
-  } else if ("nmar_engine_exptilt" %in% cls) {
-    out <- c(out, "prob_model_type", "y_dens", "optim_method", "min_iter", "max_iter", "tol_value")
-  } else if ("nmar_engine_exptilt_nonparam" %in% cls) {
-    out <- c(out, "refusal_col", "max_iter", "tol_value")
   } else if ("nmar_engine_induced_logit" %in% cls) {
     out <- c(out, "on_failure", "survey_design_policy", "keep_fits")
   } else if ("nmar_engine_method" %in% cls) {
@@ -103,11 +102,11 @@ s3_engine_display_keys <- function(x) {
   x
 }
 
-#' Print method for engines
+#' Print method for the options of a method
 #'
 #' Compact summary for `nmar_engine` objects.
 #'
-#' @param x An engine object inheriting from `nmar_engine`.
+#' @param x Result of a function \code{method_*()}.
 #' @param ... Unused.
 #' @return `x`, invisibly.
 #'
@@ -117,7 +116,7 @@ s3_engine_display_keys <- function(x) {
 print.nmar_engine <- function(x, ...) {
   nm <- engine_name(x)
   if (inherits(x, "nmar_engine_method")) x <- .show_options(x)
-  cat("NMAR engine: ", s3_engine_label(nm), "\n", sep = "")
+  cat("NMAR method: ", s3_engine_label(nm), "\n", sep = "")
 
   keys <- intersect(s3_engine_display_keys(x), names(x))
   if (length(keys)) {
@@ -154,11 +153,11 @@ print.nmar_engine <- function(x, ...) {
   invisible(x)
 }
 
-#' Formatter for engines
+#' One line with the options of a method
 #'
-#' Returns a single concise line summarizing an engine configuration.
+#' Returns a single line with the options of a method.
 #'
-#' @param x An engine object inheriting from `nmar_engine`.
+#' @param x Result of a function \code{method_*()}.
 #' @param ... Unused.
 #' @return A length-1 character vector.
 #'
@@ -184,9 +183,9 @@ format.nmar_engine <- function(x, ...) {
   paste0(nm, ": ", paste(parts, collapse = ", "))
 }
 
-#' Extract engine configuration
+#' Options of a method as a list
 #'
-#' @param x An object inheriting from class `nmar_engine`.
+#' @param x Result of a function \code{method_*()}.
 #' @return A named list of configuration fields.
 #' @keywords engine_view
 #'

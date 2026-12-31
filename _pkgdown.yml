@@ -23,7 +23,7 @@ articles:
       # - Exponential Tilting (Nonparametric)
       - tutorial_empirical_likelihood
       - tutorial_exptilt
-      - tutorial_exptilt_nonparam
+      - tutorial_exptilt_categorical
       - tutorial_induced_logit
   - title: Developer
     # desc: >
@@ -37,13 +37,13 @@ articles:
     contents:
       - el_empirical_likelihood_theory
       - exptilt_theory
-      - exptilt_nonparam_theory
+      - exptilt_categorical_theory
       - induced_logit_theory
 
 
 
 reference:
-  - title: Engines
+  - title: Methods
     contents:
       - has_keyword("engine")
   - title: NMAR
@@ -52,7 +52,7 @@ reference:
   - title: Result analysis
     contents:
       - has_keyword("result_view")
-  - title: Engine analysis
+  - title: Options of a method
     contents:
       - has_keyword("engine_view")
   - title: Result params

@@ -2,8 +2,8 @@
 #
 # nmar(y ~ a | b, data, engine): y is NA for nonrespondents, b holds the response
 # covariates besides y, a the others. Each engine stores `method`, the arguments of
-# nmar_fit() in `args` and the options of the method in `options`. mbc_engine() and
-# multirobust_engine() take lists of models: there the formula is y ~ a, a the
+# nmar_fit() in `args` and the options of the method in `options`. method_multibc() and
+# method_multirobust() take lists of models: there the formula is y ~ a, a the
 # calibration variables.
 
 .method_engine <- function(method, args = list(), options = list(), control = list()) {
@@ -27,7 +27,7 @@
 
 # Methods for independent units with bootstrap standard errors. Their weights are not
 # inverse response probabilities.
-.boot_methods <- c("mbc", "multirobust")
+.boot_methods <- c("multibc", "multirobust")
 
 .check_flag <- function(v, name) {
   if (!is.logical(v) || length(v) != 1L || is.na(v)) {
@@ -43,7 +43,7 @@
   as.integer(B)
 }
 
-#' Calibration engine for NMAR
+#' Calibration weighting
 #'
 #' Estimates the response model by calibration: respondents weighted by the inverse
 #' of their response probability must reproduce known totals (Chang and Kott, 2008).
@@ -55,7 +55,7 @@
 #' all covariates in \code{a} and \code{b} and the population size are reproduced.
 #' At least one covariate must stand only left of \code{|} (instrument). An instrument
 #' can also be categorical or a nonlinear term, see Identification in
-#' \code{\link{tilt_engine}}.
+#' \code{\link{method_exptilt}}.
 #'
 #' \strong{Assumptions:}
 #' \itemize{
@@ -91,7 +91,7 @@
 #' @param control List with any of \code{maxit} (iterations, default 100), \code{tol}
 #'   (tolerance, default 1e-10, at most 1e-8) and \code{n_gh}, \code{n_gl} (points of the
 #'   numerical integration).
-#' @return An engine object for \code{\link{nmar}}.
+#' @return An object for the argument \code{method} of \code{\link{nmar}}.
 #' @references
 #' Chang, T., and Kott, P. S. (2008). Using calibration weighting to adjust for
 #' nonresponse under a plausible model. Biometrika, 95(3), 555--571.
@@ -100,9 +100,9 @@
 #' Kott, P. S., and Liao, D. (2017). Calibration weighting for nonresponse that is not
 #' missing at random. Journal of Survey Statistics and Methodology, 5(2), 159--174.
 #' \doi{10.1093/jssam/smx003}
-#' @seealso \code{\link{tilt_engine}}, \code{\link{selection_engine}},
-#'   \code{\link{mbc_engine}}, \code{\link{el_engine}},
-#'   \code{\link{categorical_engine}} for categorical outcomes
+#' @seealso \code{\link{method_exptilt}}, \code{\link{method_selection}},
+#'   \code{\link{method_multibc}}, \code{\link{method_el}},
+#'   \code{\link{method_exptilt_categorical}} for categorical outcomes
 #'
 #' Tools for the result: \code{\link{nmar_diagnostics}}, \code{\link{nmar_weak_ci}},
 #' \code{\link{nmar_sensitivity}}, \code{\link{nmar_bias}}, \code{\link{nmar_replicate}}
@@ -112,11 +112,11 @@
 #' x2 <- rnorm(1000)
 #' y <- 1 + x1 + x2 + rnorm(1000)
 #' y[runif(1000) > plogis(1.5 - 0.5 * y)] <- NA
-#' fit <- nmar(y ~ x1 + x2 | x2, data.frame(y, x1, x2), engine = calib_engine())
+#' fit <- nmar(y ~ x1 + x2 | x2, data.frame(y, x1, x2), method = method_calib())
 #' fit
 #' @keywords engine
 #' @export
-calib_engine <- function(link = c("logit", "probit", "cloglog"), totals = NULL,
+method_calib <- function(link = c("logit", "probit", "cloglog"), totals = NULL,
                          reduce = c("gmm", "regression"), variance = NULL,
                          control = list()) {
   .method_engine("calib", list(link = match.arg(link), totals = totals,
@@ -124,7 +124,7 @@ calib_engine <- function(link = c("logit", "probit", "cloglog"), totals = NULL,
                  list(reduce = match.arg(reduce)), control)
 }
 
-#' Exponential tilting engine with analytic standard errors
+#' Exponential tilting
 #'
 #' Combines a response model with a model for the outcome among respondents. Two
 #' versions are available: the efficient score of Morikawa and Kim (2021) and the
@@ -200,27 +200,63 @@ calib_engine <- function(link = c("logit", "probit", "cloglog"), totals = NULL,
 #' \code{\link{nmar_sensitivity}} shows the effect of an instrument that affects
 #' response directly.
 #'
-#' Standard errors are analytic and include the estimation of both models. Means are
-#' divided by the sum of the weights.
+#' \strong{Expectations of nonrespondents} for \code{"riddles"}:
+#' \describe{
+#' \item{\code{"quadrature"}}{integrals over the outcome model.}
+#' \item{\code{"fractional"}}{weighted means over the outcomes of respondents, as in the
+#' paper. The outcome model gives only the fractional weights. The reported mean is the mean of
+#' respondents weighted by the inverse response probabilities.}
+#' }
+#' The default is \code{"fractional"} for the families \code{"lognormal"} and
+#' \code{"exponential"} and \code{"quadrature"} otherwise. For skewed outcomes the integral
+#' may not exist: for a log-normal outcome whenever response falls with the outcome. The
+#' estimates with \code{"quadrature"} are then \code{NA}.
 #'
-#' \strong{Weights.} The reported mean uses expected values of \code{y} for
+#' \strong{Large samples.} With \code{"fractional"} every nonrespondent needs sums over all
+#' respondents. If the numbers of nonrespondents and of distinct outcomes multiply to more
+#' than one million, and in bootstrap samples, the outcomes are replaced by a grid of points.
+#' This approximation is an addition of this package and not part of Riddles, Kim and Im
+#' (2016). Every outcome is shared between its four nearest points by cubic interpolation,
+#' which keeps the total weight and the first three moments. For a normal outcome the step is
+#' 1/15 of the residual standard deviation of the outcome model; for skewed outcomes the points
+#' are denser at small values. In 144 simulated samples of 3000 units this changed the mean by
+#' at most 0.00002 standard deviations of the outcome. The interpolation is not accurate for
+#' nonrespondents very far from the outcomes of respondents (about 20 residual standard
+#' deviations). The method checks this at the solution and then uses a finer grid or all
+#' outcomes. \code{diagnostics$grid_points} of the result has the number of points. Formulas:
+#' \code{vignette("exptilt_theory", package = "NMAR")}.
+#'
+#' \strong{Standard errors} are analytic and include the estimation of both models. For
+#' \code{"fractional"} they come from a bootstrap of the whole estimation. For survey designs it
+#' uses the replicate weights of the package \pkg{svrep}. Means are divided by the sum of the
+#' weights.
+#'
+#' \strong{Weights.} With \code{"quadrature"} the reported mean uses expected values of \code{y} for
 #' nonrespondents. \code{weights()} gives the sampling weights divided by the response
 #' probabilities, for other statistics. The mean of \code{y} with these weights is also
 #' consistent, but not the same number: in one sample of 600 units 1.03 against the
 #' reported 1.04, with a standard error of 0.08.
 #'
-#' @inheritParams calib_engine
+#' @inheritParams method_calib
 #' @param score \code{"auto"}, \code{"morikawa"} or \code{"riddles"}, see Details.
 #' @param family Family of the outcome model, e.g. \code{gaussian()},
-#'   \code{binomial()}, \code{poisson()}, \code{Gamma("log")} or one made by
-#'   \code{\link{nmar_family}}.
+#'   \code{binomial()}, \code{poisson()}, \code{Gamma("log")}, \code{"lognormal"} (a normal
+#'   model for \code{log(y)}; the reported mean is that of \code{y}), \code{"exponential"} (log
+#'   link) or one made by \code{\link{nmar_family}}.
 #'   For a Gamma outcome with strong skewness (shape about 1 or less) the coefficient of the
 #'   outcome in the response model is often poorly determined and confidence intervals
 #'   are too short.
+#' @param expectation \code{"auto"}, \code{"quadrature"} or \code{"fractional"}: how the
+#'   expectations of nonrespondents are computed, see Details.
+#' @param exact For \code{"fractional"}: \code{TRUE} always uses the outcomes of all
+#'   respondents instead of the grid. This takes more time in large samples.
+#' @param bootstrap_reps Number of bootstrap samples for the standard error, 0 for none.
+#'   Default: 50 for \code{"fractional"}; otherwise 0, and the standard error is analytic.
 #' @param informative Use the survey weights to fit the outcome model? Needed for
 #'   \code{"riddles"} if the sampling probabilities depend on \code{y} given the
-#'   covariates.
-#' @return An engine object for \code{\link{nmar}}.
+#'   covariates, and for bootstrap standard errors with weights. \code{"fractional"} always
+#'   uses the weights.
+#' @return An object for the argument \code{method} of \code{\link{nmar}}.
 #' @references
 #' Beppu, K., and Morikawa, K. (2024). Verifiable identification condition for
 #' nonignorable nonresponse data with categorical instrumental variables. Statistical
@@ -233,8 +269,8 @@ calib_engine <- function(link = c("logit", "probit", "cloglog"), totals = NULL,
 #' Riddles, M. K., Kim, J. K., and Im, J. (2016). A propensity-score-adjustment method
 #' for nonignorable nonresponse. Journal of Survey Statistics and Methodology, 4(2),
 #' 215--245. \doi{10.1093/jssam/smv047}
-#' @seealso \code{\link{calib_engine}}, \code{\link{selection_engine}}, and
-#'   \code{\link{exptilt_engine}} for the earlier implementation
+#' @seealso \code{\link{method_calib}}, \code{\link{method_selection}},
+#'   \code{\link{method_semiparametric}}, \code{\link{method_exptilt_categorical}}
 #'
 #' Tools for the result: \code{\link{nmar_diagnostics}}, \code{\link{nmar_weak_ci}},
 #' \code{\link{nmar_sensitivity}}, \code{\link{nmar_bias}}, \code{\link{nmar_gof}},
@@ -247,23 +283,66 @@ calib_engine <- function(link = c("logit", "probit", "cloglog"), totals = NULL,
 #' y <- 1 + x1 + x2 + rnorm(1000)
 #' y[runif(1000) > plogis(1.5 - 0.5 * y)] <- NA
 #' d <- data.frame(y, x1, x2)
-#' nmar(y ~ x1 + x2 | x2, d, engine = tilt_engine())
-#' nmar(y ~ x1 + x2 | x2, d, engine = tilt_engine(score = "riddles"))
+#' nmar(y ~ x1 + x2 | x2, d, method = method_exptilt())
+#' nmar(y ~ x1 + x2 | x2, d, method = method_exptilt(score = "riddles"))
+#'
+#' # a log-normal outcome: expectations over the outcomes of respondents, bootstrap
+#' d$income <- exp(0.5 + 0.3 * x1 + 0.5 * x2 + rnorm(1000, sd = 0.4))
+#' d$income[runif(1000) > plogis(1.5 - 0.4 * d$income)] <- NA
+#' nmar(income ~ x1 + x2 | x2, d,
+#'      method = method_exptilt(family = "lognormal", bootstrap_reps = 10))
 #'
 #' # the mean of y is not linear in x2: x2^2 as the instrument
 #' d$y <- 1 + x2 + 0.8 * x2^2 + rnorm(1000)
 #' d$y[runif(1000) > plogis(1.5 - 0.5 * d$y)] <- NA
-#' nmar(y ~ poly(x2, 2) | x2, d, engine = tilt_engine())
+#' nmar(y ~ poly(x2, 2) | x2, d, method = method_exptilt())
 #' @keywords engine
 #' @export
-tilt_engine <- function(score = c("auto", "morikawa", "riddles"),
-                        link = c("logit", "probit", "cloglog"),
-                        family = stats::gaussian(), informative = FALSE,
-                        variance = NULL, control = list()) {
-  .method_engine("tilt", list(link = match.arg(link), family = family,
-                              variance = variance),
-                 list(score = match.arg(score),
-                      informative = .check_flag(informative, "informative")), control)
+method_exptilt <- function(score = c("auto", "morikawa", "riddles"),
+                           link = c("logit", "probit", "cloglog"),
+                           family = stats::gaussian(),
+                           expectation = c("auto", "quadrature", "fractional"), exact = FALSE,
+                           bootstrap_reps = NULL, informative = FALSE,
+                           variance = NULL, control = list()) {
+  score <- match.arg(score)
+  expectation <- match.arg(expectation)
+  if (expectation == "auto") {
+    expectation <- if (score != "morikawa" && is.character(family) &&
+      family[1L] %in% c("lognormal", "exponential")) "fractional" else "quadrature"
+  }
+  frac <- expectation == "fractional"
+  if (frac && score == "morikawa") {
+    stop("expectation = \"fractional\" belongs to score = \"riddles\".", call. = FALSE)
+  }
+  exact <- .check_flag(exact, "exact")
+  if (exact && !frac) {
+    stop("`exact` is an option of expectation = \"fractional\".", call. = FALSE)
+  }
+  B <- if (is.null(bootstrap_reps)) { if (frac) 50L else 0L } else .check_reps(bootstrap_reps)
+  if (B == 1L) stop("`bootstrap_reps` must be 0 or at least 2.", call. = FALSE)
+  e <- .method_engine("exptilt", list(link = match.arg(link), family = family,
+                                      variance = variance),
+                      list(score = score, informative = .check_flag(informative, "informative"),
+                           expectation = expectation, exact = exact, bootstrap_reps = B), control)
+  e$variance_method <- if (B) "bootstrap" else if (frac) "none" else "linearization"
+  e
+}
+
+# Bootstrap standard error of the mean: the whole estimation for every sample, starting
+# from the estimate `g` of gamma. For a design the replicate weights stand for the samples,
+# so the weights must be in all equations.
+.exptilt_boot <- function(engine, formula, data, g, mean) {
+  B <- engine$options$bootstrap_reps
+  engine$options$bootstrap_reps <- 0L
+  engine$options$start <- unname(g)
+  v <- if (.is_design(data)) NULL else is.na(eval(formula[[2L]], data, environment(formula)))
+  tryCatch(bootstrap_variance(
+    data, function(data, ...) run_engine(engine, formula, data, 0L), mean, bootstrap_reps = B,
+    resample_guard = function(indices, data) length(unique(v[indices])) == 2L)$se,
+    error = function(e) {
+      warning("No bootstrap standard error: ", conditionMessage(e), call. = FALSE)
+      NA_real_
+    })
 }
 
 #' Semiparametric response model
@@ -271,7 +350,7 @@ tilt_engine <- function(score = c("auto", "morikawa", "riddles"),
 #' The response covariates affect response by an unknown function; only the effect of the
 #' outcome has a given form (Kim and Yu, 2011; Shao and Wang, 2016). Use it with
 #' \code{\link{nmar}} if the log odds of response may not be linear in the covariates, as the
-#' other engines assume.
+#' other methods assume.
 #'
 #' @details
 #' \strong{Formula:} \code{y ~ a | b}. The response model is
@@ -279,7 +358,7 @@ tilt_engine <- function(score = c("auto", "morikawa", "riddles"),
 #' log{P(R = 1 | y, a, b) / P(R = 0 | y, a, b)} = g(b) + gamma * y}
 #' with any function \eqn{g}. \strong{You do not specify} \eqn{g}: it is estimated from the
 #' data, and you only choose its covariates, those right of \code{|}. For a function with a
-#' form that you choose, use \code{\link{tilt_engine}} with, for example,
+#' form that you choose, use \code{\link{method_exptilt}} with, for example,
 #' \code{poly(b, 2)} right of \code{|}. The outcome is numeric or 0/1. At least one covariate must
 #' stand only left of \code{|} (instrument); functions of \code{b}, such as
 #' \code{I(b^2)}, are no instruments here. All covariates must be observed for
@@ -326,7 +405,7 @@ tilt_engine <- function(score = c("auto", "morikawa", "riddles"),
 #' \strong{Comparison with a linear response model.} Bias of the mean and coverage of 95\%
 #' intervals in 400 simulated samples of 1000 units. The mean of \code{y} contains the
 #' same \eqn{g}; the respondents' mean had a bias between -0.30 and -0.15. The other two
-#' columns are \code{\link{tilt_engine}} with linear effects and with natural splines
+#' columns are \code{\link{method_exptilt}} with linear effects and with natural splines
 #' without interactions (4 degrees of freedom, 3 for each of two covariates) on both sides of
 #' \code{|}:
 #' \tabular{lrrr}{
@@ -360,7 +439,7 @@ tilt_engine <- function(score = c("auto", "morikawa", "riddles"),
 #' "raking")}. The standard error takes this into account. In 400 samples of 1500 units it
 #' reduced the standard deviation of the mean from 0.054 to 0.042; coverage was 95\%.
 #' \item If the covariates of nonrespondents are not known, but their totals are, use
-#' \code{\link{calib_engine}(totals = )}. For categories in \code{b} it has the same response
+#' \code{\link{method_calib}(totals = )}. For categories in \code{b} it has the same response
 #' model: \code{y ~ a + region | region}.
 #' }
 #'
@@ -376,9 +455,9 @@ tilt_engine <- function(score = c("auto", "morikawa", "riddles"),
 #' divided by the sum of the weights. \code{weights()} gives the sampling weights divided by
 #' the response probabilities, for other statistics; the mean of \code{y} with these weights
 #' is slightly different from the reported one. The functions \code{nmar_diagnostics()},
-#' \code{nmar_replicate()} and other tools for results do not support this engine.
+#' \code{nmar_replicate()} and other tools for results do not support this method.
 #'
-#' @inheritParams calib_engine
+#' @inheritParams method_calib
 #' @param bandwidth Standard deviation of the normal kernel, as a share of the units in a
 #'   combination of categories: above 0, at most 1. By default \eqn{0.12 n^{-1/5}}{0.12
 #'   n^(-1/5)} for one continuous covariate and \eqn{0.2 n^{-1/6}}{0.2 n^(-1/6)} for two,
@@ -386,7 +465,7 @@ tilt_engine <- function(score = c("auto", "morikawa", "riddles"),
 #'   nonrespondents under the kernel. The mean depends little on it: with
 #'   half and twice the default the bias in the setting "sine" was -0.003 and 0.000, the
 #'   coverage 96\%.
-#' @return An engine object for \code{\link{nmar}}.
+#' @return An object for the argument \code{method} of \code{\link{nmar}}.
 #' @references
 #' Kim, J. K., and Yu, C. L. (2011). A semiparametric estimation of mean functionals with
 #' nonignorable missing data. Journal of the American Statistical Association, 106(493),
@@ -402,7 +481,7 @@ tilt_engine <- function(score = c("auto", "morikawa", "riddles"),
 #' Uehara, M., Lee, D., and Kim, J. K. (2023). Statistical inference with semiparametric
 #' nonignorable nonresponse models. Scandinavian Journal of Statistics, 50(4), 1795--1817.
 #' \doi{10.1111/sjos.12652}
-#' @seealso \code{\link{tilt_engine}}, \code{\link{calib_engine}}
+#' @seealso \code{\link{method_exptilt}}, \code{\link{method_calib}}
 #' @examples
 #' set.seed(1)
 #' n <- 1000
@@ -412,7 +491,7 @@ tilt_engine <- function(score = c("auto", "morikawa", "riddles"),
 #' y <- g + 0.8 * x1 + rnorm(n)
 #' y[runif(n) > plogis(g - 0.5 * y)] <- NA
 #' d <- data.frame(y, x1, x2, region = sample(c("a", "b"), n, TRUE))
-#' fit <- nmar(y ~ x1 | x2, d, engine = semiparametric_engine())
+#' fit <- nmar(y ~ x1 | x2, d, method = method_semiparametric())
 #' fit
 #'
 #' # the estimated function (points) and the true one
@@ -421,10 +500,10 @@ tilt_engine <- function(score = c("auto", "morikawa", "riddles"),
 #' curve(1 + 1.2 * sin(2 * x), add = TRUE, col = 2)
 #'
 #' # another function in each region
-#' nmar(y ~ x1 | x2 + region, d, engine = semiparametric_engine())
+#' nmar(y ~ x1 | x2 + region, d, method = method_semiparametric())
 #' @keywords engine
 #' @export
-semiparametric_engine <- function(bandwidth = NULL, variance = NULL, control = list()) {
+method_semiparametric <- function(bandwidth = NULL, variance = NULL, control = list()) {
   if (!is.null(bandwidth)) {
     if (!is.numeric(bandwidth) || length(bandwidth) != 1L || !is.finite(bandwidth) ||
         bandwidth <= 0 || bandwidth > 1) {
@@ -435,7 +514,7 @@ semiparametric_engine <- function(bandwidth = NULL, variance = NULL, control = l
                  list(bandwidth = bandwidth), control)
 }
 
-#' Engine for categorical outcomes
+#' Exponential tilting for categorical outcomes
 #'
 #' Estimates the shares of the categories of an outcome with two or more categories.
 #' Combines a response model that contains the outcome with the distribution of the
@@ -447,9 +526,7 @@ semiparametric_engine <- function(bandwidth = NULL, variance = NULL, control = l
 #' which is \code{NA} for nonrespondents, and on the covariates \code{b}. The
 #' distribution of \code{y} among respondents depends on \code{a} and \code{b}. At
 #' least one covariate must stand only left of \code{|} (instrument). All covariates
-#' must be observed for nonrespondents. This order is the opposite of that in
-#' \code{\link{exptilt_nonparam_engine}}, where the covariates of the response model
-#' stand left of \code{|}.
+#' must be observed for nonrespondents.
 #'
 #' The outcome is a factor or character variable; other outcomes are converted to a
 #' factor. Tables of counts must have one row per unit, see the examples.
@@ -495,21 +572,22 @@ semiparametric_engine <- function(bandwidth = NULL, variance = NULL, control = l
 #' gives the sampling weights divided by the response probabilities, for other statistics.
 #' Shares computed with these weights are slightly different.
 #'
-#' @inheritParams calib_engine
+#' @inheritParams method_calib
 #' @param outcome_model \code{"auto"}, \code{"cells"} or \code{"logit"}, see Details.
 #' @param interactions If \code{TRUE}, the effect of the outcome on response differs
-#'   between the values of \code{b}, as in \code{\link{exptilt_nonparam_engine}}. This
+#'   between the values of \code{b}. With \code{outcome_model = "cells"} this is the fully
+#'   nonparametric approach of Riddles, Kim and Im (2016, Appendix 2). It
 #'   needs more categories of the instruments.
-#' @return An engine object for \code{\link{nmar}}. The fitted object has one estimate
+#' @return An object for the argument \code{method} of \code{\link{nmar}}. The fitted object has one estimate
 #'   per category: \code{y_hat} and \code{se} are vectors, \code{vcov()} returns their
 #'   covariance matrix.
 #' @references
 #' Riddles, M. K., Kim, J. K., and Im, J. (2016). A propensity-score-adjustment method
 #' for nonignorable nonresponse. Journal of Survey Statistics and Methodology, 4(2),
 #' 215--245. \doi{10.1093/jssam/smv047}
-#' @seealso \code{\link{tilt_engine}} for numeric outcomes
+#' @seealso \code{\link{method_exptilt}} for numeric outcomes
 #' @examples
-#' # Exit poll: from counts to one row per voter, NA for refusals
+#' # Exit poll: one row for each combination with the number of voters, NA for refusals
 #' data(voting)
 #' parties <- c("Voted_A", "Voted_B", "Other", "Refusal")
 #' polls <- data.frame(
@@ -517,25 +595,26 @@ semiparametric_engine <- function(bandwidth = NULL, variance = NULL, control = l
 #'   vote = rep(c("A", "B", "Other", NA), each = 8),
 #'   n = unlist(voting[parties])
 #' )
-#' polls <- polls[rep(1:32, polls$n), ]
+#' head(polls)
 #'
 #' # Response depends on the vote and gender, age is the instrument. All voters of B
 #' # are estimated to respond, hence the warning.
-#' fit <- nmar(vote ~ Age_group | Gender, polls, engine = categorical_engine())
+#' fit <- nmar(vote ~ Age_group | Gender, polls, method = "exptilt_categorical", counts = n)
 #' fit
 #' confint(fit)
 #' @keywords engine
 #' @export
-categorical_engine <- function(outcome_model = c("auto", "cells", "logit"),
-                               interactions = FALSE,
-                               link = c("logit", "probit", "cloglog"),
-                               variance = NULL, control = list()) {
-  .method_engine("categorical", list(link = match.arg(link), variance = variance),
+method_exptilt_categorical <- function(outcome_model = c("auto", "cells", "logit"),
+                                       interactions = FALSE,
+                                       link = c("logit", "probit", "cloglog"),
+                                       variance = NULL, control = list()){
+  .method_engine("exptilt_categorical",
+                 list(link = match.arg(link), variance = variance),
                  list(outcome_model = match.arg(outcome_model),
                       interactions = .check_flag(interactions, "interactions")), control)
 }
 
-#' Selection model engine for NMAR
+#' Selection models
 #'
 #' Combines a response model with a model for the outcome of the full sample, by
 #' calibration (Pfeffermann and Sikov, 2011), by maximum likelihood, or as the
@@ -546,7 +625,7 @@ categorical_engine <- function(outcome_model = c("auto", "cells", "logit"),
 #' which is \code{NA} for nonrespondents, and on the covariates \code{b}. The outcome
 #' model contains \code{a} and \code{b}, for \code{"heckman"} only \code{a}. The covariate
 #' on one side only (instrument) can be categorical or a nonlinear term, see
-#' Identification in \code{\link{tilt_engine}}.
+#' Identification in \code{\link{method_exptilt}}.
 #'
 #' \strong{Estimators:}
 #' \describe{
@@ -586,18 +665,18 @@ categorical_engine <- function(outcome_model = c("auto", "cells", "logit"),
 #' including its distribution.
 #' }
 #'
-#' @inheritParams calib_engine
+#' @inheritParams method_calib
 #' @param estimator \code{"calibration"}, \code{"likelihood"} or \code{"heckman"}.
 #' @param imputation Mean with imputed values for nonrespondents? By default only for
 #'   \code{estimator = "heckman"}. See Details.
 #' @param link Link of the response model; always \code{"probit"} for
 #'   \code{estimator = "heckman"}.
-#' @param family Family of the outcome model, as in \code{\link{tilt_engine}}.
+#' @param family Family of the outcome model, as in \code{\link{method_exptilt}}.
 #' @param totals Population totals for \code{estimator = "calibration"}, see
-#'   \code{\link{calib_engine}}.
+#'   \code{\link{method_calib}}.
 #' @param informative Use the survey weights to fit the outcome model? By default
 #'   only for the likelihood estimators.
-#' @return An engine object for \code{\link{nmar}}.
+#' @return An object for the argument \code{method} of \code{\link{nmar}}.
 #' @references
 #' Pfeffermann, D., and Sikov, A. (2011). Imputation and estimation under nonignorable
 #' nonresponse in household surveys with missing covariate information. Journal of
@@ -605,7 +684,7 @@ categorical_engine <- function(outcome_model = c("auto", "cells", "logit"),
 #'
 #' Heckman, J. J. (1979). Sample selection bias as a specification error.
 #' Econometrica, 47(1), 153--161. \doi{10.2307/1912352}
-#' @seealso \code{\link{calib_engine}}, \code{\link{tilt_engine}}
+#' @seealso \code{\link{method_calib}}, \code{\link{method_exptilt}}
 #'
 #' Tools for the result: \code{\link{nmar_diagnostics}}, \code{\link{nmar_weak_ci}},
 #' \code{\link{nmar_sensitivity}}, \code{\link{nmar_bias}}, \code{\link{nmar_gof}},
@@ -617,10 +696,10 @@ categorical_engine <- function(outcome_model = c("auto", "cells", "logit"),
 #' x2 <- rnorm(1000)
 #' y <- 1 + x1 + x2 + rnorm(1000)
 #' y[runif(1000) > plogis(1.5 - 0.5 * y)] <- NA
-#' nmar(y ~ x1 + x2 | x2, data.frame(y, x1, x2), engine = selection_engine())
+#' nmar(y ~ x1 + x2 | x2, data.frame(y, x1, x2), method = method_selection())
 #' @keywords engine
 #' @export
-selection_engine <- function(estimator = c("calibration", "likelihood", "heckman"),
+method_selection <- function(estimator = c("calibration", "likelihood", "heckman"),
                              imputation = estimator == "heckman",
                              link = c("logit", "probit", "cloglog"),
                              family = stats::gaussian(), totals = NULL,
@@ -641,7 +720,7 @@ selection_engine <- function(estimator = c("calibration", "likelihood", "heckman
                                    totals = totals, variance = variance), opt, control)
 }
 
-#' Multiple bias calibration engine for NMAR
+#' Multiple bias calibration
 #'
 #' Empirical likelihood with several response models (Cho, Kim and Qiu, 2025). The
 #' mean is consistent if one of them is correct. Use it with \code{\link{nmar}}.
@@ -666,7 +745,7 @@ selection_engine <- function(estimator = c("calibration", "likelihood", "heckman
 #' Standard errors come from a bootstrap of all steps. Use \code{set.seed()} to
 #' reproduce them.
 #'
-#' @inheritParams calib_engine
+#' @inheritParams method_calib
 #' @param response List of response models, one-sided formulas such as
 #'   \code{list(~ y + x1, ~ y + x2)}. The outcome is written as in the main formula; a
 #'   model without it means response at random. Names of the list are used in results.
@@ -676,13 +755,13 @@ selection_engine <- function(estimator = c("calibration", "likelihood", "heckman
 #' @param link \code{"logit"}, \code{"probit"} or \code{"cloglog"}, or a vector with one
 #'   link for each response model.
 #' @param bootstrap_reps Number of bootstrap samples; 0 for no standard error.
-#' @return An engine object for \code{\link{nmar}}.
+#' @return An object for the argument \code{method} of \code{\link{nmar}}.
 #' @references
 #' Cho, S., Kim, J. K., and Qiu, Y. (2025). Multiple bias calibration for valid
 #' statistical inference under nonignorable nonresponse. Biometrics, 81(2), ujaf044.
 #' \doi{10.1093/biomtc/ujaf044}
-#' @seealso \code{\link{multirobust_engine}}, \code{\link{calib_engine}},
-#'   \code{\link{tilt_engine}}
+#' @seealso \code{\link{method_multirobust}}, \code{\link{method_calib}},
+#'   \code{\link{method_exptilt}}
 #' @examples
 #' set.seed(1)
 #' sim <- function(n) {
@@ -692,12 +771,12 @@ selection_engine <- function(estimator = c("calibration", "likelihood", "heckman
 #' }
 #' d <- sim(1000)
 #' d$y[runif(1000) > plogis(1.5 - 0.5 * d$y)] <- NA
-#' eng <- mbc_engine(response = list(main = ~ y + x2, other = ~ y + x1, mar = ~ x1 + x2),
+#' eng <- method_multibc(response = list(main = ~ y + x2, other = ~ y + x1, mar = ~ x1 + x2),
 #'                   validation = sim(100), bootstrap_reps = 20)
-#' nmar(y ~ x1 + x2, d, engine = eng)
+#' nmar(y ~ x1 + x2, d, method = eng)
 #' @keywords engine
 #' @export
-mbc_engine <- function(response, validation, outcome = NULL, link = "logit",
+method_multibc <- function(response, validation, outcome = NULL, link = "logit",
                        bootstrap_reps = 200, control = list()) {
   if (missing(response)) {
     stop("`response` is needed: a list of response models, for example ",
@@ -717,7 +796,7 @@ mbc_engine <- function(response, validation, outcome = NULL, link = "logit",
   if (!length(link) %in% c(1L, length(response))) {
     stop("`link` must have one element, or one for each response model.", call. = FALSE)
   }
-  .method_engine("mbc", list(), list(response = response, outcome = outcome, links = link,
+  .method_engine("multibc", list(), list(response = response, outcome = outcome, links = link,
                                      validation = validation,
                                      B = .check_reps(bootstrap_reps)), control)
 }
@@ -731,7 +810,7 @@ mbc_engine <- function(response, validation, outcome = NULL, link = "logit",
 #' Pair of models for multiply robust calibration
 #'
 #' A response model and an outcome model that belong together, for the list
-#' \code{pairs} of \code{\link{multirobust_engine}}.
+#' \code{pairs} of \code{\link{method_multirobust}}.
 #'
 #' @param response One-sided formula of the response model, such as \code{~ y + x1}. The
 #'   outcome is written as in the main formula. Without it, response is at random given
@@ -739,11 +818,11 @@ mbc_engine <- function(response, validation, outcome = NULL, link = "logit",
 #' @param outcome One-sided formula with the covariates of the model of \code{y} among
 #'   respondents.
 #' @param link,family Link of the response model and family of the outcome model, if
-#'   they are not those of the engine.
+#'   they are not those of the method.
 #' @param x A pair of models.
 #' @param ... Unused.
 #' @return An object of class \code{nmar_model_pair}.
-#' @seealso \code{\link{multirobust_engine}}
+#' @seealso \code{\link{method_multirobust}}
 #' @examples
 #' model_pair(response = ~ y + x2, outcome = ~ x1 + x2)
 #' model_pair(~ y + x1, ~ x1, link = "probit", family = Gamma("log"))
@@ -773,7 +852,7 @@ print.nmar_model_pair <- function(x, ...) {
   invisible(x)
 }
 
-#' Multiply robust calibration engine for NMAR
+#' Multiply robust calibration
 #'
 #' Combines several pairs of an outcome model and a response model (Han, 2018). The
 #' mean is consistent if both models of one pair are correct. Use it with
@@ -795,12 +874,12 @@ print.nmar_model_pair <- function(x, ...) {
 #' \item Units are independent and identically distributed: survey designs are not
 #' supported.
 #' \item Both models of one pair are correct. A correct response model does not help
-#' if its outcome model is wrong; \code{\link{calib_engine}} and the default of
-#' \code{\link{tilt_engine}} need the response model only.
+#' if its outcome model is wrong; \code{\link{method_calib}} and the default of
+#' \code{\link{method_exptilt}} need the response model only.
 #' \item All response models are identified, also the wrong ones. Each needs an
 #' instrument: a covariate related to \code{y} that is not in the model and does not
 #' affect response given \code{y} and the model's covariates. They are estimated as
-#' in \code{\link{calib_engine}} with \code{reduce = "regression"}, by calibration to
+#' in \code{\link{method_calib}} with \code{reduce = "regression"}, by calibration to
 #' the covariates of the formula and their own.
 #' \item Weights as described above exist. The covariates must predict \code{y} well
 #' enough, and the means of the pairs must not contradict each other.
@@ -819,7 +898,7 @@ print.nmar_model_pair <- function(x, ...) {
 #' one correct, one wrong pair   \tab -0.01 \tab 0.12 \tab 98\% \tab  0.00 \tab 0.06 \tab 96\% \cr
 #' one correct, two wrong pairs  \tab  0.00 \tab 0.15 \tab 97\% \tab  0.01 \tab 0.10 \tab 91\% \cr
 #' two pairs, both wrong         \tab -0.24 \tab 0.11 \tab 41\% \tab -0.24 \tab 0.05 \tab  0\% \cr
-#' \code{calib_engine()}, correct \tab -0.01 \tab 0.09 \tab 95\% \tab 0.00 \tab 0.05 \tab 96\%
+#' \code{method_calib()}, correct \tab -0.01 \tab 0.09 \tab 95\% \tab 0.00 \tab 0.05 \tab 96\%
 #' }
 #' In a second simulation a wrong pair next to the correct one made the standard
 #' deviation 2--3 times larger, and with n = 500 there was no solution in 2--4\% of the
@@ -829,19 +908,19 @@ print.nmar_model_pair <- function(x, ...) {
 #' Standard errors come from a bootstrap of all steps, as in the paper. Use
 #' \code{set.seed()} to reproduce them.
 #'
-#' @inheritParams calib_engine
+#' @inheritParams method_calib
 #' @param pairs List of pairs of models made with \code{\link{model_pair}}. Names of the
 #'   list are used in results.
 #' @param link,family Link of the response models and family of the outcome models, e.g.
 #'   \code{gaussian()}, \code{binomial()}, \code{poisson()} or \code{Gamma("log")}. A
 #'   pair can have its own.
 #' @param bootstrap_reps Number of bootstrap samples; 0 for no standard error.
-#' @return An engine object for \code{\link{nmar}}.
+#' @return An object for the argument \code{method} of \code{\link{nmar}}.
 #' @references
 #' Han, P. (2018). Calibration and multiple robustness when data are missing not at
 #' random. Statistica Sinica, 28(4), 1725--1740. \doi{10.5705/ss.202015.0408}
-#' @seealso \code{\link{model_pair}}, \code{\link{mbc_engine}},
-#'   \code{\link{calib_engine}}, \code{\link{tilt_engine}}
+#' @seealso \code{\link{model_pair}}, \code{\link{method_multibc}},
+#'   \code{\link{method_calib}}, \code{\link{method_exptilt}}
 #' @examples
 #' set.seed(1)
 #' x1 <- rnorm(1000)
@@ -849,17 +928,17 @@ print.nmar_model_pair <- function(x, ...) {
 #' y <- 1 + x1 + x2 + rnorm(1000)
 #' y[runif(1000) > plogis(1.5 - 0.5 * y)] <- NA
 #' d <- data.frame(y, x1, x2)
-#' eng <- multirobust_engine(
+#' eng <- method_multirobust(
 #'   pairs = list(
 #'     main = model_pair(response = ~ y + x2, outcome = ~ x1 + x2),
 #'     simple = model_pair(response = ~ y + x1, outcome = ~ x1)
 #'   ),
 #'   bootstrap_reps = 20
 #' )
-#' nmar(y ~ x1 + x2, d, engine = eng)
+#' nmar(y ~ x1 + x2, d, method = eng)
 #' @keywords engine
 #' @export
-multirobust_engine <- function(pairs, link = c("logit", "probit", "cloglog"),
+method_multirobust <- function(pairs, link = c("logit", "probit", "cloglog"),
                                family = stats::gaussian(), bootstrap_reps = 200,
                                control = list()) {
   is_pair <- function(p) inherits(p, "nmar_model_pair")
@@ -879,12 +958,12 @@ multirobust_engine <- function(pairs, link = c("logit", "probit", "cloglog"),
 
 # Formulas of nmar_fit() for y ~ a, for the engines that take lists of models.
 .list_formulas <- function(formula, engine, data) {
-  name <- paste0(engine$method, "_engine()")
+  name <- paste0("method_", engine$method, "()")
   opts <- engine$options
   y <- formula[[2L]]
   if (any(c("|", ".", "offset") %in% all.names(formula[[3L]]))) {
     stop("Write the formula as y ~ a, without `|`, `.` and offsets, for ", name,
-         ": the response models are given in `", if (engine$method == "mbc") "response"
+         ": the response models are given in `", if (engine$method == "multibc") "response"
          else "pairs", "`.", call. = FALSE)
   }
   .check_intercept(formula[[3L]])
@@ -946,12 +1025,12 @@ multirobust_engine <- function(pairs, link = c("logit", "probit", "cloglog"),
 # The engines report one mean. A factor would give one column for each level.
 .check_numeric_outcome <- function(v) {
   if (is.factor(v) || is.character(v)) {
-    stop("The outcome is a factor or text; this engine needs a numeric outcome. For the ",
-         "shares of categories use categorical_engine().", call. = FALSE)
+    stop("The outcome is a factor or text; this method needs a numeric outcome. For the ",
+         "shares of categories use method_exptilt_categorical().", call. = FALSE)
   }
   # a mean of dates or time differences would lose its unit
   if (!is.numeric(v) && !is.logical(v)) {
-    stop("The outcome is of class ", class(v)[1L], "; this engine needs a numeric outcome. ",
+    stop("The outcome is of class ", class(v)[1L], "; this method needs a numeric outcome. ",
          "Convert it first, for example with as.numeric().", call. = FALSE)
   }
 }
@@ -976,7 +1055,7 @@ multirobust_engine <- function(pairs, link = c("logit", "probit", "cloglog"),
   la <- .match_terms(lab(a), lb)
   both <- union(la, lb)
   if (!all(lb %in% again(both))) both <- union(lb, la)
-  cat <- engine$method == "categorical"
+  cat <- engine$method == "exptilt_categorical"
   v <- eval(y, if (.is_design(data)) data$variables else data, environment(formula))
   if (cat) {
     if (length(unique(v[!is.na(v)])) < 2L) {
@@ -988,8 +1067,9 @@ multirobust_engine <- function(pairs, link = c("logit", "probit", "cloglog"),
   }
   yn <- .dp(y)
   if (any(all.vars(y) %in% c(all.vars(a), all.vars(b)))) {
-    stop("The outcome is always in the response model: do not repeat it on the right ",
-         "side.", call. = FALSE)
+    stop("The outcome can stand right of `|` only on its own and as it is written on the ",
+         "left side, for example ", yn, " ~ x1 + x2 | ", yn, " + x2. It is always in the ",
+         "response model.", call. = FALSE)
   }
   heck <- identical(engine$options$estimator, "heckman")
   if (heck && !length(setdiff(lb, la))) {
@@ -1031,18 +1111,25 @@ run_engine.nmar_engine_method <- function(engine, formula, data, trace_level = 0
   svy <- .is_design(data)
   boot <- engine$method %in% .boot_methods
   if (boot && svy) {
-    stop(engine$method, "_engine() does not support survey designs or weights.",
+    stop("method_", engine$method, "() does not support survey designs or weights.",
          call. = FALSE)
   }
   fs <- if (boot) .list_formulas(formula, engine, data) else
     .method_formulas(formula, engine, data)
-  cat <- engine$method == "categorical"
+  cat <- engine$method == "exptilt_categorical"
   opts <- engine$options
   opts$outcome <- NULL                                  # it is in `fs`
   if (cat) {
     opts$interactions <- NULL
     if (opts$outcome_model == "auto") opts$outcome_model <- if (fs$cells) "cells" else "logit"
   }
+  B <- if (engine$method == "exptilt") opts$bootstrap_reps else 0L
+  if (B && svy && !opts$informative && opts$expectation == "quadrature") {
+    stop("Bootstrap standard errors with weights need informative = TRUE: the replicate weights ",
+         "must enter the equations of both models. Without `bootstrap_reps` the standard error ",
+         "is analytic.", call. = FALSE)
+  }
+  if (engine$method == "exptilt") opts$bootstrap_reps <- NULL
   say <- create_verboser(trace_level)
   v <- is.na(eval(formula[[2L]], if (svy) data$variables else data, environment(formula)))
   if (!any(v) && is.null(engine$args$totals)) {
@@ -1062,6 +1149,10 @@ run_engine.nmar_engine_method <- function(engine, formula, data, trace_level = 0
     say(sprintf("Standard error: %d bootstrap samples", fit$B), level = 1, type = "step")
   }
   m <- if (cat) .cat_estimates(fit) else as.list(fit_mean(fit, fs$mean)[1L, ])
+  if (B && fit$converged) {
+    say(sprintf("Standard error: %d bootstrap samples", B), level = 1, type = "step")
+    m$se <- .exptilt_boot(engine, formula, data, fit$xi[.idx_gamma(fit$d)], m$mean)
+  }
   x <- fit$input
   wr <- x$w[x$R]
   sw <- if (anyNA(x$w)) NA_real_ else sum(x$w)
@@ -1092,6 +1183,7 @@ run_engine.nmar_engine_method <- function(engine, formula, data, trace_level = 0
                        test = if (fit$converged && engine$method == "calib")
                          .calib_test(fit), roots = fit$roots,
                        label = fit$label, option = opt,
+                       expectation = fit$options$expectation, grid_points = fit$grid_points,
                        y_mean = if (!is.null(fit$y_mean)) sub("^Y[123]: ", "", fit$y_mean),
                        models = fit$response, pairs = fit$pairs,
                        max_share = fit$max_share,
@@ -1134,8 +1226,9 @@ run_engine.nmar_engine_method <- function(engine, formula, data, trace_level = 0
 #' @keywords engine_view
 #' @export
 engine_name.nmar_engine_method <- function(x) {
-  switch(x$method, calib = "calibration", tilt = "tilting", selection = "selection",
-         categorical = "categorical_tilting", mbc = "multiple_bias_calibration",
+  switch(x$method, calib = "calibration", exptilt = "exponential_tilting", selection = "selection",
+         exptilt_categorical = "exponential_tilting_categorical",
+         multibc = "multiple_bias_calibration",
          multirobust = "multiply_robust_calibration", semiparametric = "semiparametric")
 }
 
@@ -1147,7 +1240,10 @@ engine_name.nmar_engine_method <- function(x) {
   if (!is.null(d$smooth_terms)) {
     opt[c("normal", "logit")] <- paste(c("normal", "logit"), "working model")
   }
-  paste0(d$label, if (!is.null(d$option)) paste0(", ", opt[[d$option]]))
+  paste0(d$label, if (!is.null(d$option)) paste0(", ", opt[[d$option]]),
+         if (identical(d$expectation, "fractional")) paste0(
+           ", fractional weights", if (!is.null(d$grid_points)) paste0(
+             " (", d$grid_points, " grid points)")))
 }
 
 # Terms of the response model for print methods; b: its coefficients

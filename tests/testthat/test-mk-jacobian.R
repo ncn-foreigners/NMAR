@@ -1,6 +1,6 @@
 test_that("the complete Jacobian of the Morikawa-Kim equations equals numerical derivatives", {
   skip_if_not_installed("numDeriv")
-  f <- nmar(y ~ x + z | x, hand_data(300), engine = tilt_engine("morikawa"))
+  f <- nmar(y ~ x + z | x, hand_data(300), method = method_exptilt("morikawa"))
   d <- f$extra$fit$d
   xi <- f$extra$fit$xi
   sums <- function(xi) { q <- .q_mk(xi, d); colSums(q$R) + colSums(q$Rc) }

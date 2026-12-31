@@ -29,9 +29,9 @@ test_that("survey strata augmentation appends dummies and implied means", {
   w <- c(2, 2, 3, 3, 3, 3)
   design <- survey::svydesign(ids = ~1, strata = ~strata, data = df, weights = ~w)
 
-  eng <- el_engine(auxiliary_means = c(X = 0), variance_method = "none", strata_augmentation = TRUE)
+  eng <- method_el(auxiliary_means = c(X = 0), variance_method = "none", strata_augmentation = TRUE)
 # three respondents have no solution, but the means are there
-  expect_warning(fit <- nmar(Y_miss ~ X, data = design, engine = eng), "No empirical likelihood")
+  expect_warning(fit <- nmar(Y_miss ~ X, data = design, method = eng), "No empirical likelihood")
 
   expect_true(any(grepl("^strata_", names(fit$diagnostics$auxiliary_means))))
 
@@ -52,9 +52,9 @@ test_that("survey strata augmentation works with sample-implied auxiliary means"
   df$w <- runif(nrow(df), 0.5, 2)
 
   design <- survey::svydesign(ids = ~1, strata = ~strata, weights = ~w, data = df)
-  eng <- el_engine(variance_method = "none", strata_augmentation = TRUE)
+  eng <- method_el(variance_method = "none", strata_augmentation = TRUE)
 
-  fit <- nmar(Y_miss ~ X, data = design, engine = eng)
+  fit <- nmar(Y_miss ~ X, data = design, method = eng)
 
   expect_s3_class(fit, "nmar_result_el")
   expect_true(isTRUE(fit$converged))
@@ -92,10 +92,10 @@ test_that("respondents-only survey with strata augmentation warns on shares", {
     w = c(1, 1, 1)
   )
   des <- survey::svydesign(ids = ~1, strata = ~strata, data = df, weights = ~w)
-  eng <- el_engine(variance_method = "none", strata_augmentation = TRUE, auxiliary_means = c(), n_total = sum(weights(des)))
+  eng <- method_el(variance_method = "none", strata_augmentation = TRUE, auxiliary_means = c(), n_total = sum(weights(des)))
   expect_warning(
     expect_warning(
-      nmar(Y_miss ~ 1, data = des, engine = eng),
+      nmar(Y_miss ~ 1, data = des, method = eng),
       regexp = "strata augmentation with respondents-only",
       fixed = FALSE
     ),
@@ -136,8 +136,8 @@ test_that("survey strata extraction supports interactions", {
     w = c(1, 2, 3, 4, 5)
   )
   des <- survey::svydesign(ids = ~1, strata = ~ A + B, data = df, weights = ~w)
-  eng <- el_engine(variance_method = "none")
-  fit <- suppressWarnings(nmar(Y_miss ~ 1, data = des, engine = eng))
+  eng <- method_el(variance_method = "none")
+  fit <- suppressWarnings(nmar(Y_miss ~ 1, data = des, method = eng))
 # Interaction of A and B should be used for augmentation; expect strata_ levels
   aug_means <- fit$diagnostics$auxiliary_means
   strata_terms <- names(aug_means)[grepl("^strata_", names(aug_means))]

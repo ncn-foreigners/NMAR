@@ -21,24 +21,24 @@ test_that("an interaction in both models is no instrument, whatever the order", 
   d <- inter_data()
   for (k in names(e <- inter_engines())) {
     for (f in list(y ~ x1 * x2 | x1 * x2, y ~ x1 * x2 | x2 * x1, y ~ x2:x1 | x1 * x2)) {
-      expect_error(nmar(f, d, engine = e[[k]]), "at least one covariate must stand only left",
+      expect_error(nmar(f, d, method = e[[k]]), "at least one covariate must stand only left",
                    info = k)
     }
-    expect_error(nmar(y ~ I(x1 * x2) | x1 * x2, d, engine = e[[k]]),
+    expect_error(nmar(y ~ I(x1 * x2) | x1 * x2, d, method = e[[k]]),
                  "not identified|no covariate outside", info = k)
   }
 })
 
 test_that("Heckman's model with interactions", {
   d <- inter_data()
-  e <- selection_engine("heckman")
+  e <- method_selection("heckman")
   r <- fits(list(y ~ x1 + x2 + x12 | x1 + x2 + x12 + z, y ~ x1 * x2 | x1 * x2 + z,
                  y ~ x1 * x2 | x2 * x1 + z), d, e)
   for (i in 2:3) {
     expect_same_fit(r[[i]], r[[1L]], i)
     expect_identical(r[[i]]$diagnostics$instruments, "z")
   }
-  expect_error(nmar(y ~ x1 * x2 | x2 * x1, d, engine = e), "only right of `|`", fixed = TRUE)
+  expect_error(nmar(y ~ x1 * x2 | x2 * x1, d, method = e), "only right of `|`", fixed = TRUE)
 })
 
 test_that("totals of interactions can have either name", {
@@ -47,13 +47,13 @@ test_that("totals of interactions can have either name", {
   tot <- colSums(model.matrix(~ x1 * x2 + z, d))
   other <- setNames(tot, sub("x1:x2", "x2:x1", names(tot), fixed = TRUE))
   r <- d[!is.na(d$y), ]
-  for (engine in list(function(t) calib_engine(totals = t),
-                      function(t) selection_engine("calibration", totals = t))) {
-    a <- nmar(y ~ z | x1 + x2 + x12, r, engine = engine(setNames(tot, c(
+  for (engine in list(function(t) method_calib(totals = t),
+                      function(t) method_selection("calibration", totals = t))) {
+    a <- nmar(y ~ z | x1 + x2 + x12, r, method = engine(setNames(tot, c(
       "(Intercept)", "x1", "x2", "z", "x12"))))
     for (t in list(tot, other)) {
       for (f in list(y ~ x1 * x2 + z | x1 * x2, y ~ x1 * x2 + z | x2 * x1)) {
-        expect_same_fit(nmar(f, r, engine = engine(t)), a, names(t)[5L])
+        expect_same_fit(nmar(f, r, method = engine(t)), a, names(t)[5L])
       }
     }
   }
@@ -61,7 +61,7 @@ test_that("totals of interactions can have either name", {
   # interactions out
   s <- survey::svydesign(ids = ~1, weights = ~w, data = d)
   s <- update(s, x12 = x1 * x2)
-  f <- function(...) nmar(y ~ x1 * x2 + z | x2 * x1, r, engine = calib_engine(totals = list(...)))
+  f <- function(...) nmar(y ~ x1 * x2 + z | x2 * x1, r, method = method_calib(totals = list(...)))
   size <- c("(Intercept)" = sum(d$w))
   t <- survey::svytotal(~ x1 + x2 + z + x12, s)
   ext <- function(n) nmar_totals(setNames(coef(t), n), `dimnames<-`(vcov(t), list(n, n)))
@@ -73,7 +73,7 @@ test_that("totals of interactions can have either name", {
   # a known total under the other name is not replaced by the total of the sample
   known <- c("x2:x1" = tot[["x1:x2"]] + 20)
   g <- function(t) nmar(y ~ x1 * x2 + z | x1 * x2, d,
-                        engine = calib_engine(totals = list(t, "sample")))
+                        method = method_calib(totals = list(t, "sample")))
   expect_same_fit(g(known), g(setNames(known, "x1:x2")), "known and sample")
 })
 
@@ -85,7 +85,7 @@ test_that("auxiliary means of interactions can have either name", {
     names(m) <- n
     dimnames(V) <- list(n, n)
     lapply(list(m, nmar_totals(m, V)), function(a) {
-      nmar(f, d, engine = el_engine(auxiliary_means = a))
+      nmar(f, d, method = method_el(auxiliary_means = a))
     })
   }
   one <- c("x1", "x2", "z", "x1:x2")
@@ -106,15 +106,15 @@ test_that("tools give the same results for x1:x2, x2:x1 and a product column", {
   forms <- list(y ~ x1 + x2 + x12 + z | x1 + x2 + x12, y ~ x1 * x2 + z | x1 * x2,
                 y ~ x1 * x2 + z | x2 * x1)
   new <- transform(d[1:5, ], x1 = 0.5, x12 = 0.5 * x2)
-  for (e in list(calib_engine(), el_engine(), tilt_engine(),
-                 selection_engine("calibration"))) {
+  for (e in list(method_calib(), method_el(), method_exptilt(),
+                 method_selection("calibration"))) {
     r <- fits(forms, d, e)
     out <- lapply(r, function(f) {
       s <- function(x) unlist(x, use.names = FALSE)
       v <- list(F = nmar_diagnostics(f)$first_stage$F, weak = s(nmar_weak_ci(f)$mean),
                 bias = s(nmar_bias(f)$estimates), resp = s(nmar_bias(f, "response")$estimates),
                 se = unname(tail(nmar_replicate(f, seed = 1, B = 5)$se, 1L)))
-      if (isTRUE(e$method %in% c("tilt", "selection"))) {
+      if (isTRUE(e$method %in% c("exptilt", "selection"))) {
         v$predict <- unname(predict(f, new))
         v$impute <- nmar_impute(f, M = 1, seed = 1)$y
       }

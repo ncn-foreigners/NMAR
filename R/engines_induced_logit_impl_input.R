@@ -75,7 +75,7 @@ induced_logit_prepare_inputs <- function(formula, data) {
     stop("`.` expansion is not supported yet in induced-logit formulas. Specify covariates explicitly.", call. = FALSE)
   }
   if (outcome_name %in% mu_vars || outcome_name %in% x1_vars) {
-    stop("Outcome cannot appear on the right-hand side for induced-logit.", call. = FALSE)
+    stop("Outcome cannot appear on the right-hand side for induced-logit, except on its own right of `|`.", call. = FALSE)
   }
   reserved <- c(IL_COL_R, IL_COL_MU_HAT)
   if (outcome_name %in% reserved) {

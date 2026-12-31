@@ -25,7 +25,7 @@ test_that("nmar_sensitivity() starts at the result of nmar() and follows ps_nmar
     expect_equal(o$local[, "mean"], r$local[, p[[3]]], label = n,
                  tolerance = if (n == "calib") 0.1 else 1e-3)
   }
-  for (n in c("regression", "el", "tilt", "probit")) {
+  for (n in c("regression", "el", "exptilt", "probit")) {
     o <- nmar_sensitivity(fits[[n]], phi = c(0, 1))
     k <- o$path$kappa == 0
     expect_equal(o$path$mean[k], fits[[n]]$y_hat, tolerance = 1e-7, label = n)

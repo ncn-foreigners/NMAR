@@ -10,13 +10,8 @@ S3method(confint,summary_nmar_result)
 S3method(engine_config,nmar_engine)
 S3method(engine_name,nmar_engine)
 S3method(engine_name,nmar_engine_el)
-S3method(engine_name,nmar_engine_exptilt)
-S3method(engine_name,nmar_engine_exptilt_nonparam)
 S3method(engine_name,nmar_engine_induced_logit)
 S3method(engine_name,nmar_engine_method)
-S3method(exptilt,data.frame)
-S3method(exptilt,survey.design)
-S3method(exptilt_nonparam,data.frame)
 S3method(fitted,nmar_result)
 S3method(format,nmar_engine)
 S3method(formula,nmar_result)
@@ -39,7 +34,6 @@ S3method(print,nmar_gof)
 S3method(print,nmar_model_pair)
 S3method(print,nmar_replicate)
 S3method(print,nmar_result)
-S3method(print,nmar_result_exptilt)
 S3method(print,nmar_result_induced_logit)
 S3method(print,nmar_result_method)
 S3method(print,nmar_select)
@@ -49,19 +43,15 @@ S3method(print,nmar_weak_ci)
 S3method(print,ps_nmar)
 S3method(print,summary.ps_nmar)
 S3method(print,summary_nmar_result)
-S3method(print,summary_nmar_result_exptilt)
 S3method(print,summary_nmar_result_induced_logit)
 S3method(print,summary_nmar_result_method)
 S3method(residuals,nmar_result_method)
 S3method(residuals,ps_nmar)
 S3method(run_engine,nmar_engine_el)
-S3method(run_engine,nmar_engine_exptilt)
-S3method(run_engine,nmar_engine_exptilt_nonparam)
 S3method(run_engine,nmar_engine_induced_logit)
 S3method(run_engine,nmar_engine_method)
 S3method(se,nmar_result)
 S3method(summary,nmar_result)
-S3method(summary,nmar_result_exptilt)
 S3method(summary,nmar_result_induced_logit)
 S3method(summary,nmar_result_method)
 S3method(summary,ps_nmar)
@@ -70,17 +60,18 @@ S3method(vcov,nmar_result)
 S3method(vcov,ps_nmar)
 S3method(weights,nmar_result)
 S3method(weights,ps_nmar)
-export(calib_engine)
-export(categorical_engine)
-export(el_engine)
 export(engine_config)
 export(engine_name)
-export(exptilt_engine)
-export(exptilt_nonparam_engine)
-export(induced_logit_engine)
-export(mbc_engine)
+export(method_calib)
+export(method_el)
+export(method_exptilt)
+export(method_exptilt_categorical)
+export(method_induced_logit)
+export(method_multibc)
+export(method_multirobust)
+export(method_selection)
+export(method_semiparametric)
 export(model_pair)
-export(multirobust_engine)
 export(nmar)
 export(nmar_bias)
 export(nmar_boot)
@@ -94,52 +85,20 @@ export(nmar_sensitivity)
 export(nmar_totals)
 export(nmar_weak_ci)
 export(se)
-export(selection_engine)
-export(semiparametric_engine)
-export(tilt_engine)
 import(generics)
 importFrom(generics,
   glance,
   tidy
 )
-importFrom(nleqslv,nleqslv)
 importFrom(stats,
-  AIC,
-  Gamma,
-  aggregate,
-  as.formula,
   coef,
   confint,
-  cov,
-  dbinom,
-  dexp,
-  dgamma,
-  dlnorm,
-  dnorm,
   fitted,
-  formula,
-  gaussian,
   getCall,
-  glm,
-  lm,
-  median,
-  model.frame,
-  model.matrix,
-  na.pass,
   nobs,
-  plogis,
-  pnorm,
   predict,
-  quasibinomial,
-  resid,
   residuals,
-  rnorm,
-  sd,
   setNames,
-  terms,
-  update,
-  var,
   vcov,
   weights
 )
-importFrom(utils,modifyList)

@@ -1,7 +1,7 @@
 Package: NMAR
 Type: Package
 Title: Estimation under not Missing at Random Nonresponse
-Version: 0.6.0
+Version: 0.7.0
 Authors@R: 
     c(person(given = "Maciej",
              family = "Beresewicz",
@@ -37,7 +37,6 @@ BugReports: https://github.com/ncn-foreigners/NMAR/issues
 Encoding: UTF-8
 Imports: 
     stats,
-    nleqslv,
     utils,
     generics,
     Formula,
@@ -49,6 +48,7 @@ Suggests:
     knitr,
     rmarkdown,
     testthat (>= 3.0.0),
+    nleqslv,
     numDeriv,
     survey,
     svrep,

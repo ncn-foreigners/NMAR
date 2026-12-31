@@ -18,17 +18,17 @@ test_that("a logical outcome gives the share of TRUE", {
   full <- d[1:100, ]
   full$y <- as.numeric(full$x1 > 0)
   full$yl <- full$y == 1
-  for (e in list(calib_engine(), selection_engine(), selection_engine(imputation = TRUE))) {
+  for (e in list(method_calib(), method_selection(), method_selection(imputation = TRUE))) {
     a <- nmar(y ~ x1 + x2 | x2, d, e)
     b <- nmar(yl ~ x1 + x2 | x2, d, e)
     expect_equal(b$y_hat, a$y_hat, tolerance = 1e-10)
     expect_equal(se(b), se(a), tolerance = 1e-10)
   }
-  expect_equal(nmar(y ~ x1 + x2 | x2, d, calib_engine())$y_hat, 0.609272, tolerance = 1e-6)
+  expect_equal(nmar(y ~ x1 + x2 | x2, d, method_calib())$y_hat, 0.609272, tolerance = 1e-6)
   set.seed(1)
-  a <- nmar(y ~ x1 + x2, d, mbc_engine(list(~ y + x2, ~ x1 + x2), full, bootstrap_reps = 5))
+  a <- nmar(y ~ x1 + x2, d, method_multibc(list(~ y + x2, ~ x1 + x2), full, bootstrap_reps = 5))
   set.seed(1)
-  b <- nmar(yl ~ x1 + x2, d, mbc_engine(list(~ yl + x2, ~ x1 + x2), full, bootstrap_reps = 5))
+  b <- nmar(yl ~ x1 + x2, d, method_multibc(list(~ yl + x2, ~ x1 + x2), full, bootstrap_reps = 5))
   expect_equal(b$y_hat, a$y_hat, tolerance = 1e-10)
   expect_equal(se(b), se(a), tolerance = 1e-10)
 })
@@ -36,10 +36,10 @@ test_that("a logical outcome gives the share of TRUE", {
 test_that("a factor outcome is refused by the engines for numeric outcomes", {
   d <- rev_binary()
   full <- d[!is.na(d$y), ][1:100, ]
-  msg <- "categorical_engine"
-  expect_error(nmar(yf ~ x1 + x2 | x2, d, calib_engine()), msg)
-  expect_error(nmar(as.character(yf) ~ x1 + x2 | x2, d, calib_engine()), msg)
-  expect_error(nmar(yf ~ x1 + x2, d, mbc_engine(list(~ yf + x2, ~ x1 + x2), full,
+  msg <- "method_exptilt_categorical"
+  expect_error(nmar(yf ~ x1 + x2 | x2, d, method_calib()), msg)
+  expect_error(nmar(as.character(yf) ~ x1 + x2 | x2, d, method_calib()), msg)
+  expect_error(nmar(yf ~ x1 + x2, d, method_multibc(list(~ yf + x2, ~ x1 + x2), full,
                                                 bootstrap_reps = 0)), msg)
 })
 
@@ -52,12 +52,12 @@ rev_mbc <- function(n, seed) {
   data.frame(y, x1, x2, g)
 }
 
-test_that("mbc_engine() builds the model matrix of `validation` as that of the data", {
+test_that("method_multibc() builds the model matrix of `validation` as that of the data", {
   d <- rev_mbc(600, 1)
   d$y[runif(600) > plogis(1.5 - 0.5 * d$y)] <- NA
   v <- rev_mbc(150, 2)
   run <- function(v, f = y ~ x1 + x2 + g, o = NULL) {
-    nmar(f, d, mbc_engine(list(~ y + x2, ~ x1 + x2), v, outcome = o, bootstrap_reps = 0))$y_hat
+    nmar(f, d, method_multibc(list(~ y + x2, ~ x1 + x2), v, outcome = o, bootstrap_reps = 0))$y_hat
   }
   ref <- run(v)
   v2 <- v
@@ -77,7 +77,7 @@ test_that("mbc_engine() builds the model matrix of `validation` as that of the d
                tolerance = 1e-10)
 })
 
-test_that("el_engine() does not take the clusters of a two-stage design for strata", {
+test_that("method_el() does not take the clusters of a two-stage design for strata", {
   skip_on_cran() # slow
   skip_if_not_installed("survey")
   set.seed(11)
@@ -90,7 +90,7 @@ test_that("el_engine() does not take the clusters of a two-stage design for stra
   y[runif(n) > plogis(1.5 - 0.5 * y)] <- NA
   d <- data.frame(y, x1, x2, psu, ssu = seq_len(n), st = rep(1:3, each = 200), w = 20)
   fit <- function(...) nmar(y ~ x1 + x2 | x2, survey::svydesign(..., weights = ~w, data = d),
-                            el_engine())
+                            method_el())
   one <- fit(ids = ~psu)
   two <- fit(ids = ~ psu + ssu)
   expect_equal(one$y_hat, 0.8207992, tolerance = 1e-6)
@@ -104,12 +104,12 @@ test_that("el_engine() does not take the clusters of a two-stage design for stra
   expect_equal(sum(grepl("strata", names(two$diagnostics$auxiliary_means))), 2)
 })
 
-test_that("categorical_engine() reports no standard errors at a boundary solution", {
+test_that("method_exptilt_categorical() reports no standard errors at a boundary solution", {
   p <- c("Voted_A", "Voted_B", "Other", "Refusal")
   d <- data.frame(voting[rep(1:8, 4), c("Gender", "Age_group")],
                   vote = rep(c("A", "B", "Other", NA), each = 8), n = unlist(voting[p]))
   d <- d[rep(1:32, d$n), ]
-  expect_warning(f <- nmar(vote ~ Age_group | Gender, d, categorical_engine()),
+  expect_warning(f <- nmar(vote ~ Age_group | Gender, d, method_exptilt_categorical()),
                  "all units of B are estimated to respond.*[Ss]tandard errors")
   expect_equal(f$y_hat, c(0.52972483, 0.41895819, 0.05131698), tolerance = 1e-6)
   expect_true(all(is.na(se(f))))
@@ -119,7 +119,7 @@ test_that("categorical_engine() reports no standard errors at a boundary solutio
   expect_output(print(f), "Boundary solution: response probability 1 for B")
   # they depended on the coding of the factors: between 0.018 and 0.229 for B
   d$vote <- factor(d$vote, levels = c("Other", "B", "A"))
-  g <- suppressWarnings(nmar(vote ~ Age_group | Gender, d, categorical_engine()))
+  g <- suppressWarnings(nmar(vote ~ Age_group | Gender, d, method_exptilt_categorical()))
   o <- match(f$estimate_name, g$estimate_name)
   expect_equal(g$y_hat[o], f$y_hat, tolerance = 1e-6)
   expect_equal(se(g)[o], se(f))
@@ -131,7 +131,7 @@ test_that("categorical_engine() reports no standard errors at a boundary solutio
   y <- 1 + (runif(n) < plogis(-1 + 0.7 * x1 - 0.5 * (x2 == 2)))
   r <- runif(n) < plogis(1.2 - 0.8 * (y == 2) + 0.4 * (x2 == 2))
   d <- data.frame(x1 = factor(x1), x2 = factor(x2), y = factor(ifelse(r, y, NA)))
-  h <- expect_no_warning(nmar(y ~ x1 | x2, d, categorical_engine()))
+  h <- expect_no_warning(nmar(y ~ x1 | x2, d, method_exptilt_categorical()))
   expect_true(all(is.finite(se(h))) && all(is.finite(vcov(h))))
 })
 
@@ -146,7 +146,7 @@ test_that("Heckman's model reports the mean with imputation by default", {
   y <- 1 + x1 + e
   r <- 0.5 + 0.5 * x1 + x2 + 0.5 * e + sqrt(0.75) * rnorm(n) > 0
   d <- data.frame(y = ifelse(r, y, NA), x1, x2)
-  run <- function(...) suppressWarnings(nmar(y ~ x1 | x1 + x2, d, selection_engine(...)))
+  run <- function(...) suppressWarnings(nmar(y ~ x1 | x1 + x2, d, method_selection(...)))
   def <- run("heckman")
   imp <- run("heckman", imputation = TRUE)
   wgt <- run("heckman", imputation = FALSE)
@@ -159,10 +159,10 @@ test_that("Heckman's model reports the mean with imputation by default", {
   b <- def$extra$fit$outcome$coefficients
   expect_equal(def$y_hat, mean(b[[1]] + b[[2]] * d$x1), tolerance = 1e-8)
   # the other estimators keep the weighted mean
-  expect_true(selection_engine("heckman")$options$imputation)
-  expect_false(selection_engine()$options$imputation)
-  expect_false(selection_engine("likelihood")$options$imputation)
-  f <- nmar(y ~ x1 + x2 | x2, d, selection_engine("likelihood", link = "probit"))
+  expect_true(method_selection("heckman")$options$imputation)
+  expect_false(method_selection()$options$imputation)
+  expect_false(method_selection("likelihood")$options$imputation)
+  f <- nmar(y ~ x1 + x2 | x2, d, method_selection("likelihood", link = "probit"))
   expect_match(f$diagnostics$y_mean, "weighted")
 })
 
@@ -174,7 +174,7 @@ test_that("one nonrespondent is enough for standard errors", {
   y <- 1 + x1 + x2 + rnorm(n)
   d <- data.frame(y = replace(y, 17, NA), x1, x2)
   # nearly complete response: close to the mean of all units and its standard error
-  for (e in list(calib_engine(), el_engine(), selection_engine())) {
+  for (e in list(method_calib(), method_el(), method_selection())) {
     f <- expect_no_warning(nmar(y ~ x1 + x2 | x2, d, e))
     expect_equal(f$y_hat, 1.212473, tolerance = 1e-5)
     expect_equal(se(f), sd(y) / sqrt(n), tolerance = 0.01)
@@ -189,7 +189,7 @@ test_that("the likelihood estimator does not depend on the origin of the outcome
   y <- 1 + x1 + x2 + rnorm(n)
   y[runif(n) > plogis(1.5 - 0.5 * y)] <- NA
   d <- data.frame(y, x1, x2)
-  e <- selection_engine("likelihood")
+  e <- method_selection("likelihood")
   a <- nmar(y ~ x1 + x2 | x2, d, e)
   expect_equal(a$y_hat, 0.8735353, tolerance = 1e-6)
   for (shift in c(200, 2020, 5000)) {             # failed from 200 on
@@ -200,7 +200,7 @@ test_that("the likelihood estimator does not depend on the origin of the outcome
     expect_equal(unname(coef(b)[-1]), unname(coef(a)[-1]), tolerance = 1e-5)
   }
   # another link
-  p <- selection_engine("likelihood", link = "probit")
+  p <- method_selection("likelihood", link = "probit")
   a <- nmar(y ~ x1 + x2 | x2, d, p)
   d$z <- d$y + 2020
   b <- nmar(z ~ x1 + x2 | x2, d, p)
@@ -239,32 +239,32 @@ test_that("variable names that need backticks work", {
     q
   }
   fb <- `my y` ~ `my x` + `x 2` | `x 2`
-  q <- same(calib_engine(), y ~ x1 + x2 | x2, fb)
+  q <- same(method_calib(), y ~ x1 + x2 | x2, fb)
   expect_identical(q$estimate_name, "my y")
   expect_named(coef(q), c("(Intercept)", "`my y`", "`x 2`"))
   expect_output(print(q), "Mean of my y: ")
-  same(tilt_engine(), y ~ x1 + x2 | x2, fb)
-  same(selection_engine(imputation = TRUE), y ~ x1 + x2 | x2, fb)
-  same(selection_engine("likelihood"), y ~ x1 + x2 | x2, fb)
-  same(selection_engine("heckman"), y ~ x1 | x1 + x2, `my y` ~ `my x` | `my x` + `x 2`)
-  same(calib_engine(), y ~ x1 + g | x2, `my y` ~ `my x` + `a g` | `x 2`)
-  same(categorical_engine(), k ~ a + h | h, `the k` ~ `an a` + `is h` | `is h`)
+  same(method_exptilt(), y ~ x1 + x2 | x2, fb)
+  same(method_selection(imputation = TRUE), y ~ x1 + x2 | x2, fb)
+  same(method_selection("likelihood"), y ~ x1 + x2 | x2, fb)
+  same(method_selection("heckman"), y ~ x1 | x1 + x2, `my y` ~ `my x` | `my x` + `x 2`)
+  same(method_calib(), y ~ x1 + g | x2, `my y` ~ `my x` + `a g` | `x 2`)
+  same(method_exptilt_categorical(), k ~ a + h | h, `the k` ~ `an a` + `is h` | `is h`)
   fullb <- setNames(s$full, c("my y", "my x", "x 2"))
   set.seed(2)
-  p <- nmar(y ~ x1 + x2, d, mbc_engine(list(~ y + x2, ~ x1 + x2), s$full, bootstrap_reps = 3))
+  p <- nmar(y ~ x1 + x2, d, method_multibc(list(~ y + x2, ~ x1 + x2), s$full, bootstrap_reps = 3))
   set.seed(2)
-  q <- nmar(`my y` ~ `my x` + `x 2`, b, mbc_engine(list(~ `my y` + `x 2`, ~ `my x` + `x 2`),
+  q <- nmar(`my y` ~ `my x` + `x 2`, b, method_multibc(list(~ `my y` + `x 2`, ~ `my x` + `x 2`),
                                                   fullb, bootstrap_reps = 3))
   expect_equal(c(q$y_hat, se(q)), c(p$y_hat, se(p)), tolerance = 1e-10)
-  same(multirobust_engine(model_pair(~ y + x2, ~ x1 + x2), bootstrap_reps = 3), y ~ x1 + x2,
+  same(method_multirobust(model_pair(~ y + x2, ~ x1 + x2), bootstrap_reps = 3), y ~ x1 + x2,
        `my y` ~ `my x` + `x 2`,
-       multirobust_engine(model_pair(~ `my y` + `x 2`, ~ `my x` + `x 2`), bootstrap_reps = 3))
+       method_multirobust(model_pair(~ `my y` + `x 2`, ~ `my x` + `x 2`), bootstrap_reps = 3))
 })
 
-test_that("mbc_engine() refuses response models that are the same or have no covariates", {
+test_that("method_multibc() refuses response models that are the same or have no covariates", {
   s <- rev_names()
   run <- function(resp, ...) {
-    nmar(y ~ x1 + x2, s$d, mbc_engine(resp, s$full, bootstrap_reps = 0, ...))
+    nmar(y ~ x1 + x2, s$d, method_multibc(resp, s$full, bootstrap_reps = 0, ...))
   }
   expect_error(run(list(~ y + x2, ~ x2 + y)), "Response models 1 and 2 are the same")
   expect_error(run(list(a = ~ x1 + x2, b = ~ y + x2, c = ~ x2 + x1)),
@@ -285,22 +285,22 @@ test_that("formulas may use objects that are not columns of the data", {
   d$x2p <- d$x2 / pi
   k0 <- pi                                        # not in the frame where the formula is made
   inside <- function(e) nmar(y ~ x1 + I(x2 / k0) | I(x2 / k0), d, e)
-  for (e in list(calib_engine(), tilt_engine(), selection_engine("likelihood"))) {
+  for (e in list(method_calib(), method_exptilt(), method_selection("likelihood"))) {
     a <- nmar(y ~ x1 + x2p | x2p, d, e)
     b <- nmar(y ~ x1 + I(x2 / pi) | I(x2 / pi), d, e)
     expect_equal(c(b$y_hat, se(b)), c(a$y_hat, se(a)), tolerance = 1e-8)
     expect_equal(inside(e)$y_hat, a$y_hat, tolerance = 1e-8)
   }
   full <- s$full
-  mbc <- function(m) nmar(y ~ x1 + x2, d, mbc_engine(m, full, bootstrap_reps = 0))$y_hat
+  mbc <- function(m) nmar(y ~ x1 + x2, d, method_multibc(m, full, bootstrap_reps = 0))$y_hat
   expect_equal(mbc(list(~ y + I(x2 / pi), ~ x1 + x2)), mbc(list(~ y + x2, ~ x1 + x2)),
                tolerance = 1e-8)
-  mr <- function(m) nmar(y ~ x1 + x2, d, multirobust_engine(m, bootstrap_reps = 0))$y_hat
+  mr <- function(m) nmar(y ~ x1 + x2, d, method_multirobust(m, bootstrap_reps = 0))$y_hat
   expect_equal(mr(model_pair(~ y + I(x2 / k0), ~ x1 + x2)), mr(model_pair(~ y + x2, ~ x1 + x2)),
                tolerance = 1e-8)
   # a name that is neither a column nor data is still reported, also if a function has it
-  expect_error(nmar(y ~ x1 | zz, d, calib_engine()), "not found in `data`: zz")
-  expect_error(nmar(y ~ x1 + t | t, d, calib_engine()), "not found in `data`: t")
+  expect_error(nmar(y ~ x1 | zz, d, method_calib()), "not found in `data`: zz")
+  expect_error(nmar(y ~ x1 + t | t, d, method_calib()), "not found in `data`: t")
   expect_error(mbc(list(~ y + zz, ~ x1 + x2)), "not found in `data`: zz")
 })
 
@@ -312,8 +312,8 @@ test_that("the outcome can be a long expression", {
   d$yy <- d$y / 2
   f <- I((a_long_name_of_the_outcome + another_long_name_of_a_shift + 0) / (1 + 1)) ~ x1 + x2 | x2
   expect_gt(nchar(paste(deparse(f[[2]]), collapse = "")), 70)
-  for (e in list(calib_engine(), tilt_engine(), selection_engine("likelihood"),
-                 selection_engine(imputation = TRUE))) {
+  for (e in list(method_calib(), method_exptilt(), method_selection("likelihood"),
+                 method_selection(imputation = TRUE))) {
     a <- nmar(yy ~ x1 + x2 | x2, d, e)
     b <- nmar(f, d, e)
     expect_equal(c(b$y_hat, se(b)), c(a$y_hat, se(a)), tolerance = 1e-8)
@@ -324,8 +324,8 @@ test_that("the outcome can be a long expression", {
   full$a_long_name_of_the_outcome <- full$yy <- full$y
   full$yy <- full$y / 2
   full$another_long_name_of_a_shift <- 0
-  a <- nmar(yy ~ x1 + x2, d, mbc_engine(list(~ yy + x2), full, bootstrap_reps = 0))
-  b <- nmar(g, d, mbc_engine(m, full, bootstrap_reps = 0))
+  a <- nmar(yy ~ x1 + x2, d, method_multibc(list(~ yy + x2), full, bootstrap_reps = 0))
+  b <- nmar(g, d, method_multibc(m, full, bootstrap_reps = 0))
   expect_equal(b$y_hat, a$y_hat, tolerance = 1e-8)
 })
 
@@ -337,8 +337,8 @@ test_that("infinite values are reported by name", {
     d[[v]][i] <- Inf
     d
   }
-  engines <- list(calib_engine(), tilt_engine(), tilt_engine("riddles"), selection_engine(),
-                  selection_engine("likelihood"), el_engine())
+  engines <- list(method_calib(), method_exptilt(), method_exptilt("riddles"), method_selection(),
+                  method_selection("likelihood"), method_el())
   for (e in engines) {
     expect_error(nmar(y ~ x1 + x2 | x2, bad("y"), e), "Infinite values in: y")
     expect_error(nmar(y ~ x1 + x2 | x2, bad("x1"), e), "Infinite values in: x1")
@@ -346,14 +346,14 @@ test_that("infinite values are reported by name", {
     expect_error(nmar(y ~ x1 + x2 | x2, bad("x1", which(is.na(d$y))[2]), e),
                  "Infinite values in: x1")
   }
-  expect_error(nmar(y ~ x1 | x1 + x2, bad("x2"), selection_engine("heckman")),
+  expect_error(nmar(y ~ x1 | x1 + x2, bad("x2"), method_selection("heckman")),
                "Infinite values in: x2")
-  expect_error(nmar(k ~ x1 + h | h, bad("x1"), categorical_engine()), "Infinite values in: x1")
+  expect_error(nmar(k ~ x1 + h | h, bad("x1"), method_exptilt_categorical()), "Infinite values in: x1")
   mbc <- function(d, v = s$full) {
-    nmar(y ~ x1 + x2, d, mbc_engine(list(~ y + x2, ~ x1 + x2), v, bootstrap_reps = 0))
+    nmar(y ~ x1 + x2, d, method_multibc(list(~ y + x2, ~ x1 + x2), v, bootstrap_reps = 0))
   }
   mr <- function(d) {
-    nmar(y ~ x1, d, multirobust_engine(model_pair(~ y + x2, ~ x1 + x2), bootstrap_reps = 0))
+    nmar(y ~ x1, d, method_multirobust(model_pair(~ y + x2, ~ x1 + x2), bootstrap_reps = 0))
   }
   for (v in c("y", "x1", "x2")) {
     expect_error(mbc(bad(v)), paste("Infinite values in:", v))
@@ -373,13 +373,13 @@ test_that("a factor with one category among respondents is reported", {
   d$g2 <- factor(ifelse(is.na(d$y) & seq_len(600) %% 3 == 0, "b", "a"))
   d$c2 <- as.character(d$g2)
   msg <- "has one category among respondents"
-  for (e in list(calib_engine(), tilt_engine(), selection_engine(),
-                 selection_engine("likelihood"))) {
+  for (e in list(method_calib(), method_exptilt(), method_selection(),
+                 method_selection("likelihood"))) {
     expect_error(nmar(y ~ x1 + x2 | g2, d, e), paste("g2", msg))
     expect_error(nmar(y ~ x1 + x2 | c2, d, e), paste("c2", msg))
   }
-  expect_error(nmar(k ~ a + x2 | g2, d, categorical_engine()), paste("g2", msg))
-  expect_error(nmar(y ~ x1 | x1 + g2, d, selection_engine("heckman")), paste("g2", msg))
+  expect_error(nmar(k ~ a + x2 | g2, d, method_exptilt_categorical()), paste("g2", msg))
+  expect_error(nmar(y ~ x1 | x1 + g2, d, method_selection("heckman")), paste("g2", msg))
 })
 
 test_that("two-phase designs are refused with a clear message", {
@@ -389,8 +389,8 @@ test_that("two-phase designs are refused with a clear message", {
   d$second <- rep(c(TRUE, TRUE, FALSE), 200)
   for (m in c("full", "simple")) {
     tp <- survey::twophase(id = list(~id, ~id), subset = ~second, data = d, method = m)
-    for (e in list(calib_engine(), tilt_engine(), el_engine(), exptilt_engine(),
-                   induced_logit_engine())) {
+    for (e in list(method_calib(), method_exptilt(), method_el(),
+                   method_induced_logit())) {
       expect_error(nmar(y ~ x1 + x2 | x2, tp, e), "Two-phase designs are not supported")
     }
   }
@@ -411,24 +411,24 @@ test_that("a factor level that the data do not have, as left by subset(), does n
     expect_equal(c(b$y_hat, se(b)), c(a$y_hat, se(a)), tolerance = 1e-10)
     expect_identical(names(coef(b)), sub("gd", "gu", names(coef(a))))
   }
-  for (e in list(calib_engine(), tilt_engine(), tilt_engine("riddles"), selection_engine(),
-                 selection_engine("likelihood"))) {
+  for (e in list(method_calib(), method_exptilt(), method_exptilt("riddles"), method_selection(),
+                 method_selection("likelihood"))) {
     same(e, y ~ x1 + x2 | gd, y ~ x1 + x2 | gu)   # in the response model
     same(e, y ~ x2 + gd | x2, y ~ x2 + gu | x2)   # instrument
   }
-  same(categorical_engine(), k ~ a + gd | gd, k ~ a + gu | gu)
-  same(selection_engine("heckman"), y ~ x1 + gd | x1 + x2 + gd, y ~ x1 + gu | x1 + x2 + gu)
+  same(method_exptilt_categorical(), k ~ a + gd | gd, k ~ a + gu | gu)
+  same(method_selection("heckman"), y ~ x1 + gd | x1 + x2 + gd, y ~ x1 + gu | x1 + x2 + gu)
   full <- s$full
   full$gd <- factor(ifelse(full$x1 > 0, "a", "b"))
   full$gu <- factor(full$gd, levels = c("none", "a", "b"))
-  a <- nmar(y ~ x1 + x2 + gd, d, mbc_engine(list(~ y + gd, ~ x1 + x2), full, bootstrap_reps = 0))
-  b <- nmar(y ~ x1 + x2 + gu, d, mbc_engine(list(~ y + gu, ~ x1 + x2), full, bootstrap_reps = 0))
+  a <- nmar(y ~ x1 + x2 + gd, d, method_multibc(list(~ y + gd, ~ x1 + x2), full, bootstrap_reps = 0))
+  b <- nmar(y ~ x1 + x2 + gu, d, method_multibc(list(~ y + gu, ~ x1 + x2), full, bootstrap_reps = 0))
   expect_equal(b$y_hat, a$y_hat, tolerance = 1e-10)
   mr <- function(g) {
     f <- as.formula(paste("~ y +", g))
     o <- as.formula(paste("~ x1 + x2 +", g))
     nmar(as.formula(paste("y ~ x1 + x2 +", g)), d,
-         multirobust_engine(model_pair(f, o), bootstrap_reps = 0))$y_hat
+         method_multirobust(model_pair(f, o), bootstrap_reps = 0))$y_hat
   }
   expect_equal(mr("gu"), mr("gd"), tolerance = 1e-10)
 })
@@ -443,7 +443,7 @@ test_that("the multinomial logit model does not depend on the origin of the cova
   y[runif(n) > plogis(1.5 - 0.5 * y + 0.3 * x2)] <- NA
   d <- data.frame(x1, x2, k = cut(y, quantile(y, 0:3 / 3, na.rm = TRUE), c("a", "b", "c"),
                                   include.lowest = TRUE))
-  e <- categorical_engine("logit")
+  e <- method_exptilt_categorical("logit")
   a <- nmar(k ~ x1 + x2 | x2, d, e)
   expect_equal(a$y_hat, c(0.307455, 0.246051, 0.446494), tolerance = 1e-5)
   for (s in list(c(1000, 1000), c(2000, 2020), c(1e4, -1e4))) {   # "separation" before

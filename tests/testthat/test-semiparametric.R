@@ -8,15 +8,15 @@ semi_data <- function(n = 600, seed = 1) {
   d$y <- ifelse(runif(n) < plogis(d$g - 0.5 * d$y0), d$y0, NA)
   d
 }
-semi <- function(f, d, ...) nmar(f, d, engine = semiparametric_engine(...))
+semi <- function(f, d, ...) nmar(f, d, method = method_semiparametric(...))
 
 test_that("without covariates of the response model it is the score of Morikawa and Kim", {
   d <- semi_data()
   for (D in list(d, survey::svydesign(~1, strata = ~st, weights = ~w, data = d))) {
     a <- semi(y ~ z + u, D)
-    b <- nmar(y ~ z + u, D, engine = tilt_engine("morikawa"))
+    b <- nmar(y ~ z + u, D, method = method_exptilt("morikawa"))
     if (is.data.frame(D)) expect_equal(a$y_hat, b$y_hat, tolerance = 1e-5)
-    # with weights the working models differ: tilt_engine() fits it without weights
+    # with weights the working models differ: method_exptilt() fits it without weights
     expect_equal(a$y_hat, b$y_hat, tolerance = 0.01)
     expect_equal(a$se, b$se, tolerance = 0.1)
     expect_equal(coef(a)[["y"]], coef(b)[["y"]], tolerance = 0.05)
@@ -124,14 +124,14 @@ test_that("weights, designs and binary outcomes", {
   d <- semi_data()
   one <- survey::svydesign(~1, weights = ~w, data = d)
   a <- semi(y ~ z + u | u, one)
-  b <- nmar(y ~ z + u | u, d, engine = semiparametric_engine(), weights = d$w)
+  b <- nmar(y ~ z + u | u, d, method = method_semiparametric(), weights = d$w)
   expect_equal(c(a$y_hat, a$se), c(b$y_hat, b$se))
   # units repeated instead of weights
   d$k <- rep(1:2, length.out = nrow(d))
   long <- d[rep(seq_len(nrow(d)), d$k), ]
-  e <- semiparametric_engine(bandwidth = 0.05)
-  a <- nmar(y ~ z + u | u, survey::svydesign(~1, weights = ~k, data = d), engine = e)
-  b <- nmar(y ~ z + u | u, long, engine = e)
+  e <- method_semiparametric(bandwidth = 0.05)
+  a <- nmar(y ~ z + u | u, survey::svydesign(~1, weights = ~k, data = d), method = e)
+  b <- nmar(y ~ z + u | u, long, method = e)
   expect_equal(a$y_hat, b$y_hat, tolerance = 1e-6)
   d$b <- as.numeric(d$y > 1)
   f <- semi(b ~ z + u | u, d)
@@ -181,14 +181,14 @@ test_that("print, unusable input and tools", {
   few <- d
   few$y[-which(!is.na(d$y))[1:4]] <- NA
   expect_error(semi(y ~ z + u | u, few), "Too few respondents")
-  for (b in list(0, -1, 2, NA, "a", c(0.1, 0.2))) expect_error(semiparametric_engine(b), "bandwidth")
+  for (b in list(0, -1, 2, NA, "a", c(0.1, 0.2))) expect_error(method_semiparametric(b), "bandwidth")
   d2 <- d
   d2$y[d2$a == "k" & d2$st == 2] <- NA
   expect_error(semi(y ~ z | a + factor(st), d2), "no respondents with a = k, factor(st) = 2", fixed = TRUE)
   d2 <- d
   d2$z[which(is.na(d$y))[1]] <- NA
   expect_error(semi(y ~ z + u | u, d2), "missing values in z")
-  expect_error(nmar_diagnostics(semi(y ~ z | a, d)), "semiparametric_engine()", fixed = TRUE)
+  expect_error(nmar_diagnostics(semi(y ~ z | a, d)), "method_semiparametric()", fixed = TRUE)
   d2 <- d
   d2$y[d2$u > 0.5] <- NA
   expect_warning(semi(y ~ z + u | u, d2), "fewer than 3 respondents with similar values of u")

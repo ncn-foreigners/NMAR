@@ -1,4 +1,4 @@
-#' Empirical likelihood engine for NMAR
+#' Empirical likelihood
 #'
 #' Estimates a population mean under nonignorable nonresponse by empirical likelihood
 #' (Qin, Leung and Shao, 2002). No model for the outcome is needed. Use it with
@@ -26,7 +26,7 @@
 #' \eqn{k_i > 0} reproduce the population size and the auxiliary means, and the response
 #' coefficients minimize an empirical likelihood distance of \eqn{k_i} from 1. With as
 #' many auxiliary variables as response coefficients besides the intercept all
-#' \eqn{k_i = 1}, and the result equals \code{\link{calib_engine}}. The mean is divided
+#' \eqn{k_i = 1}, and the result equals \code{\link{method_calib}}. The mean is divided
 #' by the sum of the weights.
 #'
 #' For data frames this is the estimator of Qin, Leung and Shao (2002). For survey
@@ -84,7 +84,7 @@
 #' @param start List with \code{beta}, a named vector of starting values of the response
 #'   coefficients. Those not given start at 0.
 #'
-#' @return An engine object for \code{\link{nmar}}.
+#' @return An object for the argument \code{method} of \code{\link{nmar}}.
 #' @references
 #' Qin, J., Leung, D., and Shao, J. (2002). Estimation with survey data under
 #' nonignorable nonresponse or informative sampling. Journal of the American Statistical
@@ -96,8 +96,8 @@
 #'
 #' Wu, C. (2005). Algorithms and R codes for the pseudo empirical likelihood method
 #' in survey sampling. Survey Methodology, 31(2), 239-243.
-#' @seealso \code{\link{calib_engine}}, \code{\link{tilt_engine}},
-#'   \code{\link{selection_engine}}
+#' @seealso \code{\link{method_calib}}, \code{\link{method_exptilt}},
+#'   \code{\link{method_selection}}
 #' @examples
 #' set.seed(1)
 #' x1 <- rnorm(1000)
@@ -106,20 +106,20 @@
 #' y <- 1 + x1 + x2 + x3 + rnorm(1000)
 #' y[runif(1000) > plogis(1.5 - 0.5 * y)] <- NA
 #' d <- data.frame(y, x1, x2, x3)
-#' fit <- nmar(y ~ x1 + x2 + x3 | x1, d, engine = el_engine())
+#' fit <- nmar(y ~ x1 + x2 + x3 | x1, d, method = method_el())
 #' summary(fit)
 #'
 #' # Known population means
 #' nmar(y ~ x1 + x2 + x3 | x1, d,
-#'      engine = el_engine(auxiliary_means = c(x1 = 0, x2 = 0, x3 = 0)))
+#'      method = method_el(auxiliary_means = c(x1 = 0, x2 = 0, x3 = 0)))
 #'
 #' if (requireNamespace("survey", quietly = TRUE)) {
 #'   des <- survey::svydesign(ids = ~1, weights = rep(50, 1000), data = d)
-#'   nmar(y ~ x1 + x2 + x3 | x1, des, engine = el_engine())
+#'   nmar(y ~ x1 + x2 + x3 | x1, des, method = method_el())
 #' }
 #' @keywords engine
 #' @export
-el_engine <- function(
+method_el <- function(
     standardize = TRUE,
     trim_cap = Inf,
     on_failure = c("return", "error"),

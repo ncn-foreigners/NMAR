@@ -146,7 +146,7 @@ el_prepare_inputs <- function(formula,
     rhs2_vars_explicit <- setdiff(all.vars(rhs2_expr), ".")
     if (outcome_source %in% rhs2_vars_explicit || outcome_label %in% rhs2_vars_explicit) {
       stop(
-        "Outcome cannot appear in missingness predictors; encode its effect via the left-hand side.",
+        "Outcome cannot appear in missingness predictors, except on its own (y ~ x1 + x2 | y + x2).",
         call. = FALSE
       )
     }
@@ -155,7 +155,7 @@ el_prepare_inputs <- function(formula,
 
     if (any(colnames(rhs2_mat_full) %in% outcome_names)) {
       stop(
-        "Outcome cannot appear in missingness predictors; encode its effect via the left-hand side.",
+        "Outcome cannot appear in missingness predictors, except on its own (y ~ x1 + x2 | y + x2).",
         call. = FALSE
       )
     }

@@ -2,7 +2,7 @@
 title: "Empirical Likelihood Theory for NMAR"
 description: >
   The empirical likelihood estimator of Qin, Leung and Shao (2002) as computed by
-  el_engine(): likelihood, solution, survey weights and standard errors.
+  method_el(): likelihood, solution, survey weights and standard errors.
 output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Empirical Likelihood Theory for NMAR}
@@ -10,7 +10,7 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-This article describes what `el_engine()` computes. For usage see the article "Empirical
+This article describes what `method_el()` computes. For usage see the article "Empirical
 Likelihood".
 
 ## Notation
@@ -90,12 +90,12 @@ $$
 ### Number of auxiliary variables
 
 - **Fewer totals than coefficients:** $\beta$ is not identified. Infinitely many response models
-  reproduce the totals. The engine returns `NA` with a warning.
+  reproduce the totals. The method returns `NA` with a warning.
 - **As many:** all $k_i = 1$, and $\beta$ solves $\sum_{R_i = 1} a_i c_i = T$. This is
-  calibration weighting, `calib_engine()`.
+  calibration weighting, `method_calib()`.
 - **More:** the extra totals make $\beta$ more precise. They also give a test of the response
   model (`fit$diagnostics$test`): $2 P(\hat\beta)$ is approximately $\chi^2$ for a random sample
-  with known means. For other cases the engine uses a test based on the variance of the
+  with known means. For other cases the method uses a test based on the variance of the
   totals.
 
 Counted here are linearly independent columns of $c_i$, the constant included.
@@ -104,7 +104,7 @@ Counted here are linearly independent columns of $c_i$, the constant included.
 
 $P$ can have several local minima, and with as many totals as coefficients the equations can
 have several solutions. This happens mostly with a skewed outcome: a strong effect of $y$ can then
-put a large part of the weight on a few units. The engine uses the solution found from
+put a large part of the weight on a few units. The method uses the solution found from
 response at random and gives a warning. In simulations it was nearer to the truth than the
 solution with the highest likelihood. All solutions found are in `fit$diagnostics$roots`.
 
@@ -167,7 +167,7 @@ longer reproduced exactly.
 - `constraint_sum_aux`: weighted mean of $x_i - \mu$, should be 0,
 - `weight_max_share`, `weight_top5_share`, `weight_ess`: concentration of the weights,
 - `auxiliary_inconsistency_max_z`: distance of $\mu$ from the respondents' mean in standard
-  deviations. Above 8 the engine warns (`options(nmar.el_aux_z_threshold = )`),
+  deviations. Above 8 the method warns (`options(nmar.el_aux_z_threshold = )`),
 - `roots`: all solutions, if there are several,
 - `test`: test of the extra totals.
 
@@ -175,7 +175,7 @@ longer reproduced exactly.
 
 | File | Content |
 |---|---|
-| `R/engines_el_engine.R` | `el_engine()` |
+| `R/engines_el_engine.R` | `method_el()` |
 | `R/engines_el_impl_input.R`, `R/engines_el_impl_auxiliaries.R` | formula, model matrices, auxiliary means, strata |
 | `R/engines_el_impl_core.R` | calibration variables, checks, trimming, bootstrap |
 | `R/method_el.R` | several starts, standard errors, ratio test |

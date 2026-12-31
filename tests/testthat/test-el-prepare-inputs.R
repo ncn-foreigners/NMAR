@@ -109,15 +109,15 @@ test_that("response intercept is retained even when formula uses +0", {
 
 test_that("respondents-only data frame requires n_total", {
   df <- data.frame(Y_miss = 1:4)
-  eng <- el_engine(variance_method = "none")
+  eng <- method_el(variance_method = "none")
   expect_error(
-    nmar(Y_miss ~ 1, data = df, engine = eng),
+    nmar(Y_miss ~ 1, data = df, method = eng),
     "Respondents-only data detected",
     fixed = FALSE
   )
-  eng_with_total <- el_engine(variance_method = "none", n_total = 100)
+  eng_with_total <- method_el(variance_method = "none", n_total = 100)
   expect_warning(
-    expect_s3_class(nmar(Y_miss ~ 1, data = df, engine = eng_with_total), "nmar_result_el"),
+    expect_s3_class(nmar(Y_miss ~ 1, data = df, method = eng_with_total), "nmar_result_el"),
     "not identified"
   )
 })

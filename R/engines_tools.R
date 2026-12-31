@@ -2,8 +2,8 @@
 #
 # The functions ps_*() in core_*.R work on objects of class "ps_nmar". .as_ps() makes
 # one from a result of nmar(). It differs from a fit of the internal ps_nmar():
-#   engine       "calib", "el", "tilt", "selection" (estimator "calibration"),
-#                "likelihood" or "heckman" (the other estimators of selection_engine());
+#   engine       "calib", "el", "exptilt", "selection" (estimator "calibration"),
+#                "likelihood" or "heckman" (the other estimators of method_selection());
 #   estimates,   have one element, `mean`: the mean that nmar() reports, not the three
 #   se           means Y1, Y2 and Y3;
 #   refits       use the equations of the engine: .tool_solve() for the parameters,
@@ -13,19 +13,19 @@
 # because direct effects on response (d$dX) are defined for columns of d$X.
 
 .tool_engines <- list(
-  response = c("calib", "el", "tilt", "selection"),
-  first = c("calib", "el", "tilt", "selection", "likelihood"),
-  outcome = c("tilt", "selection"),
-  draws = c("tilt", "selection", "likelihood", "heckman"),
-  all = c("calib", "el", "tilt", "selection", "likelihood", "heckman"))
+  response = c("calib", "el", "exptilt", "selection"),
+  first = c("calib", "el", "exptilt", "selection", "likelihood"),
+  outcome = c("exptilt", "selection"),
+  draws = c("exptilt", "selection", "likelihood", "heckman"),
+  all = c("calib", "el", "exptilt", "selection", "likelihood", "heckman"))
 
 .engine_label <- function(e) {
-  c(calib = "calib_engine()", el = "el_engine()", tilt = "tilt_engine()",
-    selection = "selection_engine(estimator = \"calibration\")",
-    likelihood = "selection_engine(estimator = \"likelihood\")",
-    heckman = "selection_engine(estimator = \"heckman\")",
-    categorical = "categorical_engine()", mbc = "mbc_engine()",
-    multirobust = "multirobust_engine()", semiparametric = "semiparametric_engine()")[e]
+  c(calib = "method_calib()", el = "method_el()", exptilt = "method_exptilt()",
+    selection = "method_selection(estimator = \"calibration\")",
+    likelihood = "method_selection(estimator = \"likelihood\")",
+    heckman = "method_selection(estimator = \"heckman\")",
+    exptilt_categorical = "method_exptilt_categorical()", multibc = "method_multibc()",
+    multirobust = "method_multirobust()", semiparametric = "method_semiparametric()")[e]
 }
 
 # Name of the engine as in .tool_engines, NA for engines without a fit of fit.R.
@@ -46,12 +46,16 @@
   if (!e %in% engines) {
     stop(tool, " ", if (!"calib" %in% engines) "needs an outcome model. It ",
          "works with results of ", paste(.engine_label(engines), collapse = ", "),
-         ", not of ", if (is.na(e)) "this engine" else .engine_label(e), ".",
+         ", not of ", if (is.na(e)) "this method" else .engine_label(e), ".",
          call. = FALSE)
   }
   fit <- object$extra$fit
   if (is.null(fit)) {
     stop("nmar() has no estimate: ", object$diagnostics$message, ".", call. = FALSE)
+  }
+  if (identical(fit$options$expectation, "fractional")) {
+    stop(tool, " needs method_exptilt(expectation = \"quadrature\"): the fractional weights ",
+         "give no distribution for nonrespondents and no analytic variances.", call. = FALSE)
   }
   x <- fit$input
   if (isTRUE(object$weights_info$trimmed_fraction > 0)) {
@@ -59,10 +63,10 @@
             "without trimming.", call. = FALSE)
   }
   des <- x$des
-  if (is.null(des) && !is.null(object$sample$design)) {  # el_engine() without variance
+  if (is.null(des) && !is.null(object$sample$design)) {  # method_el() without variance
     des <- .read_design(object$sample$design)$des
   }
-  o <- switch(e, calib = , el = .ps_calib(fit, x, e), tilt = .ps_tilt(fit, x),
+  o <- switch(e, calib = , el = .ps_calib(fit, x, e), exptilt = .ps_tilt(fit, x),
               selection = .ps_selection(fit, x), .ps_likelihood(fit, x, e))
   d <- o$d
   ynm <- object$estimate_name
@@ -197,7 +201,7 @@
   one <- function() {
     e <- object$engine
     if (is.null(e) || e == "selection") return(.fit_core(d, ctl, start))
-    s <- if (e == "tilt") {
+    s <- if (e == "exptilt") {
       f <- d$fam$fit(d$X, d$y, d$m)
       if (!f$conv) return(no)
       start[.idx_theta(d)] <- f$phi
@@ -220,7 +224,7 @@
   if (is.null(e)) return(.estimators(xi, d, nr, "mean")[1:3])
   c(mean = if (e == "selection") {
     .estimators(xi, d, nr, "mean")[[object$which]]
-  } else if (e != "tilt") {
+  } else if (e != "exptilt") {
     a <- .a_obs(xi, d) * .el_k(xi, d)
     sum(a * d$y) / sum(a)
   } else if (is.null(d$score)) {
@@ -249,7 +253,7 @@
     o$se[] <- f$se[[match(o$which, c("Y1", "Y2", "Y3"))]]
     o$informative_test <- f$informative_test
     P <- .sand_parts(xi, d, nr, o$design)
-  } else if (o$engine == "tilt") {
+  } else if (o$engine == "exptilt") {
     f <- .tilt_result(list(d = d, nr = nr, xi = xi, coefficients = xi[.idx_gamma(d)]),
                       seq_len(d$Q + 1L), list(y_name = o$ynm, des = o$design))
     o$estimates[] <- f$mean_y
@@ -280,8 +284,8 @@
   nr <- o$nr
   xi <- unname(o$xi)
   m <- o$estimates[["mean"]]
-  if (o$engine == "tilt" && !is.null(d$score)) return(c(.row_mk(xi, d, nr), origin = 0))
-  if (o$engine %in% c("tilt", "selection")) {
+  if (o$engine == "exptilt" && !is.null(d$score)) return(c(.row_mk(xi, d, nr), origin = 0))
+  if (o$engine %in% c("exptilt", "selection")) {
     k <- o$which %||% "Y2"
     r <- .mean_rows(xi, d, nr, o$parts)$rows[[k]]
     return(c(r, origin = if (k == "Y1" && o$parts$own_N) m else 0))
@@ -309,8 +313,8 @@
 #' Predicted values and residuals for NMAR results
 #'
 #' Expected values of the outcome and response probabilities given the covariates, and
-#' residuals of respondents, for engines with an outcome model:
-#' \code{\link{tilt_engine}} and \code{\link{selection_engine}}.
+#' residuals of respondents, for methods with an outcome model:
+#' \code{\link{method_exptilt}} and \code{\link{method_selection}}.
 #'
 #' @details
 #' The response model contains the outcome. Given the covariates only, the response
@@ -325,8 +329,8 @@
 #' The outcome is on the scale of the model: if the formula has \code{log(y)}, these are
 #' values of \code{log(y)}.
 #'
-#' @param object Result of \code{\link{nmar}} with \code{tilt_engine()} or
-#'   \code{selection_engine()}.
+#' @param object Result of \code{\link{nmar}} with \code{method_exptilt()} or
+#'   \code{method_selection()}.
 #' @param newdata Data frame with the covariates of both models. By default the data of
 #'   the fit.
 #' @param type For \code{predict()} the expected value of the outcome of
@@ -346,7 +350,7 @@
 #' d <- data.frame(x1 = rnorm(500), x2 = rnorm(500))
 #' d$y <- 1 + d$x1 + d$x2 + rnorm(500)
 #' d$y[runif(500) > plogis(1.5 - 0.5 * d$y)] <- NA
-#' fit <- nmar(y ~ x1 + x2 | x2, d, engine = tilt_engine())
+#' fit <- nmar(y ~ x1 + x2 | x2, d, method = method_exptilt())
 #' head(cbind(d, predicted = predict(fit), p = predict(fit, type = "response")))
 #' predict(fit, data.frame(x1 = 0:1, x2 = 0))
 #' hist(residuals(fit, "pit"))

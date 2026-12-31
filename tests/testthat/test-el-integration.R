@@ -3,7 +3,7 @@ set.seed(2025)
 test_that("EL engine runs and returns expected structure (data.frame)", {
   dat <- make_iid_nmar(n = 400, alpha = 0.4, seed = 2025)
   eng <- make_engine(variance_method = "none", auxiliary_means = c(X = 0))
-  expect_warning(res <- nmar(formula = Y_miss ~ X, data = dat, engine = eng), "2 solutions")
+  expect_warning(res <- nmar(formula = Y_miss ~ X, data = dat, method = eng), "2 solutions")
 
   expect_s3_class(res, "nmar_result_el")
   expect_true(res$converged)

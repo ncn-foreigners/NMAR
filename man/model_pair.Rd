@@ -18,7 +18,7 @@ the covariates of the outcome model.}
 respondents.}
 
 \item{link, family}{Link of the response model and family of the outcome model, if
-they are not those of the engine.}
+they are not those of the method.}
 
 \item{x}{A pair of models.}
 
@@ -29,13 +29,13 @@ An object of class \code{nmar_model_pair}.
 }
 \description{
 A response model and an outcome model that belong together, for the list
-\code{pairs} of \code{\link{multirobust_engine}}.
+\code{pairs} of \code{\link{method_multirobust}}.
 }
 \examples{
 model_pair(response = ~ y + x2, outcome = ~ x1 + x2)
 model_pair(~ y + x1, ~ x1, link = "probit", family = Gamma("log"))
 }
 \seealso{
-\code{\link{multirobust_engine}}
+\code{\link{method_multirobust}}
 }
 \keyword{engine}

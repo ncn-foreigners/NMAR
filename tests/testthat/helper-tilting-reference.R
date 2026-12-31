@@ -14,6 +14,7 @@ gh_normal <- function(K) { i <- seq_len(K - 1); J <- matrix(0, K, K); J[cbind(i,
   e <- eigen(J, symmetric = TRUE); list(x = e$values, w = e$vectors[1, ]^2) }
 
 tilt_ref <- function(data, y, outcome, response = ~1, w = NULL, type = c("mk", "rki"), nodes = 30, start = NULL) {
+  testthat::skip_if_not_installed("nleqslv")
   type <- match.arg(type); Y <- data[[y]]; R <- !is.na(Y); Y[!R] <- 0
   if (is.null(w)) w <- rep(1, length(Y))
   X <- model.matrix(outcome, data); V <- model.matrix(response, data); q <- ncol(V); N <- sum(w)
@@ -53,10 +54,4 @@ gen_tilt <- function(n, seed, a1 = 0.3) {
   y <- 1 + 0.5 * x1 + 0.8 * x2 + rnorm(n, 0, 0.8)
   r <- runif(n) < plogis(0.9 + a1 * x1 - 0.5 * y)
   data.frame(y = ifelse(r, y, NA), x1, x2, y0 = y)
-}
-
-fit_tilt <- function(formula, data, ..., stopping_threshold = 1e-8) {
-  nmar(formula, data = data, engine = exptilt_engine(
-    variance_method = "none", stopping_threshold = stopping_threshold, ...
-  ))
 }

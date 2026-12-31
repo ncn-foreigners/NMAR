@@ -94,9 +94,9 @@ test_that("auxiliary_means names match transformed columns (I(X^2))", {
   R <- rbinom(n, 1, plogis(-0.3 + 0.5 * scale(Y_true)[, 1]))
   df <- data.frame(Y_miss = Y_true, X = X)
   df$Y_miss[R == 0] <- NA_real_
-  eng <- el_engine(auxiliary_means = c(`I(X^2)` = 1), variance_method = "none")
+  eng <- method_el(auxiliary_means = c(`I(X^2)` = 1), variance_method = "none")
   expect_silent({
-    fit <- nmar(Y_miss ~ I(X^2), data = df, engine = eng)
+    fit <- nmar(Y_miss ~ I(X^2), data = df, method = eng)
   })
   expect_s3_class(fit, "nmar_result_el")
 })
@@ -132,9 +132,9 @@ test_that("partially mismatched auxiliary_means warn and use only matched names"
   R <- rbinom(n, 1, plogis(-0.3 + 0.6 * scale(Y)[, 1]))
   df <- data.frame(Y_miss = Y, X = X)
   df$Y_miss[R == 0] <- NA_real_
-  eng <- el_engine(auxiliary_means = c(X = 0, foo = 10), variance_method = "none")
+  eng <- method_el(auxiliary_means = c(X = 0, foo = 10), variance_method = "none")
   expect_warning(
-    fit <- nmar(Y_miss ~ X, data = df, engine = eng),
+    fit <- nmar(Y_miss ~ X, data = df, method = eng),
     "Ignoring unused names in 'auxiliary_means'",
     fixed = FALSE
   )
@@ -151,9 +151,9 @@ test_that("nmar errors when auxiliary_means omit required columns", {
   R <- rbinom(n, 1, plogis(-0.3 + 0.4 * scale(Y)[, 1]))
   df <- data.frame(Y_miss = Y, X1 = X1, X2 = X2)
   df$Y_miss[R == 0] <- NA_real_
-  eng <- el_engine(auxiliary_means = c(X1 = 0), variance_method = "none")
+  eng <- method_el(auxiliary_means = c(X1 = 0), variance_method = "none")
   expect_error(
-    nmar(Y_miss ~ X1 + X2, data = df, engine = eng),
+    nmar(Y_miss ~ X1 + X2, data = df, method = eng),
     "auxiliary_means must supply entries",
     fixed = FALSE
   )
@@ -172,9 +172,9 @@ test_that("EL errors early when auxiliaries contain NA (before solver)", {
   idx <- which(!is.na(df$Y_miss))[1]
   df$X[idx] <- NA_real_
 
-  eng <- el_engine(auxiliary_means = c(X = 0), variance_method = "none")
+  eng <- method_el(auxiliary_means = c(X = 0), variance_method = "none")
   expect_error(
-    nmar(Y_miss ~ X, data = df, engine = eng),
+    nmar(Y_miss ~ X, data = df, method = eng),
     regexp = "contains NA values",
     info = "Auxiliary NA should be caught before solver setup"
   )
@@ -189,10 +189,10 @@ test_that("Infeasible/inconsistent auxiliaries trigger a warning and diagnostics
   R <- runif(N) < p
   df <- data.frame(Y_miss = Y, X = X)
   df$Y_miss[!R] <- NA_real_
-  eng <- el_engine(auxiliary_means = c(X = 10), variance_method = "none", on_failure = "return")
+  eng <- method_el(auxiliary_means = c(X = 10), variance_method = "none", on_failure = "return")
   expect_warning(
     expect_warning(
-      fit <- nmar(Y_miss ~ X, data = df, engine = eng),
+      fit <- nmar(Y_miss ~ X, data = df, method = eng),
       regexp = "Auxiliary means appear far from respondents' support"
     ),
     "outside the respondents' range"
@@ -213,9 +213,9 @@ test_that("EL removes auxiliary intercept (+1) silently", {
   df <- data.frame(Y_miss = Y, X = X, Z = Z)
   df$Y_miss[!R] <- NA_real_
 
-  eng <- el_engine(variance_method = "none")
+  eng <- method_el(variance_method = "none")
 
-  f <- function(formula) nmar(formula, data = df, engine = eng)$y_hat
+  f <- function(formula) nmar(formula, data = df, method = eng)$y_hat
   expect_true(is.finite(f(Y_miss ~ X + Z + 1 | Z)))
   expect_equal(f(Y_miss ~ X + Z + 1 | Z), f(Y_miss ~ X + Z | Z))
 })

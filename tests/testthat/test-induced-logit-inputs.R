@@ -94,21 +94,21 @@ test_that("induced-logit missingness model must include intercept", {
 })
 
 test_that("induced-logit standardize must be a TRUE/FALSE scalar", {
-  expect_error(induced_logit_engine(standardize = NA), "standardize")
-  expect_error(induced_logit_engine(standardize = 1), "standardize")
+  expect_error(method_induced_logit(standardize = NA), "standardize")
+  expect_error(method_induced_logit(standardize = 1), "standardize")
 })
 
 test_that("induced-logit survey_design_policy is validated and defaults to strict", {
-  eng_default <- induced_logit_engine()
+  eng_default <- method_induced_logit()
   expect_equal(eng_default$survey_design_policy, "strict")
-  expect_error(induced_logit_engine(survey_design_policy = "bad"), "one of")
+  expect_error(method_induced_logit(survey_design_policy = "bad"), "one of")
 })
 
 test_that("induced-logit keep_fits is validated and defaults to FALSE", {
-  eng_default <- induced_logit_engine()
+  eng_default <- method_induced_logit()
   expect_false(eng_default$keep_fits)
-  expect_error(induced_logit_engine(keep_fits = NA), "keep_fits")
-  expect_error(induced_logit_engine(keep_fits = 1), "keep_fits")
+  expect_error(method_induced_logit(keep_fits = NA), "keep_fits")
+  expect_error(method_induced_logit(keep_fits = 1), "keep_fits")
 })
 
 test_that("induced-logit input validation enforces fully observed and finite covariates", {

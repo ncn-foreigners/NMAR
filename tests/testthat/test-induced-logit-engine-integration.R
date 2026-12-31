@@ -10,8 +10,8 @@ test_that("induced-logit engine runs end-to-end via nmar() (IID, variance_method
   if (all(r == 1L)) r[1] <- 0L
   df <- data.frame(y_miss = ifelse(r == 1L, y, NA_real_), x1 = x1, x2 = x2)
 
-  eng <- induced_logit_engine(variance_method = "none", on_failure = "error")
-  res <- nmar(y_miss ~ x1 + x2 | x1, data = df, engine = eng)
+  eng <- method_induced_logit(variance_method = "none", on_failure = "error")
+  res <- nmar(y_miss ~ x1 + x2 | x1, data = df, method = eng)
 
   expect_s3_class(res, "nmar_result_induced_logit")
   expect_true(res$converged)
@@ -81,13 +81,13 @@ test_that("induced-logit control can force nonconvergence and is surfaced", {
   df <- data.frame(y_miss = ifelse(r == 1L, y, NA_real_), x1 = x1, x2 = x2)
 
 # maxit=1 should fail the missingness GLM convergence check.
-  eng <- induced_logit_engine(
+  eng <- method_induced_logit(
     variance_method = "none",
     on_failure = "return",
     control = list(maxit = 1)
   )
 
-  expect_warning(res <- nmar(y_miss ~ x1 + x2 | x1, data = df, engine = eng), "did not converge")
+  expect_warning(res <- nmar(y_miss ~ x1 + x2 | x1, data = df, method = eng), "did not converge")
   expect_s3_class(res, "nmar_result_induced_logit")
   expect_false(res$converged)
   expect_true(grepl("did not converge", res$diagnostics$message))
@@ -103,12 +103,12 @@ test_that("induced-logit invalid control list is surfaced as a user-facing failu
   r <- il_force_mixed_01(rbinom(n, 1, p))
   df <- data.frame(y_miss = ifelse(r == 1L, y, NA_real_), x1 = x1, x2 = x2)
 
-  eng <- induced_logit_engine(
+  eng <- method_induced_logit(
     variance_method = "none",
     on_failure = "return",
     control = list(maxit = "not-an-integer")
   )
-  expect_warning(res <- nmar(y_miss ~ x1 + x2 | x1, data = df, engine = eng), "Invalid `control`")
+  expect_warning(res <- nmar(y_miss ~ x1 + x2 | x1, data = df, method = eng), "Invalid `control`")
   expect_false(res$converged)
   expect_match(res$diagnostics$message, "Invalid `control` for glm\\.control\\(\\)")
 })
@@ -127,8 +127,8 @@ test_that("induced-logit bootstrap variance works end-to-end (IID)", {
 
   df <- data.frame(y_miss = ifelse(r == 1L, y, NA_real_), x1 = x1, x2 = x2)
 
-  eng <- induced_logit_engine(variance_method = "bootstrap", bootstrap_reps = 30, on_failure = "error")
-  res <- nmar(y_miss ~ x1 + x2 | x1, data = df, engine = eng)
+  eng <- method_induced_logit(variance_method = "bootstrap", bootstrap_reps = 30, on_failure = "error")
+  res <- nmar(y_miss ~ x1 + x2 | x1, data = df, method = eng)
 
   expect_true(res$converged)
   expect_true(is.finite(res$y_hat))
@@ -151,12 +151,12 @@ test_that("induced-logit standardize=TRUE is a pure reparameterization (IID)", {
   if (all(r == 0L)) r[1] <- 1L
   df <- data.frame(y_miss = ifelse(r == 1L, y, NA_real_), x1 = x1, x2 = x2)
 
-  eng0 <- induced_logit_engine(variance_method = "none", standardize = FALSE, on_failure = "error")
-  eng1 <- induced_logit_engine(variance_method = "none", standardize = TRUE, on_failure = "error")
+  eng0 <- method_induced_logit(variance_method = "none", standardize = FALSE, on_failure = "error")
+  eng1 <- method_induced_logit(variance_method = "none", standardize = TRUE, on_failure = "error")
 
 # Keep x1 smaller than the mu-model so mu_hat is not collinear with x1
-  res0 <- nmar(y_miss ~ x1 + x2 | x1, data = df, engine = eng0)
-  res1 <- nmar(y_miss ~ x1 + x2 | x1, data = df, engine = eng1)
+  res0 <- nmar(y_miss ~ x1 + x2 | x1, data = df, method = eng0)
+  res1 <- nmar(y_miss ~ x1 + x2 | x1, data = df, method = eng1)
 
   expect_true(res0$converged)
   expect_true(res1$converged)
@@ -192,8 +192,8 @@ test_that("induced-logit keep_fits=TRUE stores raw fit objects", {
   if (all(r == 0L)) r[1] <- 1L
   df <- data.frame(y_miss = ifelse(r == 1L, y, NA_real_), x1 = x1, x2 = x2)
 
-  eng <- induced_logit_engine(variance_method = "none", keep_fits = TRUE, on_failure = "error")
-  res <- nmar(y_miss ~ x1 + x2 | x1, data = df, engine = eng)
+  eng <- method_induced_logit(variance_method = "none", keep_fits = TRUE, on_failure = "error")
+  res <- nmar(y_miss ~ x1 + x2 | x1, data = df, method = eng)
 
   expect_true(res$converged)
   expect_true(is.list(res$extra$raw))
@@ -213,9 +213,9 @@ test_that("induced-logit on_failure='error' propagates computation errors", {
   if (all(r == 0L)) r[1] <- 1L
   df <- data.frame(y_miss = ifelse(r == 1L, y, NA_real_), x1 = x1, x_dup = x_dup, x2 = x2)
 
-  eng <- induced_logit_engine(variance_method = "none", on_failure = "error")
+  eng <- method_induced_logit(variance_method = "none", on_failure = "error")
   expect_error(
-    nmar(y_miss ~ x1 + x2 | x1 + x_dup, data = df, engine = eng),
+    nmar(y_miss ~ x1 + x2 | x1 + x_dup, data = df, method = eng),
     "rank deficient"
   )
 })

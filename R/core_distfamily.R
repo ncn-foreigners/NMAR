@@ -3,17 +3,17 @@
 #' Further distributions for the outcome model
 #'
 #' Turns a distribution of the package \pkg{distributions3} into a family for \code{family} of
-#' \code{\link{tilt_engine}} and \code{\link{selection_engine}}, for example the negative binomial or
+#' \code{\link{method_exptilt}} and \code{\link{method_selection}}, for example the negative binomial or
 #' the beta distribution.
 #'
 #' @details
 #' The first argument of \code{dist} is the parameter that depends on the covariates. All others are
 #' constants that are estimated, unless they are given in \code{fixed}.
 #'
-#' \strong{Heavy tails.} With \code{tilt_engine()} the distribution of nonrespondents exists only if
+#' \strong{Heavy tails.} With \code{method_exptilt()} the distribution of nonrespondents exists only if
 #' the mean of \eqn{1/p} is finite for given covariates. For the logit link \eqn{\exp(-\gamma_y Y)} must
 #' have a finite mean, \eqn{\gamma_y} the coefficient of the outcome. This fails for heavy tails, such
-#' as the log-normal distribution, if response falls with the outcome. With \code{selection_engine()}
+#' as the log-normal distribution, if response falls with the outcome. With \code{method_selection()}
 #' the distribution exists, but the weighted mean has no finite variance under the same condition. Both
 #' give a warning. For a skewed outcome it is often more plausible that response depends on its
 #' logarithm: write \code{log(y)} in the formula and use \code{\link{nmar_replicate}} for the mean of
@@ -37,7 +37,7 @@
 #' d <- data.frame(x = rnorm(800), v = rbinom(800, 1, 0.5))
 #' d$y <- rnbinom(800, mu = exp(1 + 0.4 * d$x + 0.1 * d$v), size = 2)
 #' d$y[runif(800) > plogis(1.2 - 0.2 * d$y)] <- NA
-#' nmar(y ~ x + v | v, d, engine = tilt_engine(family = nb))
+#' nmar(y ~ x + v | v, d, method = method_exptilt(family = nb))
 #' @keywords engine
 #' @export
 nmar_family <- function(dist, link = "identity", aux = NULL, fixed = NULL,

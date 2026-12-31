@@ -17,9 +17,9 @@ test_that("induced-logit survey.design matches IID when ids=~1 and weights=1", {
   des <- survey::svydesign(ids = ~1, weights = ~1, data = df)
 
   for (standardize in c(FALSE, TRUE)) {
-    eng <- induced_logit_engine(variance_method = "none", standardize = standardize, on_failure = "error")
-    res_df <- nmar(y_miss ~ x1 + x2 | x1, data = df, engine = eng)
-    res_des <- nmar(y_miss ~ x1 + x2 | x1, data = des, engine = eng)
+    eng <- method_induced_logit(variance_method = "none", standardize = standardize, on_failure = "error")
+    res_df <- nmar(y_miss ~ x1 + x2 | x1, data = df, method = eng)
+    res_des <- nmar(y_miss ~ x1 + x2 | x1, data = des, method = eng)
 
     expect_true(res_df$converged)
     expect_true(res_des$converged)
@@ -48,10 +48,10 @@ test_that("induced-logit survey estimate is invariant to global weight scaling",
   df <- data.frame(y_miss = ifelse(r == 1L, y, NA_real_), x1 = x1, x2 = x2, w = w, w2 = 10 * w)
   des1 <- survey::svydesign(ids = ~1, weights = ~w, data = df)
   des2 <- survey::svydesign(ids = ~1, weights = ~w2, data = df)
-  eng <- induced_logit_engine(variance_method = "none", on_failure = "error", keep_fits = TRUE)
+  eng <- method_induced_logit(variance_method = "none", on_failure = "error", keep_fits = TRUE)
 
-  res1 <- nmar(y_miss ~ x1 + x2 | x1, data = des1, engine = eng)
-  res2 <- nmar(y_miss ~ x1 + x2 | x1, data = des2, engine = eng)
+  res1 <- nmar(y_miss ~ x1 + x2 | x1, data = des1, method = eng)
+  res2 <- nmar(y_miss ~ x1 + x2 | x1, data = des2, method = eng)
 
   expect_true(res1$converged)
   expect_true(res2$converged)
@@ -79,11 +79,11 @@ test_that("induced-logit survey standardize preserves no-intercept mu model", {
   des <- survey::svydesign(ids = ~1, weights = ~w, data = df)
 
   f <- y_miss ~ x1 + x2 - 1 | x1
-  eng0 <- induced_logit_engine(variance_method = "none", standardize = FALSE, on_failure = "error")
-  eng1 <- induced_logit_engine(variance_method = "none", standardize = TRUE, on_failure = "error")
+  eng0 <- method_induced_logit(variance_method = "none", standardize = FALSE, on_failure = "error")
+  eng1 <- method_induced_logit(variance_method = "none", standardize = TRUE, on_failure = "error")
 
-  res0 <- nmar(f, data = des, engine = eng0)
-  res1 <- nmar(f, data = des, engine = eng1)
+  res0 <- nmar(f, data = des, method = eng0)
+  res1 <- nmar(f, data = des, method = eng1)
 
   expect_true(res0$converged)
   expect_true(res1$converged)
@@ -190,11 +190,11 @@ test_that("induced-logit survey.design matches a manual reference calculation", 
 
   ref <- il_manual_induced_logit_survey(design = des, formula = f)
 
-  eng0 <- induced_logit_engine(variance_method = "none", standardize = FALSE, on_failure = "error")
-  eng1 <- induced_logit_engine(variance_method = "none", standardize = TRUE, on_failure = "error")
+  eng0 <- method_induced_logit(variance_method = "none", standardize = FALSE, on_failure = "error")
+  eng1 <- method_induced_logit(variance_method = "none", standardize = TRUE, on_failure = "error")
 
-  res0 <- nmar(f, data = des, engine = eng0)
-  res1 <- nmar(f, data = des, engine = eng1)
+  res0 <- nmar(f, data = des, method = eng0)
+  res1 <- nmar(f, data = des, method = eng1)
 
   expect_equal(res0$y_hat, ref$tau_hat, tolerance = 1e-8)
   expect_equal(res0$diagnostics$gamma_hat_paper, ref$gamma_hat_paper, tolerance = 1e-8)
@@ -241,10 +241,10 @@ test_that("induced-logit survey.design works for clustered + stratified designs"
   des <- survey::svydesign(ids = ~psu, strata = ~stratum, weights = ~w, data = df)
   f <- y_miss ~ x1 + x2 | x1
 
-  eng0 <- induced_logit_engine(variance_method = "none", standardize = FALSE, on_failure = "error")
-  eng1 <- induced_logit_engine(variance_method = "none", standardize = TRUE, on_failure = "error")
-  res0 <- nmar(f, data = des, engine = eng0)
-  res1 <- nmar(f, data = des, engine = eng1)
+  eng0 <- method_induced_logit(variance_method = "none", standardize = FALSE, on_failure = "error")
+  eng1 <- method_induced_logit(variance_method = "none", standardize = TRUE, on_failure = "error")
+  res0 <- nmar(f, data = des, method = eng0)
+  res1 <- nmar(f, data = des, method = eng1)
 
   expect_true(res0$converged)
   expect_true(res1$converged)
@@ -272,8 +272,8 @@ test_that("induced-logit survey estimate equals direct weighted Eq. (13) reconst
   w <- runif(n, 0.5, 2)
   df <- data.frame(y_miss = ifelse(r == 1L, y, NA_real_), x1 = x1, x2 = x2, w = w)
   des <- survey::svydesign(ids = ~1, weights = ~w, data = df)
-  eng <- induced_logit_engine(variance_method = "none", on_failure = "error", keep_fits = TRUE)
-  res <- nmar(y_miss ~ x1 + x2 | x1, data = des, engine = eng)
+  eng <- method_induced_logit(variance_method = "none", on_failure = "error", keep_fits = TRUE)
+  res <- nmar(y_miss ~ x1 + x2 | x1, data = des, method = eng)
   expect_true(res$converged)
 
   spec <- res$extra$raw$spec
@@ -321,17 +321,17 @@ test_that("induced-logit survey design policy enforces supported assumptions", {
   des_fpc <- survey::svydesign(ids = ~1, weights = ~w, fpc = ~fpc, data = df)
   f <- y_miss ~ x1 + x2 | x1
 
-  eng_strict <- induced_logit_engine(variance_method = "none", on_failure = "error", survey_design_policy = "strict")
+  eng_strict <- method_induced_logit(variance_method = "none", on_failure = "error", survey_design_policy = "strict")
   expect_error(
-    nmar(f, data = des_fpc, engine = eng_strict),
+    nmar(f, data = des_fpc, method = eng_strict),
     "weight-based estimating equations"
   )
 
-  eng_warn <- induced_logit_engine(variance_method = "none", on_failure = "error", survey_design_policy = "warn")
+  eng_warn <- method_induced_logit(variance_method = "none", on_failure = "error", survey_design_policy = "warn")
   res_warn <- NULL
   expect_warning(
     {
-      res_warn <- nmar(f, data = des_fpc, engine = eng_warn)
+      res_warn <- nmar(f, data = des_fpc, method = eng_warn)
     },
     "weight-based estimating equations"
   )
@@ -343,7 +343,7 @@ test_that("induced-logit survey design policy enforces supported assumptions", {
   pop <- c(`(Intercept)` = sum(w), x1 = sum(w * x1))
   des_cal <- survey::calibrate(des_base, formula = ~x1, population = pop)
   expect_error(
-    nmar(f, data = des_cal, engine = eng_warn),
+    nmar(f, data = des_cal, method = eng_warn),
     "does not support calibrated/post-stratified designs"
   )
 })
@@ -364,26 +364,26 @@ test_that("induced-logit survey path validates extracted design weights", {
   df <- data.frame(y_miss = ifelse(r == 1L, y, NA_real_), x1 = x1, x2 = x2, w = runif(n, 0.5, 2))
   des <- survey::svydesign(ids = ~1, weights = ~w, data = df)
   f <- y_miss ~ x1 + x2 | x1
-  eng <- induced_logit_engine(variance_method = "none", on_failure = "error")
+  eng <- method_induced_logit(variance_method = "none", on_failure = "error")
 
   des_neg <- des
   des_neg$prob <- rep(-1, n)
   expect_error(
-    nmar(f, data = des_neg, engine = eng),
+    nmar(f, data = des_neg, method = eng),
     "weights must be nonnegative"
   )
 
   des_na <- des
   des_na$prob <- c(NA_real_, rep(1, n - 1))
   expect_error(
-    nmar(f, data = des_na, engine = eng),
+    nmar(f, data = des_na, method = eng),
     "weights must be finite and aligned"
   )
 
   des_zero <- des
   des_zero$prob <- rep(Inf, n)
   expect_error(
-    nmar(f, data = des_zero, engine = eng),
+    nmar(f, data = des_zero, method = eng),
     "weights must sum to a positive number"
   )
 })
@@ -444,10 +444,10 @@ test_that("induced-logit survey.design supports factors and interactions under s
   des <- survey::svydesign(ids = ~1, weights = ~w, data = df)
 
   f <- y_miss ~ x1f * x2 | x1f
-  eng0 <- induced_logit_engine(variance_method = "none", standardize = FALSE, on_failure = "error")
-  eng1 <- induced_logit_engine(variance_method = "none", standardize = TRUE, on_failure = "error")
-  res0 <- nmar(f, data = des, engine = eng0)
-  res1 <- nmar(f, data = des, engine = eng1)
+  eng0 <- method_induced_logit(variance_method = "none", standardize = FALSE, on_failure = "error")
+  eng1 <- method_induced_logit(variance_method = "none", standardize = TRUE, on_failure = "error")
+  res0 <- nmar(f, data = des, method = eng0)
+  res1 <- nmar(f, data = des, method = eng1)
 
   expect_true(res0$converged)
   expect_true(res1$converged)
@@ -479,12 +479,12 @@ test_that("induced-logit survey bootstrap SE is invariant to standardize", {
 
   reps <- 20
   set.seed(9206)
-  eng0 <- induced_logit_engine(variance_method = "bootstrap", bootstrap_reps = reps, standardize = FALSE, on_failure = "error")
-  res0 <- nmar(f, data = des, engine = eng0)
+  eng0 <- method_induced_logit(variance_method = "bootstrap", bootstrap_reps = reps, standardize = FALSE, on_failure = "error")
+  res0 <- nmar(f, data = des, method = eng0)
 
   set.seed(9206)
-  eng1 <- induced_logit_engine(variance_method = "bootstrap", bootstrap_reps = reps, standardize = TRUE, on_failure = "error")
-  res1 <- nmar(f, data = des, engine = eng1)
+  eng1 <- method_induced_logit(variance_method = "bootstrap", bootstrap_reps = reps, standardize = TRUE, on_failure = "error")
+  res1 <- nmar(f, data = des, method = eng1)
 
   expect_true(res0$converged)
   expect_true(res1$converged)

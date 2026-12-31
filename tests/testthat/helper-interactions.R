@@ -21,9 +21,9 @@ inter_data <- function(n = 700) {
 }
 
 inter_engines <- function() {
-  list(calib = calib_engine(), morikawa = tilt_engine("morikawa"),
-       riddles = tilt_engine("riddles"), calibration = selection_engine("calibration"),
-       likelihood = selection_engine("likelihood"))
+  list(calib = method_calib(), morikawa = method_exptilt("morikawa"),
+       riddles = method_exptilt("riddles"), calibration = method_selection("calibration"),
+       likelihood = method_selection("likelihood"))
 }
 
 # The same mean, standard error and response coefficients
@@ -38,5 +38,5 @@ expect_same_fit <- function(a, b, info, tol = 1e-5, coefs = TRUE) {
   }
 }
 fits <- function(formulas, d, engine, ...) {
-  lapply(formulas, function(f) suppressWarnings(nmar(f, d, engine = engine, ...)))
+  lapply(formulas, function(f) suppressWarnings(nmar(f, d, method = engine, ...)))
 }

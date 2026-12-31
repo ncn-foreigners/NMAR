@@ -1,3 +1,21 @@
+# NMAR 0.7.0
+
+New interface. The old names do not work any more. Estimates of the methods that remain do not change.
+
+- The estimation method is given in `method`, by its name or by its function with options: `nmar(y ~ x1 + x2 | x2, data, method = "exptilt")` or `method = method_exptilt(score = "riddles")`.
+- New names: `calib_engine()`, `el_engine()`, `selection_engine()`, `semiparametric_engine()`, `induced_logit_engine()` and `multirobust_engine()` are now `method_calib()` and so on. `tilt_engine()` is `method_exptilt()`, `categorical_engine()` is `method_exptilt_categorical()`, and `mbc_engine()` is `method_multibc()`.
+- One function for exponential tilting: `method_exptilt()` has the features of `tilt_engine()` and of the older `exptilt_engine()`, which was removed.
+  - `expectation = "fractional"` computes the expectations of nonrespondents over the outcomes of respondents, as Riddles, Kim and Im (2016), with a grid of outcomes for large samples; `exact = TRUE` uses all outcomes. Estimates and bootstrap standard errors are those of `exptilt_engine()` in 0.6.0. There is no `sample_size` any more: large samples are computed in blocks, one million rows took 70 seconds.
+  - `bootstrap_reps`: bootstrap standard errors, the default for `"fractional"` (50 samples). Otherwise they are analytic.
+  - `family = "lognormal"` and `family = "exponential"`, without the package distributions3 and also for `method_selection()`.
+- `nmar(counts = )`: data with one row for each combination of values and the number of units, for all methods. It replaces the wide table of `exptilt_nonparam_engine()`, which was removed; its model is `method_exptilt_categorical(interactions = TRUE)`.
+- The outcome can be written right of `|` to show that response depends on it: `y ~ x1 + x2 | y + x2` is the same model as `y ~ x1 + x2 | x2`. Leaving it out does not mean response at random.
+- `nmar()` lists the available methods if `method` is missing or unknown.
+- README: which method to choose, which methods weight and which use expected values, and how to extract the weights.
+- `nleqslv` is not needed any more.
+- `method_exptilt()` and `method_selection()`: an outcome model that was solved, but whose deviance still changed by rounding errors, was reported as not converged and the result was `NA`. This happened for binary outcomes with many equal rows.
+- `method_exptilt_categorical()` finds the solution of small tables in which a group has only respondents of a category that is estimated to respond always. Before, the result was `NA`, for example for the data of Riddles, Kim and Im (2016, Appendix 3).
+
 # NMAR 0.6.0
 
 - New engine `semiparametric_engine()`: the log odds of response are g(b) + gamma y with an unknown function g of the covariates right of `|` (Kim and Yu, 2011; Shao and Wang, 2016; Shetty, Ma and Zhao, 2025). The other engines assume that they are linear. `b` can have any number of categorical and up to two continuous covariates. Analytic standard errors, also for survey designs. In simulations with a nonlinear g, 95% intervals covered the true mean in 94% to 95% of samples, those of `tilt_engine()` with linear effects in 15% to 77%.

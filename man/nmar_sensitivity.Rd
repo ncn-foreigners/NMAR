@@ -25,9 +25,9 @@ nmar_sensitivity(
 )
 }
 \arguments{
-\item{object}{Result of \code{\link{nmar}} with \code{\link{calib_engine}},
-\code{\link{el_engine}}, \code{\link{tilt_engine}} or
-\code{\link{selection_engine}(estimator = "calibration")}.}
+\item{object}{Result of \code{\link{nmar}} with \code{\link{method_calib}},
+\code{\link{method_el}}, \code{\link{method_exptilt}} or
+\code{\link{method_selection}(estimator = "calibration")}.}
 
 \item{kappa}{Values of \eqn{\kappa}, instead of \code{phi}. Zero is always included.}
 
@@ -64,7 +64,7 @@ Object of class \code{"nmar_sensitivity"}: \code{path} (one row per \eqn{\kappa}
   to each direct effect).
 }
 \description{
-All engines assume that the instruments do not affect response given the outcome and the
+All methods assume that the instruments do not affect response given the outcome and the
 response covariates. The data cannot prove this. This function replaces the assumption by
 fixed direct effects of the instruments, repeats the estimation and shows how the mean
 changes.
@@ -76,14 +76,14 @@ unit of the outcome that the instruments predict, and it can be compared with
 \eqn{\gamma_y}, the coefficient of the outcome in the response model. This is the
 direction in which the totals say nothing about the true value.
 
-\strong{From NMAR to response at random.} \eqn{\kappa = 0} is the assumption of the engine.
+\strong{From NMAR to response at random.} \eqn{\kappa = 0} is the assumption of the method.
 With growing \eqn{\kappa} (of the sign of \eqn{\gamma_y}) the covariates take over the
 effect of the outcome, until \eqn{\gamma_y = 0}: response at random. Results are shown on
 the scale of proxy pattern-mixture analysis (Andridge and Little, 2011),
 \eqn{\phi = \gamma_y / (\gamma_y + \kappa \rho)}, \eqn{\rho} the ratio of the standard
 deviations of \eqn{b'x} and \eqn{y} among respondents given the response covariates.
 \eqn{\phi = 1} is the result of \code{\link{nmar}}, \eqn{\phi = 0} response at random. This
-range does not contain an effect of the outcome that the engine understates; give values of
+range does not contain an effect of the outcome that the method understates; give values of
 \code{kappa} with the opposite sign for that. It is narrow if \eqn{\gamma_y} is close to
 zero, whatever its standard error.
 
@@ -102,7 +102,7 @@ set.seed(1)
 d <- data.frame(age = runif(1000, 25, 64), size = 1 + rpois(1000, 1.5))
 d$y <- 7 + 0.03 * d$age - 0.1 * d$size + rnorm(1000, 0, 0.4)
 d$y[runif(1000) > plogis(6.3 - 0.8 * d$y + 0.1 * d$size)] <- NA
-fit <- nmar(y ~ age + size | size, d, engine = calib_engine())
+fit <- nmar(y ~ age + size | size, d, method = method_calib())
 s <- nmar_sensitivity(fit)
 s
 plot(s)

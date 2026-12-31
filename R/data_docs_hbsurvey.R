@@ -10,7 +10,7 @@
 #'
 #' In 200 samples of 3,000 households with nonresponse as in the example (63\% response), the
 #' mean of \code{log(expenditure)} among respondents was too low by 0.099. The bias of
-#' \code{\link{calib_engine}}, \code{\link{tilt_engine}} and \code{\link{selection_engine}} was
+#' \code{\link{method_calib}}, \code{\link{method_exptilt}} and \code{\link{method_selection}} was
 #' between -0.001 and 0.003, and 95\% intervals covered the mean of the population in 93.5\% to
 #' 94\% of the samples.
 #'
@@ -57,6 +57,6 @@
 #'
 #' if (requireNamespace("survey", quietly = TRUE)) {
 #'   des <- survey::svydesign(ids = ~1, fpc = ~N, data = s)
-#'   nmar(y ~ type + d36 + d61 + noper | noper, data = des, engine = calib_engine())
+#'   nmar(y ~ type + d36 + d61 + noper | noper, data = des, method = method_calib())
 #' }
 "hbsurvey"
