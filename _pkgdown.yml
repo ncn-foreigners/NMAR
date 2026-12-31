@@ -43,7 +43,7 @@ articles:
 
 
 reference:
-  - title: Engines
+  - title: Methods
     contents:
       - has_keyword("engine")
   - title: NMAR
@@ -52,7 +52,7 @@ reference:
   - title: Result analysis
     contents:
       - has_keyword("result_view")
-  - title: Engine analysis
+  - title: Options of a method
     contents:
       - has_keyword("engine_view")
   - title: Result params

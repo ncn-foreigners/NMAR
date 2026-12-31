@@ -17,8 +17,8 @@ test_that("induced-logit runs end-to-end via nmar() on survey.design (variance_m
   w <- runif(n, 0.5, 2)
   des <- survey::svydesign(ids = ~1, weights = ~w, data = df)
 
-  eng <- induced_logit_engine(variance_method = "none", on_failure = "error")
-  res <- nmar(y_miss ~ x1 + x2 | x1, data = des, engine = eng)
+  eng <- method_induced_logit(variance_method = "none", on_failure = "error")
+  res <- nmar(y_miss ~ x1 + x2 | x1, data = des, method = eng)
 
   expect_s3_class(res, "nmar_result_induced_logit")
   expect_true(res$converged)
@@ -65,8 +65,8 @@ test_that("induced-logit bootstrap variance works end-to-end on survey.design", 
   w <- runif(n, 0.5, 2)
   des <- survey::svydesign(ids = ~1, weights = ~w, data = df)
 
-  eng <- induced_logit_engine(variance_method = "bootstrap", bootstrap_reps = 20, on_failure = "error")
-  res <- nmar(y_miss ~ x1 + x2 | x1, data = des, engine = eng)
+  eng <- method_induced_logit(variance_method = "bootstrap", bootstrap_reps = 20, on_failure = "error")
+  res <- nmar(y_miss ~ x1 + x2 | x1, data = des, method = eng)
 
   expect_true(res$converged)
   expect_true(is.finite(res$y_hat))
@@ -90,8 +90,8 @@ test_that("induced-logit keep_fits=TRUE stores raw fit objects on survey.design"
 
   df <- data.frame(y_miss = ifelse(r == 1L, y, NA_real_), x1 = x1, x2 = x2)
   des <- survey::svydesign(ids = ~1, weights = ~ runif(n, 0.5, 2), data = df)
-  eng <- induced_logit_engine(variance_method = "none", keep_fits = TRUE, on_failure = "error")
-  res <- nmar(y_miss ~ x1 + x2 | x1, data = des, engine = eng)
+  eng <- method_induced_logit(variance_method = "none", keep_fits = TRUE, on_failure = "error")
+  res <- nmar(y_miss ~ x1 + x2 | x1, data = des, method = eng)
 
   expect_true(res$converged)
   expect_true(is.list(res$extra$raw))

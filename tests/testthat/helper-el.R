@@ -32,7 +32,7 @@ make_engine <- function(variance_method = c("linearization", "bootstrap", "none"
                         bootstrap_reps = 50) {
   variance_method <- match.arg(variance_method)
   family <- match.arg(family)
-  NMAR::el_engine(
+  NMAR::method_el(
     variance_method = variance_method,
     family = family,
     standardize = standardize,

@@ -14,15 +14,15 @@ redundant_data <- function(n = 600) {
 }
 
 redundant_engines <- function() {
-  list(tilt_engine("morikawa"), tilt_engine("riddles"), selection_engine("likelihood"),
-       selection_engine("calibration"), calib_engine())
+  list(method_tilt("morikawa"), method_tilt("riddles"), method_selection("likelihood"),
+       method_selection("calibration"), method_calib())
 }
 
 test_that("polynomials of a response covariate can stand left of `|`", {
   d <- redundant_data()
   for (e in redundant_engines()) {
-    a <- nmar(y ~ poly(u, 3) + z | u, d, engine = e)
-    b <- nmar(y ~ b1 + b2 + z | u, d, engine = e)
+    a <- nmar(y ~ poly(u, 3) + z | u, d, method = e)
+    b <- nmar(y ~ b1 + b2 + z | u, d, method = e)
     expect_equal(a$y_hat, b$y_hat, tolerance = 1e-5)
     expect_equal(se(a), se(b), tolerance = 1e-4)
     expect_equal(unname(coef(a)), unname(coef(b)), tolerance = 1e-4)
@@ -32,9 +32,9 @@ test_that("polynomials of a response covariate can stand left of `|`", {
 
 test_that("the redundant column is left out with weights too, also if the user repeats it", {
   d <- redundant_data()
-  a <- nmar(y ~ poly(u, 3) + z | u, d, engine = tilt_engine(), weights = w)
-  b <- nmar(y ~ b1 + b2 + z | u, d, engine = tilt_engine(), weights = w)
-  r <- nmar(y ~ u + poly(u, 3) + z | u, d, engine = tilt_engine(), weights = w)
+  a <- nmar(y ~ poly(u, 3) + z | u, d, method = method_tilt(), weights = w)
+  b <- nmar(y ~ b1 + b2 + z | u, d, method = method_tilt(), weights = w)
+  r <- nmar(y ~ u + poly(u, 3) + z | u, d, method = method_tilt(), weights = w)
   expect_equal(c(a$y_hat, se(a)), c(b$y_hat, se(b)), tolerance = 1e-5)
   expect_equal(c(r$y_hat, se(r)), c(b$y_hat, se(b)), tolerance = 1e-5)
 })
@@ -42,9 +42,9 @@ test_that("the redundant column is left out with weights too, also if the user r
 test_that("tools work with a redundant column", {
   d <- redundant_data()
   new <- d[1:20, ]
-  for (e in list(tilt_engine(), selection_engine("calibration"))) {
-    a <- nmar(y ~ poly(u, 3) + z | u, d, engine = e)
-    b <- nmar(y ~ b1 + b2 + z | u, d, engine = e)
+  for (e in list(method_tilt(), method_selection("calibration"))) {
+    a <- nmar(y ~ poly(u, 3) + z | u, d, method = e)
+    b <- nmar(y ~ b1 + b2 + z | u, d, method = e)
     expect_equal(unname(predict(a, new)), unname(predict(b, new)), tolerance = 1e-4)
     f <- function(x) nmar_diagnostics(x)$first_stage$F
     expect_true(is.finite(f(a)))
@@ -57,16 +57,16 @@ test_that("tools work with a redundant column", {
 test_that("a combination of response covariates is no instrument", {
   d <- redundant_data()
   for (e in redundant_engines()) {
-    expect_error(nmar(y ~ I(2 * u) | u, d, engine = e), "not identified|no covariate outside")
+    expect_error(nmar(y ~ I(2 * u) | u, d, method = e), "not identified|no covariate outside")
   }
 })
 
 test_that("other linearly dependent terms remain errors", {
   d <- redundant_data()
-  expect_error(nmar(y ~ z + I(3 * z) | u, d, engine = tilt_engine()), "Linearly dependent terms")
+  expect_error(nmar(y ~ z + I(3 * z) | u, d, method = method_tilt()), "Linearly dependent terms")
   # v equals 2 u among respondents only: it cannot be left out for nonrespondents
   d$v <- 2 * d$u + ifelse(is.na(d$y), d$z^2, 0)
-  expect_error(nmar(y ~ v + z | u, d, engine = tilt_engine()), "Linearly dependent terms")
+  expect_error(nmar(y ~ v + z | u, d, method = method_tilt()), "Linearly dependent terms")
 })
 
 test_that("a factor that combines a response covariate with another one can be used", {
@@ -77,9 +77,9 @@ test_that("a factor that combines a response covariate with another one can be u
   y <- rbinom(n, 1, plogis((g == "b") - 1.5 * (h == "p")))
   y[runif(n) > plogis(0.2 + 0.7 * y)] <- NA
   d <- data.frame(y, g, h, gh = interaction(g, h))
-  for (e in list(tilt_engine(family = binomial()), categorical_engine("cells"))) {
-    a <- nmar(y ~ gh | g, d, engine = e)
-    b <- nmar(y ~ g * h | g, d, engine = e)
+  for (e in list(method_tilt(family = binomial()), method_categorical("cells"))) {
+    a <- nmar(y ~ gh | g, d, method = e)
+    b <- nmar(y ~ g * h | g, d, method = e)
     expect_equal(unname(a$y_hat), unname(b$y_hat), tolerance = 1e-5)
     expect_equal(unname(se(a)), unname(se(b)), tolerance = 1e-4)
   }

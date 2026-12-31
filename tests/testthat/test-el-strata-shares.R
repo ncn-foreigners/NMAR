@@ -9,7 +9,7 @@ test_that("stratum shares are not taken from respondents only", {
   mu <- colMeans(d[c("x1", "x2")])
   design <- function(data) survey::svydesign(ids = ~1, strata = ~st, weights = ~w, data = data)
   f <- function(formula, data, mu, ...) {
-    nmar(formula, design(data), el_engine(variance_method = "none", auxiliary_means = mu, ...))
+    nmar(formula, design(data), method_el(variance_method = "none", auxiliary_means = mu, ...))
   }
 
   expect_warning(a <- f(y ~ x1 + x2 | x1, d[r, ], mu, n_total = n), "respondents-only")

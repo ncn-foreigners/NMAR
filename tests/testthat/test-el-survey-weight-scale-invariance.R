@@ -23,10 +23,10 @@ test_that("EL survey estimator is invariant to uniform rescaling of design weigh
   des1 <- survey::svydesign(ids = ~1, weights = ~w, data = df1)
   des2 <- survey::svydesign(ids = ~1, weights = ~w2, data = df2)
 
-  eng <- el_engine(variance_method = "none")
+  eng <- method_el(variance_method = "none")
 
-  fit1 <- nmar(Y_miss ~ X, data = des1, engine = eng)
-  fit2 <- nmar(Y_miss ~ X, data = des2, engine = eng)
+  fit1 <- nmar(Y_miss ~ X, data = des1, method = eng)
+  fit2 <- nmar(Y_miss ~ X, data = des2, method = eng)
 
 # Point estimate invariance (QLS eq. 11 with weighted generalization)
   expect_equal(as.numeric(fit1$y_hat), as.numeric(fit2$y_hat), tolerance = 1e-8)

@@ -30,7 +30,7 @@ test_that("grid weights keep moments up to order 3 and integrate smooth function
 test_that("the grid gives the estimates of the exact method", {
   skip_on_cran()
   fit <- function(d, k, link, exact) {
-    suppressWarnings(nmar(y ~ x2 | x1, d, engine = exptilt_engine(
+    suppressWarnings(nmar(y ~ x2 | x1, d, method = method_exptilt(
       y_dens = k, family = link, variance_method = "none", exact = exact, stopping_threshold = 1e-9)))
   }
   for (k in c("normal", "lognormal", "exponential")) for (link in c("logit", "probit")) {
@@ -51,13 +51,13 @@ test_that("the grid with design weights", {
   skip_if_not_installed("survey")
   des <- survey::svydesign(ids = ~1, weights = ~w, data = grid_data(2600))
   f <- lapply(c(TRUE, FALSE), function(e) {
-    nmar(y ~ x2 | x1, des, engine = exptilt_engine(variance_method = "none", exact = e, stopping_threshold = 1e-9))
+    nmar(y ~ x2 | x1, des, method = method_exptilt(variance_method = "none", exact = e, stopping_threshold = 1e-9))
   })
   expect_equal(f[[2]]$y_hat, f[[1]]$y_hat, tolerance = 1e-5)
 })
 
 test_that("a nonrespondent far from the outcomes of respondents", {
-  fit <- function(d, ...) suppressWarnings(nmar(y ~ x2 | x1, d, engine = exptilt_engine(
+  fit <- function(d, ...) suppressWarnings(nmar(y ~ x2 | x1, d, method = method_exptilt(
     variance_method = "none", stopping_threshold = 1e-9, ...)))
   # outside their range: the largest outcome is a point of the grid
   d <- grid_data(2600)
@@ -84,8 +84,8 @@ test_that("a nonrespondent far from the outcomes of respondents", {
 
 test_that("small samples are computed exactly, bootstrap samples on the grid", {
   d <- grid_data(800)
-  e <- function(exact) exptilt_engine(bootstrap_reps = 5, exact = exact)
-  fit <- function(exact) { set.seed(3); nmar(y ~ x2 | x1, d, engine = e(exact)) }
+  e <- function(exact) method_exptilt(bootstrap_reps = 5, exact = exact)
+  fit <- function(exact) { set.seed(3); nmar(y ~ x2 | x1, d, method = e(exact)) }
   a <- fit(TRUE)
   b <- fit(FALSE)
   expect_null(b$diagnostics$grid_points)
@@ -95,18 +95,18 @@ test_that("small samples are computed exactly, bootstrap samples on the grid", {
 
 test_that("a binary outcome needs two points", {
   d <- grid_data(3000, "binomial")
-  a <- nmar(y ~ x2 | x1, d, engine = exptilt_engine(y_dens = "binomial", variance_method = "none", exact = TRUE))
-  b <- nmar(y ~ x2 | x1, d, engine = exptilt_engine(y_dens = "binomial", variance_method = "none"))
+  a <- nmar(y ~ x2 | x1, d, method = method_exptilt(y_dens = "binomial", variance_method = "none", exact = TRUE))
+  b <- nmar(y ~ x2 | x1, d, method = method_exptilt(y_dens = "binomial", variance_method = "none"))
   expect_equal(b$y_hat, a$y_hat, tolerance = 1e-10)
 })
 
 test_that("defaults: 50 bootstrap samples and no subsample below 100000 rows", {
-  e <- exptilt_engine()
+  e <- method_exptilt()
   expect_equal(c(e$bootstrap_reps, e$sample_size), c(50, 1e5))
   expect_false(e$exact)
-  expect_error(exptilt_engine(exact = NA), "exact")
+  expect_error(method_exptilt(exact = NA), "exact")
   d <- grid_data(12000)
-  expect_no_message(f <- nmar(y ~ x2 | x1, d, engine = exptilt_engine(variance_method = "none")))
+  expect_no_message(f <- nmar(y ~ x2 | x1, d, method = method_exptilt(variance_method = "none")))
   expect_identical(f$sample$n_respondents, sum(!is.na(d$y)))
   expect_output(print(f), "Grid points: ")
   # no matrices with a row for each nonrespondent in the result

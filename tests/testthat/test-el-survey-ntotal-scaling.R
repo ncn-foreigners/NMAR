@@ -15,8 +15,8 @@ test_that("EL survey uses user-supplied n_total as N_pop without rescaling weigh
 
 # Supply n_total that differs from sum(weights(design))
   n_total <- N * 2 # mismatch by 100%
-  eng <- el_engine(auxiliary_means = c(x = mean(df$x)), variance_method = "none", standardize = TRUE, n_total = n_total)
-  fit <- nmar(y_miss ~ x, data = des, engine = eng, trace_level = 0)
+  eng <- method_el(auxiliary_means = c(x = mean(df$x)), variance_method = "none", standardize = TRUE, n_total = n_total)
+  fit <- nmar(y_miss ~ x, data = des, method = eng, trace_level = 0)
 
 # Population weights from the result must sum to the supplied n_total
   wN <- weights(fit, scale = "population")

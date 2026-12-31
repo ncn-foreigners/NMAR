@@ -46,10 +46,10 @@
 #' resampling use \code{\link{nmar_replicate}}. The samples come from the fitted models, so the results
 #' do not show what happens if these are wrong.
 #'
-#' @param object Result of \code{\link{nmar}} with \code{\link{tilt_engine}} or
-#'   \code{\link{selection_engine}(estimator = "calibration")}, without \code{informative = TRUE}.
+#' @param object Result of \code{\link{nmar}} with \code{\link{method_tilt}} or
+#'   \code{\link{method_selection}(estimator = "calibration")}, without \code{informative = TRUE}.
 #' @param B Number of bootstrap samples.
-#' @param type See Details. The equations of \code{tilt_engine()} contain the nonrespondents, so for
+#' @param type See Details. The equations of \code{method_tilt()} contain the nonrespondents, so for
 #'   it only \code{"unconditional"} is available, which is then the default.
 #' @param seed Seed of the random numbers. Results do not depend on \code{cores}.
 #' @param cores Number of processor cores (one on Windows).
@@ -67,7 +67,7 @@
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- 1 + d$x1 + d$x2 + rnorm(300)
 #' d$y[runif(300) > plogis(1.5 - 0.5 * d$y)] <- NA
-#' fit <- nmar(y ~ x1 + x2 | x2, d, engine = tilt_engine())
+#' fit <- nmar(y ~ x1 + x2 | x2, d, method = method_tilt())
 #' nmar_boot(fit, B = 50, seed = 1)
 #' @keywords tool
 #' @export
@@ -93,7 +93,7 @@ nmar_boot <- function(object, B = 500L, type = c("conditional", "unconditional")
   }
   if (type == "conditional" && d$method == "mip") {
     stop("type = \"conditional\" keeps the nonrespondents fixed; it is not available for ",
-         if (is.null(object$engine)) "method = \"mip\"" else "tilt_engine()",
+         if (is.null(object$engine)) "method = \"mip\"" else "method_tilt()",
          ", whose equations contain them.", call. = FALSE)
   }
   if (is.null(seed)) seed <- sample.int(.Machine$integer.max, 1L)

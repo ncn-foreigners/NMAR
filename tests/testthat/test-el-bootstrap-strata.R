@@ -17,7 +17,7 @@ test_that("bootstrap replicates use the settings of the user (E2)", {
   )
   for (aug in c(TRUE, FALSE)) {
     for (mu in list(NULL, c(x1 = 0, x2 = 0))) {
-      fit <- nmar(y ~ x1 + x2 | x1, des, el_engine(
+      fit <- nmar(y ~ x1 + x2 | x1, des, method_el(
         strata_augmentation = aug, auxiliary_means = mu, variance_method = "bootstrap"))
 # A replicate with the original weights must reproduce the estimate
       again <- expect_no_warning(seen$f(seen$data))

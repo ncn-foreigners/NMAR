@@ -7,15 +7,15 @@
 nmar_diagnostics(object)
 }
 \arguments{
-\item{object}{Result of \code{\link{nmar}} with \code{\link{calib_engine}},
-\code{\link{el_engine}}, \code{\link{tilt_engine}} or \code{\link{selection_engine}}
+\item{object}{Result of \code{\link{nmar}} with \code{\link{method_calib}},
+\code{\link{method_el}}, \code{\link{method_tilt}} or \code{\link{method_selection}}
 (not \code{"heckman"}).}
 }
 \value{
 Object of class \code{"nmar_diagnostics"}: lists \code{first_stage} and \code{J},
   \code{weights} (smallest response probability, largest weight and its share, effective
   sample size), \code{rcond} (condition of the equations of
-  \code{selection_engine()}) and, where available, \code{el_ratio} and
+  \code{method_selection()}) and, where available, \code{el_ratio} and
   \code{informative} (statistic, degrees of freedom, p-value).
 }
 \description{
@@ -32,7 +32,7 @@ instrumental variables, the usual confidence intervals are unreliable. Use
 \code{\link{nmar_weak_ci}} then. The same holds if the instrument is a nonlinear term, such
 as \code{x1:x2}: in simulations in which it was not related to \code{y}, F was below 10 in
 175 of 176 samples. With several covariates in the response model that have no
-total, as \code{\link{el_engine}} allows, F for the outcome alone has no meaning and is
+total, as \code{\link{method_el}} allows, F for the outcome alone has no meaning and is
 \code{NA}.
 
 \strong{Extra totals.} With more totals than response parameters, the J test checks
@@ -40,12 +40,12 @@ whether one response model can reproduce all of them. A small p-value speaks aga
 response model, for example because an instrument affects response directly. A large one
 does not prove the model: the test cannot detect errors that other values of the
 coefficients make up for. With a survey design the p-value uses the F distribution.
-\code{\link{tilt_engine}} uses no totals, so there is no such test.
+\code{\link{method_tilt}} uses no totals, so there is no such test.
 
 \strong{Sampling weights.} If the weights are unequal and the outcome model is fitted
 without them, a test shows whether the weights are related to the outcome given the
 covariates (Pfeffermann, 1993). A small p-value calls for \code{informative = TRUE} in
-\code{\link{tilt_engine}} or \code{\link{selection_engine}}, or shows a wrong outcome
+\code{\link{method_tilt}} or \code{\link{method_selection}}, or shows a wrong outcome
 model.
 }
 \examples{
@@ -53,7 +53,7 @@ set.seed(1)
 d <- data.frame(age = runif(1000, 25, 64), size = 1 + rpois(1000, 1.5))
 d$y <- 7 + 0.03 * d$age - 0.1 * d$size + rnorm(1000, 0, 0.4)
 d$y[runif(1000) > plogis(6.3 - 0.8 * d$y + 0.1 * d$size)] <- NA
-fit <- nmar(y ~ age + size | size, d, engine = calib_engine())
+fit <- nmar(y ~ age + size | size, d, method = method_calib())
 nmar_diagnostics(fit)
 }
 \references{

@@ -12,7 +12,7 @@ el_coef <- function(fit) {
 test_that("calibration and EL reproduce the EL engine for independent samples", {
   for (link in c("logit", "probit")) {
     d <- gen_core(4, link = if (link == "logit") plogis else pnorm)
-    a <- nmar(y ~ x1 + x2 | x1, d, el_engine(family = link, variance_method = "none"))
+    a <- nmar(y ~ x1 + x2 | x1, d, method_el(family = link, variance_method = "none"))
     for (m in c("chang_kott", "el")) {
       b <- core_fit(d, link = link, method = m)
       expect_equal(unname(b$estimates["Y1"]), a$y_hat, tolerance = 1e-6)
@@ -25,7 +25,7 @@ test_that("calibration and EL reproduce the EL engine for survey designs", {
   skip_if_not_installed("survey")
   d <- gen_core(5)
   s <- survey::svydesign(ids = ~1, weights = ~w, data = d)
-  a <- nmar(y ~ x1 + x2 | x1, s, el_engine(variance_method = "none"))
+  a <- nmar(y ~ x1 + x2 | x1, s, method_el(variance_method = "none"))
   for (m in c("chang_kott", "el")) {
     b <- core_fit(d, weights = "w", method = m)
     expect_equal(unname(b$estimates["Y1"]), a$y_hat, tolerance = 1e-6)
@@ -36,7 +36,7 @@ test_that("calibration and EL reproduce the EL engine for survey designs", {
 test_that("known totals reproduce the EL engine with auxiliary_means", {
   d <- gen_core(6)
   mu <- c(x1 = 0, x2 = 0)
-  a <- nmar(y ~ x1 + x2 | x1, d, el_engine(auxiliary_means = mu, variance_method = "none"))
+  a <- nmar(y ~ x1 + x2 | x1, d, method_el(auxiliary_means = mu, variance_method = "none"))
   b <- ps_nmar(y ~ x1 + x2, ~ x1, d, nrow(d) * c("(Intercept)" = 1, mu), method = "chang_kott",
                model = "respondents", imputation = "mean")
   expect_equal(unname(b$estimates["Y1"]), a$y_hat, tolerance = 1e-6)

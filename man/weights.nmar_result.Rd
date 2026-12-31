@@ -24,10 +24,17 @@ informative attributes.
 }
 \details{
 The mean of the outcome with these weights is the reported mean for
-\code{\link{calib_engine}}, \code{\link{el_engine}}, \code{\link{mbc_engine}},
-\code{\link{multirobust_engine}}, \code{\link{exptilt_engine}} and
-\code{\link{selection_engine}} without imputation.
-\code{\link{tilt_engine}}, \code{\link{categorical_engine}} and imputation use expected
-values for nonrespondents, so there both means differ slightly.
+\code{\link{method_calib}}, \code{\link{method_el}}, \code{\link{method_mbc}},
+\code{\link{method_multirobust}}, \code{\link{method_exptilt}} and
+\code{\link{method_selection}} without imputation.
+\code{\link{method_tilt}}, \code{\link{method_semiparametric}},
+\code{\link{method_categorical}} and \code{\link{method_selection}} with imputation also
+use expected values for nonrespondents, so there both means differ.
+\code{\link{method_induced_logit}} and \code{\link{method_exptilt_nonparam}} have no
+weights; the result is \code{numeric(0)}.
+
+The weights are in the order of the respondents in the data and contain the sampling
+weights. For standard errors that include their estimation use
+\code{\link{nmar_replicate}}.
 }
 \keyword{result_param}

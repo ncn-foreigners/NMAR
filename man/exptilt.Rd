@@ -20,6 +20,6 @@ Generic for the exponential tilting (ET) estimator under NMAR.
   Methods are provided for `data.frame` and `survey.design`.
 }
 \seealso{
-`exptilt.data.frame()`, `exptilt.survey.design()`, `exptilt_engine()`
+`exptilt.data.frame()`, `exptilt.survey.design()`, `method_exptilt()`
 }
 \keyword{internal}

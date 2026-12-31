@@ -1,11 +1,11 @@
-#' Induced logistic regression engine for NMAR
+#' Induced logistic regression
 #'
-#' Constructs an engine configuration for the induced logistic regression
+#' Options for the induced logistic regression
 #' estimator of Li, Qin and Liu. Use it with
-#' \code{\link{nmar}} via \code{engine = induced_logit_engine(...)}.
+#' \code{\link{nmar}} via \code{method = method_induced_logit(...)}.
 #'
 #' @details
-#' This engine supports IID \code{data.frame} inputs and \code{survey.design}
+#' This method supports IID \code{data.frame} inputs and \code{survey.design}
 #' inputs from the suggested \pkg{survey} package. The outcome is assumed to be
 #' missing for nonrespondents (\code{NA} indicates nonresponse). All covariates
 #' used in either model must be fully observed for all sampled units.
@@ -54,13 +54,13 @@
 #' coefficient on \eqn{\hat{\mu}(x)}.
 #'
 #' \strong{Survey designs:} The paper is an IID development. For
-#' \code{survey.design} inputs, this engine uses design-weighted estimating
+#' \code{survey.design} inputs, this method uses design-weighted estimating
 #' equations via \code{survey::svyglm}. Calibrated and post-stratified designs
 #' are rejected. For other design features that go beyond analysis weights,
 #' \code{survey_design_policy = "strict"} fails fast and \code{"warn"} proceeds
 #' with a warning.
 #'
-#' \strong{Variance}: The induced logit engine supports bootstrap standard errors via
+#' \strong{Variance}: The method supports bootstrap standard errors via
 #' \code{variance_method = "bootstrap"} or can skip variance with
 #' \code{variance_method = "none"}.
 #'
@@ -110,7 +110,7 @@
 #' \code{result$extra$raw} for debugging. Default \code{FALSE} keeps result objects
 #' lighter-weight.
 #'
-#' @return An engine object of class \code{c("nmar_engine_induced_logit","nmar_engine")}.
+#' @return An object for the argument \code{method} of \code{\link{nmar}}.
 #' @references
 #' Li, P., Qin, J., and Liu, Y. (2023). Instability of Inverse Probability
 #' Weighting Methods and a Remedy for Nonignorable Missing Data. Biometrics,
@@ -133,19 +133,19 @@
 #'
 #' df <- data.frame(y_miss = ifelse(r == 1L, y, NA_real_), x1 = x1, x2 = x2)
 #'
-#' eng <- induced_logit_engine(variance_method = "none", standardize = TRUE, on_failure = "error")
-#' fit <- nmar(y_miss ~ x1 + x2 | x1, data = df, engine = eng)
+#' eng <- method_induced_logit(variance_method = "none", standardize = TRUE, on_failure = "error")
+#' fit <- nmar(y_miss ~ x1 + x2 | x1, data = df, method = eng)
 #' summary(fit)
 #'
 #' # Survey design usage
 #' if (requireNamespace("survey", quietly = TRUE)) {
 #'   des <- survey::svydesign(ids = ~1, weights = ~1, data = df)
-#'   fit_svy <- nmar(y_miss ~ x1 + x2 | x1, data = des, engine = eng)
+#'   fit_svy <- nmar(y_miss ~ x1 + x2 | x1, data = des, method = eng)
 #'   summary(fit_svy)
 #' }
 #' @keywords engine
 #' @export
-induced_logit_engine <- function(
+method_induced_logit <- function(
     variance_method = c("none", "bootstrap"),
     bootstrap_reps = 500,
     standardize = FALSE,

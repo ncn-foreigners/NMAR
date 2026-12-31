@@ -1,8 +1,8 @@
-#' Nonparametric exponential tilting engine for NMAR
+#' Nonparametric exponential tilting
 #'
 #' Constructs a configuration for the nonparametric exponential tilting estimator
 #' under nonignorable nonresponse.
-#' This engine implements the "Fully Nonparametric Approach" from \strong{Appendix 2}
+#' This method implements the "Fully Nonparametric Approach" from \strong{Appendix 2}
 #' of Riddles et al. (2016). The estimator uses an
 #' Expectation-Maximization (EM) algorithm to directly estimate the
 #' nonresponse odds \eqn{O(x_1, y)} for aggregated, categorical data.
@@ -17,7 +17,7 @@
 #'   \code{max_iter} is reached first.
 #'
 #' @details
-#' This engine is designed for cases where all variables (outcomes \eqn{Y},
+#' This method is designed for cases where all variables (outcomes \eqn{Y},
 #' response predictors \eqn{X_1}, and instrumental variables \eqn{X_2}) are categorical,
 #' and the input \code{data} is pre-aggregated into strata.
 #'
@@ -30,7 +30,7 @@
 #' least as many categories as the outcome and the distribution of the outcome
 #' differs between them. Otherwise a warning is given, because the estimate
 #' depends on the starting value. Cells with nonrespondents but no respondents are
-#' an error. Standard errors are not available: \code{\link{categorical_engine}} with
+#' an error. Standard errors are not available: \code{\link{method_categorical}} with
 #' \code{interactions = TRUE} gives the same estimates with standard errors.
 #'
 #' The EM algorithm iteratively solves for the nonresponse odds:
@@ -46,7 +46,7 @@
 #' 'refusal' counts have been redistributed into the outcome columns
 #' (e.g., 'Voted_A', 'Voted_B') as expected non-respondent counts.
 #'
-#' @return An engine object of class \code{c("nmar_engine_exptilt_nonparam","nmar_engine")}.
+#' @return An object for the argument \code{method} of \code{\link{nmar}}.
 #'   This is a configuration list; it is not a fit. Pass it to \link{nmar}.
 #'
 #' @references
@@ -65,7 +65,7 @@
 #' fit <- nmar(
 #'   Voted_A + Not_A ~ Age_group | Gender,
 #'   data = voting,
-#'   engine = exptilt_nonparam_engine(refusal_col = "Refusal")
+#'   method = method_exptilt_nonparam(refusal_col = "Refusal")
 #' )
 #'
 #' # Respondents and expected nonrespondents
@@ -74,7 +74,7 @@
 #' colSums(fit$data_final[c("Voted_A", "Not_A")]) / sum(voting$Total)
 #' @keywords engine
 #' @export
-exptilt_nonparam_engine <- function(
+method_exptilt_nonparam <- function(
     refusal_col = '',
     max_iter = 20000,
     tol_value = 1e-6) {

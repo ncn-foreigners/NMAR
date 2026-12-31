@@ -117,7 +117,7 @@ nmar_format_call_line <- function(x) {
   data_desc <- paste0(if (isTRUE(sample$is_survey) && is.null(w)) "<survey.design: " else
     "<data.frame: ", n_str, ">")
 
-  eng <- meta$engine_name %||% "nmar_engine"
-  sprintf("Call: nmar(%s, data = %s, engine = %s%s)", fml_str, data_desc, eng,
+  m <- .method_of_label(meta$engine_name)
+  sprintf("Call: nmar(%s, data = %s, method = %s%s)", fml_str, data_desc, m,
           if (is.null(w)) "" else paste0(", weights = ", w))
 }

@@ -2,9 +2,9 @@ test_that("nmar result metadata records the user call", {
   skip_if_not_installed("nleqslv")
 
   df <- stats::setNames(make_iid_nmar(200, seed = 1), c("Y", "X"))
-  eng <- el_engine(variance_method = "none", standardize = FALSE)
+  eng <- method_el(variance_method = "none", standardize = FALSE)
 
-  fit <- nmar(Y ~ X, data = df, engine = eng)
+  fit <- nmar(Y ~ X, data = df, method = eng)
   expect_s3_class(fit, "nmar_result")
   expect_true(is.call(fit$meta$call))
   expect_identical(fit$meta$call[[1]], as.name("nmar"))
@@ -16,8 +16,8 @@ test_that("engine call is preserved in result metadata", {
   skip_if_not_installed("nleqslv")
 
   df <- stats::setNames(make_iid_nmar(200, seed = 2), c("Y", "X"))
-  eng <- el_engine(variance_method = "none", standardize = FALSE)
-  fit <- nmar(Y ~ X, data = df, engine = eng)
+  eng <- method_el(variance_method = "none", standardize = FALSE)
+  fit <- nmar(Y ~ X, data = df, method = eng)
 
 # meta$engine_call should capture the inner engine call (el(...))
   expect_true(is.call(fit$meta$engine_call))
@@ -32,8 +32,8 @@ test_that("formula.nmar_result returns the estimation formula", {
   skip_if_not_installed("nleqslv")
 
   df <- stats::setNames(make_iid_nmar(200, seed = 3), c("Y", "X"))
-  eng <- el_engine(variance_method = "none", standardize = FALSE)
-  fit <- nmar(Y ~ X, data = df, engine = eng)
+  eng <- method_el(variance_method = "none", standardize = FALSE)
+  fit <- nmar(Y ~ X, data = df, method = eng)
   expect_s3_class(fit, "nmar_result")
   expect_equal(formula(fit), Y ~ X)
 })

@@ -2,7 +2,7 @@
 % Please edit documentation in R/engines_exptilt_s3.R
 \name{print.nmar_result_exptilt}
 \alias{print.nmar_result_exptilt}
-\title{Print method for Exponential Tilting results (engine-specific)}
+\title{Print method for Exponential Tilting results}
 \usage{
 \method{print}{nmar_result_exptilt}(x, ...)
 }

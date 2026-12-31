@@ -1,5 +1,5 @@
 test_that("engine_name/engine_config/format work for EL engines", {
-  eng <- el_engine(
+  eng <- method_el(
     variance_method = "none",
     standardize = TRUE,
     trim_cap = Inf,
@@ -22,7 +22,7 @@ test_that("engine_name/engine_config/format work for EL engines", {
 })
 
 test_that("engine print formatting covers bootstrap, trim_cap and start fields", {
-  eng_boot <- el_engine(
+  eng_boot <- method_el(
     variance_method = "bootstrap",
     bootstrap_reps = 12,
     trim_cap = Inf,
@@ -30,7 +30,7 @@ test_that("engine print formatting covers bootstrap, trim_cap and start fields",
   )
 
   out <- capture.output(print(eng_boot))
-  expect_true(any(grepl("^NMAR engine: Empirical Likelihood \\(EL\\)$", out)))
+  expect_true(any(grepl("^NMAR method: Empirical Likelihood \\(EL\\)$", out)))
   expect_true(any(grepl("variance_method:", out)))
   expect_true(any(grepl("bootstrap.*reps", out)))
   expect_true(any(grepl("trim_cap:", out)))

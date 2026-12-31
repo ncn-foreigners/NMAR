@@ -20,11 +20,11 @@ tools_totals <- function(d) {
 f_tools <- ly ~ gender + age + earners + hhsize + distB | gender + hhsize + distB
 
 tools_engines <- function() list(
-  calib = calib_engine(), regression = calib_engine(reduce = "regression"),
-  probit = calib_engine(link = "probit"), el = el_engine(variance_method = "linearization"),
-  tilt = tilt_engine(), riddles = tilt_engine(score = "riddles"),
-  selection = selection_engine(estimator = "calibration"),
-  imputation = selection_engine(estimator = "calibration", imputation = TRUE))
+  calib = method_calib(), regression = method_calib(reduce = "regression"),
+  probit = method_calib(link = "probit"), el = method_el(variance_method = "linearization"),
+  tilt = method_tilt(), riddles = method_tilt(score = "riddles"),
+  selection = method_selection(estimator = "calibration"),
+  imputation = method_selection(estimator = "calibration", imputation = TRUE))
 tools_fits <- function(d) lapply(tools_engines(), function(e) quiet(nmar(f_tools, d, e)))
 
 # The same models with ps_nmar()

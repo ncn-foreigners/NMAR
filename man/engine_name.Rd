@@ -2,17 +2,18 @@
 % Please edit documentation in R/S3_nmar_engine_methods.R
 \name{engine_name}
 \alias{engine_name}
-\title{Canonical engine name}
+\title{Identifier of a method}
 \usage{
 engine_name(x)
 }
 \arguments{
-\item{x}{An object inheriting from class `nmar_engine`.}
+\item{x}{Result of a function \code{method_*()}.}
 }
 \value{
 A single character string, e.g. "empirical_likelihood".
 }
 \description{
-Returns identifier for an engine object.
+Returns the identifier of an object made by \code{method_calib()} or another function
+\code{method_*()}.
 }
 \keyword{engine_view}

@@ -7,13 +7,13 @@
 nmar_bias(object, adjust = c("all", "response"), level = 0.95)
 }
 \arguments{
-\item{object}{Result of \code{\link{nmar}} with \code{\link{calib_engine}},
-\code{\link{el_engine}}, \code{\link{tilt_engine}} or
-\code{\link{selection_engine}(estimator = "calibration")}.}
+\item{object}{Result of \code{\link{nmar}} with \code{\link{method_calib}},
+\code{\link{method_el}}, \code{\link{method_tilt}} or
+\code{\link{method_selection}(estimator = "calibration")}.}
 
 \item{adjust}{Covariates of the estimate under response at random: \code{"all"}, or only those
-of the \code{"response"} model. Totals are those of the engine, or of the sample if the
-engine uses none.}
+of the \code{"response"} model. Totals are those of the method, or of the sample if the
+method uses none.}
 
 \item{level}{Confidence level.}
 }
@@ -28,7 +28,7 @@ depended on covariates only, and tests the difference.
 }
 \details{
 The estimate under response at random uses weights that reproduce the totals of the
-covariates, with the same link as the engine but without the outcome in the response model.
+covariates, with the same link as the method but without the outcome in the response model.
 The difference to the mean of \code{nmar()} is its bias if the response model of
 \code{nmar()}, including the instruments, is correct. The test therefore does not decide
 between both assumptions: it assumes that the NMAR model is right.
@@ -51,7 +51,7 @@ set.seed(1)
 d <- data.frame(age = runif(1000, 25, 64), size = 1 + rpois(1000, 1.5))
 d$y <- 7 + 0.03 * d$age - 0.1 * d$size + rnorm(1000, 0, 0.4)
 d$y[runif(1000) > plogis(6.3 - 0.8 * d$y + 0.1 * d$size)] <- NA
-nmar_bias(nmar(y ~ age + size | size, d, engine = calib_engine()))
+nmar_bias(nmar(y ~ age + size | size, d, method = method_calib()))
 }
 \references{
 Sverchkov, M. (2024). Testing bias of mean estimates due to not missing at random nonresponse

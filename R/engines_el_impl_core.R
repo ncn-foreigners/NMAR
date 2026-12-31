@@ -1,4 +1,4 @@
-# Estimation for el_engine() -----------------------------------------------
+# Estimation for method_el() -----------------------------------------------
 #
 # el.data.frame() and el.survey.design() prepare the design matrices; the estimator
 # and its standard error are in method_el.R.

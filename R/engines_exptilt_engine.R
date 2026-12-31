@@ -1,4 +1,4 @@
-#' Exponential tilting engine for NMAR
+#' Exponential tilting with bootstrap standard errors
 #'
 #' Constructs a configuration for the exponential tilting estimator under
 #' nonignorable nonresponse.
@@ -53,7 +53,7 @@
 #' The method is a propensity score adjustment for nonresponse that is not missing at random (NMAR).
 #' It uses Maximum Likelihood Estimation (MLE), basing the likelihood on the observed part of the sample (\eqn{f(\boldsymbol{Y}_i | \delta_i = 1, \boldsymbol{X}_i)}). This model can be checked with the data of
 #' respondents, and it must be correct: a wrong one biases the response model and the mean.
-#' \code{\link{tilt_engine}} has analytic standard errors and, for a normal outcome with a logit
+#' \code{\link{method_tilt}} has analytic standard errors and, for a normal outcome with a logit
 #' link, the score of Morikawa and Kim (2021), which does not need a correct outcome model.
 #' The propensity score is estimated by assuming an instrumental variable (\eqn{X_2}) that is independent of the response status given other covariates and the study variable.
 #' Estimator calculates fractional imputation weights \eqn{w_i}.
@@ -73,12 +73,12 @@
 #' for a log-normal or exponential outcome the points are denser at small outcomes. In 144
 #' simulated samples of 3000 units this changed the mean by at most 0.00002 standard
 #' deviations of the outcome. The interpolation is not accurate for nonrespondents very far
-#' from the outcomes of respondents (about 20 residual standard deviations). The engine checks
+#' from the outcomes of respondents (about 20 residual standard deviations). The method checks
 #' this at the solution and then uses a finer grid or all outcomes. Formulas:
 #' \code{vignette("exptilt_theory", package = "NMAR")}.
 #' \code{diagnostics$grid_points} of the result contains the number of points.
 
-#' @return An engine object of class \code{c("nmar_engine_exptilt","nmar_engine")}.
+#' @return An object for the argument \code{method} of \code{\link{nmar}}.
 #'   This is a configuration list; it is not a fit. Pass it to \link{nmar}.
 #'
 #' @references
@@ -132,19 +132,19 @@
 #' res_test_data <- generate_test_data(n_rows = 500, n_cols = 1, case = 1)
 #' x <- res_test_data$X
 #'
-#' exptilt_config <- exptilt_engine(
+#' exptilt_config <- method_exptilt(
 #'   y_dens = 'normal',
 #'   standardize = FALSE,
 #'   family = 'logit',
 #'   bootstrap_reps = 5
 #' )
 #' formula = Y ~ x1
-#' res <- nmar(formula = formula, data = x, engine = exptilt_config, trace_level = 1)
+#' res <- nmar(formula = formula, data = x, method = exptilt_config, trace_level = 1)
 #' summary(res)
 #' }
 #' @keywords engine
 #' @export
-exptilt_engine <- function(
+method_exptilt <- function(
     standardize = FALSE,
     on_failure = c("return", "error"),
     variance_method = c("bootstrap", 'none'),

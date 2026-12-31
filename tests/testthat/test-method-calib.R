@@ -24,7 +24,7 @@ test_that("as many totals as parameters: the EL engine and the prototype agree",
   a <- nf(responded ~ y + x1, d, calib = ~ x1 + x2)
   m <- fm(a, ~y)
   expect_equal(m$mean, 0.995046, tolerance = 1e-6)          # EL engine of 0.2.0
-  el <- suppressWarnings(nmar(y ~ x1 + x2 | x1, d, el_engine(variance_method = "none")))
+  el <- suppressWarnings(nmar(y ~ x1 + x2 | x1, d, method_el(variance_method = "none")))
   expect_equal(m$mean, unname(el$y_hat), tolerance = 1e-6)
   # the weights reproduce the totals
   R <- d$responded == 1

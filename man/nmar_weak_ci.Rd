@@ -24,9 +24,9 @@ nmar_weak_ci(
 )
 }
 \arguments{
-\item{object}{Result of \code{\link{nmar}} with \code{\link{calib_engine}},
-\code{\link{el_engine}}, \code{\link{tilt_engine}} or \code{\link{selection_engine}}
-(not \code{"heckman"}), with or without a solution. If the engine uses no totals, those
+\item{object}{Result of \code{\link{nmar}} with \code{\link{method_calib}},
+\code{\link{method_el}}, \code{\link{method_tilt}} or \code{\link{method_selection}}
+(not \code{"heckman"}), with or without a solution. If the method uses no totals, those
 of the sample are taken.}
 
 \item{level}{Confidence level.}
@@ -118,7 +118,7 @@ set.seed(1)
 d <- data.frame(age = runif(1000, 25, 64), size = 1 + rpois(1000, 1.5))
 d$y <- 7 + 0.005 * d$age - 0.1 * d$size + rnorm(1000, 0, 0.4)
 d$y[runif(1000) > plogis(6.3 - 0.8 * d$y + 0.1 * d$size)] <- NA
-fit <- nmar(y ~ age + size | size, d, engine = calib_engine())
+fit <- nmar(y ~ age + size | size, d, method = method_calib())
 s <- nmar_weak_ci(fit)
 s
 plot(s)

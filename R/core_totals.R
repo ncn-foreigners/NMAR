@@ -7,14 +7,14 @@
 #' Population totals and their source
 #'
 #' Marks totals as known, as estimated from the sample, or as estimated from another survey, for
-#' \code{totals} of \code{\link{calib_engine}} and \code{\link{selection_engine}}. The source matters
+#' \code{totals} of \code{\link{method_calib}} and \code{\link{method_selection}}. The source matters
 #' for the standard errors.
 #'
 #' @details
 #' \code{totals} can be
 #' \itemize{
 #'   \item a named vector: known totals;
-#'   \item \code{"sample"}: the weighted totals of the sample (the default of the engines), which need
+#'   \item \code{"sample"}: the weighted totals of the sample (the default of the methods), which need
 #'     the covariates of nonrespondents;
 #'   \item a survey design of another, independent survey that has the covariates: the totals, the
 #'     population size and their covariance matrix are estimated from it;
@@ -24,7 +24,7 @@
 #'   \item a list of these. If a total occurs twice, the first is used, for example
 #'     \code{list(c("(Intercept)" = 38e6), other_survey)}.
 #' }
-#' For \code{\link{el_engine}} the function describes means instead of totals:
+#' For \code{\link{method_el}} the function describes means instead of totals:
 #' \code{auxiliary_means = nmar_totals(means, vcov = )}.
 #'
 #' Totals of another survey have sampling errors. If they are given as known, the standard errors are
@@ -50,7 +50,7 @@
 #' d$y[runif(1000) > plogis(6.3 - 0.8 * d$y + 0.1 * d$size)] <- NA
 #' known <- c("(Intercept)" = 1e5, size = 2.5e5)
 #' age <- nmar_totals(c(age = 44.5e5), vcov = 20000^2)       # estimate with standard error 20000
-#' nmar(y ~ age + size | size, d, engine = calib_engine(totals = list(known, age)))
+#' nmar(y ~ age + size | size, d, method = method_calib(totals = list(known, age)))
 #' @keywords engine
 #' @export
 nmar_totals <- function(x, vcov = NULL, from = c("known", "sample", "external")) {

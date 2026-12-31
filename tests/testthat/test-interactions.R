@@ -94,7 +94,7 @@ test_that("the coefficient of an interaction in the response model is found", {
   d <- data.frame(y = ifelse(r, y, NA), x1, h, z)
   truth <- c("(Intercept)" = 1, x1 = 0.3, h = 0, "x1:h" = 0.6, y = -0.5)
   for (e in inter_engines()) {
-    f <- nmar(y ~ z | x1 * h, d, engine = e)
+    f <- nmar(y ~ z | x1 * h, d, method = e)
     b <- coef(f)
     s <- sqrt(diag(f$model$vcov))[names(b)]
     expect_setequal(names(b), names(truth))
@@ -107,7 +107,7 @@ test_that("the coefficient of an interaction in the response model is found", {
 test_that("the outcome cannot be part of an interaction", {
   d <- inter_data()
   for (f in list(y ~ z | y:x1, y ~ z | y * x1, y ~ z + x1:y | x1)) {
-    expect_error(nmar(f, d, engine = calib_engine()), "do not repeat it")
+    expect_error(nmar(f, d, method = method_calib()), "only on its own")
   }
 })
 
@@ -115,41 +115,41 @@ test_that("combinations of factors that the data do not have", {
   d <- inter_data()
   d <- d[!(d$g == "b" & d$h == "q"), ]
   d$gh <- droplevels(d$gh)
-  r <- fits(list(y ~ gh + z | x1, y ~ g * h + z | x1), d, calib_engine())
+  r <- fits(list(y ~ gh + z | x1, y ~ g * h + z | x1), d, method_calib())
   expect_same_fit(r[[2L]], r[[1L]], "calib")
   for (e in inter_engines()[-1L]) {
-    expect_error(nmar(y ~ g * h + z | x1, d, engine = e), "gb:hq")
+    expect_error(nmar(y ~ g * h + z | x1, d, method = e), "gb:hq")
   }
   for (e in inter_engines()) {
-    expect_error(nmar(y ~ z | g * h, d, engine = e), "gb:hq")
-    expect_true(nmar(y ~ z | gh, d, engine = e)$converged)
+    expect_error(nmar(y ~ z | g * h, d, method = e), "gb:hq")
+    expect_true(nmar(y ~ z | gh, d, method = e)$converged)
   }
 })
 
-test_that("el_engine() with interactions equals calib_engine()", {
+test_that("method_el() with interactions equals method_calib()", {
   d <- inter_data()
   r <- fits(list(y ~ x1 * x2 + z | x1 * x2, y ~ x1 * x2 + z | x2 * x1,
-                 y ~ x1 + x2 + x12 + z | x1 + x2 + x12), d, el_engine())
-  a <- nmar(y ~ x1 * x2 + z | x1 * x2, d, engine = calib_engine())
+                 y ~ x1 + x2 + x12 + z | x1 + x2 + x12), d, method_el())
+  a <- nmar(y ~ x1 * x2 + z | x1 * x2, d, method = method_calib())
   for (i in 1:3) expect_same_fit(r[[i]], a, i, tol = 1e-4)
   for (i in 1:2) expect_identical(r[[i]]$diagnostics$instruments, "z", info = paste(i))
 })
 
-test_that("exptilt_engine() and induced_logit_engine() with interactions", {
+test_that("method_exptilt() and method_induced_logit() with interactions", {
   d <- inter_data()
-  for (e in list(exptilt_engine(variance_method = "none"),
-                 induced_logit_engine(variance_method = "none"))) {
+  for (e in list(method_exptilt(variance_method = "none"),
+                 method_induced_logit(variance_method = "none"))) {
     r <- fits(list(y ~ x1 + x2 + x12 + z | x1 + x2 + x12, y ~ x1 * x2 + z | x1 * x2,
                    y ~ x1 * x2 + z | x2 * x1), d, e)
     for (i in 2:3) expect_equal(r[[i]]$y_hat, r[[1L]]$y_hat, tolerance = 1e-5)
   }
 })
 
-test_that("categorical_engine(): two factors in the response model equal one", {
+test_that("method_categorical(): two factors in the response model equal one", {
   d <- inter_data(1500)
   d$y <- factor(ifelse(d$y > 1, "high", "low"))
   for (inter in c(FALSE, TRUE)) {
-    e <- categorical_engine("logit", interactions = inter)
+    e <- method_categorical("logit", interactions = inter)
     r <- fits(list(y ~ z + x1 | gh, y ~ z + x1 | g * h, y ~ z + x1 | h * g), d, e)
     for (i in 2:3) expect_same_fit(r[[i]], r[[1L]], paste(inter, i), coefs = FALSE)
   }
@@ -160,10 +160,10 @@ test_that("lists of models can contain interactions", {
   v <- inter_data()[1:200, ]
   v$y <- 1 + v$x1 + v$z + rep(c(-1, 1), 100)
   a <- y ~ x1 + x2 + x12 + z
-  mbc <- function(f) nmar(a, d, engine = mbc_engine(list(f), v, bootstrap_reps = 0))$y_hat
+  mbc <- function(f) nmar(a, d, method = method_mbc(list(f), v, bootstrap_reps = 0))$y_hat
   expect_equal(mbc(~ y + x1 * x2), mbc(~ y + x1 + x2 + x12), tolerance = 1e-6)
   expect_equal(mbc(~ y + x2 * x1), mbc(~ y + x1 + x2 + x12), tolerance = 1e-6)
-  mr <- function(p) nmar(a, d, engine = multirobust_engine(list(p), bootstrap_reps = 0))$y_hat
+  mr <- function(p) nmar(a, d, method = method_multirobust(list(p), bootstrap_reps = 0))$y_hat
   b <- mr(model_pair(~ y + x1 + x2 + x12, ~ x1 + x2 + x12 + z))
   expect_equal(mr(model_pair(~ y + x1 * x2, ~ x1 * x2 + z)), b, tolerance = 1e-6)
   expect_equal(mr(model_pair(~ y + x2 * x1, ~ x1 * x2 + z)), b, tolerance = 1e-6)
@@ -171,7 +171,7 @@ test_that("lists of models can contain interactions", {
 
 test_that("predict() with a factor by number for new data with one level", {
   d <- inter_data()
-  r <- fits(list(y ~ gb + gc + gb_x1 + gc_x1 + z | x1, y ~ g * x1 + z | x1), d, tilt_engine())
+  r <- fits(list(y ~ gb + gc + gb_x1 + gc_x1 + z | x1, y ~ g * x1 + z | x1), d, method_tilt())
   new <- d[d$g == "b", ][1:4, ]
   new$g <- as.character(new$g)
   expect_equal(unname(predict(r[[2L]], new)), unname(predict(r[[1L]], new)), tolerance = 1e-5)
@@ -179,7 +179,7 @@ test_that("predict() with a factor by number for new data with one level", {
 
 test_that("nmar_select() compares response models with interactions", {
   d <- inter_data()
-  f <- nmar(y ~ x1 * x2 + z | x1, d, engine = tilt_engine())
+  f <- nmar(y ~ x1 * x2 + z | x1, d, method = method_tilt())
   s <- lapply(list(~ x1 + x2 + x12, ~ x1 * x2, ~ x2 * x1), function(m) nmar_select(f, m))
   num <- function(x) unlist(Filter(is.numeric, as.list(as.data.frame(x$table))))
   expect_true(length(num(s[[1L]])) > 0)

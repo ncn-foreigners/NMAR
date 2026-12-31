@@ -29,7 +29,7 @@ test_that("numbers of units in the trace messages", {
   n <- sum(!is.na(d$y))
   set.seed(1)
   out <- utils::capture.output(suppressMessages(
-    f <- nmar(y ~ x2 | x1, d, engine = exptilt_engine(variance_method = "none", sample_size = 300), trace_level = 1)
+    f <- nmar(y ~ x2 | x1, d, method = method_exptilt(variance_method = "none", sample_size = 300), trace_level = 1)
   ))
   out <- gsub(" +", " ", sub("^\\[INFO\\] *", "", out))
   r <- f$sample$n_respondents

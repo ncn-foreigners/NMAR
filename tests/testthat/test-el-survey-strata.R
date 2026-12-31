@@ -5,7 +5,7 @@ strat_data <- function(n = 400) {
   d$y[runif(n) > plogis(0.2 + 0.4 * d$y)] <- NA
   d
 }
-no_se <- function(...) el_engine(variance_method = "none", ...)
+no_se <- function(...) method_el(variance_method = "none", ...)
 
 test_that("strata of a design enter as constraints with their weighted shares", {
   skip_if_not_installed("survey")

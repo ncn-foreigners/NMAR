@@ -4,7 +4,7 @@ two_party <- function() {
   v$w <- 1:8
   v
 }
-eng <- function(refusal = "Refusal") exptilt_nonparam_engine(refusal_col = refusal, max_iter = 20000)
+eng <- function(refusal = "Refusal") method_exptilt_nonparam(refusal_col = refusal, max_iter = 20000)
 
 test_that("a survey design equals counts multiplied by the weights", {
   skip_on_cran() # slow

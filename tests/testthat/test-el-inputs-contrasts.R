@@ -14,8 +14,8 @@ test_that("el_prepare_inputs handles non-default contrasts for factor auxiliarie
   expect_true(is.matrix(aux))
   expect_equal(ncol(aux), nlevels(df$F) - 1)
 
-  eng <- el_engine(auxiliary_means = NULL, variance_method = "none")
-  fit <- nmar(Y_miss ~ F, data = df, engine = eng)
+  eng <- method_el(auxiliary_means = NULL, variance_method = "none")
+  fit <- nmar(Y_miss ~ F, data = df, method = eng)
   expect_true(fit$converged)
 })
 

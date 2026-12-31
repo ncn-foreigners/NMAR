@@ -4,7 +4,7 @@
 NULL
 ## Exptilt-specific print/summary implementations
 
-#' Print method for Exponential Tilting results (engine-specific)
+#' Print method for Exponential Tilting results
 #'
 #' This print method is tailored for `nmar_result_exptilt` objects and shows a
 #' concise, human-friendly summary of the estimation result together with
@@ -78,7 +78,7 @@ print.nmar_result_exptilt <- function(x, ...) {
 }
 
 
-#' Summary method for Exponential Tilting results (engine-specific)
+#' Summary method for Exponential Tilting results
 #' @description Summarize estimation, standard error and model coefficients.
 #' @param object An object of class `nmar_result_exptilt`.
 #' @param conf.level Confidence level for confidence interval (default 0.95).

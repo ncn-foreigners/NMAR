@@ -31,9 +31,9 @@ Key features:
   - Variables on the outcome RHS (e.g., `X1 + X2`) are auxiliaries. Supply their known population means via `auxiliary_means = c(X1 = ..., X2 = ...)`.
     - Alternatively, set `auxiliary_means = NULL` to estimate auxiliary means from the full input (unweighted for IID data. Design-weighted for surveys), corresponding to the QLS case that uses \(\bar X\) when \(X\) is observed for all sampled units.
   - A covariate that affects response should stand on both sides if it is known for nonrespondents or has a known mean, for example: `Y_miss ~ X1 + X2 | X1`.
-  - The model is identified only with enough auxiliaries: at least as many as there are response predictors, counting the outcome. `Y_miss ~ X1 | X1` has one auxiliary for two predictors (`Y_miss` and `X1`), so there is no unique estimate. The engine returns `NA` with a warning.
-- Choose the engine: `el_engine(...)`, e.g., `el_engine(auxiliary_means = c(X1 = 0))`.
-- Fit: `nmar(formula = Y_miss ~ X1 + X2 | X1, data = df_or_design, engine = el_engine(...))`.
+  - The model is identified only with enough auxiliaries: at least as many as there are response predictors, counting the outcome. `Y_miss ~ X1 | X1` has one auxiliary for two predictors (`Y_miss` and `X1`), so there is no unique estimate. The method returns `NA` with a warning.
+- Choose the method: `method = "el"`, or with options `method_el(...)`, e.g., `method_el(auxiliary_means = c(X1 = 0))`.
+- Fit: `nmar(formula = Y_miss ~ X1 + X2 | X1, data = df_or_design, method = method_el(...))`.
 - Inspect: `summary()`, `confint()`, `weights()`, `fitted()`, and `fit$diagnostics`.
 
 # Data-frame example
@@ -68,12 +68,12 @@ dat$Y_miss[!R] <- NA_real_
 
 
 ```{r}
-engine <- el_engine(auxiliary_means = c(X = 0))
+el_options <- method_el(auxiliary_means = c(X = 0))
 # Fit EL estimator
 fit <- nmar(
   formula = Y_miss ~ X,
   data = dat,
-  engine = engine
+  method = el_options
 )
 
 summary(fit)
@@ -82,11 +82,11 @@ summary(fit)
 Probit family:
 
 ```{r}
-engine <- el_engine(auxiliary_means = c(X = 0), family = "probit")
+el_options <- method_el(auxiliary_means = c(X = 0), family = "probit")
 
 fit_probit <- nmar(
   formula = Y_miss ~ X,
-  engine = engine,
+  method = el_options,
   data = dat
 )
 summary(fit_probit)
@@ -122,14 +122,14 @@ You can control this via `options(nmar.bootstrap_apply = "auto"|"base"|"future")
 
 ```{r}
 set.seed(123)
-engine <- el_engine(
+el_options <- method_el(
   auxiliary_means = c(X = 0),
   variance_method = "bootstrap",
   bootstrap_reps = 10
 )
 fit_boot <- nmar(
   formula = Y_miss ~ X,
-  engine = engine,
+  method = el_options,
   data = dat
 )
 se(fit_boot)
@@ -138,7 +138,7 @@ confint(fit_boot)
 
 # Respondents-only data
 
-If you pass respondents-only data (the outcome contains no NA), provide the total sample size via `n_total` in the engine so the estimator can recover the population response rate:
+If you pass respondents-only data (the outcome contains no NA), provide the total sample size via `n_total` in the options so the estimator can recover the population response rate:
 
 ```{r}
 set.seed(124)
@@ -149,8 +149,8 @@ Y <- 1.5 + 0.4 * X + eps
 p <- plogis(-0.5 + 0.4 * scale(Y)[, 1])
 R <- runif(N) < p
 df_resp <- subset(data.frame(Y_miss = Y, X = X), R == 1)
-eng_resp <- el_engine(auxiliary_means = c(X = 0), n_total = N)
-fit_resp <- nmar(Y_miss ~ X, data = df_resp, engine = eng_resp)
+eng_resp <- method_el(auxiliary_means = c(X = 0), n_total = N)
+fit_resp <- nmar(Y_miss ~ X, data = df_resp, method = eng_resp)
 summary(fit_resp)
 ```
 
@@ -171,14 +171,14 @@ df2 <- data.frame(Y_miss = Y, X1 = X1, X2 = X2, Z = Z)
 df2$Y_miss[!R] <- NA_real_
 
 # X1 and X2 are instruments, Z is a response covariate
-fit_cov <- nmar(Y_miss ~ X1 + X2 + Z | Z, data = df2, engine = el_engine())
+fit_cov <- nmar(Y_miss ~ X1 + X2 + Z | Z, data = df2, method = method_el())
 summary(fit_cov)
 ```
 
 A covariate that is known only for respondents can stand only right of `|`. Its coefficient is then identified through the other auxiliaries alone, often poorly:
 
 ```{r}
-fit_resp_only <- nmar(Y_miss ~ X1 + X2 | Z, data = df2, engine = el_engine())
+fit_resp_only <- nmar(Y_miss ~ X1 + X2 | Z, data = df2, method = method_el())
 c(both_blocks = se(fit_cov), response_only = se(fit_resp_only))
 ```
 
@@ -189,7 +189,7 @@ Auxiliary means and formulas:
 
 # Survey design example
 
-The estimator supports complex surveys via `survey::svydesign()`. This chunk runs only if the `survey` package is available. If the survey weights were normalized (for example, rescaled to sum to the sample size), pass an appropriate population total via `el_engine(n_total = ...)` so that population-scale EL weights are on the intended scale.
+The estimator supports complex surveys via `survey::svydesign()`. This chunk runs only if the `survey` package is available. If the survey weights were normalized (for example, rescaled to sum to the sample size), pass an appropriate population total via `method_el(n_total = ...)` so that population-scale EL weights are on the intended scale.
 
 ```{r, eval = requireNamespace("survey", quietly = TRUE)}
 suppressPackageStartupMessages(library(survey))
@@ -203,14 +203,14 @@ miss <- runif(nrow(apiclus1)) > prob
 apiclus1$api00_miss[miss] <- NA_real_
 
 dclus1 <- svydesign(id = ~dnum, weights = ~pw, data = apiclus1, fpc = ~fpc)
-# The engine can infer design-weighted auxiliary means from the full design, 
+# The method can infer design-weighted auxiliary means from the full design, 
 # or you can supply known population means via auxiliary_means.
-engine <- el_engine(auxiliary_means = NULL)
+el_options <- method_el(auxiliary_means = NULL)
 
 fit_svy <- nmar(
   formula = api00_miss ~ ell + meals | ell,
   data = dclus1,
-  engine = engine
+  method = el_options
 )
 summary(fit_svy)
 ```

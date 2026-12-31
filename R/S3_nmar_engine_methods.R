@@ -1,8 +1,9 @@
-#' Canonical engine name
+#' Identifier of a method
 #'
-#' Returns identifier for an engine object.
+#' Returns the identifier of an object made by \code{method_calib()} or another function
+#' \code{method_*()}.
 #'
-#' @param x An object inheriting from class `nmar_engine`.
+#' @param x Result of a function \code{method_*()}.
 #' @return A single character string, e.g. "empirical_likelihood".
 #'
 #' @keywords engine_view
@@ -46,8 +47,21 @@ s3_engine_label <- function(name) {
     categorical_tilting = "Exponential Tilting (categorical outcome)",
     multiple_bias_calibration = "Multiple Bias Calibration",
     multiply_robust_calibration = "Multiply Robust Calibration",
+    semiparametric = "Semiparametric Response Model",
     name
   )
+}
+
+# Name of the method for the results of engine_name(), for the line with the call.
+.method_of_label <- function(name) {
+  k <- c(empirical_likelihood = "el", exponential_tilting = "exptilt",
+         exponential_tilting_nonparam = "exptilt_nonparam", induced_logistic = "induced_logit",
+         calibration = "calib", tilting = "tilt", selection = "selection",
+         semiparametric = "semiparametric", categorical_tilting = "categorical",
+         multiple_bias_calibration = "mbc", multiply_robust_calibration = "multirobust")
+  if (is.null(name) || !name %in% names(k)) return("<method>")
+  m <- k[[name]]
+  if (m %in% .methods_plain) paste0("\"", m, "\"") else paste0("method_", m, "(...)")
 }
 
 #' @keywords internal
@@ -103,11 +117,11 @@ s3_engine_display_keys <- function(x) {
   x
 }
 
-#' Print method for engines
+#' Print method for the options of a method
 #'
 #' Compact summary for `nmar_engine` objects.
 #'
-#' @param x An engine object inheriting from `nmar_engine`.
+#' @param x Result of a function \code{method_*()}.
 #' @param ... Unused.
 #' @return `x`, invisibly.
 #'
@@ -117,7 +131,7 @@ s3_engine_display_keys <- function(x) {
 print.nmar_engine <- function(x, ...) {
   nm <- engine_name(x)
   if (inherits(x, "nmar_engine_method")) x <- .show_options(x)
-  cat("NMAR engine: ", s3_engine_label(nm), "\n", sep = "")
+  cat("NMAR method: ", s3_engine_label(nm), "\n", sep = "")
 
   keys <- intersect(s3_engine_display_keys(x), names(x))
   if (length(keys)) {
@@ -154,11 +168,11 @@ print.nmar_engine <- function(x, ...) {
   invisible(x)
 }
 
-#' Formatter for engines
+#' One line with the options of a method
 #'
-#' Returns a single concise line summarizing an engine configuration.
+#' Returns a single line with the options of a method.
 #'
-#' @param x An engine object inheriting from `nmar_engine`.
+#' @param x Result of a function \code{method_*()}.
 #' @param ... Unused.
 #' @return A length-1 character vector.
 #'
@@ -184,9 +198,9 @@ format.nmar_engine <- function(x, ...) {
   paste0(nm, ": ", paste(parts, collapse = ", "))
 }
 
-#' Extract engine configuration
+#' Options of a method as a list
 #'
-#' @param x An object inheriting from class `nmar_engine`.
+#' @param x Result of a function \code{method_*()}.
 #' @return A named list of configuration fields.
 #' @keywords engine_view
 #'

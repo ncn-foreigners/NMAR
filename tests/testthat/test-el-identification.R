@@ -5,7 +5,7 @@ gen_el <- function(n, seed) {
   y <- 1 + 0.5 * x1 + 0.8 * x2 + rnorm(n, 0, 0.8)
   data.frame(y = ifelse(runif(n) < plogis(0.9 - 0.5 * y), y, NA), x1, x2, x1b = 2 * x1)
 }
-el_none <- function(...) el_engine(variance_method = "none", ...)
+el_none <- function(...) method_el(variance_method = "none", ...)
 
 test_that("models with too few constraints are reported (E1)", {
   d <- gen_el(600, 3)

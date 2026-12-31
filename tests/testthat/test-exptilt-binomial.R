@@ -10,13 +10,13 @@ test_that("exptilt works with binomial outcome", {
   y_obs <- ifelse(respond == 1, y_true, NA)
   dat <- data.frame(Y = y_obs, x1 = x1)
 
-  eng <- exptilt_engine(
+  eng <- method_exptilt(
     y_dens = 'binomial',
     family = 'probit',
     control = list(maxit = 100)
   )
 
-  res <- nmar(formula = Y ~ x1, data = dat, engine = eng)
+  res <- nmar(formula = Y ~ x1, data = dat, method = eng)
 
   expect_s3_class(res, "nmar_result")
   expect_type(res, "list")

@@ -16,7 +16,7 @@ test_that("EL survey path produces finite SE and df when survey available", {
     standardize = TRUE,
     control = list(maxit = 200)
   )
-  fit <- nmar(y_miss ~ x, data = design, engine = eng)
+  fit <- nmar(y_miss ~ x, data = design, method = eng)
   expect_true(isTRUE(fit$converged))
   se <- nmar_result_get_se(fit)
   expect_true(is.finite(se))

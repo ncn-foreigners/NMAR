@@ -27,7 +27,7 @@ library(NMAR)
 This vignette provides a practical guide to the Nonparametric Exponential Tilting estimator for handling nonignorable nonresponse (NMAR) in survey data. This method implements the "Fully Nonparametric Approach" detailed in Appendix 2 of Riddles, Kim, and Im (2016)
 
 
-The Nonparametric Exponential Tilting engine estimates Not Missing at Random (NMAR) bias using aggregated categorical data (contingency tables). Unlike other engines in this package, **it does not process individual rows** (microdata) but  summary counts per stratum.
+The nonparametric exponential tilting method estimates Not Missing at Random (NMAR) bias using aggregated categorical data (contingency tables). Unlike other methods in this package, **it does not process individual rows** (microdata) but  summary counts per stratum.
 
 # Input Data
 This estimator is specifically designed for scenarios where:
@@ -42,17 +42,17 @@ This estimator is specifically designed for scenarios where:
 # Test data (Riddles 2016)
 head(voting)
 ```
-# Engine Configuration
+# Options
 
-The `exptilt_nonparam_engine` specifies the column containing nonrespondent counts and sets convergence criteria for the EM algorithm.
+The `method_exptilt_nonparam` specifies the column containing nonrespondent counts and sets convergence criteria for the EM algorithm.
 
 The model is specified via a two-part formula: `Outcome_Counts` ~ `Response_Covariates` | `Instrument`:
 - **LHS**: Sum of outcome columns.
 - **RHS**: Covariates influencing response probability (left of |) and the instrumental variable (right of |)
 
-As in the paper, response depends on age and the vote, and gender is the instrument. The model is identified only if, in every age group, the instrument has at least as many categories as the outcome. Gender has two, so we compare party A with all others. With three parties the engine warns that the model is not identified.
+As in the paper, response depends on age and the vote, and gender is the instrument. The model is identified only if, in every age group, the instrument has at least as many categories as the outcome. Gender has two, so we compare party A with all others. With three parties the method warns that the model is not identified.
 ```{r}
-np_em_config <- exptilt_nonparam_engine(
+np_em_config <- method_exptilt_nonparam(
   refusal_col = "Refusal",
   max_iter = 5000 # Maximum EM iterations; EM is slow on these data
 )
@@ -60,7 +60,7 @@ np_em_config <- exptilt_nonparam_engine(
 voting$Not_A <- voting$Voted_B + voting$Other
 em_formula <- Voted_A + Not_A ~ Age_group | Gender
 
-results_em_np <- nmar(formula = em_formula, data = voting, engine = np_em_config, trace_level = 0)
+results_em_np <- nmar(formula = em_formula, data = voting, method = np_em_config, trace_level = 0)
 ```
 # Results
 
@@ -78,7 +78,7 @@ round(100 * rbind(
 ```
 The official result for party A was 51.2 percent. The paper reports 51.0 percent (Table 10); it does not say how it treated the third category.
 
-The engine gives no standard errors.
+The method gives no standard errors.
 
 Beyond the adjusted data, the result object contains diagnostic information and intermediate matrices used in the EM algorithm. These can be inspected to assess convergence and model internals.
 
@@ -92,7 +92,7 @@ print(results_em_np$fit_stats)
 ```
 
 # Survey designs
-The engine supports survey.design objects. When provided, the algorithm extracts sampling weights and scales the observed counts prior to the EM procedure, ensuring estimates reflect the target population.
+The method supports survey.design objects. When provided, the algorithm extracts sampling weights and scales the observed counts prior to the EM procedure, ensuring estimates reflect the target population.
 
 ```{r}
 # Example: Integration with the survey package
@@ -107,7 +107,7 @@ if (requireNamespace("survey", quietly = TRUE)) {
   fit_survey <- nmar(
     formula = em_formula,
     data = des,
-    engine = np_em_config,
+    method = np_em_config,
     trace_level = 0
   )
 

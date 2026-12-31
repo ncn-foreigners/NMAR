@@ -24,7 +24,7 @@ test_that("nmar_replicate() has weights that reproduce the mean and its standard
     }
     expect_false(any(grepl("Y1", capture.output(print(r)))))
   }
-  x <- quiet(nmar(f, des, calib_engine()))
+  x <- quiet(nmar(f, des, method_calib()))
   a <- quiet(nmar_replicate(x, type = "subbootstrap", B = 40, seed = 1))
   expect_equal(a$n_onestep, 0)
   expect_equal(as.numeric(survey::SE(survey::svymean(~ly, a$design))), a$se[["mean"]],
@@ -34,6 +34,6 @@ test_that("nmar_replicate() has weights that reproduce the mean and its standard
   expect_equal(r$se[["mean"]], fits$el$se, tolerance = 0.35)
   expect_equal(nrow(r$design$variables), sum(!is.na(d$ly)))
   expect_identical(names(r$design$variables), names(d))
-  x <- quiet(nmar(f, d, calib_engine(variance = "finite")))
+  x <- quiet(nmar(f, d, method_calib(variance = "finite")))
   expect_error(nmar_replicate(x), "superpopulation")
 })

@@ -1,3 +1,13 @@
+# NMAR 0.7.0
+
+New interface. Estimates do not change.
+
+- The estimation method is given in `method`, by its name or by its function with options: `nmar(y ~ x1 + x2 | x2, data, method = "tilt")` or `method = method_tilt(score = "riddles")`. The functions `*_engine()` are now called `method_*()`.
+- The old names (`engine = tilt_engine()`) still work and give a warning that shows the new name, see `help("nmar-deprecated")`.
+- The outcome can be written right of `|` to show that response depends on it: `y ~ x1 + x2 | y + x2` is the same model as `y ~ x1 + x2 | x2`. Leaving it out does not mean response at random.
+- `nmar()` lists the available methods if `method` is missing or unknown.
+- README: which method to choose, which methods weight and which use expected values, and how to extract the weights.
+
 # NMAR 0.6.0
 
 - New engine `semiparametric_engine()`: the log odds of response are g(b) + gamma y with an unknown function g of the covariates right of `|` (Kim and Yu, 2011; Shao and Wang, 2016; Shetty, Ma and Zhao, 2025). The other engines assume that they are linear. `b` can have any number of categorical and up to two continuous covariates. Analytic standard errors, also for survey designs. In simulations with a nonlinear g, 95% intervals covered the true mean in 94% to 95% of samples, those of `tilt_engine()` with linear effects in 15% to 77%.

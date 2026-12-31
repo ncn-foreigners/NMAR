@@ -20,7 +20,7 @@
 # population means it is that of Qin, Leung and Shao (2002). "response" has the
 # curvature of the variance of the equations when only response is random, as in
 # ps_nmar(). For an iid sample with known population means "sample" is slightly more
-# precise, otherwise both are practically equal in simulations. el_engine() uses
+# precise, otherwise both are practically equal in simulations. method_el() uses
 # "sample".
 #
 # Standard errors are first-order: with many extra totals and few respondents they

@@ -38,7 +38,7 @@ test_that("tools for the outcome model agree with ps_nmar()", {
 })
 
 test_that("likelihood and Heckman fits can be used for imputation and prediction", {
-  x <- quiet(nmar(f, d, selection_engine(estimator = "likelihood")))
+  x <- quiet(nmar(f, d, method_selection(estimator = "likelihood")))
   o <- as_ps(x)
   a <- 1 / o$p_obs
   expect_equal(sum(a * o$d$y) / sum(a), x$y_hat, tolerance = 1e-8)
@@ -48,12 +48,12 @@ test_that("likelihood and Heckman fits can be used for imputation and prediction
   expect_equal(predict(x, d[3:9, ]), predict(x)[3:9], tolerance = 1e-10)
   expect_s3_class(nmar_select(x), "nmar_select")
   h <- quiet(nmar(ly ~ gender + age + distB | gender + age + distB + earners, d,
-                  selection_engine(estimator = "heckman", link = "probit")))
+                  method_selection(estimator = "heckman", link = "probit")))
   o <- as_ps(h)
   expect_equal(ns(".estimators")(unname(o$xi), o$d, o$nr, "mean")[["Y2"]], h$y_hat,
                tolerance = 1e-8)
   expect_equal(nrow(nmar_impute(h, M = 2, seed = 1)), 2 * sum(is.na(d$ly)))
-  expect_error(nmar_weak_ci(h), "selection_engine")
+  expect_error(nmar_weak_ci(h), "method_selection")
 })
 
 test_that("rows refer to the data, also for a domain of a design", {
@@ -61,7 +61,7 @@ test_that("rows refer to the data, also for a domain of a design", {
   dom <- des
   dom$prob[d$gender == 1] <- Inf                 # weight zero, rows kept
   x <- quiet(nmar(ly ~ age + earners + hhsize + distB | hhsize + distB, dom,
-                  tilt_engine(score = "riddles")))
+                  method_tilt(score = "riddles")))
   i <- nmar_impute(x, M = 1, seed = 1)
   expect_setequal(i$row, which(is.na(d$ly) & d$gender == 0))
   p <- predict(x)

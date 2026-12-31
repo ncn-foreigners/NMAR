@@ -34,13 +34,13 @@ data_OK_full <- generate_test_data(n_rows = 100, n_cols = 2, case = 1)$X
 
 test_that("exptilt returns OK data for correct input", {
   formula_ok <- Y ~ x1 + x2
-  exptilt_config_ok <- exptilt_engine(
+  exptilt_config_ok <- method_exptilt(
     family = 'probit',
     y_dens = 'normal',
     control = list(maxit = 100)
   )
 
-  res <- nmar(formula = formula_ok, data = data_OK_full, engine = exptilt_config_ok)
+  res <- nmar(formula = formula_ok, data = data_OK_full, method = exptilt_config_ok)
 
   expect_s3_class(res, "nmar_result")
   expect_type(res, "list")
@@ -55,7 +55,7 @@ test_that("exptilt returns OK data for correct input", {
 
 test_that("exptilt returns error for faulty data", {
   formula_ok <- Y ~ x1 + x2
-  exptilt_config_ok <- exptilt_engine(
+  exptilt_config_ok <- method_exptilt(
     family = 'probit',
     y_dens = 'normal',
     control = list(maxit = 100)
@@ -63,31 +63,31 @@ test_that("exptilt returns error for faulty data", {
 
   data_constant_y <- data_OK
   data_constant_y$Y <- 42
-  expect_error(nmar(formula = formula_ok, data = data_constant_y, engine = exptilt_config_ok))
+  expect_error(nmar(formula = formula_ok, data = data_constant_y, method = exptilt_config_ok))
 
   data_nan <- data_OK
   data_nan$x1[1] <- NaN
-  expect_error(nmar(formula = formula_ok, data = data_nan, engine = exptilt_config_ok))
+  expect_error(nmar(formula = formula_ok, data = data_nan, method = exptilt_config_ok))
 
   data_inf <- data_OK
   data_inf$x1[1] <- Inf
-  expect_error(nmar(formula = formula_ok, data = data_inf, engine = exptilt_config_ok))
+  expect_error(nmar(formula = formula_ok, data = data_inf, method = exptilt_config_ok))
 
   data_char <- data_OK
   data_char$x1[1] <- "invalid_value"
-  expect_error(nmar(formula = formula_ok, data = data_char, engine = exptilt_config_ok))
+  expect_error(nmar(formula = formula_ok, data = data_char, method = exptilt_config_ok))
 })
 
 test_that("exptilt returns error for faulty formulas", {
-  exptilt_config_ok <- exptilt_engine(
+  exptilt_config_ok <- method_exptilt(
     family = 'probit',
     y_dens = 'normal',
     control = list(maxit = 100)
   )
 
-  expect_error(nmar(formula = not_existing_col ~ x1 + x2, data = data_OK, engine = exptilt_config_ok))
-  expect_error(nmar(formula = Y ~ x1 + not_existing_col, data = data_OK, engine = exptilt_config_ok))
-  expect_error(nmar(formula = Y ~ x1 + x2 | not_existing_col, data = data_OK, engine = exptilt_config_ok))
+  expect_error(nmar(formula = not_existing_col ~ x1 + x2, data = data_OK, method = exptilt_config_ok))
+  expect_error(nmar(formula = Y ~ x1 + not_existing_col, data = data_OK, method = exptilt_config_ok))
+  expect_error(nmar(formula = Y ~ x1 + x2 | not_existing_col, data = data_OK, method = exptilt_config_ok))
 })
 
 test_that("exptilt returns error for bad config", {
@@ -96,41 +96,41 @@ test_that("exptilt returns error for bad config", {
   expect_error(nmar(
     formula = formula_ok,
     data = data_OK,
-    engine = exptilt_engine(family = 'invalid_type', y_dens = 'normal')
+    method = method_exptilt(family = 'invalid_type', y_dens = 'normal')
   ))
 
   expect_error(nmar(
     formula = formula_ok,
     data = data_OK,
-    engine = exptilt_engine(family = 'probit', y_dens = 'invalid_distribution')
+    method = method_exptilt(family = 'probit', y_dens = 'invalid_distribution')
   ))
 
   expect_error(nmar(
     formula = formula_ok,
     data = data_OK,
-    engine = exptilt_engine(family = 'probit', y_dens = 'normal', stopping_threshold = -0.01)
+    method = method_exptilt(family = 'probit', y_dens = 'normal', stopping_threshold = -0.01)
   ))
 })
 
 test_that("exptilt returns error for empty data", {
   formula_ok <- Y ~ x1 + x2
-  exptilt_config_ok <- exptilt_engine(
+  exptilt_config_ok <- method_exptilt(
     family = 'probit',
     y_dens = 'normal'
   )
 
   data_empty <- data_OK[0, ]
-  expect_error(nmar(formula = formula_ok, data = data_empty, engine = exptilt_config_ok))
+  expect_error(nmar(formula = formula_ok, data = data_empty, method = exptilt_config_ok))
 })
 
 test_that("exptilt returns error for missing values in covariates", {
   formula_ok <- Y ~ x1 + x2
-  exptilt_config_ok <- exptilt_engine(
+  exptilt_config_ok <- method_exptilt(
     family = 'probit',
     y_dens = 'normal'
   )
 
   data_na_covariates <- data_OK
   data_na_covariates$x1[1] <- NA
-  expect_error(nmar(formula = formula_ok, data = data_na_covariates, engine = exptilt_config_ok))
+  expect_error(nmar(formula = formula_ok, data = data_na_covariates, method = exptilt_config_ok))
 })

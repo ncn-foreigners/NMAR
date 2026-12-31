@@ -1,7 +1,7 @@
 # Riddles, Kim and Im (2016): x1 (left of `|`) is in the response model, x2 is
 # the instrument.
 np <- function(formula, data, refusal = "Refusal", max_iter = 20000, ...) {
-  nmar(formula, data, exptilt_nonparam_engine(refusal_col = refusal, max_iter = max_iter, ...))
+  nmar(formula, data, method_exptilt_nonparam(refusal_col = refusal, max_iter = max_iter, ...))
 }
 shares <- function(fit, y) unname(prop.table(colSums(fit$data_final[y])))
 

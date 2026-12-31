@@ -24,10 +24,10 @@ test_that("the converted fit has the mean and standard error of nmar()", {
     same(quiet(nmar(f, des, engines[[n]])), paste(n, "design"))
     same(quiet(nmar(f1, d, engines[[n]], weights = w)), paste(n, "weights"))
   }
-  same(quiet(nmar(f, des, calib_engine(totals = tot * 1.02))), "calib, totals")
-  same(quiet(nmar(f, des, selection_engine(estimator = "calibration", totals = tot))),
+  same(quiet(nmar(f, des, method_calib(totals = tot * 1.02))), "calib, totals")
+  same(quiet(nmar(f, des, method_selection(estimator = "calibration", totals = tot))),
        "selection, totals")
-  same(quiet(nmar(f, des, el_engine(auxiliary_means = tot[-1] / tot[[1]], n_total = tot[[1]],
+  same(quiet(nmar(f, des, method_el(auxiliary_means = tot[-1] / tot[[1]], n_total = tot[[1]],
                                     variance_method = "linearization"))), "el, means")
 })
 

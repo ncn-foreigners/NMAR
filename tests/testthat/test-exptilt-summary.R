@@ -7,7 +7,7 @@ tilt_data <- function(n = 400) {
 }
 
 test_that("summary, its print and its coefficients agree with the fit", {
-  f <- nmar(y ~ x | z, tilt_data(), exptilt_engine(variance_method = "none", family = "logit"))
+  f <- nmar(y ~ x | z, tilt_data(), method_exptilt(variance_method = "none", family = "logit"))
   s <- summary(f)
   expect_s3_class(s, "summary_nmar_result_exptilt")
   expect_equal(s$y_hat, f$y_hat[[1]])
@@ -30,7 +30,7 @@ test_that("summary, its print and its coefficients agree with the fit", {
 test_that("the confidence interval of a summary uses the standard error and level", {
   set.seed(2)
   f <- nmar(y ~ x | z, tilt_data(200),
-            exptilt_engine(variance_method = "bootstrap", bootstrap_reps = 5, family = "logit"))
+            method_exptilt(variance_method = "bootstrap", bootstrap_reps = 5, family = "logit"))
   s <- summary(f, conf.level = 0.9)
   expect_equal(as.numeric(s$conf_int), f$y_hat[[1]] + c(-1, 1) * qnorm(0.95) * f$se)
   expect_output(print(s), "90% CI")
@@ -38,7 +38,7 @@ test_that("the confidence interval of a summary uses the standard error and leve
 })
 
 test_that("summary prints tests of coefficients and missing results", {
-  f <- nmar(y ~ x | z, tilt_data(), exptilt_engine(variance_method = "none", family = "logit"))
+  f <- nmar(y ~ x | z, tilt_data(), method_exptilt(variance_method = "none", family = "logit"))
   g <- f
   g$model$vcov <- diag(c(0.04, 0.01, 0.09))
   b <- unname(coef(f))

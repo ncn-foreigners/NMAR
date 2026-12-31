@@ -31,7 +31,7 @@ test_that("nmar_bias() compares with the mean of nmar()", {
   }
   for (n in c("calib", "el", "tilt", "riddles", "selection")) one(engines[[n]], d, d2)
   for (n in c("calib", "tilt", "selection")) one(engines[[n]], des, des2)
-  one(calib_engine(totals = tot), des, des2)
-  one(calib_engine(variance = "finite"), d, d2)
-  one(tilt_engine(variance = "finite"), d, d2)
+  one(method_calib(totals = tot), des, des2)
+  one(method_calib(variance = "finite"), d, d2)
+  one(method_tilt(variance = "finite"), d, d2)
 })

@@ -2,7 +2,7 @@
 % Please edit documentation in R/engines_exptilt_s3.R
 \name{summary.nmar_result_exptilt}
 \alias{summary.nmar_result_exptilt}
-\title{Summary method for Exponential Tilting results (engine-specific)}
+\title{Summary method for Exponential Tilting results}
 \usage{
 \method{summary}{nmar_result_exptilt}(object, conf.level = 0.95, ...)
 }

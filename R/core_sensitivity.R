@@ -33,7 +33,7 @@
 
 #' Sensitivity to instruments that affect response directly
 #'
-#' All engines assume that the instruments do not affect response given the outcome and the
+#' All methods assume that the instruments do not affect response given the outcome and the
 #' response covariates. The data cannot prove this. This function replaces the assumption by
 #' fixed direct effects of the instruments, repeats the estimation and shows how the mean
 #' changes.
@@ -45,14 +45,14 @@
 #' \eqn{\gamma_y}, the coefficient of the outcome in the response model. This is the
 #' direction in which the totals say nothing about the true value.
 #'
-#' \strong{From NMAR to response at random.} \eqn{\kappa = 0} is the assumption of the engine.
+#' \strong{From NMAR to response at random.} \eqn{\kappa = 0} is the assumption of the method.
 #' With growing \eqn{\kappa} (of the sign of \eqn{\gamma_y}) the covariates take over the
 #' effect of the outcome, until \eqn{\gamma_y = 0}: response at random. Results are shown on
 #' the scale of proxy pattern-mixture analysis (Andridge and Little, 2011),
 #' \eqn{\phi = \gamma_y / (\gamma_y + \kappa \rho)}, \eqn{\rho} the ratio of the standard
 #' deviations of \eqn{b'x} and \eqn{y} among respondents given the response covariates.
 #' \eqn{\phi = 1} is the result of \code{\link{nmar}}, \eqn{\phi = 0} response at random. This
-#' range does not contain an effect of the outcome that the engine understates; give values of
+#' range does not contain an effect of the outcome that the method understates; give values of
 #' \code{kappa} with the opposite sign for that. It is narrow if \eqn{\gamma_y} is close to
 #' zero, whatever its standard error.
 #'
@@ -62,9 +62,9 @@
 #' come from subject knowledge. As an aid, \code{strength} compares the direct effects with the
 #' effects of the outcome and of the response covariates.
 #'
-#' @param object Result of \code{\link{nmar}} with \code{\link{calib_engine}},
-#'   \code{\link{el_engine}}, \code{\link{tilt_engine}} or
-#'   \code{\link{selection_engine}(estimator = "calibration")}.
+#' @param object Result of \code{\link{nmar}} with \code{\link{method_calib}},
+#'   \code{\link{method_el}}, \code{\link{method_tilt}} or
+#'   \code{\link{method_selection}(estimator = "calibration")}.
 #' @param kappa Values of \eqn{\kappa}, instead of \code{phi}. Zero is always included.
 #' @param covariates Names of the instruments (columns of the model matrix) that may have a
 #'   direct effect. Default: all.
@@ -92,7 +92,7 @@
 #' d <- data.frame(age = runif(1000, 25, 64), size = 1 + rpois(1000, 1.5))
 #' d$y <- 7 + 0.03 * d$age - 0.1 * d$size + rnorm(1000, 0, 0.4)
 #' d$y[runif(1000) > plogis(6.3 - 0.8 * d$y + 0.1 * d$size)] <- NA
-#' fit <- nmar(y ~ age + size | size, d, engine = calib_engine())
+#' fit <- nmar(y ~ age + size | size, d, method = method_calib())
 #' s <- nmar_sensitivity(fit)
 #' s
 #' plot(s)

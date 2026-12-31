@@ -8,8 +8,8 @@ test_that("EL reports that y ~ 1 | z is not identified", {
   R <- rbinom(n, 1, p)
   df <- data.frame(Y_miss = Y, Z = Z)
   df$Y_miss[R == 0] <- NA_real_
-  eng <- el_engine(auxiliary_means = NULL, variance_method = "none")
-  expect_warning(fit <- nmar(Y_miss ~ 1 | Z, data = df, engine = eng), "not identified")
+  eng <- method_el(auxiliary_means = NULL, variance_method = "none")
+  expect_warning(fit <- nmar(Y_miss ~ 1 | Z, data = df, method = eng), "not identified")
   expect_s3_class(fit, "nmar_result_el")
   expect_false(fit$converged)
   expect_true(is.na(fit$y_hat))
@@ -25,8 +25,8 @@ test_that("EL allows overlap between aux and response sides", {
   R <- rbinom(n, 1, p)
   df <- data.frame(Y_miss = Y, X = X, V = V)
   df$Y_miss[R == 0] <- NA_real_
-  eng <- el_engine(auxiliary_means = c(X = 0, V = 0), variance_method = "none")
-  fit <- nmar(Y_miss ~ X + V | X, data = df, engine = eng)
+  eng <- method_el(auxiliary_means = c(X = 0, V = 0), variance_method = "none")
+  fit <- nmar(Y_miss ~ X + V | X, data = df, method = eng)
   expect_s3_class(fit, "nmar_result_el")
   expect_true(isTRUE(fit$converged))
 })
@@ -40,11 +40,11 @@ test_that("EL allows overlap between aux and response sides", {
 #   R <- rbinom(n, 1, p)
 #   df <- data.frame(Y_miss = Y, X = X, Z = Z)
 #   df$Y_miss[R == 0] <- NA_real_
-#   eng <- exptilt_engine(y_dens = "normal", variance_method = "delta", standardize = FALSE)
+#   eng <- method_exptilt(y_dens = "normal", variance_method = "delta", standardize = FALSE)
 # # Y on RHS should be rejected by ET (outcome in missingness not allowed by traits)
-#   expect_error(nmar(Y_miss ~ X | Y_miss, data = df, engine = eng))
+#   expect_error(nmar(Y_miss ~ X | Y_miss, data = df, method = eng))
 # # Overlap X on both sides should also be rejected for ET
-#   expect_error(nmar(Y_miss ~ X | X, data = df, engine = eng))
+#   expect_error(nmar(Y_miss ~ X | X, data = df, method = eng))
 # })
 
 test_that("Engines accept parentheses and transforms in RHS partitions", {
@@ -58,13 +58,13 @@ test_that("Engines accept parentheses and transforms in RHS partitions", {
   df$Y_miss[R == 0] <- NA_real_
   if (!anyNA(df$Y_miss)) df$Y_miss[1] <- NA_real_
 # EL with grouped aux and transformed response predictor
-  eng_el <- el_engine(variance_method = "none")
-  fit <- nmar(Y_miss ~ (X1 + X2 + Z1 + I(X1^2)) | (Z1 + I(X1^2)), data = df, engine = eng_el)
+  eng_el <- method_el(variance_method = "none")
+  fit <- nmar(Y_miss ~ (X1 + X2 + Z1 + I(X1^2)) | (Z1 + I(X1^2)), data = df, method = eng_el)
   expect_equal(names(coef(fit)), c("(Intercept)", "Y_miss", "Z1", "I(X1^2)"))
 # ET with simple pattern (no overlap: response-only depends on Z1 and its transform)
-  eng_et <- exptilt_engine(y_dens = "normal", variance_method = "none", standardize = FALSE)
+  eng_et <- method_exptilt(y_dens = "normal", variance_method = "none", standardize = FALSE)
   expect_error(
-    nmar(Y_miss ~ (X1 + X2) | (Z1 + I(Z1^2)), data = df, engine = eng_et),
+    nmar(Y_miss ~ (X1 + X2) | (Z1 + I(Z1^2)), data = df, method = eng_et),
     NA
   )
 })

@@ -21,10 +21,10 @@ quiet <- function(e) suppressWarnings(e)
 test_that("the EM solutions of the non-parametric engine are found", {
   d <- polls()
   # nonparametric engine with 1e5 iterations: 0.51687905 and 0.53501884, 0.41896207
-  expect_warning(f <- nmar(A ~ Gender | Age_group, d, categorical_engine(interactions = TRUE)),
+  expect_warning(f <- nmar(A ~ Gender | Age_group, d, method_categorical(interactions = TRUE)),
                  "Boundary")
   expect_equal(f$y_hat, c(0.48312095, 0.51687905), tolerance = 1e-7)
-  expect_warning(g <- nmar(vote ~ Age_group | Gender, d, categorical_engine(interactions = TRUE)),
+  expect_warning(g <- nmar(vote ~ Age_group | Gender, d, method_categorical(interactions = TRUE)),
                  "all units of B are")
   expect_equal(g$y_hat, c(0.53501884, 0.41896207, 0.04601909), tolerance = 1e-5)
   expect_equal(unname(coef(g)["voteB"]), Inf)
@@ -86,7 +86,7 @@ test_that("analytic standard errors agree with a bootstrap", {
   skip_on_cran()
   set.seed(2)
   d <- three(15000)
-  one <- function(d, ...) quiet(nmar(y ~ x1 | x2, d, categorical_engine(...)))
+  one <- function(d, ...) quiet(nmar(y ~ x1 | x2, d, method_categorical(...)))
   for (m in c("cells", "logit")) {
     f <- one(d, outcome_model = m)
     b <- replicate(60, one(d[sample(nrow(d), replace = TRUE), ], outcome_model = m)$y_hat)
@@ -101,7 +101,7 @@ test_that("shares are estimated without bias where the respondents' are biased",
   d <- three(n)
   p <- colMeans(soft(cbind(0, c(-1, 0, .6, 1.2)[d$x],
                            c(.5, -.3, .4, -1)[d$x] + .3 * (d$x2 == 2))))
-  f <- nmar(y ~ x1 | x2, d, categorical_engine())
+  f <- nmar(y ~ x1 | x2, d, method_categorical())
   expect_gt(max(abs(f$diagnostics$respondents_mean - p)), 0.04)
   expect_true(all(abs(f$y_hat - p) < 3 * f$se))
   expect_lt(max(f$se), 0.015)
@@ -111,7 +111,7 @@ test_that("shares are estimated without bias where the respondents' are biased",
 test_that("results do not depend on the coding of the outcome and the order of rows", {
   set.seed(6)
   d <- three(2000)
-  e <- categorical_engine()
+  e <- method_categorical()
   f <- quiet(nmar(y ~ x1 | x2, d, e))
   d$rev <- factor(d$y, levels = 3:1)
   d$chr <- as.character(d$y)
@@ -131,7 +131,7 @@ test_that("shares do not jump at the boundary, where standard errors are NA", {
     y = rep(c("k", "l", NA), 2), n = c(12000, 6000, m, 5000, 11000, 4000))
   one <- function(m) {
     d <- tab(m)
-    quiet(nmar(y ~ x, d[rep(1:6, d$n), ], categorical_engine()))
+    quiet(nmar(y ~ x, d[rep(1:6, d$n), ], method_categorical()))
   }
   m <- 2184:2180                                  # O_k = 0 if m <= 2181
   s <- lapply(m, one)
@@ -146,10 +146,10 @@ test_that("shares do not jump at the boundary, where standard errors are NA", {
 test_that("models without a unique answer are errors", {
   set.seed(7)
   d <- three(600)
-  e <- categorical_engine()
+  e <- method_categorical()
   expect_error(nmar(y ~ x2, d, e), "not identified")
   expect_error(nmar(y ~ 1 | x2, d, e), "instrument")
-  expect_error(nmar(y ~ x2 | x1, d, categorical_engine(interactions = TRUE)), "not identified")
+  expect_error(nmar(y ~ x2 | x1, d, method_categorical(interactions = TRUE)), "not identified")
   d$c <- factor(ifelse(is.na(d$y) & d$x == 1, "new", d$x1))
   expect_error(nmar(y ~ c | x2, d, e), "cnew")
   d$x1[1] <- NA
@@ -160,7 +160,7 @@ test_that("models without a unique answer are errors", {
   # a category that does not occur for some covariate values
   d <- three(600)
   d$y[which(d$x1 == 1 & d$y == 2)] <- 1
-  expect_warning(expect_warning(f <- nmar(y ~ x1 | x2, d, categorical_engine("logit")),
+  expect_warning(expect_warning(f <- nmar(y ~ x1 | x2, d, method_categorical("logit")),
                                 "separation"), "not solved")
   expect_true(all(is.na(f$y_hat)) && all(is.na(f$se)))
   expect_output(print(f), "no solution")
@@ -169,7 +169,7 @@ test_that("models without a unique answer are errors", {
 
 test_that("result methods return one element per category", {
   skip_on_cran() # slow
-  f <- quiet(nmar(vote ~ Age_group | Gender, polls(), categorical_engine()))
+  f <- quiet(nmar(vote ~ Age_group | Gender, polls(), method_categorical()))
   k <- c("A", "B", "Other")
   expect_identical(f$estimate_name, k)
   expect_equal(sum(f$y_hat), 1)
@@ -183,12 +183,12 @@ test_that("result methods return one element per category", {
   expect_equal(nrow(glance(f)), 1L)
   expect_output(print(f), "Shares of vote.*Boundary solution: response probability 1 for B")
   expect_output(print(summary(f)), "Response model:")
-  expect_output(print(categorical_engine()), "outcome_model")
+  expect_output(print(method_categorical()), "outcome_model")
   expect_equal(length(weights(f)), 3728L)
   # numeric covariates: logit
   d <- polls()
   d$age <- as.integer(factor(d$Age_group))
-  expect_identical(quiet(nmar(vote ~ age | Gender, d, categorical_engine()))$diagnostics$option,
+  expect_identical(quiet(nmar(vote ~ age | Gender, d, method_categorical()))$diagnostics$option,
                    "logit")
 })
 
@@ -200,7 +200,7 @@ test_that("solutions that need many steps are found", {
                     y = rep(c("1", "2", NA), each = 4), w = rep(c(50, 100, 150, 200), 3))
     d[rep(1:12, c(n1, n2, m)), ]
   }
-  e <- categorical_engine(interactions = TRUE)
+  e <- method_categorical(interactions = TRUE)
   f <- expect_no_warning(nmar(y ~ x2 | x1, tab(c(73, 50, 39, 41), c(33, 73, 101, 96), c(94, 77, 60, 63)),
                               e, weights = w))
   expect_equal(f$y_hat[1], 0.541998873, tolerance = 1e-8)

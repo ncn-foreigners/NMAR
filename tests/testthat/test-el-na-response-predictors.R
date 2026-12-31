@@ -12,9 +12,9 @@ test_that("EL errors early when response-model predictors have NA among responde
   idx <- which(!is.na(df$Y_miss))[1]
   df$Z[idx] <- NA_real_
 
-  eng <- el_engine(auxiliary_means = c(X = 0), variance_method = "none")
+  eng <- method_el(auxiliary_means = c(X = 0), variance_method = "none")
   expect_error(
-    nmar(Y_miss ~ X | I(Z^2), data = df, engine = eng),
+    nmar(Y_miss ~ X | I(Z^2), data = df, method = eng),
     regexp = "Missingness-model predictor",
     info = "NA in transformed response predictor should be trapped early"
   )
@@ -35,8 +35,8 @@ test_that("EL allows NA in response-model predictors only among nonrespondents",
   idx_nonresp <- which(is.na(df$Y_miss))[1]
   df$Z[idx_nonresp] <- NA_real_
 
-  eng <- el_engine(auxiliary_means = c(X = 0, V = 0), variance_method = "none")
-  fit <- nmar(Y_miss ~ X + V | Z, data = df, engine = eng)
+  eng <- method_el(auxiliary_means = c(X = 0, V = 0), variance_method = "none")
+  fit <- nmar(Y_miss ~ X + V | Z, data = df, method = eng)
   expect_s3_class(fit, "nmar_result_el")
   expect_true(fit$converged)
 })

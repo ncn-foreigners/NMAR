@@ -2,7 +2,7 @@ votes <- function() as.data.frame(NMAR::voting)
 vote_cols <- c("Voted_A", "Voted_B", "Other")
 fit_np <- function(d, ...) {
   nmar(Voted_A + Voted_B + Other ~ Gender | Age_group, data = d,
-       engine = exptilt_nonparam_engine(refusal_col = "Refusal", ...))
+       method = method_exptilt_nonparam(refusal_col = "Refusal", ...))
 }
 
 test_that("completed counts add up to all sampled units, however rows are split (N1)", {
@@ -49,7 +49,7 @@ test_that("the default number of iterations is enough", {
   d <- votes()
   d$Not_A <- d$Voted_B + d$Other
   f <- expect_no_warning(nmar(Voted_A + Not_A ~ Age_group | Gender, d,
-                              exptilt_nonparam_engine(refusal_col = "Refusal")))
+                              method_exptilt_nonparam(refusal_col = "Refusal")))
   expect_true(f$converged)
 # Exact solution: with two outcomes and two genders the odds of an age group solve two
 # linear equations, or one of them is zero

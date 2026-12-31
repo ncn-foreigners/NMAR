@@ -7,8 +7,8 @@
 nmar_gof(object, B = 500L, seed = NULL, cores = 1L, G = 10L)
 }
 \arguments{
-\item{object}{Result of \code{\link{nmar}} with \code{\link{tilt_engine}} or
-\code{\link{selection_engine}(estimator = "calibration")}.}
+\item{object}{Result of \code{\link{nmar}} with \code{\link{method_tilt}} or
+\code{\link{method_selection}(estimator = "calibration")}.}
 
 \item{B}{Number of bootstrap samples.}
 
@@ -30,13 +30,13 @@ Only this part of an NMAR model can be checked with the data.
 \strong{Continuous outcomes.} The distribution function among respondents at each outcome
 should be uniform on (0, 1). The statistics of Kolmogorov and Smirnov (KS), Cramer and von
 Mises (CM) and Anderson and Darling (AD) measure deviations. For
-\code{selection_engine()} with a normal outcome, C3 and C4 compare the third and fourth
+\code{method_selection()} with a normal outcome, C3 and C4 compare the third and fourth
 moments of the residuals with those of the normal distribution. All p-values come from a
 parametric bootstrap that repeats the estimation (Pfeffermann and Sikov, 2011).
 
 \strong{Binary outcomes and counts.} Respondents are grouped by fitted value, and observed and
 expected totals are compared (HL; Hosmer and Lemeshow, 1980). For counts and
-\code{tilt_engine()}, \code{Dispersion} tests the variance of the Poisson model.
+\code{method_tilt()}, \code{Dispersion} tests the variance of the Poisson model.
 
 \strong{Clusters and \code{informative = TRUE}.} The bootstrap needs independent respondents
 who follow the outcome model in the sample. Otherwise, for \code{informative = TRUE} and for
@@ -53,7 +53,7 @@ set.seed(1)
 d <- data.frame(x1 = rnorm(500), x2 = rnorm(500))
 d$y <- 1 + d$x1 + d$x2 + rnorm(500)
 d$y[runif(500) > plogis(1.5 - 0.5 * d$y)] <- NA
-fit <- nmar(y ~ x1 + x2 | x2, d, engine = tilt_engine())
+fit <- nmar(y ~ x1 + x2 | x2, d, method = method_tilt())
 nmar_gof(fit, B = 100, seed = 1)
 }
 \references{

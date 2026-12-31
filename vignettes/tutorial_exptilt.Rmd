@@ -48,8 +48,8 @@ head(riddles_case1)
 y_original <- riddles_case1$y_true # to compare with true values
 ```
 
-# Engine Configuration
-The estimation is configured using `exptilt_engine`. Critical parameters include the assumed outcome density for respondents and the variance estimation method
+# Options
+The estimation is configured using `method_exptilt`. Critical parameters include the assumed outcome density for respondents and the variance estimation method
 
 The model is specified via a formula: `Outcome ~ Outcome_Covariates | Response_Covariates`.
 
@@ -58,8 +58,8 @@ The model is specified via a formula: `Outcome ~ Outcome_Covariates | Response_C
 - **RHS, right of `|`**: Covariates of the response model. They also enter the outcome model. Without `|`, response depends on the outcome only.
 
 ```{r}
-# Exptilt engine configuration
-exptilt_config <- exptilt_engine(
+# Options of the method
+exptilt_config <- method_exptilt(
   y_dens = 'normal', # Assume f(y|x, delta=1) is Normal
   family = 'logit', # Logit link for response probability
   variance_method = 'bootstrap', # 50 replicates, see bootstrap_reps
@@ -67,7 +67,7 @@ exptilt_config <- exptilt_engine(
 )
 
 formula = y ~x
-res <- nmar(formula = formula, data = riddles_case1, engine = exptilt_config, trace_level = 0)
+res <- nmar(formula = formula, data = riddles_case1, method = exptilt_config, trace_level = 0)
 ```
 
 
@@ -109,13 +109,13 @@ y <- 1 + 0.5 * x1 + 0.8 * x2 + rnorm(n, sd = 0.8)
 observed <- runif(n) < plogis(0.9 + 0.3 * x1 - 0.5 * y)
 dat <- data.frame(y = ifelse(observed, y, NA), x1, x2)
 
-fit <- nmar(y ~ x2 | x1, data = dat, engine = exptilt_engine(variance_method = "none"))
+fit <- nmar(y ~ x2 | x1, data = dat, method = method_exptilt(variance_method = "none"))
 c(respondents = mean(dat$y, na.rm = TRUE), tilting = as.numeric(fit$y_hat))
 ```
 
 # Survey designs
 
-The engine supports survey.design objects. When provided, the algorithm incorporates sampling weights into the likelihood estimation and the final propensity score weighting.
+The method supports survey.design objects. When provided, the algorithm incorporates sampling weights into the likelihood estimation and the final propensity score weighting.
 
 The weights affect both the estimation of the respondent density f(y∣x) and the solution to the mean score equation, ensuring population-level inference
 ```{r}
@@ -126,7 +126,7 @@ if (requireNamespace("survey", quietly = TRUE)) {
   surv_test_weights <- runif(length(riddles_case1$y), 0.9, 1.1)
   surv_test_data <- svydesign(ids = ~1, data = riddles_case1, weights = ~surv_test_weights)
 
-  exptilt_config <- exptilt_engine(
+  exptilt_config <- method_exptilt(
      standardize = FALSE,
      on_failure = "error",
      supress_warnings = FALSE,
@@ -137,7 +137,7 @@ if (requireNamespace("survey", quietly = TRUE)) {
 
 
   formula = y ~ x
-  res <- nmar(formula = formula, data = surv_test_data, engine = exptilt_config, trace_level = 3)
+  res <- nmar(formula = formula, data = surv_test_data, method = exptilt_config, trace_level = 3)
   print(res)
 
 }

@@ -18,9 +18,9 @@ nmar_replicate(
 )
 }
 \arguments{
-\item{object}{Result of \code{\link{nmar}} with \code{\link{calib_engine}},
-\code{\link{el_engine}}, \code{\link{tilt_engine}} or
-\code{\link{selection_engine}(estimator = "calibration")}. Weights of all sampled units are
+\item{object}{Result of \code{\link{nmar}} with \code{\link{method_calib}},
+\code{\link{method_el}}, \code{\link{method_tilt}} or
+\code{\link{method_selection}(estimator = "calibration")}. Weights of all sampled units are
 needed.}
 
 \item{replicates}{A replicate design (class \code{svyrep.design}) with the rows and weights of
@@ -66,9 +66,9 @@ include the estimation of the response model.
 \code{y} itself is \code{survey::svymean(~ y, design)}.
 
 The weights need only the response model, not the outcome model. The mean of the outcome with
-these weights is that of \code{\link{nmar}} for \code{\link{calib_engine}},
-\code{\link{el_engine}} and \code{\link{selection_engine}} without imputation.
-\code{\link{tilt_engine}} and imputation use expected values for nonrespondents, so there both
+these weights is that of \code{\link{nmar}} for \code{\link{method_calib}},
+\code{\link{method_el}} and \code{\link{method_selection}} without imputation.
+\code{\link{method_tilt}} and imputation use expected values for nonrespondents, so there both
 means differ slightly; \code{estimates} and \code{se} then have those of \code{nmar()}.
 
 \strong{Replicates.} They come from \code{replicates}, from the design of the data if it has
@@ -81,7 +81,7 @@ example \code{as_bootstrap_design()} and \code{as_gen_boot_design()} (Beaumont a
 \strong{Finite population correction.} Replicate weights with such a correction miss a part of
 the variance that comes from response. With \code{response_phase = TRUE}, the default if this
 part is not zero, it is added with random signs. This is not available for
-\code{tilt_engine()}.
+\code{method_tilt()}.
 }
 \examples{
 \dontshow{if (requireNamespace("survey", quietly = TRUE)) withAutoprint(\{ # examplesIf}
@@ -91,7 +91,7 @@ d <- data.frame(age = runif(1000, 25, 64), size = 1 + rpois(1000, 1.5), w = 20,
 d$income <- exp(7 + 0.03 * d$age - 0.1 * d$size + rnorm(1000, 0, 0.4))
 d$income[runif(1000) > plogis(6.3 - 0.8 * log(d$income) + 0.1 * d$size)] <- NA
 des <- survey::svydesign(ids = ~psu, weights = ~w, data = d)
-fit <- nmar(log(income) ~ age + size | size, des, engine = calib_engine())
+fit <- nmar(log(income) ~ age + size | size, des, method = method_calib())
 r <- nmar_replicate(fit, refit = FALSE)
 r
 survey::svymean(~income, r$design)

@@ -11,7 +11,7 @@ test_that("a stratum in the formula and in the design is used once (E3)", {
   skip_if_not_installed("survey")
   d <- strata_data()
   des <- survey::svydesign(ids = ~1, strata = ~st, weights = ~w, data = d)
-  f <- function(formula, ...) nmar(formula, des, el_engine(variance_method = "none", ...))
+  f <- function(formula, ...) nmar(formula, des, method_el(variance_method = "none", ...))
   auto <- f(y ~ x1 + x2 | x1 + st)
   expect_no_warning(both <- f(y ~ x1 + x2 + st | x1 + st))
   expect_true(is.finite(both$y_hat))

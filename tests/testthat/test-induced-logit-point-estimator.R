@@ -105,8 +105,8 @@ test_that("induced-logit IID estimate equals direct Eq. (13) reconstruction", {
   if (all(r == 0L)) r[1] <- 1L
 
   df <- data.frame(y_miss = ifelse(r == 1L, y, NA_real_), x1 = x1, x2 = x2)
-  eng <- induced_logit_engine(variance_method = "none", on_failure = "error", keep_fits = TRUE)
-  res <- nmar(y_miss ~ x1 + x2 | x1, data = df, engine = eng)
+  eng <- method_induced_logit(variance_method = "none", on_failure = "error", keep_fits = TRUE)
+  res <- nmar(y_miss ~ x1 + x2 | x1, data = df, method = eng)
   expect_true(res$converged)
 
   spec <- res$extra$raw$spec
@@ -148,7 +148,7 @@ test_that("induced-logit IID response model fails on rank deficiency", {
   f <- y_miss ~ x1 + x2 | x1 + x_dup
 
   expect_error(
-    nmar(f, data = df, engine = induced_logit_engine(variance_method = "none", on_failure = "error")),
+    nmar(f, data = df, method = method_induced_logit(variance_method = "none", on_failure = "error")),
     "rank deficient"
   )
 

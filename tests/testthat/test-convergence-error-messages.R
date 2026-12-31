@@ -9,7 +9,7 @@ test_that("convergence errors provide helpful, actionable messages", {
   )
   df$Y[1:25] <- NA # 50% missing
 
-  eng <- el_engine(
+  eng <- method_el(
     family = "logit",
     variance_method = "none",
     control = list(maxit = 1), # Very low iterations to force failure
@@ -17,7 +17,7 @@ test_that("convergence errors provide helpful, actionable messages", {
   )
 
   err <- tryCatch(
-    nmar(Y ~ X, data = df, engine = eng, trace_level = 0),
+    nmar(Y ~ X, data = df, method = eng, trace_level = 0),
     error = function(e) e
   )
 
@@ -37,7 +37,7 @@ test_that("convergence error is a standard error, not custom class", {
   )
   df$Y[1:15] <- NA
 
-  eng <- el_engine(
+  eng <- method_el(
     family = "logit",
     variance_method = "none",
     control = list(maxit = 1),
@@ -45,7 +45,7 @@ test_that("convergence error is a standard error, not custom class", {
   )
 
   err <- tryCatch(
-    nmar(Y ~ X | X, data = df, engine = eng, trace_level = 0),
+    nmar(Y ~ X | X, data = df, method = eng, trace_level = 0),
     error = function(e) e
   )
 
@@ -68,7 +68,7 @@ test_that("negative weights error is clear and informative", {
   df$Y[1:50] <- NA
 
 # Auxiliary mean impossibly far from data (100 standard deviations away)
-  eng <- el_engine(
+  eng <- method_el(
     family = "logit",
     variance_method = "none",
     auxiliary_means = c(X = 100),
@@ -78,7 +78,7 @@ test_that("negative weights error is clear and informative", {
   err <- NULL
   expect_warning(
     err <- tryCatch(
-      nmar(Y ~ X, data = df, engine = eng, trace_level = 0),
+      nmar(Y ~ X, data = df, method = eng, trace_level = 0),
       error = function(e) e
     ),
     "Auxiliary means appear far from respondents' support",
@@ -107,14 +107,14 @@ test_that("on_failure = 'return' provides diagnostics without error", {
   )
   df$Y[1:20] <- NA
 
-  eng <- el_engine(
+  eng <- method_el(
     family = "logit",
     variance_method = "none",
     control = list(maxit = 1),
     on_failure = "return" # Should return gracefully, not error
   )
 
-  expect_warning(result <- nmar(Y ~ X, data = df, engine = eng, trace_level = 0), "maxit")
+  expect_warning(result <- nmar(Y ~ X, data = df, method = eng, trace_level = 0), "maxit")
 
 # Should return a list with converged = FALSE
   expect_type(result, "list")
@@ -129,10 +129,10 @@ test_that("validation errors use call. = FALSE for clean stack traces", {
 # Empty data
   df_empty <- data.frame(Y = numeric(0), X = numeric(0))
 
-  eng <- el_engine(family = "logit", variance_method = "none")
+  eng <- method_el(family = "logit", variance_method = "none")
 
   err <- tryCatch(
-    nmar(Y ~ X | X, data = df_empty, engine = eng, trace_level = 0),
+    nmar(Y ~ X | X, data = df_empty, method = eng, trace_level = 0),
     error = function(e) e
   )
 

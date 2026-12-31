@@ -5,7 +5,7 @@ test_that("estimate does not depend on seed, weight scale or units (T4)", {
   set.seed(9)
   d$w <- runif(800, 5, 15)
   d$w1 <- d$w / sum(d$w)
-  eng <- exptilt_engine(variance_method = "none")
+  eng <- method_exptilt(variance_method = "none")
   f <- function(seed, w) {
     set.seed(seed)
     nmar(y ~ x2 | x1, survey::svydesign(ids = ~1, weights = w, data = d), eng)$y_hat
@@ -25,5 +25,5 @@ test_that("a loose stopping_threshold is reduced with a warning (T4)", {
   expect_warning(a <- fit_tilt(y ~ x2 | x1, d, stopping_threshold = 1), "stopping_threshold")
   expect_equal(a$y_hat, fit_tilt(y ~ x2 | x1, d)$y_hat, tolerance = 1e-3)
   expect_gt(abs(a$y_hat - mean(d$y, na.rm = TRUE)), 0.05)
-  expect_no_warning(nmar(y ~ x2 | x1, d, exptilt_engine(variance_method = "none")))
+  expect_no_warning(nmar(y ~ x2 | x1, d, method_exptilt(variance_method = "none")))
 })

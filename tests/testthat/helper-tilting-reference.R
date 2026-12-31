@@ -56,7 +56,7 @@ gen_tilt <- function(n, seed, a1 = 0.3) {
 }
 
 fit_tilt <- function(formula, data, ..., stopping_threshold = 1e-8) {
-  nmar(formula, data = data, engine = exptilt_engine(
+  nmar(formula, data = data, method = method_exptilt(
     variance_method = "none", stopping_threshold = stopping_threshold, ...
   ))
 }

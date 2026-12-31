@@ -14,11 +14,11 @@ test_that("EL handles factor auxiliaries and response predictors; intercept poli
   df2 <- df
   nonresp <- which(is.na(df2$Y_miss))[1]
   df2$G[nonresp] <- NA
-  eng <- el_engine(auxiliary_means = c(X = 0, Ga = 1 / 3, Gb = 1 / 3, Gc = 1 / 3), variance_method = "none")
+  eng <- method_el(auxiliary_means = c(X = 0, Ga = 1 / 3, Gb = 1 / 3, Gc = 1 / 3), variance_method = "none")
 # Use a model where RHS expands factor(G) in auxiliaries, extra auxiliary_means
 # names (e.g., Ga) are ignored with a warning
   expect_warning(
-    fit <- nmar(Y_miss ~ X + G | Z, data = df2, engine = eng),
+    fit <- nmar(Y_miss ~ X + G | Z, data = df2, method = eng),
     regexp = "Ignoring unused names in 'auxiliary_means'",
     fixed = FALSE
   )
@@ -26,9 +26,9 @@ test_that("EL handles factor auxiliaries and response predictors; intercept poli
   expect_true(fit$converged)
 
 # Case 2: no auxiliary_means -> NA columns trigger error
-  eng2 <- el_engine(auxiliary_means = NULL, variance_method = "none")
+  eng2 <- method_el(auxiliary_means = NULL, variance_method = "none")
   expect_error(
-    nmar(Y_miss ~ X + G | Z, data = df2, engine = eng2),
+    nmar(Y_miss ~ X + G | Z, data = df2, method = eng2),
     regexp = "Auxiliary variables contain NA values",
     fixed = TRUE
   )

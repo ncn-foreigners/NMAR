@@ -30,7 +30,7 @@ et_check_solution <- function(model) {
   if (few > 0.5) {
     warning(sprintf("For %.0f%% of the nonrespondents ", 100 * few), "fewer than 3 respondents ",
             "have an outcome that the outcome model allows, because its errors are very ",
-            "small. The estimate can be biased; tilt_engine(\"riddles\") does not depend on ",
+            "small. The estimate can be biased; method_tilt(\"riddles\") does not depend on ",
             "this.", call. = FALSE)
   }
 }

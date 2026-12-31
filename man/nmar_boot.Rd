@@ -13,12 +13,12 @@ nmar_boot(
 )
 }
 \arguments{
-\item{object}{Result of \code{\link{nmar}} with \code{\link{tilt_engine}} or
-\code{\link{selection_engine}(estimator = "calibration")}, without \code{informative = TRUE}.}
+\item{object}{Result of \code{\link{nmar}} with \code{\link{method_tilt}} or
+\code{\link{method_selection}(estimator = "calibration")}, without \code{informative = TRUE}.}
 
 \item{B}{Number of bootstrap samples.}
 
-\item{type}{See Details. The equations of \code{tilt_engine()} contain the nonrespondents, so for
+\item{type}{See Details. The equations of \code{method_tilt()} contain the nonrespondents, so for
 it only \code{"unconditional"} is available, which is then the default.}
 
 \item{seed}{Seed of the random numbers. Results do not depend on \code{cores}.}
@@ -52,7 +52,7 @@ set.seed(1)
 d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 d$y <- 1 + d$x1 + d$x2 + rnorm(300)
 d$y[runif(300) > plogis(1.5 - 0.5 * d$y)] <- NA
-fit <- nmar(y ~ x1 + x2 | x2, d, engine = tilt_engine())
+fit <- nmar(y ~ x1 + x2 | x2, d, method = method_tilt())
 nmar_boot(fit, B = 50, seed = 1)
 }
 \references{

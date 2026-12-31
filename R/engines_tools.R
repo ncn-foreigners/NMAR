@@ -3,7 +3,7 @@
 # The functions ps_*() in core_*.R work on objects of class "ps_nmar". .as_ps() makes
 # one from a result of nmar(). It differs from a fit of the internal ps_nmar():
 #   engine       "calib", "el", "tilt", "selection" (estimator "calibration"),
-#                "likelihood" or "heckman" (the other estimators of selection_engine());
+#                "likelihood" or "heckman" (the other estimators of method_selection());
 #   estimates,   have one element, `mean`: the mean that nmar() reports, not the three
 #   se           means Y1, Y2 and Y3;
 #   refits       use the equations of the engine: .tool_solve() for the parameters,
@@ -20,12 +20,12 @@
   all = c("calib", "el", "tilt", "selection", "likelihood", "heckman"))
 
 .engine_label <- function(e) {
-  c(calib = "calib_engine()", el = "el_engine()", tilt = "tilt_engine()",
-    selection = "selection_engine(estimator = \"calibration\")",
-    likelihood = "selection_engine(estimator = \"likelihood\")",
-    heckman = "selection_engine(estimator = \"heckman\")",
-    categorical = "categorical_engine()", mbc = "mbc_engine()",
-    multirobust = "multirobust_engine()", semiparametric = "semiparametric_engine()")[e]
+  c(calib = "method_calib()", el = "method_el()", tilt = "method_tilt()",
+    selection = "method_selection(estimator = \"calibration\")",
+    likelihood = "method_selection(estimator = \"likelihood\")",
+    heckman = "method_selection(estimator = \"heckman\")",
+    categorical = "method_categorical()", mbc = "method_mbc()",
+    multirobust = "method_multirobust()", semiparametric = "method_semiparametric()")[e]
 }
 
 # Name of the engine as in .tool_engines, NA for engines without a fit of fit.R.
@@ -46,7 +46,7 @@
   if (!e %in% engines) {
     stop(tool, " ", if (!"calib" %in% engines) "needs an outcome model. It ",
          "works with results of ", paste(.engine_label(engines), collapse = ", "),
-         ", not of ", if (is.na(e)) "this engine" else .engine_label(e), ".",
+         ", not of ", if (is.na(e)) "this method" else .engine_label(e), ".",
          call. = FALSE)
   }
   fit <- object$extra$fit
@@ -59,7 +59,7 @@
             "without trimming.", call. = FALSE)
   }
   des <- x$des
-  if (is.null(des) && !is.null(object$sample$design)) {  # el_engine() without variance
+  if (is.null(des) && !is.null(object$sample$design)) {  # method_el() without variance
     des <- .read_design(object$sample$design)$des
   }
   o <- switch(e, calib = , el = .ps_calib(fit, x, e), tilt = .ps_tilt(fit, x),
@@ -309,8 +309,8 @@
 #' Predicted values and residuals for NMAR results
 #'
 #' Expected values of the outcome and response probabilities given the covariates, and
-#' residuals of respondents, for engines with an outcome model:
-#' \code{\link{tilt_engine}} and \code{\link{selection_engine}}.
+#' residuals of respondents, for methods with an outcome model:
+#' \code{\link{method_tilt}} and \code{\link{method_selection}}.
 #'
 #' @details
 #' The response model contains the outcome. Given the covariates only, the response
@@ -325,8 +325,8 @@
 #' The outcome is on the scale of the model: if the formula has \code{log(y)}, these are
 #' values of \code{log(y)}.
 #'
-#' @param object Result of \code{\link{nmar}} with \code{tilt_engine()} or
-#'   \code{selection_engine()}.
+#' @param object Result of \code{\link{nmar}} with \code{method_tilt()} or
+#'   \code{method_selection()}.
 #' @param newdata Data frame with the covariates of both models. By default the data of
 #'   the fit.
 #' @param type For \code{predict()} the expected value of the outcome of
@@ -346,7 +346,7 @@
 #' d <- data.frame(x1 = rnorm(500), x2 = rnorm(500))
 #' d$y <- 1 + d$x1 + d$x2 + rnorm(500)
 #' d$y[runif(500) > plogis(1.5 - 0.5 * d$y)] <- NA
-#' fit <- nmar(y ~ x1 + x2 | x2, d, engine = tilt_engine())
+#' fit <- nmar(y ~ x1 + x2 | x2, d, method = method_tilt())
 #' head(cbind(d, predicted = predict(fit), p = predict(fit, type = "response")))
 #' predict(fit, data.frame(x1 = 0:1, x2 = 0))
 #' hist(residuals(fit, "pit"))

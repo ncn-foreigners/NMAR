@@ -2,12 +2,12 @@
 % Please edit documentation in R/S3_nmar_engine_methods.R
 \name{print.nmar_engine}
 \alias{print.nmar_engine}
-\title{Print method for engines}
+\title{Print method for the options of a method}
 \usage{
 \method{print}{nmar_engine}(x, ...)
 }
 \arguments{
-\item{x}{An engine object inheriting from `nmar_engine`.}
+\item{x}{Result of a function \code{method_*()}.}
 
 \item{...}{Unused.}
 }

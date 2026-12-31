@@ -1,4 +1,4 @@
-# Result of el_engine() from the output of el_estimator_core().
+# Result of method_el() from the output of el_estimator_core().
 el_build_result <- function(core, inputs, args, call) {
   x <- core$x
   des <- if (inherits(inputs$analysis_data, "survey.design")) inputs$analysis_data

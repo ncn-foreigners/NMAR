@@ -5,7 +5,7 @@
 #' @param ... Passed to class-specific methods.
 #' @return An engine-specific NMAR result object (for example
 #'   \code{nmar_result_exptilt}).
-#' @seealso `exptilt.data.frame()`, `exptilt.survey.design()`, `exptilt_engine()`
+#' @seealso `exptilt.data.frame()`, `exptilt.survey.design()`, `method_exptilt()`
 #' @keywords internal
 exptilt <- function(data, ...) {
   UseMethod("exptilt")

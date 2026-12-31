@@ -6,7 +6,7 @@ gen_il <- function(n, seed) {
   r <- runif(n) < plogis(0.9 + 0.3 * x1 - 0.7 * y)
   data.frame(y = ifelse(r, y, NA), x1, x2)
 }
-il_none <- function(...) induced_logit_engine(variance_method = "none", ...)
+il_none <- function(...) method_induced_logit(variance_method = "none", ...)
 
 test_that("response covariance is the sandwich of the stacked equations (I1)", {
   skip_if_not_installed("numDeriv")
