@@ -1,3 +1,7 @@
+# NMAR 0.5.1
+
+- Errors for `NA` or more than one value in logical arguments of `exptilt_engine()` and `el_engine()`.
+
 # NMAR 0.5.0
 
 Tools for the results of `nmar()`. They work with `calib_engine()`, `el_engine()`, `tilt_engine()` and `selection_engine()`; the help pages list exceptions.

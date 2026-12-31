@@ -4,6 +4,9 @@ test_that("the number of bootstrap replicates must be one positive integer", {
     expect_error(el_engine(variance_method = "bootstrap", bootstrap_reps = b), "'bootstrap_reps' must be", info = deparse(b))
   }
   expect_no_warning(el_engine(bootstrap_reps = 10))
+  for (b in list(NA, c(TRUE, FALSE), "yes", NULL)) {
+    expect_error(el_engine(standardize = b), "'standardize' should be", info = deparse(b))
+  }
 })
 
 test_that("argument checks accept valid values and refuse others", {

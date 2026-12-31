@@ -102,10 +102,11 @@ validator_assert_positive_integer <- function(x, name, is.finite = TRUE) {
 #' @rdname nmar_validator_helpers
 #' @noRd
 validator_assert_logical <- function(x, name) {
-  if (!is.logical(x)) {
+  if (!is.logical(x) || length(x) != 1L || is.na(x)) {
     stop(
       paste0(
-        "Argument '", name, "' should be a logical value (TRUE/FALSE). Value is '", x, "'."
+        "Argument '", name, "' should be a logical value (TRUE/FALSE). Value is '",
+        paste(format(x), collapse = ", "), "'."
       )
     )
   }
