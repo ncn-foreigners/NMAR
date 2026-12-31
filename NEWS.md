@@ -12,6 +12,7 @@ Tools for the results of `nmar()`. They work with `calib_engine()`, `el_engine()
 - `predict()` and `residuals()` for results of `tilt_engine()` and `selection_engine()`.
 
 - New data `hbsurvey`: the 32,451 households with complete data of the Polish Household Budget Survey 2005, with labels of the categories (#79). Use them as a population: draw samples, generate nonresponse and compare estimates with the values of the population.
+- `polish_households` was removed. It contained only the respondents of a simulated nonresponse on the same survey, 19,330 households with too low expenditure. Use `hbsurvey`; the old variables are `y_exp = expenditure / mean(expenditure)` and `resp = plogis(1 - 0.6 * y_exp)`.
 
 Changes in the engines:
 
