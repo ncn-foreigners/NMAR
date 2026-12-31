@@ -11,7 +11,8 @@
 #'   coefficients, \code{"error"} stops
 #' @param variance_method character; one of  \code{"bootstrap"}, or \code{"none"}.
 #' @param bootstrap_reps integer; number of bootstrap replicates when
-#'   \code{variance_method = "bootstrap"}.
+#'   \code{variance_method = "bootstrap"} (default 50). Few replicates give an unstable
+#'   standard error.
 #' @param supress_warnings Logical; suppress variance-related warnings.
 #' @param control Named list of control parameters passed to \code{nleqslv::nleqslv}.
 #'   Common parameters include:
@@ -129,7 +130,7 @@ exptilt_engine <- function(
     standardize = FALSE,
     on_failure = c("return", "error"),
     variance_method = c("bootstrap", 'none'),
-    bootstrap_reps = 10,
+    bootstrap_reps = 50,
     supress_warnings = FALSE,
     control = list(),
     family = c("logit", "probit"),

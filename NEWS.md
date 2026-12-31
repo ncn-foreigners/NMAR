@@ -1,5 +1,6 @@
 # NMAR 0.5.1
 
+- The default of `exptilt_engine(bootstrap_reps = )` is 50 instead of 10. With 10 replicates the standard error is unstable, and 95% intervals covered the true mean in 86% to 89% of simulated samples; with 50 in 91%.
 - Errors for `NA` or more than one value in logical arguments of `exptilt_engine()` and `el_engine()`.
 
 # NMAR 0.5.0

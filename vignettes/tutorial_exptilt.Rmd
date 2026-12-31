@@ -62,8 +62,7 @@ The model is specified via a formula: `Outcome ~ Outcome_Covariates | Response_C
 exptilt_config <- exptilt_engine(
   y_dens = 'normal', # Assume f(y|x, delta=1) is Normal
   family = 'logit', # Logit link for response probability
-  variance_method = 'bootstrap',
-  bootstrap_reps = 5,
+  variance_method = 'bootstrap', # 50 replicates, see bootstrap_reps
   standardize = FALSE
 )
 
@@ -130,7 +129,6 @@ if (requireNamespace("survey", quietly = TRUE)) {
   exptilt_config <- exptilt_engine(
      standardize = FALSE,
      on_failure = "error",
-     bootstrap_reps = 5,
      supress_warnings = FALSE,
      family = "logit",
      y_dens = "normal",
