@@ -82,9 +82,9 @@
 # derivative of the estimator with respect to the totals.
 
 # Inverse Jacobian, contributions of the xi rows and their variance B.
-.sand_parts <- function(xi, d, nr, des = NULL, fixed = TRUE) {
+.sand_parts <- function(xi, d, nr, des = NULL, fixed = TRUE,
+                        Ai = .solve_eq(.A_stack(xi, d, M1), diag(length(xi)))) {
   M1 <- if (d$method == "chang_kott") .ck_M(xi, d) else NULL
-  Ai <- .solve_eq(.A_stack(xi, d, M1), diag(length(xi)))
   if (is.null(Ai)) return(NULL)
   a <- .a_obs(xi, d)
   w <- d$w
@@ -273,6 +273,19 @@
        dT = dT)
 }
 
+# Row of Y(2), respondents' values and E_0 of nonrespondents. m: moments of nonrespondents
+# from .mom_Rc(), m1: E_0 of respondents.
+.row_Y2 <- function(xi, d, nr, m, m1) {
+  w <- d$w
+  g <- d$g(d$y)
+  m0 <- m$m0
+  list(AR = w * g, ARc = nr$w * m0, GR = g, G0 = m0, Dl = w * (g - m1),
+       D = .grad_m0_lodds(xi, d, nr$X, nr$V, m, nr$w),
+       Fu = function(c) sum(w * (g - c)^2) + sum(nr$w * ((m0 - c)^2 - m$v0)),
+       imp = sum(nr$w^2 * m$v0), est = (sum(w * g) + sum(nr$w * m0)) / .N_hat(d, nr),
+       div = TRUE)
+}
+
 # Rows of Y(1), Y(2) and Y(3) for .row_var(). P: see .sandwich().
 .mean_rows <- function(xi, d, nr, P) {
   w <- d$w
@@ -284,13 +297,7 @@
   mz <- if (nr$n && nr$cov_obs) m$m0 else rep(0, nr$n)      # used by "mip" only
   mr <- .mom_Rc(xi, d, k = k)
   if (nr$w_obs && nr$cov_obs) {
-    m0 <- m$m0
-    v0 <- m$v0
-    rows$Y2 <- list(
-      AR = w * g, ARc = nr$w * m0, GR = g, G0 = mz, Dl = w * (g - mr$m0),
-      D = .grad_m0_lodds(xi, d, nr$X, nr$V, m, nr$w),
-      Fu = function(c) sum(w * (g - c)^2) + sum(nr$w * ((m0 - c)^2 - v0)),
-      imp = sum(nr$w^2 * v0), est = (sum(w * g) + sum(nr$w * m0)) / Nh, div = TRUE)
+    rows$Y2 <- .row_Y2(xi, d, nr, m, mr$m0)
   }
   pz <- .p_z0(xi, d, k)
   if (!anyNA(pz)) {

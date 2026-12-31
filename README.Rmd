@@ -124,7 +124,7 @@ With as many instruments as needed, as in the examples below, `method_el()` and
 
 ## Which method to choose?
 
-All methods need an instrument and a correct response model. `method_multibc()` needs one correct
+All methods in this table need an instrument and a correct response model. `method_multibc()` needs one correct
 model in its list, `method_multirobust()` one pair in which both models are correct. The methods
 differ in what else they use:
 
@@ -142,6 +142,18 @@ differ in what else they use:
 If you are not sure, start with `"calib"`, check the instrument with `nmar_diagnostics()`, and
 compare the result with `"exptilt"`. If the means differ by much more than their standard errors,
 one of the models or the instrument is probably wrong.
+
+### What if there is no instrument?
+
+| | `nmar_index()` | `method_exptilt(identification = "model")` |
+|---|---|---|
+| Result | a range of means, for given strengths of the dependence of response on `y` | one mean |
+| Outcome | continuous or binary | count, skewed or binary, with a continuous covariate |
+| Rests on | normal distribution, covariates that predict `y` | exact form of both models; a small error in one of them can give a large bias |
+
+Start with `nmar_index()` (Little et al., 2020). The second way (Beppu et al., 2026) is only as good
+as its two models. Its intervals should come from `nmar_weak_ci()`. See
+[the example below](#no-instrument).
 
 ### Weights or imputation?
 
@@ -572,10 +584,12 @@ round(t(results), 3)
 ```
 
 An outcome with several categories: the exit poll `voting`. The data have one row
-for each combination of values, and `counts` gives the number of voters. Response depends on the
-vote and gender, age is the instrument. The model estimates that all voters of
-B responded. This is a boundary solution: the shares are given with a warning and without
-standard errors.
+for each combination of values, and `counts` gives the number of voters. We assume that response
+depends on the vote and gender, but not on age: age is the instrument. This is a choice, the data
+cannot prove it. Riddles, Kim and Im (2016) use gender as the instrument (`vote ~ Gender | Age_group`),
+which gives 49% for A, 42% for B and 9% for others. In both models all voters of B are estimated to
+respond. This is a boundary solution: the share of B is the smallest possible with these data, and
+there are no standard errors.
 
 ```{r}
 parties <- c("Voted_A", "Voted_B", "Other", "Refusal")
@@ -687,8 +701,42 @@ round(rbind(
 ), 3)
 ```
 
+### No instrument
+
+Suppose that both covariates can affect response. `nmar_index()` gives the mean if response depends
+on the covariates only (`phi = 0`), on `y1` only (`phi = 1`), or on both (Little et al., 2020):
+
+```{r}
+nmar_index(y1 ~ x1 + x2, data = sample_prob)
+```
+
+All three means are below that of the full sample, 3.080. The reason is a limit of the index: in these
+data `x2` raises response and `y1` lowers it, and the index does not cover opposite effects. The
+methods above do, but need `x1` as the instrument.
+
+If the outcome is a count, the form of the two models can identify the mean (Beppu et al., 2026).
+Here response falls with the number of visits, and the true mean is that of all values:
+
+```{r}
+set.seed(1)
+visits <- data.frame(x = rnorm(2000))
+visits$y <- rpois(2000, exp(0.5 + 0.8 * visits$x))
+true_mean <- mean(visits$y)
+visits$y[runif(2000) > plogis(2 - 0.4 * visits$y)] <- NA
+
+result_model <- nmar(y ~ x | x, data = visits,
+                     method = method_exptilt(family = poisson(), identification = "model"))
+result_model
+c(true = true_mean, response_at_random = mean(ifelse(
+  is.na(visits$y), exp(predict(glm(y ~ x, poisson, visits), visits)), visits$y)))
+nmar_weak_ci(result_model)
+```
+
 ## References
 
+- Beppu, K., Choi, J., Morikawa, K., and Im, J. (2026). Identifying enhanced generalized linear
+  model estimation with nonignorable missing outcomes. Journal of the Royal Statistical Society
+  Series A, 189(3), 1546-1568. <https://doi.org/10.1093/jrsssa/qnaf129>
 - Chang, T., and Kott, P. S. (2008). Using calibration weighting to adjust for nonresponse
   under a plausible model. Biometrika, 95(3), 555-571. <https://doi.org/10.1093/biomet/asn022>
 - Cho, S., Kim, J. K., and Qiu, Y. (2025). Multiple bias calibration for valid statistical
@@ -704,6 +752,9 @@ round(rbind(
 - Li, P., Qin, J., and Liu, Y. (2023). Instability of Inverse Probability Weighting Methods and a
   Remedy for Nonignorable Missing Data. Biometrics, 79(4), 3215-3226.
   <https://doi.org/10.1111/biom.13881>
+- Little, R. J. A., West, B. T., Boonstra, P. S., and Hu, J. (2020). Measures of the degree of
+  departure from ignorable sample selection. Journal of Survey Statistics and Methodology, 8(5),
+  932-964. <https://doi.org/10.1093/jssam/smz023>
 - Morikawa, K., and Kim, J. K. (2021). Semiparametric optimal estimation with nonignorable
   nonresponse data. The Annals of Statistics, 49(5), 2991-3014. <https://doi.org/10.1214/21-AOS2070>
 - Pfeffermann, D., and Sikov, A. (2011). Imputation and estimation under nonignorable nonresponse

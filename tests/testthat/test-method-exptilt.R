@@ -453,3 +453,24 @@ test_that("a solved outcome model with many equal rows counts as solved", {
   expect_true(f$conv)
   expect_equal(f$phi, unname(coef(glm(A ~ Age_group + Gender, binomial, v))), tolerance = 1e-8)
 })
+
+test_that("an extreme covariate value is not separation", {
+  set.seed(5)
+  x <- c(rnorm(300), -40)                        # fitted probability of the last unit: about 1e-30
+  y <- c(rbinom(300, 1, plogis(-0.5 + 1.7 * x[1:300])), 0)
+  X <- cbind(1, x)
+  for (link in c("logit", "probit")) {
+    f <- .resp_family(binomial(link), 30L)$fit(X, y)
+    expect_true(f$conv)
+    expect_equal(f$phi, unname(suppressWarnings(coef(glm(y ~ x, binomial(link),
+                                                                 epsilon = 1e-12)))), tolerance = 1e-6)
+    # separation: complete, by one category, and with weights
+    s <- function(X, y, m = NULL) .resp_family(binomial(link), 30L)$fit(X, y, m)[c("conv", "separation")]
+    no <- list(conv = FALSE, separation = TRUE)
+    expect_identical(s(X, as.numeric(x > 0)), no)
+    g <- rep(0:1, c(280, 21))
+    y2 <- ifelse(g == 1, 1, y)
+    expect_identical(s(cbind(X, g), y2), no)
+    expect_identical(s(cbind(X, g), y2, runif(301, 1, 50)), no)
+  }
+})

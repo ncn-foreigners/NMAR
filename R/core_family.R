@@ -70,7 +70,12 @@
         h <- function(l) l - digamma(exp(l)) - s
         stats::uniroot(h, c(-10, 25), tol = 1e-13)$root
       }, numeric(0))
-    sep <- nm == "binomial" && any(mu < 1e-8 | mu > 1 - 1e-8)
+    # Separation: no information about some combination of the coefficients. Fitted
+    # probabilities close to 0 or 1 alone can come from extreme covariate values.
+    sep <- nm == "binomial" && any(mu < 1e-8 | mu > 1 - 1e-8) && {
+      Q <- qr.Q(qr(X * sqrt(m)))
+      min(eigen(crossprod(Q * sqrt(f$weights / m)), TRUE, TRUE)$values) < 1e-6
+    }
     list(phi = c(unname(f$coefficients), disp), conv = f$converged && !sep,
          separation = sep)
   }
@@ -98,7 +103,7 @@
         if (top > 20000) stop("Poisson support too large to enumerate.")
         y <- 0:top
         Y <- matrix(y, n, length(y), byrow = TRUE)
-        om <- outer(mu, y, function(m, k) stats::dpois(k, m))
+        om <- exp(outer(log(pmax(mu, 1e-300)), y) - mu - rep(lgamma(y + 1), each = n))
       })
     list(Y = Y, om = om)
   }

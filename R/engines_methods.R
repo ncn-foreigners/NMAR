@@ -135,8 +135,8 @@ method_calib <- function(link = c("logit", "probit", "cloglog"), totals = NULL,
 #' \strong{Formula:} \code{y ~ a | b}. The response probability depends on \code{y},
 #' which is \code{NA} for nonrespondents, and on the covariates \code{b}. The
 #' outcome model contains \code{a} and \code{b}. At least one covariate must stand
-#' only left of \code{|} (instrument). All covariates must be observed for
-#' nonrespondents.
+#' only left of \code{|} (instrument), except with \code{identification = "model"}. All
+#' covariates must be observed for nonrespondents.
 #'
 #' \strong{Which score.} Both use the same two models but differ in what they need
 #' the outcome model for:
@@ -200,6 +200,52 @@ method_calib <- function(link = c("logit", "probit", "cloglog"), totals = NULL,
 #' \code{\link{nmar_sensitivity}} shows the effect of an instrument that affects
 #' response directly.
 #'
+#' \strong{Without an instrument,} \code{identification = "model"}: the same covariates can
+#' stand on both sides of \code{|}, as in \code{y ~ x | x}. The form of the two models then
+#' identifies the effect of \code{y} on response (Beppu, Choi, Morikawa and Im, 2026). This
+#' works if the expected outcome of respondents is not a linear function of the covariates in
+#' \code{b}, for example for counts with a log link or for a binary outcome, with a continuous
+#' covariate. It never works for a normal outcome with a linear mean, nor for categorical
+#' covariates with all their interactions. These models are errors.
+#'
+#' \code{gamma} maximises the likelihood of the response indicators given the covariates, for the
+#' outcome model fitted to the respondents. The mean uses expected values of \code{y} for
+#' nonrespondents. \code{score} is not used. Beppu et al. solve the mean-score equations of
+#' Riddles, Kim and Im (2016) instead. With correct models both were equally accurate in
+#' simulations (546 samples of 1000 units). They differed if the family of the outcome was right
+#' for the population, but only approximately for respondents (1500 units, true mean 2.15, mean of
+#' respondents 1.44 to 1.51). For counts (46 samples) the median estimate was 2.21 with the
+#' likelihood and 2.84 with the mean-score equations. For a gamma outcome (59 samples) the
+#' mean-score equations had a solution in 41\% of the samples, always below the mean of respondents.
+#' The likelihood had a maximum in 32\%, with a median estimate of 1.96.
+#'
+#' Use it with care:
+#' \itemize{
+#' \item Both models must be correct, also where the data cannot show it. Any nonlinear effect of
+#' the covariates on response is taken for an effect of \code{y}. Example: counts, 2000 units,
+#' log mean linear in \code{x}, 107 and 215 samples. The bias was -0.003 with correct models, but
+#' -0.12 if a small term, 0.1 times the square of \code{x}, was left out of the response model. With
+#' response at random it was 0.11, for the mean of respondents 0.26.
+#' \item Choose the outcome model by its fit to the respondents, for example with
+#' \code{AIC(glm(y ~ x, family, data))}, and compare several plausible ones.
+#' \item Identification is often weak. F measures how much of the expected outcome is not linear in
+#' the covariates of the response model. If it is below 30, there is a warning. If the likelihood
+#' has no maximum, the estimate is \code{NA}. \code{\link{nmar_weak_ci}} gives confidence
+#' intervals that are valid for any strength, also without an estimate.
+#' \item \code{\link{nmar_index}} needs neither an instrument nor such a form of the models. It
+#' shows the mean for given strengths of the dependence.
+#' }
+#' Coverage of 95\% intervals of the mean for correct models, with the number of samples (count,
+#' gamma, exponential and binary outcomes, 500 to 2000 units):
+#' \tabular{lrr}{
+#' F \tab usual interval \tab \code{nmar_weak_ci()} \cr
+#' no maximum \tab none \tab 97\% (108) \cr
+#' below 10 \tab 93\% (1442) \tab 99\% (822) \cr
+#' 10 to 30 \tab 93\% (606) \tab 99\% (345) \cr
+#' above 30 \tab 91\% (871) \tab 99\% (595)
+#' }
+#' For binary outcomes the usual interval covered the mean in 88 to 90\% only.
+#'
 #' \strong{Expectations of nonrespondents} for \code{"riddles"}:
 #' \describe{
 #' \item{\code{"quadrature"}}{integrals over the outcome model.}
@@ -256,8 +302,16 @@ method_calib <- function(link = c("logit", "probit", "cloglog"), totals = NULL,
 #'   \code{"riddles"} if the sampling probabilities depend on \code{y} given the
 #'   covariates, and for bootstrap standard errors with weights. \code{"fractional"} always
 #'   uses the weights.
+#' @param identification \code{"instrument"}: at least one covariate must stand only left of
+#'   \code{|}. \code{"model"}: no instrument is needed, the form of the models identifies the
+#'   mean, see Details.
 #' @return An object for the argument \code{method} of \code{\link{nmar}}.
 #' @references
+#' Beppu, K., Choi, J., Morikawa, K., and Im, J. (2026). Identifying enhanced generalized
+#' linear model estimation with nonignorable missing outcomes. Journal of the Royal
+#' Statistical Society Series A: Statistics in Society, 189(3), 1546--1568.
+#' \doi{10.1093/jrsssa/qnaf129}
+#'
 #' Beppu, K., and Morikawa, K. (2024). Verifiable identification condition for
 #' nonignorable nonresponse data with categorical instrumental variables. Statistical
 #' Theory and Related Fields, 8(1), 40--50. \doi{10.1080/24754269.2023.2300407}
@@ -296,6 +350,14 @@ method_calib <- function(link = c("logit", "probit", "cloglog"), totals = NULL,
 #' d$y <- 1 + x2 + 0.8 * x2^2 + rnorm(1000)
 #' d$y[runif(1000) > plogis(1.5 - 0.5 * d$y)] <- NA
 #' nmar(y ~ poly(x2, 2) | x2, d, method = method_exptilt())
+#'
+#' # a count and no instrument: identified by the log link
+#' d$visits <- rpois(1000, exp(0.5 + 0.8 * x1))
+#' d$visits[runif(1000) > plogis(2 - 0.4 * d$visits)] <- NA
+#' fit <- nmar(visits ~ x1 | x1, d,
+#'             method = method_exptilt(family = poisson(), identification = "model"))
+#' fit
+#' nmar_weak_ci(fit)
 #' @keywords engine
 #' @export
 method_exptilt <- function(score = c("auto", "morikawa", "riddles"),
@@ -303,11 +365,17 @@ method_exptilt <- function(score = c("auto", "morikawa", "riddles"),
                            family = stats::gaussian(),
                            expectation = c("auto", "quadrature", "fractional"), exact = FALSE,
                            bootstrap_reps = NULL, informative = FALSE,
+                           identification = c("instrument", "model"),
                            variance = NULL, control = list()) {
   score <- match.arg(score)
   expectation <- match.arg(expectation)
+  identification <- match.arg(identification)
+  if (identification == "model" && (score != "auto" || expectation == "fractional")) {
+    stop("identification = \"model\" has its own equations: leave out `score` and ",
+         "expectation = \"fractional\".", call. = FALSE)
+  }
   if (expectation == "auto") {
-    expectation <- if (score != "morikawa" && is.character(family) &&
+    expectation <- if (identification != "model" && score != "morikawa" && is.character(family) &&
       family[1L] %in% c("lognormal", "exponential")) "fractional" else "quadrature"
   }
   frac <- expectation == "fractional"
@@ -323,7 +391,8 @@ method_exptilt <- function(score = c("auto", "morikawa", "riddles"),
   e <- .method_engine("exptilt", list(link = match.arg(link), family = family,
                                       variance = variance),
                       list(score = score, informative = .check_flag(informative, "informative"),
-                           expectation = expectation, exact = exact, bootstrap_reps = B), control)
+                           expectation = expectation, exact = exact, bootstrap_reps = B,
+                           identification = identification), control)
   e$variance_method <- if (B) "bootstrap" else if (frac) "none" else "linearization"
   e
 }
@@ -553,8 +622,9 @@ method_semiparametric <- function(bandwidth = NULL, variance = NULL, control = l
 #'
 #' \strong{Boundary solutions.} With weak instruments or few nonrespondents the
 #' solution often has response probability 1 for a category: its coefficient is
-#' \code{Inf}, and a warning is given. The shares can still be used. Standard errors
-#' are then \code{NA}: at the bound the estimates are not approximately normal.
+#' \code{Inf}, and a warning is given. The share of this category is then the smallest
+#' possible with these data: no nonrespondent belongs to it. Standard errors are
+#' \code{NA}: at the bound the estimates are not approximately normal.
 #'
 #' \strong{Sample size.} The method needs large samples. In simulations with three
 #' categories (four settings, 1500 units) the bias of a share was up to 0.03, against
@@ -597,8 +667,10 @@ method_semiparametric <- function(bandwidth = NULL, variance = NULL, control = l
 #' )
 #' head(polls)
 #'
-#' # Response depends on the vote and gender, age is the instrument. All voters of B
-#' # are estimated to respond, hence the warning.
+#' # We assume that response depends on the vote and gender, but not on age: age is the
+#' # instrument. This is a choice, the data cannot prove it. Riddles, Kim and Im (2016) use
+#' # gender as the instrument, vote ~ Gender | Age_group. All voters of B are estimated to
+#' # respond, hence the warning.
 #' fit <- nmar(vote ~ Age_group | Gender, polls, method = "exptilt_categorical", counts = n)
 #' fit
 #' confint(fit)
@@ -1080,9 +1152,11 @@ method_multirobust <- function(pairs, link = c("logit", "probit", "cloglog"),
   if (engine$method == "semiparametric") {       # functions of b are part of g(b)
     inst <- inst[!vapply(inst, function(l) all(all.vars(str2lang(l)) %in% all.vars(b)), TRUE)]
   }
-  if (!length(inst)) {
+  if (!length(inst) && !identical(engine$options$identification, "model")) {
     stop("not identified: at least one covariate must stand only left of `|` ",
-         "(instrument).", call. = FALSE)
+         "(instrument).", if (engine$method == "exptilt")
+           " See identification = \"model\" in ?method_exptilt for models without one.",
+         call. = FALSE)
   }
   f <- function(lhs, l) {
     o <- stats::reformulate(c("1", l), lhs)
@@ -1188,6 +1262,7 @@ run_engine.nmar_engine_method <- function(engine, formula, data, trace_level = 0
                        models = fit$response, pairs = fit$pairs,
                        max_share = fit$max_share,
                        link = engine$args$link, instruments = fs$instruments,
+                       curvature = fit$curvature,
                        smooth_terms = fit$smooth_terms, bandwidth = fit$bandwidth,
                        response_function = fit$g),
     meta = list(engine_name = engine_name(engine), formula = formula),
@@ -1262,6 +1337,10 @@ engine_name.nmar_engine_method <- function(x) {
   }
   if (length(d$instruments)) {
     cat("Instruments: ", paste(d$instruments, collapse = ", "), "\n", sep = "")
+  }
+  if (!is.null(d$curvature)) {
+    cat("Identified by the form of the models, F = ", signif(d$curvature, 2L),
+        " (see nmar_weak_ci())\n", sep = "")
   }
   cat("Respondents: ", s$n_respondents, " of ", s$n, "\n", sep = "")
   num <- function(v) format(v, big.mark = "", scientific = FALSE, digits = 10L)

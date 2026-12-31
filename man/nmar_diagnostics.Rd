@@ -33,7 +33,9 @@ instrumental variables, the usual confidence intervals are unreliable. Use
 as \code{x1:x2}: in simulations in which it was not related to \code{y}, F was below 10 in
 175 of 176 samples. With several covariates in the response model that have no
 total, as \code{\link{method_el}} allows, F for the outcome alone has no meaning and is
-\code{NA}.
+\code{NA}. For \code{method_exptilt(identification = "model")} F measures the part of the
+expected outcome that is not linear in the covariates of the response model. It should be
+above 30, see \code{\link{method_exptilt}}.
 
 \strong{Extra totals.} With more totals than response parameters, the J test checks
 whether one response model can reproduce all of them. A small p-value speaks against the

@@ -8,12 +8,16 @@ New interface. The old names do not work any more. Estimates of the methods that
   - `expectation = "fractional"` computes the expectations of nonrespondents over the outcomes of respondents, as Riddles, Kim and Im (2016), with a grid of outcomes for large samples; `exact = TRUE` uses all outcomes. Estimates and bootstrap standard errors are those of `exptilt_engine()` in 0.6.0. There is no `sample_size` any more: large samples are computed in blocks, one million rows took 70 seconds.
   - `bootstrap_reps`: bootstrap standard errors, the default for `"fractional"` (50 samples). Otherwise they are analytic.
   - `family = "lognormal"` and `family = "exponential"`, without the package distributions3 and also for `method_selection()`.
+- New `nmar_index()`: indices of nonignorable nonresponse that need no instrument, SMUB and SMAB of Little, West, Boonstra and Hu (2020) and MUBP of Andridge et al. (2019) for binary outcomes. They show the mean for a given dependence of response on the outcome. Survey weights, designs, known totals and analytic standard errors.
+- `method_exptilt(identification = "model")`: no instrument is needed, `y ~ x | x` is possible, if the expected outcome of respondents is not a linear function of the covariates (Beppu, Choi, Morikawa and Im, 2026), for example for counts, skewed and binary outcomes. Models that are not identified are errors, weak identification gives a warning.
+- `nmar_weak_ci(assume = "outcome")`: confidence sets for `method_exptilt()` that use both of its models and need neither a total nor an instrument. In simulations the test had the right level also if the covariates were not related to the outcome.
 - `nmar(counts = )`: data with one row for each combination of values and the number of units, for all methods. It replaces the wide table of `exptilt_nonparam_engine()`, which was removed; its model is `method_exptilt_categorical(interactions = TRUE)`.
 - The outcome can be written right of `|` to show that response depends on it: `y ~ x1 + x2 | y + x2` is the same model as `y ~ x1 + x2 | x2`. Leaving it out does not mean response at random.
 - `nmar()` lists the available methods if `method` is missing or unknown.
 - README: which method to choose, which methods weight and which use expected values, and how to extract the weights.
 - `nleqslv` is not needed any more.
 - `method_exptilt()` and `method_selection()`: an outcome model that was solved, but whose deviance still changed by rounding errors, was reported as not converged and the result was `NA`. This happened for binary outcomes with many equal rows.
+- `method_exptilt()` and `method_selection()` with a binary outcome: a unit with an extreme covariate value, and so a fitted probability close to 0 or 1, was reported as separation and the result was `NA`.
 - `method_exptilt_categorical()` finds the solution of small tables in which a group has only respondents of a category that is estimated to respond always. Before, the result was `NA`, for example for the data of Riddles, Kim and Im (2016, Appendix 3).
 
 # NMAR 0.6.0

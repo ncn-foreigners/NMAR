@@ -73,8 +73,9 @@ least the number of response parameters.
 
 \strong{Boundary solutions.} With weak instruments or few nonrespondents the
 solution often has response probability 1 for a category: its coefficient is
-\code{Inf}, and a warning is given. The shares can still be used. Standard errors
-are then \code{NA}: at the bound the estimates are not approximately normal.
+\code{Inf}, and a warning is given. The share of this category is then the smallest
+possible with these data: no nonrespondent belongs to it. Standard errors are
+\code{NA}: at the bound the estimates are not approximately normal.
 
 \strong{Sample size.} The method needs large samples. In simulations with three
 categories (four settings, 1500 units) the bias of a share was up to 0.03, against
@@ -103,8 +104,10 @@ polls <- data.frame(
 )
 head(polls)
 
-# Response depends on the vote and gender, age is the instrument. All voters of B
-# are estimated to respond, hence the warning.
+# We assume that response depends on the vote and gender, but not on age: age is the
+# instrument. This is a choice, the data cannot prove it. Riddles, Kim and Im (2016) use
+# gender as the instrument, vote ~ Gender | Age_group. All voters of B are estimated to
+# respond, hence the warning.
 fit <- nmar(vote ~ Age_group | Gender, polls, method = "exptilt_categorical", counts = n)
 fit
 confint(fit)

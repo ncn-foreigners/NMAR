@@ -138,6 +138,77 @@
                  rep(0, d$Q - 1L)))
 }
 
+# The same with the outcome model of method_exptilt(), also without instruments. With
+# pi(z) = P(R = 1 | z) from both models (method_exptilt_model.R), sum (R - pi) u(z) has mean
+# zero at the true value for any function u. For given gamma_y, u = v gives gamma_v, and one
+# more function tests gamma_y:
+#   h(z) = -log E_1{exp(-gamma_y y) | z} / gamma_y,  E_1(y | z) for gamma_y = 0,
+# with a logit link the difference between gamma_y and response at random. It uses no
+# estimate of gamma_y, on which the level of the test would then depend.
+.ar_setup_outcome <- function(object) {
+  d <- object$d
+  nr <- object$nr
+  des <- object$design
+  d$memo <- d$score <- NULL
+  f <- d$fam$fit(d$X, d$y, d$m)
+  if (!f$conv) stop("No convergence of the outcome model.", call. = FALSE)
+  prof <- .ml_profile(d, f$phi)
+  p <- length(f$phi) + d$Q + 1L
+  o <- seq_len(p - 1L)
+  it <- .idx_theta(d)
+  X <- rbind(d$X, d$X0)
+  V <- rbind(d$V, d$V0)
+  R <- rep(c(TRUE, FALSE), c(nrow(d$V), nrow(d$V0)))
+  m <- .ml_m(d)
+  St <- .jac_glm(c(f$phi, numeric(d$Q + 1L)), d)[, it, drop = FALSE]
+  sub <- function(k, i) lapply(k, function(z) if (is.matrix(z)) z[i, , drop = FALSE] else z[i])
+
+  at <- function(gy, gv) {
+    s <- prof(gy, gv)
+    if (is.null(s)) return(NULL)
+    k <- s$k
+    h <- if (abs(gy) * stats::sd(d$y) < 1e-4) rowSums(k$W1 * k$Y) else {
+      l <- log(k$W1) - gy * k$Y
+      top <- .rmax(l)
+      -(top + log(rowSums(exp(l - top)))) / gy
+    }
+    u <- cbind(V, h)
+    A <- rbind(cbind(St, matrix(0, length(it), d$Q + 1L)),
+               .ml_jac(s, u, d, X, V, m, .split(s$xi, d)$disp))
+    Ao <- .solve_eq(A[o, o], diag(p - 1L))
+    if (is.null(Ao)) return(NULL)
+    Ai <- matrix(0, p, p)                        # gamma_y is given
+    Ai[o, o] <- Ao
+    q <- u * (m * (R - s$pi))
+    d$score <- list(q = function(xi, e) list(    # e$X0: covariates of nonrespondents, or of
+      R = q[R, , drop = FALSE],                  # respondents if they had not responded
+      Rc = if (identical(e$X0, d$X)) -(u * (m * s$pi))[R, , drop = FALSE] else
+        q[!R, , drop = FALSE]))
+    P <- .sand_parts(s$xi, d, nr, des, Ai = Ai)
+    r <- .row_Y2(s$xi, d, nr, .mom_Rc(s$xi, d, k = sub(k, !R)),
+                 .mom_Rc(s$xi, d, k = sub(k, R))$m0)
+    l <- c(-A[p, o] %*% Ao, 1)
+    h1 <- sum(q[, d$Q + 1L])
+    W <- drop(l %*% P$B %*% l)
+    L <- drop(r$D %*% Ai)
+    P$Ai <- diag(p)
+    var <- function(L) .row_var(P, replace(r, "D", list(L)), d, nr, des)
+    v0 <- var(L)
+    if (!isTRUE(v0 > 0 && W > 0)) return(NULL)
+    b <- sqrt(v0 / W)
+    cv <- (2 * v0 - var(L + b * l)) / (2 * b)    # covariance of the mean and h1
+    a <- .a_obs(s$xi, d)
+    list(gy = gy, gv = s$gv, dgv = s$dgv, AR = h1^2 / W, mean = r$est - cv / W * h1 / d$N,
+         se = sqrt(max(v0 - cv^2 / W, 0)) / d$N, ess = sum(a)^2 / sum(a^2))
+  }
+  # Values of nonrespondents that the distribution allows, for unbounded sets
+  low <- if (d$fam$name == "gaussian") -Inf else 0
+  up <- if (d$fam$name == "binomial") 1 else Inf
+  list(at = at, L = 1L, instruments = "E(y | x)", sd_y = .partial_sd(d$y, d$V, d$w)[[1L]],
+       range = (sum(d$w * d$y) + (d$N - sum(d$w)) * c(low, up)) / d$N, k = .des_df(des),
+       start = c(d$link$linkfun(min(max(sum(d$w) / d$N, 0.01), 0.99)), rep(0, d$Q - 1L)))
+}
+
 # Critical value of a quadratic form of dimension q; with a design, the
 # variance is estimated on k degrees of freedom (Hotelling).
 .ar_crit <- function(level, q, k) {
@@ -196,6 +267,18 @@
 #' values of the outcome. The linear relation is tested among respondents
 #' (\code{reset}).
 #'
+#' \strong{With the outcome model, \code{assume = "outcome"},} for \code{\link{method_exptilt}}.
+#' For each value of \eqn{\gamma_y} the outcome model of respondents and the response model
+#' give the response probability of every unit given its covariates. The set contains the values
+#' for which these probabilities agree with the units that responded. Both models must be correct,
+#' but no instrument is needed, and no total. This is the default for results with
+#' \code{identification = "model"}. The test always has one degree of freedom. In simulations
+#' with 500 and 2000 units and count, gamma, exponential and binary outcomes, the test
+#' accepted the true \eqn{\gamma_y} in 92--98\% of samples (300 for each of 48 cases), also if
+#' the covariate was not related to the outcome. For skewed outcomes the upper end of the mean
+#' is often infinite: a gamma distribution allows very large values of nonrespondents, unless
+#' \code{range} excludes a response probability that falls with the outcome.
+#'
 #' \strong{Simulations.} With 1000 units, 60\% response and 400 samples for each case, the 95\%
 #' sets covered the true mean and the true coefficient in 94--99\% of the samples, for strong,
 #' weak and useless instruments. The usual interval of the mean covered it in 94\% with strong or
@@ -204,7 +287,8 @@
 #'
 #' \strong{Range.} With a very strong effect of the outcome a few respondents carry all the
 #' weight, and no large-sample test is reliable. The search ends where the effective number of
-#' respondents falls below \code{min_ess}. If the set reaches this limit, its end is reported
+#' respondents falls below \code{min_ess}, or with \code{assume = "outcome"} where the
+#' expected mean of nonrespondents leaves the range of the data by more than its width. If the set reaches this limit, its end is reported
 #' as infinite. If the set has separate pieces and some values can be excluded from subject
 #' knowledge, give \code{range}. \eqn{\gamma_y} times the standard deviation of the outcome is
 #' the change of the linear predictor per standard deviation.
@@ -220,12 +304,12 @@
 #'   of the sample are taken.
 #' @param level Confidence level.
 #' @param type Critical value for the mean, see Details.
-#' @param min_ess Smallest effective number of respondents.
+#' @param min_ess Smallest effective number of respondents, for \code{assume = "response"}.
 #' @param range Optional lower and upper bound of \eqn{\gamma_y}. The level then holds if the
 #'   true value lies between them.
-#' @param assume \code{"response"}: the response model of the fit; \code{"shadow"}: see
-#'   Details. For the latter only \code{level} is used, and there is no set for
-#'   \eqn{\gamma_y}.
+#' @param assume \code{"response"}: the response model of the fit; \code{"outcome"}: also its
+#'   outcome model; \code{"shadow"}: see Details. For the latter only \code{level} is used, and
+#'   there is no set for \eqn{\gamma_y}.
 #' @return Object of class \code{"nmar_weak_ci"}: \code{mean} and \code{gamma_y} (matrices with one
 #'   row per interval), \code{estimate} and \code{wald} (estimates and usual intervals of the
 #'   fit), \code{test0} (test that the outcome does not affect response), \code{min_AR},
@@ -264,10 +348,14 @@
 #' @keywords tool
 #' @export
 nmar_weak_ci <- function(object, level = 0.95, type = c("projection", "subset"),
-                  min_ess = 30, range = NULL, assume = c("response", "shadow")) {
+                  min_ess = 30, range = NULL, assume = c("response", "shadow", "outcome")) {
   object <- .as_ps(object, "nmar_weak_ci()", .tool_engines$first)
   type <- match.arg(type)
-  assume <- match.arg(assume)
+  assume <- if (missing(assume) && identical(object$by_model, TRUE)) "outcome" else
+    match.arg(assume)
+  if (assume == "outcome" && !identical(object$engine, "exptilt")) {
+    stop("assume = \"outcome\" is available for results of method_exptilt().", call. = FALSE)
+  }
   if (assume == "shadow") {
     if (!is.null(range)) stop("`range` refers to gamma_y, which assume = ",
                               "\"shadow\" does not use.")
@@ -286,7 +374,9 @@ nmar_weak_ci <- function(object, level = 0.95, type = c("projection", "subset"),
                           anyNA(range) || range[1L] >= range[2L])) {
     stop("`range` must contain a lower and a larger upper bound.")
   }
-  st <- .ar_setup(object)
+  oc <- assume == "outcome"
+  st <- if (oc) .ar_setup_outcome(object) else .ar_setup(object)
+  if (oc) min_ess <- 0                           # the mean does not use the weights w / p
   L <- st$L
   cg <- .ar_crit(level, L, st$k)
   cm <- .ar_crit(level, if (type == "subset") L else L + 1L, st$k)
@@ -305,32 +395,13 @@ nmar_weak_ci <- function(object, level = 0.95, type = c("projection", "subset"),
     p <- P[[which.min(abs(vapply(P, `[[`, 0, "gy") - g))]]
     st$at(g, p$gv + (g - p$gy) * p$dgv)
   }
-  step <- 0.05 / st$sd_y
-  P <- list(zero)
-  for (s in c(-1, 1)) {
-    p <- zero
-    for (i in 1:400) {
-      g1 <- p$gy + s * step
-      p1 <- st$at(g1, p$gv + (g1 - p$gy) * p$dgv)
-      if (is.null(p1) || p1$ess < min_ess) {   # locate the limit by bisection
-        lo <- p$gy
-        hi <- g1
-        for (j in 1:12) {
-          m <- (lo + hi) / 2
-          pm <- st$at(m, p$gv + (m - p$gy) * p$dgv)
-          if (is.null(pm) || pm$ess < min_ess) hi <- m else {
-            lo <- m
-            p <- pm
-          }
-        }
-        if (p$gy != P[[length(P)]]$gy) P <- c(P, list(p))
-        break
-      }
-      P <- c(P, list(p1))
-      p <- p1
-    }
-  }
-  P <- P[order(vapply(P, `[[`, 0, "gy"))]
+  # to 20 standard deviations; with an outcome model the curve is smooth far from 0
+  step <- (if (oc) 0.1 else 0.05) / st$sd_y
+  steps <- step * if (oc) c(rep(1, 30L), 1.1^(1:30)) else rep(1, 400L)
+  P <- .gy_walk(function(g, v) {
+    p <- st$at(g, v)
+    if (is.null(p) || p$ess < min_ess) NULL else p
+  }, zero, steps)
   open <- c(TRUE, TRUE)                        # limits set by the data
   if (!is.null(range)) {
     gs <- vapply(P, `[[`, 0, "gy")
@@ -402,16 +473,18 @@ nmar_weak_ci <- function(object, level = 0.95, type = c("projection", "subset"),
       s * max(v[i], stats::optimize(function(g) s * end(g, s), b, maximum = TRUE,
                                     tol = 1e-4 * step)$objective)
     }, 0)
-    # beyond the limits of the search the mean continues in this direction
+    # beyond the limits of the search the mean continues in this direction. With the outcome
+    # model the mean of nonrespondents falls with gamma_y.
+    beyond <- function(i, q) st$range[i] + if (oc) c(-1, 1)[i] * sqrt(cm) * curve$se[q] else 0
     if (open[1L] && acc[j, 1L] == lim[1L]) {
-      i <- if (curve$mean[1L] < curve$mean[2L]) 1L else 2L
-      ext[i] <- st$range[i]
+      i <- if (!oc && curve$mean[1L] < curve$mean[2L]) 1L else 2L
+      ext[i] <- beyond(i, 1L)
     }
     if (open[2L] && acc[j, 2L] == lim[2L]) {
-      i <- if (curve$mean[n] < curve$mean[n - 1L]) 1L else 2L
-      ext[i] <- st$range[i]
+      i <- if (oc || curve$mean[n] < curve$mean[n - 1L]) 1L else 2L
+      ext[i] <- beyond(i, n)
     }
-    set_m <- rbind(set_m, pmin(pmax(ext, st$range[1L]), st$range[2L]))
+    set_m <- rbind(set_m, if (oc) ext else pmin(pmax(ext, st$range[1L]), st$range[2L]))
   }
   set_m <- .merge_int(set_m)
   if (!is.null(set_m)) colnames(set_m) <- c("lower", "upper")
@@ -450,11 +523,14 @@ print.nmar_weak_ci <- function(x, digits = 4L, ...) {
   cat("Identification-robust ", 100 * x$level, "% confidence sets ",
       "(Anderson-Rubin)\n\n", sep = "")
   if (identical(x$assume, "shadow")) return(.print_shadow(x, int, digits))
-  cat("Known totals outside the response model (", x$df, "): ",
-      paste(x$instruments, collapse = ", "), "\n", sep = "")
+  oc <- identical(x$assume, "outcome")
+  if (oc) cat("Outcome model and response model together\n") else
+    cat("Known totals outside the response model (", x$df, "): ",
+        paste(x$instruments, collapse = ", "), "\n", sep = "")
   if (!is.null(x$first_stage)) {
     if (!is.na(x$first_stage$F)) {
-      cat("First-stage F = ", signif(x$first_stage$F, 3L), "\n", sep = "")
+      cat(if (identical(x$first_stage$instruments, "E(y | x)")) "F of the outcome model" else
+        "First-stage F", " = ", signif(x$first_stage$F, 3L), "\n", sep = "")
     }
   }
   w <- function(i) if (anyNA(x$wald[i, ])) "not available" else int(x$wald[i, , drop = FALSE])
@@ -471,15 +547,16 @@ print.nmar_weak_ci <- function(x, digits = 4L, ...) {
   if (inf(x$gamma_y) || inf(x$mean)) {
     cat("Infinite end point: not rejected up to the limit of the search, gamma_y in (",
         paste(signif(x$limits, 3L), collapse = ", "),
-        "),\nbeyond which fewer than ", x$min_ess, " effective respondents remain.\n",
-        sep = "")
+        ")", if (!oc) paste0(",\nbeyond which fewer than ", x$min_ess,
+                             " effective respondents remain"), ".\n", sep = "")
   }
   if (NROW(x$gamma_y) > 1L) {
     cat("Separate pieces: little information about gamma_y. Values that can be ",
         "ruled out\ncan be excluded with `range`.\n", sep = "")
   }
   if (is.null(x$gamma_y)) {
-    cat("Empty set: the known totals contradict the response model at every ",
+    cat("Empty set: ", if (oc) "the response indicators contradict the models" else
+      "the known totals contradict the response model", " at every ",
         "gamma_y (smallest AR ", signif(x$min_AR, 3L), ").\n", sep = "")
   }
   if (x$type == "subset") {

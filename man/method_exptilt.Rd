@@ -12,6 +12,7 @@ method_exptilt(
   exact = FALSE,
   bootstrap_reps = NULL,
   informative = FALSE,
+  identification = c("instrument", "model"),
   variance = NULL,
   control = list()
 )
@@ -44,6 +45,10 @@ Default: 50 for \code{"fractional"}; otherwise 0, and the standard error is anal
 covariates, and for bootstrap standard errors with weights. \code{"fractional"} always
 uses the weights.}
 
+\item{identification}{\code{"instrument"}: at least one covariate must stand only left of
+\code{|}. \code{"model"}: no instrument is needed, the form of the models identifies the
+mean, see Details.}
+
 \item{variance}{For data frames: \code{"superpopulation"} (default) or
 \code{"finite"}. Survey designs use the design.}
 
@@ -64,8 +69,8 @@ mean-score equations of Riddles, Kim and Im (2016). Use it with
 \strong{Formula:} \code{y ~ a | b}. The response probability depends on \code{y},
 which is \code{NA} for nonrespondents, and on the covariates \code{b}. The
 outcome model contains \code{a} and \code{b}. At least one covariate must stand
-only left of \code{|} (instrument). All covariates must be observed for
-nonrespondents.
+only left of \code{|} (instrument), except with \code{identification = "model"}. All
+covariates must be observed for nonrespondents.
 
 \strong{Which score.} Both use the same two models but differ in what they need
 the outcome model for:
@@ -129,6 +134,52 @@ x1:x2 in the mean of y \tab in the log odds of response \tab no solution \tab bi
 \code{\link{nmar_sensitivity}} shows the effect of an instrument that affects
 response directly.
 
+\strong{Without an instrument,} \code{identification = "model"}: the same covariates can
+stand on both sides of \code{|}, as in \code{y ~ x | x}. The form of the two models then
+identifies the effect of \code{y} on response (Beppu, Choi, Morikawa and Im, 2026). This
+works if the expected outcome of respondents is not a linear function of the covariates in
+\code{b}, for example for counts with a log link or for a binary outcome, with a continuous
+covariate. It never works for a normal outcome with a linear mean, nor for categorical
+covariates with all their interactions. These models are errors.
+
+\code{gamma} maximises the likelihood of the response indicators given the covariates, for the
+outcome model fitted to the respondents. The mean uses expected values of \code{y} for
+nonrespondents. \code{score} is not used. Beppu et al. solve the mean-score equations of
+Riddles, Kim and Im (2016) instead. With correct models both were equally accurate in
+simulations (546 samples of 1000 units). They differed if the family of the outcome was right
+for the population, but only approximately for respondents (1500 units, true mean 2.15, mean of
+respondents 1.44 to 1.51). For counts (46 samples) the median estimate was 2.21 with the
+likelihood and 2.84 with the mean-score equations. For a gamma outcome (59 samples) the
+mean-score equations had a solution in 41\% of the samples, always below the mean of respondents.
+The likelihood had a maximum in 32\%, with a median estimate of 1.96.
+
+Use it with care:
+\itemize{
+\item Both models must be correct, also where the data cannot show it. Any nonlinear effect of
+the covariates on response is taken for an effect of \code{y}. Example: counts, 2000 units,
+log mean linear in \code{x}, 107 and 215 samples. The bias was -0.003 with correct models, but
+-0.12 if a small term, 0.1 times the square of \code{x}, was left out of the response model. With
+response at random it was 0.11, for the mean of respondents 0.26.
+\item Choose the outcome model by its fit to the respondents, for example with
+\code{AIC(glm(y ~ x, family, data))}, and compare several plausible ones.
+\item Identification is often weak. F measures how much of the expected outcome is not linear in
+the covariates of the response model. If it is below 30, there is a warning. If the likelihood
+has no maximum, the estimate is \code{NA}. \code{\link{nmar_weak_ci}} gives confidence
+intervals that are valid for any strength, also without an estimate.
+\item \code{\link{nmar_index}} needs neither an instrument nor such a form of the models. It
+shows the mean for given strengths of the dependence.
+}
+Coverage of 95\% intervals of the mean for correct models, with the number of samples (count,
+gamma, exponential and binary outcomes, 500 to 2000 units):
+\tabular{lrr}{
+F \tab usual interval \tab \code{nmar_weak_ci()} \cr
+no maximum \tab none \tab 97\% (108) \cr
+below 10 \tab 93\% (1442) \tab 99\% (822) \cr
+10 to 30 \tab 93\% (606) \tab 99\% (345) \cr
+above 30 \tab 91\% (871) \tab 99\% (595)
+}
+For binary outcomes the usual interval covered the mean in 88 to 90\% only.
+
 \strong{Expectations of nonrespondents} for \code{"riddles"}:
 \describe{
 \item{\code{"quadrature"}}{integrals over the outcome model.}
@@ -186,8 +237,21 @@ nmar(income ~ x1 + x2 | x2, d,
 d$y <- 1 + x2 + 0.8 * x2^2 + rnorm(1000)
 d$y[runif(1000) > plogis(1.5 - 0.5 * d$y)] <- NA
 nmar(y ~ poly(x2, 2) | x2, d, method = method_exptilt())
+
+# a count and no instrument: identified by the log link
+d$visits <- rpois(1000, exp(0.5 + 0.8 * x1))
+d$visits[runif(1000) > plogis(2 - 0.4 * d$visits)] <- NA
+fit <- nmar(visits ~ x1 | x1, d,
+            method = method_exptilt(family = poisson(), identification = "model"))
+fit
+nmar_weak_ci(fit)
 }
 \references{
+Beppu, K., Choi, J., Morikawa, K., and Im, J. (2026). Identifying enhanced generalized
+linear model estimation with nonignorable missing outcomes. Journal of the Royal
+Statistical Society Series A: Statistics in Society, 189(3), 1546--1568.
+\doi{10.1093/jrsssa/qnaf129}
+
 Beppu, K., and Morikawa, K. (2024). Verifiable identification condition for
 nonignorable nonresponse data with categorical instrumental variables. Statistical
 Theory and Related Fields, 8(1), 40--50. \doi{10.1080/24754269.2023.2300407}
