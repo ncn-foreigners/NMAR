@@ -25,7 +25,7 @@
     likelihood = "selection_engine(estimator = \"likelihood\")",
     heckman = "selection_engine(estimator = \"heckman\")",
     categorical = "categorical_engine()", mbc = "mbc_engine()",
-    multirobust = "multirobust_engine()")[e]
+    multirobust = "multirobust_engine()", semiparametric = "semiparametric_engine()")[e]
 }
 
 # Name of the engine as in .tool_engines, NA for engines without a fit of fit.R.

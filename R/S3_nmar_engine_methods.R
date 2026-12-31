@@ -84,7 +84,7 @@ s3_engine_display_keys <- function(x) {
     out <- c(out, "on_failure", "survey_design_policy", "keep_fits")
   } else if ("nmar_engine_method" %in% cls) {
     out <- c(out, "link", "score", "estimator", "reduce", "imputation", "outcome_model",
-             "interactions", "response", "pairs")
+             "interactions", "response", "pairs", "bandwidth")
   }
   out
 }

@@ -27,6 +27,8 @@ high incomes may refuse to report them more often. Available methods:
 - empirical likelihood (Qin, Leung and Shao, 2002),
 - exponential tilting (Riddles, Kim and Im, 2016; Morikawa and Kim,
   2021), also for outcomes with several categories,
+- semiparametric response models (Kim and Yu, 2011; Shao and Wang,
+  2016),
 - selection models (Heckman, 1979; Pfeffermann and Sikov, 2011),
 - multiple bias calibration (Cho, Kim and Qiu, 2025),
 - multiply robust calibration (Han, 2018),
@@ -104,6 +106,7 @@ take them as a list, and the formula is `y ~ x1 + x2`.
 | `el_engine()` | nothing | any | analytic |
 | `tilt_engine()` | model of $Y$ among respondents | normal, binary, count, gamma, others with `nmar_family()` | analytic |
 | `exptilt_engine()` | model of $Y$ among respondents | normal, log-normal, exponential, binary | bootstrap |
+| `semiparametric_engine()` | nothing; covariates can affect response in any form | numeric, binary | analytic |
 | `selection_engine()` | model of $Y$ in the full sample | normal, binary, count, gamma, others with `nmar_family()` | analytic |
 | `mbc_engine()` | several response models, normal model of $Y$, validation sample | continuous | bootstrap |
 | `multirobust_engine()` | several pairs of a response model and a model of $Y$ among respondents | normal, binary, count, gamma | bootstrap |
@@ -212,6 +215,27 @@ nmar(
   y ~ x1 + x2 | x2,
   data = data,
   engine = tilt_engine(score = "riddles", family = gaussian())
+)
+```
+
+</td>
+
+</tr>
+
+<tr>
+
+<td>
+
+Semiparametric response model: any function of <code>x2</code>
+</td>
+
+<td>
+
+``` r
+nmar(
+  y ~ x1 | x2,
+  data = data,
+  engine = semiparametric_engine()
 )
 ```
 
@@ -663,6 +687,7 @@ engines <- list(
   calib = calib_engine(),
   tilt_morikawa = tilt_engine(score = "morikawa"),
   tilt_riddles = tilt_engine(score = "riddles"),
+  semiparametric = semiparametric_engine(),
   selection = selection_engine(),
   selection_imputation = selection_engine(imputation = TRUE),
   selection_likelihood = selection_engine(estimator = "likelihood")
@@ -677,6 +702,7 @@ round(t(results), 3)
 #> calib                3.139 0.067 1.738 0.085
 #> tilt_morikawa        3.141 0.066 1.752 0.097
 #> tilt_riddles         3.133 0.064 1.747 0.095
+#> semiparametric       3.134 0.063 1.750 0.092
 #> selection            3.139 0.067 1.738 0.085
 #> selection_imputation 3.132 0.066 1.670 0.070
 #> selection_likelihood 3.145 0.067 1.911 0.196

@@ -250,6 +250,8 @@ fit_mean <- function(fit, z) {
   }
   .check_finite(X)
   o_contrasts <- attr(X, "contrasts")
+  col_term <- stats::setNames(c("1", attr(tx, "term.labels"))[attr(X, "assign") + 1L],
+                              colnames(X))
   if (length(al <- .redundant(X, R, x$U))) {
     X <- X[, setdiff(colnames(X), al), drop = FALSE]
   }
@@ -270,6 +272,7 @@ fit_mean <- function(fit, z) {
   mv <- stats::model.frame(tv, x$data, na.action = stats::na.pass,
                            drop.unused.levels = TRUE)
   x$X <- X
+  x$X_term <- col_term[colnames(X)]
   x$y <- y
   x$y_name <- name
   x$outcome <- outcome
