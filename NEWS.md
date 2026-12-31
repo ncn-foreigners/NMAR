@@ -11,6 +11,8 @@ Tools for the results of `nmar()`. They work with `calib_engine()`, `el_engine()
 - `nmar_impute(covariates = "impute")` imputes the covariates of nonrespondents too, if only population totals are known (Pfeffermann and Sikov, 2011). For `selection_engine(totals = )`.
 - `predict()` and `residuals()` for results of `tilt_engine()` and `selection_engine()`.
 
+- New data `hbsurvey`: the 32,451 households with complete data of the Polish Household Budget Survey 2005, with labels of the categories (#79). Use them as a population: draw samples, generate nonresponse and compare estimates with the values of the population.
+
 Changes in the engines:
 
 - `calib_engine(totals = )` and `selection_engine(totals = )`: totals can come from another survey, as its design, as the result of `survey::svytotal()` or from `nmar_totals()`. Standard errors include the sampling error of these totals.
