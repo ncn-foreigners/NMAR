@@ -223,13 +223,25 @@
   rbind(cbind(crossprod(V * m0, V), vy), c(vy, sum(m2)))
 }
 
+# Jacobian with respect to gamma from the means k under f_0, one element per nonrespondent:
+# b0, b1 = E_0(r0 Y^j), l0, l1 = E_0(lam Y^j), D0, D1, D2 = E_0{(r0' + r0 lam) Y^j}, where
+# lam = -(r0 + r1) is the derivative of log O.
+.jac_moments <- function(xi, d, k) {
+  V <- d$V0
+  m0 <- if (is.null(d$m0)) rep(1, length(k$b0)) else d$m0
+  # Cov_0{r0 u, lam u} + E_0(r0' u u')
+  J <- .uu(V, m0 * k$D0, m0 * k$D1, m0 * k$D2)
+  J <- J - rbind(cbind(crossprod(V * (m0 * k$b0 * k$l0), V), crossprod(V, m0 * k$b0 * k$l1)),
+                 c(crossprod(V, m0 * k$b1 * k$l0), sum(m0 * k$b1 * k$l1)))
+  d1 <- d$link$d1(.eta_obs(xi, d)) * .mw(d)
+  unname(.uu(d$V, d1, d1 * d$y, d1 * d$y^2) - J)
+}
+
 # Jacobian of the mean-score equations. Expectations are differentiated through
 # the density: d E_0(q) = E_0(dq) + Cov_0(q, d log f_0*).
 .jac_mip <- function(xi, d, gamma_only = FALSE) {
   if (!is.null(d$score)) return(d$score$jac(xi, d, gamma_only))
   s <- .split(xi, d)
-  eo <- .eta_obs(xi, d)
-  d1 <- d$link$d1(eo)
   k <- .kernel_Rc(xi, d)
   V <- d$V0
   B <- k$B
@@ -248,13 +260,9 @@
   }
   DY <- D * k$Y
   m0 <- if (is.null(d$m0)) rep(1, length(b0)) else d$m0
-  # Cov_0{r0 u, lam u} + E_0(r0' u u')
-  J <- .uu(V, m0 * rowSums(D), m0 * rowSums(DY), m0 * rowSums(DY * k$Y))
-  J <- J - rbind(cbind(crossprod(V * (m0 * b0 * l0), V), crossprod(V, m0 * b0 * l1)),
-                 c(crossprod(V, m0 * b1 * l0), sum(m0 * b1 * l1)))
-  d1 <- d1 * .mw(d)
-  Jg <- .uu(d$V, d1, d1 * d$y, d1 * d$y^2) - J
-  if (gamma_only) return(unname(Jg))
+  Jg <- .jac_moments(xi, d, list(b0 = b0, b1 = b1, l0 = l0, l1 = l1, D0 = rowSums(D),
+                                 D1 = rowSums(DY), D2 = rowSums(DY * k$Y)))
+  if (gamma_only) return(Jg)
   cv <- function(K) {                       # Cov_0(r0, K), Cov_0(r0 Y, K)
     m <- rowSums(k$W0 * K)
     m0 * cbind(rowSums(B * K) - b0 * m, rowSums(B * k$Y * K) - b1 * m)

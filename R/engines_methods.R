@@ -200,10 +200,38 @@ method_calib <- function(link = c("logit", "probit", "cloglog"), totals = NULL,
 #' \code{\link{nmar_sensitivity}} shows the effect of an instrument that affects
 #' response directly.
 #'
-#' Standard errors are analytic and include the estimation of both models. Means are
-#' divided by the sum of the weights.
+#' \strong{Expectations of nonrespondents} for \code{"riddles"}:
+#' \describe{
+#' \item{\code{"quadrature"}}{integrals over the outcome model.}
+#' \item{\code{"fractional"}}{weighted means over the outcomes of respondents, as in the
+#' paper. The outcome model gives only the fractional weights. The reported mean is the mean of
+#' respondents weighted by the inverse response probabilities.}
+#' }
+#' The default is \code{"fractional"} for the families \code{"lognormal"} and
+#' \code{"exponential"} and \code{"quadrature"} otherwise. For skewed outcomes the integral
+#' may not exist: for a log-normal outcome whenever response falls with the outcome. The
+#' estimates with \code{"quadrature"} are then \code{NA}.
 #'
-#' \strong{Weights.} The reported mean uses expected values of \code{y} for
+#' \strong{Large samples.} With \code{"fractional"} every nonrespondent needs sums over all
+#' respondents. If the numbers of nonrespondents and of distinct outcomes multiply to more
+#' than one million, and in bootstrap samples, the outcomes are replaced by a grid of points.
+#' This approximation is an addition of this package and not part of Riddles, Kim and Im
+#' (2016). Every outcome is shared between its four nearest points by cubic interpolation,
+#' which keeps the total weight and the first three moments. For a normal outcome the step is
+#' 1/15 of the residual standard deviation of the outcome model; for skewed outcomes the points
+#' are denser at small values. In 144 simulated samples of 3000 units this changed the mean by
+#' at most 0.00002 standard deviations of the outcome. The interpolation is not accurate for
+#' nonrespondents very far from the outcomes of respondents (about 20 residual standard
+#' deviations). The method checks this at the solution and then uses a finer grid or all
+#' outcomes. \code{diagnostics$grid_points} of the result has the number of points. Formulas:
+#' \code{vignette("exptilt_theory", package = "NMAR")}.
+#'
+#' \strong{Standard errors} are analytic and include the estimation of both models. For
+#' \code{"fractional"} they come from a bootstrap of the whole estimation. For survey designs it
+#' uses the replicate weights of the package \pkg{svrep}. Means are divided by the sum of the
+#' weights.
+#'
+#' \strong{Weights.} With \code{"quadrature"} the reported mean uses expected values of \code{y} for
 #' nonrespondents. \code{weights()} gives the sampling weights divided by the response
 #' probabilities, for other statistics. The mean of \code{y} with these weights is also
 #' consistent, but not the same number: in one sample of 600 units 1.03 against the
@@ -212,14 +240,22 @@ method_calib <- function(link = c("logit", "probit", "cloglog"), totals = NULL,
 #' @inheritParams method_calib
 #' @param score \code{"auto"}, \code{"morikawa"} or \code{"riddles"}, see Details.
 #' @param family Family of the outcome model, e.g. \code{gaussian()},
-#'   \code{binomial()}, \code{poisson()}, \code{Gamma("log")} or one made by
-#'   \code{\link{nmar_family}}.
+#'   \code{binomial()}, \code{poisson()}, \code{Gamma("log")}, \code{"lognormal"} (a normal
+#'   model for \code{log(y)}; the reported mean is that of \code{y}), \code{"exponential"} (log
+#'   link) or one made by \code{\link{nmar_family}}.
 #'   For a Gamma outcome with strong skewness (shape about 1 or less) the coefficient of the
 #'   outcome in the response model is often poorly determined and confidence intervals
 #'   are too short.
+#' @param expectation \code{"auto"}, \code{"quadrature"} or \code{"fractional"}: how the
+#'   expectations of nonrespondents are computed, see Details.
+#' @param exact For \code{"fractional"}: \code{TRUE} always uses the outcomes of all
+#'   respondents instead of the grid. This takes more time in large samples.
+#' @param bootstrap_reps Number of bootstrap samples for the standard error, 0 for none.
+#'   Default: 50 for \code{"fractional"}; otherwise 0, and the standard error is analytic.
 #' @param informative Use the survey weights to fit the outcome model? Needed for
 #'   \code{"riddles"} if the sampling probabilities depend on \code{y} given the
-#'   covariates.
+#'   covariates, and for bootstrap standard errors with weights. \code{"fractional"} always
+#'   uses the weights.
 #' @return An object for the argument \code{method} of \code{\link{nmar}}.
 #' @references
 #' Beppu, K., and Morikawa, K. (2024). Verifiable identification condition for
@@ -250,6 +286,12 @@ method_calib <- function(link = c("logit", "probit", "cloglog"), totals = NULL,
 #' nmar(y ~ x1 + x2 | x2, d, method = method_exptilt())
 #' nmar(y ~ x1 + x2 | x2, d, method = method_exptilt(score = "riddles"))
 #'
+#' # a log-normal outcome: expectations over the outcomes of respondents, bootstrap
+#' d$income <- exp(0.5 + 0.3 * x1 + 0.5 * x2 + rnorm(1000, sd = 0.4))
+#' d$income[runif(1000) > plogis(1.5 - 0.4 * d$income)] <- NA
+#' nmar(income ~ x1 + x2 | x2, d,
+#'      method = method_exptilt(family = "lognormal", bootstrap_reps = 10))
+#'
 #' # the mean of y is not linear in x2: x2^2 as the instrument
 #' d$y <- 1 + x2 + 0.8 * x2^2 + rnorm(1000)
 #' d$y[runif(1000) > plogis(1.5 - 0.5 * d$y)] <- NA
@@ -257,13 +299,50 @@ method_calib <- function(link = c("logit", "probit", "cloglog"), totals = NULL,
 #' @keywords engine
 #' @export
 method_exptilt <- function(score = c("auto", "morikawa", "riddles"),
-                        link = c("logit", "probit", "cloglog"),
-                        family = stats::gaussian(), informative = FALSE,
-                        variance = NULL, control = list()) {
-  .method_engine("exptilt", list(link = match.arg(link), family = family,
-                              variance = variance),
-                 list(score = match.arg(score),
-                      informative = .check_flag(informative, "informative")), control)
+                           link = c("logit", "probit", "cloglog"),
+                           family = stats::gaussian(),
+                           expectation = c("auto", "quadrature", "fractional"), exact = FALSE,
+                           bootstrap_reps = NULL, informative = FALSE,
+                           variance = NULL, control = list()) {
+  score <- match.arg(score)
+  expectation <- match.arg(expectation)
+  if (expectation == "auto") {
+    expectation <- if (score != "morikawa" && is.character(family) &&
+      family[1L] %in% c("lognormal", "exponential")) "fractional" else "quadrature"
+  }
+  frac <- expectation == "fractional"
+  if (frac && score == "morikawa") {
+    stop("expectation = \"fractional\" belongs to score = \"riddles\".", call. = FALSE)
+  }
+  exact <- .check_flag(exact, "exact")
+  if (exact && !frac) {
+    stop("`exact` is an option of expectation = \"fractional\".", call. = FALSE)
+  }
+  B <- if (is.null(bootstrap_reps)) { if (frac) 50L else 0L } else .check_reps(bootstrap_reps)
+  if (B == 1L) stop("`bootstrap_reps` must be 0 or at least 2.", call. = FALSE)
+  e <- .method_engine("exptilt", list(link = match.arg(link), family = family,
+                                      variance = variance),
+                      list(score = score, informative = .check_flag(informative, "informative"),
+                           expectation = expectation, exact = exact, bootstrap_reps = B), control)
+  e$variance_method <- if (B) "bootstrap" else if (frac) "none" else "linearization"
+  e
+}
+
+# Bootstrap standard error of the mean: the whole estimation for every sample, starting
+# from the estimate `g` of gamma. For a design the replicate weights stand for the samples,
+# so the weights must be in all equations.
+.exptilt_boot <- function(engine, formula, data, g, mean) {
+  B <- engine$options$bootstrap_reps
+  engine$options$bootstrap_reps <- 0L
+  engine$options$start <- unname(g)
+  v <- if (.is_design(data)) NULL else is.na(eval(formula[[2L]], data, environment(formula)))
+  tryCatch(bootstrap_variance(
+    data, function(data, ...) run_engine(engine, formula, data, 0L), mean, bootstrap_reps = B,
+    resample_guard = function(indices, data) length(unique(v[indices])) == 2L)$se,
+    error = function(e) {
+      warning("No bootstrap standard error: ", conditionMessage(e), call. = FALSE)
+      NA_real_
+    })
 }
 
 #' Semiparametric response model
@@ -508,7 +587,7 @@ method_semiparametric <- function(bandwidth = NULL, variance = NULL, control = l
 #' 215--245. \doi{10.1093/jssam/smv047}
 #' @seealso \code{\link{method_exptilt}} for numeric outcomes
 #' @examples
-#' # Exit poll: from counts to one row per voter, NA for refusals
+#' # Exit poll: one row for each combination with the number of voters, NA for refusals
 #' data(voting)
 #' parties <- c("Voted_A", "Voted_B", "Other", "Refusal")
 #' polls <- data.frame(
@@ -516,11 +595,11 @@ method_semiparametric <- function(bandwidth = NULL, variance = NULL, control = l
 #'   vote = rep(c("A", "B", "Other", NA), each = 8),
 #'   n = unlist(voting[parties])
 #' )
-#' polls <- polls[rep(1:32, polls$n), ]
+#' head(polls)
 #'
 #' # Response depends on the vote and gender, age is the instrument. All voters of B
 #' # are estimated to respond, hence the warning.
-#' fit <- nmar(vote ~ Age_group | Gender, polls, method = method_exptilt_categorical())
+#' fit <- nmar(vote ~ Age_group | Gender, polls, method = "exptilt_categorical", counts = n)
 #' fit
 #' confint(fit)
 #' @keywords engine
@@ -1044,6 +1123,13 @@ run_engine.nmar_engine_method <- function(engine, formula, data, trace_level = 0
     opts$interactions <- NULL
     if (opts$outcome_model == "auto") opts$outcome_model <- if (fs$cells) "cells" else "logit"
   }
+  B <- if (engine$method == "exptilt") opts$bootstrap_reps else 0L
+  if (B && svy && !opts$informative && opts$expectation == "quadrature") {
+    stop("Bootstrap standard errors with weights need informative = TRUE: the replicate weights ",
+         "must enter the equations of both models. Without `bootstrap_reps` the standard error ",
+         "is analytic.", call. = FALSE)
+  }
+  if (engine$method == "exptilt") opts$bootstrap_reps <- NULL
   say <- create_verboser(trace_level)
   v <- is.na(eval(formula[[2L]], if (svy) data$variables else data, environment(formula)))
   if (!any(v) && is.null(engine$args$totals)) {
@@ -1063,6 +1149,10 @@ run_engine.nmar_engine_method <- function(engine, formula, data, trace_level = 0
     say(sprintf("Standard error: %d bootstrap samples", fit$B), level = 1, type = "step")
   }
   m <- if (cat) .cat_estimates(fit) else as.list(fit_mean(fit, fs$mean)[1L, ])
+  if (B && fit$converged) {
+    say(sprintf("Standard error: %d bootstrap samples", B), level = 1, type = "step")
+    m$se <- .exptilt_boot(engine, formula, data, fit$xi[.idx_gamma(fit$d)], m$mean)
+  }
   x <- fit$input
   wr <- x$w[x$R]
   sw <- if (anyNA(x$w)) NA_real_ else sum(x$w)
@@ -1093,6 +1183,7 @@ run_engine.nmar_engine_method <- function(engine, formula, data, trace_level = 0
                        test = if (fit$converged && engine$method == "calib")
                          .calib_test(fit), roots = fit$roots,
                        label = fit$label, option = opt,
+                       expectation = fit$options$expectation, grid_points = fit$grid_points,
                        y_mean = if (!is.null(fit$y_mean)) sub("^Y[123]: ", "", fit$y_mean),
                        models = fit$response, pairs = fit$pairs,
                        max_share = fit$max_share,
@@ -1149,7 +1240,10 @@ engine_name.nmar_engine_method <- function(x) {
   if (!is.null(d$smooth_terms)) {
     opt[c("normal", "logit")] <- paste(c("normal", "logit"), "working model")
   }
-  paste0(d$label, if (!is.null(d$option)) paste0(", ", opt[[d$option]]))
+  paste0(d$label, if (!is.null(d$option)) paste0(", ", opt[[d$option]]),
+         if (identical(d$expectation, "fractional")) paste0(
+           ", fractional weights", if (!is.null(d$grid_points)) paste0(
+             " (", d$grid_points, " grid points)")))
 }
 
 # Terms of the response model for print methods; b: its coefficients

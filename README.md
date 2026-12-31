@@ -109,7 +109,7 @@ They take them as a list, and the formula is `y ~ x1 + x2`.
 |----|----|----|----|
 | `method_calib()` | nothing | any | analytic |
 | `method_el()` | nothing | any | analytic |
-| `method_exptilt()` | model of $Y$ among respondents | normal, binary, count, gamma, others with `nmar_family()` | analytic |
+| `method_exptilt()` | model of $Y$ among respondents | normal, log-normal, exponential, binary, count, gamma, others with `nmar_family()` | analytic, or bootstrap |
 | `method_semiparametric()` | nothing; covariates can affect response in any form | numeric, binary | analytic |
 | `method_selection()` | model of $Y$ in the full sample | normal, binary, count, gamma, others with `nmar_family()` | analytic |
 | `method_multibc()` | several response models, normal model of $Y$, validation sample | continuous | bootstrap |
@@ -158,6 +158,7 @@ changed in either case.
 | `"selection"` | weights | yes | yes | yes |
 | `method_selection(imputation = TRUE)`, `method_selection("heckman")` | expected values | yes | no | yes |
 | `"exptilt"` | weights and expected values | yes | no | yes |
+| `method_exptilt(expectation = "fractional")` | weights | yes | yes |  |
 | `"semiparametric"`, `"exptilt_categorical"` | weights and expected values | yes | no |  |
 | `"induced_logit"` | the model only | no |  |  |
 
@@ -603,6 +604,26 @@ right-skewed errors and $n = 500$ its root mean squared error was 0.080,
 against 0.098 for Morikawa–Kim. Neither method protects against a wrong
 response model.
 
+The Riddles–Kim–Im equations need expectations for the nonrespondents.
+By default they are integrals over the outcome model.
+`expectation = "fractional"` uses weighted means over the outcomes of
+respondents, as in the paper, with bootstrap standard errors. This also
+works for skewed outcomes where the integral does not exist, and is the
+default for them:
+
+``` r
+nmar(
+  income ~ x1 + x2 | x2,
+  data = data,
+  method = method_exptilt(family = "lognormal")
+)
+```
+
+In large samples the outcomes of respondents are replaced by a grid of
+points; `exact = TRUE` uses all of them. The 32,291 households of
+`hbsurvey` with positive income and expenditure take 3 seconds without
+standard errors, and the grid has 216 points.
+
 ## Examples
 
 Simulate example data from the following paper: Kim, Jae Kwang, and
@@ -755,8 +776,9 @@ round(t(results), 3)
 #> selection_likelihood 3.145 0.067 1.911 0.196
 ```
 
-An outcome with several categories: the exit poll `voting` with one row
-per voter. Response depends on the vote and gender, age is the
+An outcome with several categories: the exit poll `voting`. The data
+have one row for each combination of values, and `counts` gives the
+number of voters. Response depends on the vote and gender, age is the
 instrument. The model estimates that all voters of B responded. This is
 a boundary solution: the shares are given with a warning and without
 standard errors.
@@ -768,8 +790,7 @@ polls <- data.frame(
   vote = rep(c("A", "B", "Other", NA), each = 8),
   n = unlist(voting[parties])
 )
-polls <- polls[rep(1:32, polls$n), ]
-nmar(vote ~ Age_group | Gender, data = polls, method = "exptilt_categorical")
+nmar(vote ~ Age_group | Gender, data = polls, method = "exptilt_categorical", counts = n)
 #> Warning: Boundary solution: all units of B are estimated to respond. The shares
 #> can be used; standard errors are not available at a boundary solution and are
 #> NA.

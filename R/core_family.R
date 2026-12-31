@@ -16,6 +16,11 @@
 
 .resp_family <- function(family, n_gh) {
   if (inherits(family, "nmar_family")) return(.dist_family(family, n_gh))
+  if (is.character(family) && length(family) == 1L) {
+    if (family == "lognormal") return(.lognormal_family(n_gh))
+    if (family == "exponential") return(.exponential_family(n_gh))
+    if (family == "normal") family <- "gaussian"
+  }
   if (is.character(family)) family <- get(family, mode = "function")
   if (is.function(family)) family <- family()
   if (!inherits(family, "family")) {
@@ -23,8 +28,8 @@
   }
   nm <- family$family
   if (!nm %in% c("gaussian", "binomial", "poisson", "Gamma")) {
-    stop("Supported families: gaussian, binomial, poisson, Gamma; for other ",
-         "distributions see nmar_family().")
+    stop("Supported families: gaussian, binomial, poisson, Gamma, \"lognormal\", ",
+         "\"exponential\"; for other distributions see nmar_family().")
   }
   gh <- .gh_normal(n_gh)
   linkinv <- family$linkinv
@@ -222,6 +227,65 @@
     out
   }
   out_nodes <- out$nodes
+  out
+}
+
+# family = "lognormal": log(y) is normal with mean x'beta and standard deviation sigma.
+# E(1 / p) is finite only if response does not fall with the outcome.
+.lognormal_family <- function(n_gh) {
+  g <- .resp_family(stats::gaussian(), 2L * n_gh)
+  out <- g
+  out$name <- "lognormal"
+  out$glm <- list(family = "lognormal", link = "identity")
+  out$check <- function(y) if (any(y <= 0)) {
+    stop("family = \"lognormal\" requires positive outcomes.", call. = FALSE)
+  }
+  out$fit <- function(X, y, m = NULL, start = NULL) g$fit(X, log(y), m, start)
+  out$nodes <- function(mu, disp, gy) {
+    nd <- g$nodes(mu, disp, gy)
+    list(Y = exp(nd$Y), om = nd$om)
+  }
+  out$logf <- function(y, mu, disp) g$logf(log(y), mu, disp) - log(y)
+  out$kb <- function(Y, mu, eta, disp) g$kb(log(Y), mu, eta, disp)
+  out$kd <- function(Y, mu, eta, disp) g$kd(log(Y), mu, eta, disp)
+  out$dk <- function(Y, mu, eta, disp) g$dk(log(Y), mu, eta, disp)
+  out$cdf <- function(y, mu, disp) g$cdf(log(y), mu, disp)
+  out$qf <- function(u, mu, disp) exp(g$qf(u, mu, disp))
+  out$finite_ip <- function(mu, disp, gy, link, k = 1) rep(gy >= 0, length(mu))
+  out$draw_R <- function(mu, disp) exp(g$draw_R(mu, disp))
+  out$draw_0 <- function(mu, disp, vg, gy, link) {
+    if (!length(mu)) return(numeric(0))
+    .draw_tilt(out, mu, disp, function(Y, i) link$lo(vg[i] + gy * Y), gy)
+  }
+  out
+}
+
+# family = "exponential": the Gamma family with a log link and shape 1.
+.exponential_family <- function(n_gh) {
+  g <- .resp_family(stats::Gamma("log"), n_gh)
+  out <- g
+  out$name <- "exponential"
+  out$glm <- list(family = "exponential", link = "log")
+  out$D <- 0L
+  out$dnames <- NULL
+  out$check <- function(y) if (any(y <= 0)) {
+    stop("family = \"exponential\" requires positive outcomes.", call. = FALSE)
+  }
+  out$fit <- function(X, y, m = NULL, start = NULL) {
+    f <- g$fit(X, y, m, start)
+    f$phi <- f$phi[-length(f$phi)]
+    f
+  }
+  out$nodes <- function(mu, disp, gy) g$nodes(mu, 0, gy)
+  out$logf <- function(y, mu, disp) g$logf(y, mu, 0)
+  out$kb <- function(Y, mu, eta, disp) g$kb(Y, mu, eta, 0)
+  out$kd <- function(Y, mu, eta, disp) list()
+  out$dk <- function(Y, mu, eta, disp) g$dk(Y, mu, eta, 0)["bb"]
+  out$cdf <- function(y, mu, disp) g$cdf(y, mu, 0)
+  out$qf <- function(u, mu, disp) g$qf(u, mu, 0)
+  out$finite_ip <- function(mu, disp, gy, link, k = 1) g$finite_ip(mu, 0, gy, link, k)
+  out$draw_R <- function(mu, disp) g$draw_R(mu, 0)
+  out$draw_0 <- function(mu, disp, vg, gy, link) g$draw_0(mu, 0, vg, gy, link)
   out
 }
 

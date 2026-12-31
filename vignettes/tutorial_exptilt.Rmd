@@ -95,8 +95,8 @@ models to be correct.
 nmar(y ~ x2 | x1, data = dat, method = method_exptilt(score = "riddles"))
 ```
 
-**Other outcomes.** `family` gives the outcome model: `binomial()`, `poisson()`, `Gamma("log")` or
-a distribution made with `nmar_family()`.
+**Other outcomes.** `family` gives the outcome model: `binomial()`, `poisson()`, `Gamma("log")`,
+`"lognormal"`, `"exponential"` or a distribution made with `nmar_family()`.
 
 ```{r}
 dat$high <- as.numeric(dat$y > 1)
@@ -104,6 +104,33 @@ nmar(high ~ x2 | x1, data = dat, method = method_exptilt(family = binomial()))
 ```
 
 For an outcome with several categories use `method = "exptilt_categorical"`.
+
+**Skewed outcomes and fractional weights.** Incomes are often log-normal, and response often falls with
+income. Then the expected values of nonrespondents under the model do not exist. With
+`expectation = "fractional"`, the default for `"lognormal"` and `"exponential"`, they are weighted means over the
+outcomes of respondents, as in Riddles, Kim and Im (2016). The standard error comes from a bootstrap with 50
+samples; use `bootstrap_reps` for another number and `set.seed()` to reproduce it.
+
+```{r}
+set.seed(2)
+income <- exp(0.5 + 0.3 * x1 + 0.5 * x2 + rnorm(n, sd = 0.4))
+dat$income <- ifelse(runif(n) < plogis(1.5 - 0.4 * income), income, NA)
+nmar(income ~ x2 | x1, data = dat, method = method_exptilt(family = "lognormal"))
+mean(income)
+```
+
+**Large samples.** With fractional weights the outcomes of respondents are replaced by a grid of points if the
+sample is large. The number of points is in the output. `exact = TRUE` uses all outcomes, which takes much more
+time and changes the mean by much less than its standard error:
+
+```{r}
+large <- hbsurvey[hbsurvey$income > 0 & hbsurvey$expenditure > 0, ]
+large$y <- log(large$expenditure)
+large$z <- log(large$income)
+large$y[runif(nrow(large)) > plogis(7 - 0.8 * large$y)] <- NA
+nmar(y ~ z + noper | noper, data = large,
+     method = method_exptilt(expectation = "fractional", bootstrap_reps = 0))
+```
 
 ## Sampling weights and survey designs
 

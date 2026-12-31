@@ -40,10 +40,17 @@
 # score = "auto": "morikawa" where it exists, because its estimates do not depend on
 # f_1. With skewed errors and n = 2000 the bias of "riddles" was -0.04 and 0.07 and
 # its coverage 78% and 60%, against 97% and 93%. With normal errors they were equal.
+#
+# expectation = "fractional": see method_exptilt_fractional.R. `start`: gamma of the full
+# sample, given for a bootstrap sample, which needs neither other starting values nor
+# variances.
 .fit_tilt <- function(x, control, score = c("auto", "morikawa", "riddles"),
-                      informative = FALSE) {
+                      informative = FALSE, expectation = c("quadrature", "fractional"),
+                      exact = FALSE, start = NULL) {
   score <- match.arg(score)
-  o <- .tilt_design(x, control, isTRUE(informative))
+  frac <- match.arg(expectation) == "fractional"
+  if (frac) score <- "riddles"
+  o <- .tilt_design(x, control, isTRUE(informative) || frac)
   d <- o$d
   nr <- o$nr
   mk_ok <- d$fam$name == "gaussian" && identical(d$fam$glm$link, "identity") &&
@@ -58,22 +65,36 @@
   xi <- c(f$phi, numeric(d$Q + 1L))
   out <- list(coefficients = stats::setNames(numeric(d$Q + 1L), x$u_names),
               converged = FALSE, instruments = o$instruments,
-              options = list(score = score, informative = isTRUE(informative)),
+              options = list(score = score, informative = isTRUE(informative),
+                             expectation = if (frac) "fractional" else "quadrature"),
               d = d, nr = nr)
   if (!f$conv) {
     warning(if (f$separation) "Separation in" else "No convergence of",
             " the outcome model.", call. = FALSE)
     return(out)
   }
-  st <- .tilt_starts(xi, d, control)
-  s <- .tilt_roots(if (mk) utils::head(st, 2L) else st, xi, d, control, .gamma_mip)
-  if (mk) {                                      # start from the "riddles" solution
-    out$d$score <- d$score <- .mk_score
-    if (nrow(s)) st <- rbind(s[1L, seq_len(ncol(st))], st)
-    s <- .tilt_roots(st, xi, d, control, .gamma_mk)
+  solve <- function(st, once) {
+    if (frac) {
+      s <- .frac_solve(st, xi, d, control, isTRUE(exact), once)
+      out$d <- s$d
+      return(.tilt_choose(out, s$roots, xi, o$pos))
+    }
+    s <- if (!mk || !once) {
+      .tilt_roots(if (mk) utils::head(st, 2L) else st, xi, d, control, .gamma_mip)
+    }
+    if (mk) {                                    # start from the "riddles" solution
+      out$d$score <- d$score <- .mk_score
+      if (NROW(s)) st <- rbind(s[1L, seq_len(ncol(st))], st)
+      s <- .tilt_roots(st, xi, d, control, .gamma_mk)
+    }
+    .tilt_choose(out, s, xi, o$pos)
   }
-  out <- .tilt_choose(out, s, xi, o$pos)
-  if (out$converged) .tilt_result(out, o$pos, x) else out
+  boot <- !is.null(start)
+  if (length(start) == d$Q + 1L) o2 <- solve(rbind(start, deparse.level = 0), TRUE)
+  out <- if (length(start) == d$Q + 1L && o2$converged) o2 else
+    solve(.tilt_starts(xi, d, control), FALSE)
+  if (!out$converged) return(out)
+  if (frac) .frac_result(out, x, !boot) else .tilt_result(out, o$pos, x, !boot)
 }
 
 # Design object `d` of core_model.R for model = "respondents", method = "mip",
@@ -173,7 +194,8 @@
 # solution, whatever the quadrature gives.
 .tilt_loglik <- function(xi, d) {
   r <- .tilt_resp(d)
-  l <- -c(.kernel(xi, d)$lodds, .kernel_Rc(xi, d)$lodds)
+  l <- if (!is.null(d$score$lodds)) -d$score$lodds(xi, d) else
+    -c(.kernel(xi, d)$lodds, .kernel_Rc(xi, d)$lodds)
   if (!all(is.finite(l))) return(NA_real_)
   a <- stats::uniroot(function(a) sum(r$m * (r$R - stats::plogis(a + l))),
                       c(-40 - max(l), 40 - min(l)), tol = 1e-8)$root
@@ -309,7 +331,7 @@
   unname(J)
 }
 
-.mk_score <- list(q = .q_mk, jac = .jac_mk)
+.mk_score <- list(name = "morikawa", q = .q_mk, jac = .jac_mk)
 
 # g* is of the order exp(-1.5 g^2 s2): all terms of the equations vanish as
 # |gamma_y| grows, and a solver of the equations as they are can run away to
@@ -371,7 +393,12 @@
 
 # ---- Variances and means -------------------------------------------------
 
-.tilt_result <- function(out, pos, x) {
+.tilt_names <- function(d, x) {
+  c(colnames(d$X), d$fam$dnames, paste0("resp:", c(colnames(d$V), x$y_name)))
+}
+
+# `se = FALSE`: the mean and the weights only.
+.tilt_result <- function(out, pos, x, se = TRUE) {
   d <- out$d
   xi <- out$xi
   mu <- d$fam$linkinv(drop(d$X %*% .split(xi, d)$beta))
@@ -382,10 +409,14 @@
             "finite variance.", call. = FALSE)
   }
   out$weights <- .a_obs(xi, d)
-  names(out$xi) <- c(colnames(d$X), d$fam$dnames, paste0("resp:", colnames(d$V)),
-                     paste0("resp:", x$y_name))
+  names(out$xi) <- .tilt_names(d, x)
   nr <- out$nr
   mk <- !is.null(d$score)
+  if (!se) {
+    out$mean_y <- if (mk) .row_mk(xi, d, nr)$est else
+      (sum(d$w * d$y) + sum(nr$w * .mom_Rc(xi, d, nr$X, nr$V)$m0)) / d$N
+    return(out)
+  }
   if (mk) {
     r <- .row_mk(xi, d, nr)
     P <- .sand_parts(xi, d, nr, x$des)

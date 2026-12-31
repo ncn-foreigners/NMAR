@@ -4,7 +4,10 @@ New interface. The old names do not work any more. Estimates of the methods that
 
 - The estimation method is given in `method`, by its name or by its function with options: `nmar(y ~ x1 + x2 | x2, data, method = "exptilt")` or `method = method_exptilt(score = "riddles")`.
 - New names: `calib_engine()`, `el_engine()`, `selection_engine()`, `semiparametric_engine()`, `induced_logit_engine()` and `multirobust_engine()` are now `method_calib()` and so on. `tilt_engine()` is `method_exptilt()`, `categorical_engine()` is `method_exptilt_categorical()`, and `mbc_engine()` is `method_multibc()`.
-- The first implementations of exponential tilting, `exptilt_engine()` and `exptilt_nonparam_engine()`, were removed. `method_exptilt()` estimates the same model with analytic standard errors, `method_exptilt_categorical(interactions = TRUE)` the nonparametric one. A table of counts must have one row per unit, see the example in the help page.
+- One function for exponential tilting: `method_exptilt()` has the features of `tilt_engine()` and of the older `exptilt_engine()`, which was removed.
+  - `expectation = "fractional"` computes the expectations of nonrespondents over the outcomes of respondents, as Riddles, Kim and Im (2016), with a grid of outcomes for large samples; `exact = TRUE` uses all outcomes. Estimates and bootstrap standard errors are those of `exptilt_engine()` in 0.6.0. There is no `sample_size` any more: large samples are computed in blocks, one million rows took 70 seconds.
+  - `bootstrap_reps`: bootstrap standard errors, the default for `"fractional"` (50 samples). Otherwise they are analytic.
+  - `family = "lognormal"` and `family = "exponential"`, without the package distributions3 and also for `method_selection()`.
 - `nmar(counts = )`: data with one row for each combination of values and the number of units, for all methods. It replaces the wide table of `exptilt_nonparam_engine()`, which was removed; its model is `method_exptilt_categorical(interactions = TRUE)`.
 - The outcome can be written right of `|` to show that response depends on it: `y ~ x1 + x2 | y + x2` is the same model as `y ~ x1 + x2 | x2`. Leaving it out does not mean response at random.
 - `nmar()` lists the available methods if `method` is missing or unknown.

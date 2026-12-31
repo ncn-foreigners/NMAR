@@ -53,6 +53,10 @@
   if (is.null(fit)) {
     stop("nmar() has no estimate: ", object$diagnostics$message, ".", call. = FALSE)
   }
+  if (identical(fit$options$expectation, "fractional")) {
+    stop(tool, " needs method_exptilt(expectation = \"quadrature\"): the fractional weights ",
+         "give no distribution for nonrespondents and no analytic variances.", call. = FALSE)
+  }
   x <- fit$input
   if (isTRUE(object$weights_info$trimmed_fraction > 0)) {
     warning("The weights were trimmed by `trim_cap`. ", tool, " describes the estimate ",

@@ -8,6 +8,9 @@ method_exptilt(
   score = c("auto", "morikawa", "riddles"),
   link = c("logit", "probit", "cloglog"),
   family = stats::gaussian(),
+  expectation = c("auto", "quadrature", "fractional"),
+  exact = FALSE,
+  bootstrap_reps = NULL,
   informative = FALSE,
   variance = NULL,
   control = list()
@@ -20,15 +23,26 @@ method_exptilt(
 \code{"cloglog"}.}
 
 \item{family}{Family of the outcome model, e.g. \code{gaussian()},
-\code{binomial()}, \code{poisson()}, \code{Gamma("log")} or one made by
-\code{\link{nmar_family}}.
+\code{binomial()}, \code{poisson()}, \code{Gamma("log")}, \code{"lognormal"} (a normal
+model for \code{log(y)}; the reported mean is that of \code{y}), \code{"exponential"} (log
+link) or one made by \code{\link{nmar_family}}.
 For a Gamma outcome with strong skewness (shape about 1 or less) the coefficient of the
 outcome in the response model is often poorly determined and confidence intervals
 are too short.}
 
+\item{expectation}{\code{"auto"}, \code{"quadrature"} or \code{"fractional"}: how the
+expectations of nonrespondents are computed, see Details.}
+
+\item{exact}{For \code{"fractional"}: \code{TRUE} always uses the outcomes of all
+respondents instead of the grid. This takes more time in large samples.}
+
+\item{bootstrap_reps}{Number of bootstrap samples for the standard error, 0 for none.
+Default: 50 for \code{"fractional"}; otherwise 0, and the standard error is analytic.}
+
 \item{informative}{Use the survey weights to fit the outcome model? Needed for
 \code{"riddles"} if the sampling probabilities depend on \code{y} given the
-covariates.}
+covariates, and for bootstrap standard errors with weights. \code{"fractional"} always
+uses the weights.}
 
 \item{variance}{For data frames: \code{"superpopulation"} (default) or
 \code{"finite"}. Survey designs use the design.}
@@ -115,10 +129,38 @@ x1:x2 in the mean of y \tab in the log odds of response \tab no solution \tab bi
 \code{\link{nmar_sensitivity}} shows the effect of an instrument that affects
 response directly.
 
-Standard errors are analytic and include the estimation of both models. Means are
-divided by the sum of the weights.
+\strong{Expectations of nonrespondents} for \code{"riddles"}:
+\describe{
+\item{\code{"quadrature"}}{integrals over the outcome model.}
+\item{\code{"fractional"}}{weighted means over the outcomes of respondents, as in the
+paper. The outcome model gives only the fractional weights. The reported mean is the mean of
+respondents weighted by the inverse response probabilities.}
+}
+The default is \code{"fractional"} for the families \code{"lognormal"} and
+\code{"exponential"} and \code{"quadrature"} otherwise. For skewed outcomes the integral
+may not exist: for a log-normal outcome whenever response falls with the outcome. The
+estimates with \code{"quadrature"} are then \code{NA}.
 
-\strong{Weights.} The reported mean uses expected values of \code{y} for
+\strong{Large samples.} With \code{"fractional"} every nonrespondent needs sums over all
+respondents. If the numbers of nonrespondents and of distinct outcomes multiply to more
+than one million, and in bootstrap samples, the outcomes are replaced by a grid of points.
+This approximation is an addition of this package and not part of Riddles, Kim and Im
+(2016). Every outcome is shared between its four nearest points by cubic interpolation,
+which keeps the total weight and the first three moments. For a normal outcome the step is
+1/15 of the residual standard deviation of the outcome model; for skewed outcomes the points
+are denser at small values. In 144 simulated samples of 3000 units this changed the mean by
+at most 0.00002 standard deviations of the outcome. The interpolation is not accurate for
+nonrespondents very far from the outcomes of respondents (about 20 residual standard
+deviations). The method checks this at the solution and then uses a finer grid or all
+outcomes. \code{diagnostics$grid_points} of the result has the number of points. Formulas:
+\code{vignette("exptilt_theory", package = "NMAR")}.
+
+\strong{Standard errors} are analytic and include the estimation of both models. For
+\code{"fractional"} they come from a bootstrap of the whole estimation. For survey designs it
+uses the replicate weights of the package \pkg{svrep}. Means are divided by the sum of the
+weights.
+
+\strong{Weights.} With \code{"quadrature"} the reported mean uses expected values of \code{y} for
 nonrespondents. \code{weights()} gives the sampling weights divided by the response
 probabilities, for other statistics. The mean of \code{y} with these weights is also
 consistent, but not the same number: in one sample of 600 units 1.03 against the
@@ -133,6 +175,12 @@ y[runif(1000) > plogis(1.5 - 0.5 * y)] <- NA
 d <- data.frame(y, x1, x2)
 nmar(y ~ x1 + x2 | x2, d, method = method_exptilt())
 nmar(y ~ x1 + x2 | x2, d, method = method_exptilt(score = "riddles"))
+
+# a log-normal outcome: expectations over the outcomes of respondents, bootstrap
+d$income <- exp(0.5 + 0.3 * x1 + 0.5 * x2 + rnorm(1000, sd = 0.4))
+d$income[runif(1000) > plogis(1.5 - 0.4 * d$income)] <- NA
+nmar(income ~ x1 + x2 | x2, d,
+     method = method_exptilt(family = "lognormal", bootstrap_reps = 10))
 
 # the mean of y is not linear in x2: x2^2 as the instrument
 d$y <- 1 + x2 + 0.8 * x2^2 + rnorm(1000)
