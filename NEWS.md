@@ -17,6 +17,7 @@ Changes in the engines:
 - `el_engine(auxiliary_means = )`: means can come from another survey, as the result of `survey::svymean()` or from `nmar_totals()`, with the same effect on the standard error. In 1000 simulated samples 95% intervals covered the true mean in 94% of samples; with the means taken as known in 72%.
 - `el_engine(family = "cloglog")`: complementary log-log link, as in the other engines.
 - Shorter computing time of `exptilt_engine()`, `tilt_engine()`, `selection_engine(estimator = "likelihood")`, `el_engine()`, `nmar_select()`, `nmar_sensitivity()` and `nmar_weak_ci()`, with the same results.
+- `tilt_engine()`, `selection_engine()` and `categorical_engine()` accept splines, polynomials and combined factors of a response covariate left of `|`, for example `y ~ splines::ns(x1, 4) + x2 | x1`. They stopped with "Linearly dependent terms in the outcome model", because `x1` is a combination of the columns of `ns(x1, 4)`.
 - `tilt_engine(family = )` and `selection_engine(family = )`: `nmar_family()` makes a family from a distribution of the package `distributions3`, for example the negative binomial.
 
 # NMAR 0.4.2
