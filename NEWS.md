@@ -1,3 +1,12 @@
+# NMAR 0.7.1
+
+Documentation only. The code of the methods did not change.
+
+- The tutorials on empirical likelihood and induced logistic regression use the interface of 0.7.0: the method by name, `weights`, and the tools for results. Both use the data of the tutorial on exponential tilting, so the estimates can be compared.
+- Tutorial on induced logistic regression: the first example has a strong instrument. In the old one the estimate was 0.42 for a true mean of 1.55. These data are now an example of a weak instrument.
+- The guide for developers describes the present code, with a complete example of a new method.
+- Theory of induced logistic regression: standard errors of the response coefficients. Theory of empirical likelihood: designs with replicate weights are not supported.
+
 # NMAR 0.7.0
 
 New interface. The old names do not work any more. Estimates of the methods that remain do not change.
