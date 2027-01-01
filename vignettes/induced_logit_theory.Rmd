@@ -12,14 +12,6 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-```{r setup, include=FALSE}
-knitr::opts_chunk$set(
-  collapse = TRUE,
-  comment = "#>",
-  eval = FALSE
-)
-```
-
 This vignette documents the induced logistic regression estimator implemented
 in the `NMAR` package. It has two goals:
 
@@ -717,8 +709,19 @@ Implementation crosswalk:
 
 ## Variance estimation
 
-The Li-Qin-Liu paper develops asymptotic theory, but the `NMAR` induced-logit
-method currently provides variance estimates via bootstrap only.
+The Li-Qin-Liu paper develops asymptotic theory, but the standard error of $\hat\tau$ in `NMAR`
+comes from a bootstrap only.
+
+The covariance matrix of the Step 2 coefficients is analytic. It is the sandwich covariance of the
+stacked equations of both steps, so it includes the estimation of $\hat\mu(x)$:
+
+$$
+\sum_i w_i R_i (Y_i - X_{\mu,i}^T \xi) X_{\mu,i} = 0, \qquad
+\sum_i w_i (R_i - \pi_i) z_i = 0, \qquad z_i = (1, x_{1i}^T, X_{\mu,i}^T \xi)^T .
+$$
+
+For a survey design the variance of the influence values comes from the design. The code is
+`il_stacked_response_vcov()` in `R/engines_induced_logit_impl_response_vcov.R`.
 
 ### Options
 
@@ -782,118 +785,35 @@ Implementation crosswalk:
   - `nmar_inject_design_weights()` injects replicate weights by updating the
     design probability slots
 
-## Package interface and workflow
+## Package interface
 
-This section summarizes the user-facing interface and the main internal objects
-created by the induced-logit method.
+`nmar(y ~ a | b, data, method = "induced_logit")` fits the estimator. Options are given with
+`method_induced_logit()` and are described on its help page. Examples are in the tutorial
+[Induced Logistic Regression](https://ncn-foreigners.ue.poznan.pl/NMAR/articles/tutorial_induced_logit.html).
 
-- Options: `method_induced_logit()`
-- Formula interface: `y_miss ~ mu_covariates | x1_covariates`
-- Result object: `nmar_result_induced_logit`
-  - `coef()` returns induced-logit GLM coefficients
-  - `fitted()` returns fitted response probabilities
-  - `summary()` prints induced-logit diagnostics and response-model table
+- `y` must be a variable of the data, without a transformation in the formula.
+- `a` are the covariates of the mu regression, `b` the covariates $x_1$ of the induced logit. The
+  outcome may also be written right of `|`.
+- `data` is a data frame, with sampling weights in `weights` if needed, or a `survey.design` object.
+  Weights of a data frame are turned into a design with independent units.
 
-### Options
+The result has the classes `nmar_result_induced_logit` and `nmar_result`:
 
-The induced-logit estimator is selected with `method = "induced_logit"` in `nmar(...)`, or
-with options as `method = method_induced_logit(...)`. Key options:
-
-- `variance_method`: `"none"` or `"bootstrap"`.
-- `bootstrap_reps`: number of bootstrap replicates.
-- `standardize`: internal reparameterization for numerical stability.
-- `control`: forwarded to `stats::glm.control()` for Step 2.
-- `survey_design_policy`: `"strict"` (fail fast) or `"warn"` for survey designs
-  with PPS/FPC/multistage probability risk.
-- `on_failure`: `"return"` (default) or `"error"`.
-- `keep_fits`: store raw internal fit objects for debugging.
-
-### Inputs and formula
-
-The method expects a two-block formula:
-
-`y_miss ~ mu_covariates | x1_covariates`
-
-- The left-hand side must be a single outcome variable name (no transforms).
-- The first RHS block defines the mu regression.
-- The second RHS block defines the $x_1$ predictors used in the induced logit.
-
-The input data may be:
-
-- an IID `data.frame`, or
-- a `survey::survey.design` (pseudo-likelihood extension).
-
-In both cases, covariates referenced by the formula must be fully observed.
-
-### Output object
-
-`nmar(...)` returns an object of class `nmar_result_induced_logit`, which
-inherits from `nmar_result`. The induced-logit result stores:
-
-- Primary estimate: `y_hat` (the estimate of $\tau$).
-- Standard error: `se` (when bootstrapped).
-- Response-model coefficients: `coef(result)` returns the fitted Step 2 GLM
-  coefficients on the reporting scale (not the paper scale).
-- Fitted response probabilities: `fitted(result)`.
-- Diagnostics: `result$diagnostics` includes `eta_hat`, `mu_bar`,
-  `gamma_hat_paper`, `alpha0_hat_paper`, and response-model conditioning
-  information.
+- `y_hat` is the estimate of $\tau$, `se` its bootstrap standard error.
+- `coef()` returns the coefficients of the Step 2 GLM, not those of the paper. Their covariance matrix
+  is in `model$vcov`; `vcov()` gives the variance of the estimate.
+- `fitted()` returns the response probabilities given $x$.
+- `diagnostics` has `eta_hat`, `mu_bar`, `m2_over_m1`, `gamma_hat_paper`, `alpha0_hat_paper` and
+  `response_model_condition_number`.
+- `weights()` is empty: the estimator has no weights.
 
 Implementation crosswalk:
 
-- Function: `R/engines_induced_logit_engine.R`
-- Run method: `R/engines_induced_logit_run_engine.R`
-- Result builders and S3 view methods:
+- Options: `R/engines_induced_logit_engine.R`
+- Call from `nmar()`: `R/engines_induced_logit_run_engine.R`
+- Result builders and S3 methods:
   `R/engines_induced_logit_impl_result_builders.R` and
   `R/engines_induced_logit_s3.R`
-
-## Worked examples
-
-This section includes short examples showing:
-
-- An IID data.frame workflow
-- A `survey.design` workflow (guarded by `requireNamespace("survey")`)
-- How to interpret key diagnostics (`eta_hat`, `gamma_hat_paper`, `alpha0_hat_paper`)
-- Bootstrap variance usage
-
-```{r example_iid}
-set.seed(1)
-n <- 300
-x1 <- rnorm(n)
-x2 <- rnorm(n)
-y <- 1 + 0.5 * x1 - 0.25 * x2 + rnorm(n)
-
-p <- plogis(-0.4 + 0.15 * y + 0.2 * x1)
-r <- rbinom(n, 1, p)
-if (all(r == 1L)) r[1] <- 0L
-if (all(r == 0L)) r[1] <- 1L
-
-df <- data.frame(y_miss = ifelse(r == 1L, y, NA_real_), x1 = x1, x2 = x2)
-
-eng <- method_induced_logit(variance_method = "none", standardize = TRUE)
-fit <- nmar(y_miss ~ x1 + x2 | x1, data = df, method = eng)
-summary(fit)
-```
-
-```{r example_survey}
-if (requireNamespace("survey", quietly = TRUE)) {
-  des <- survey::svydesign(ids = ~1, weights = ~1, data = df)
-  fit_svy <- nmar(y_miss ~ x1 + x2 | x1, data = des, method = eng)
-  summary(fit_svy)
-}
-```
-
-```{r example_bootstrap}
-set.seed(2)
-eng_boot <- method_induced_logit(
-  variance_method = "bootstrap",
-  bootstrap_reps = 50,
-  standardize = TRUE,
-  on_failure = "error"
-)
-fit_boot <- nmar(y_miss ~ x1 + x2 | x1, data = df, method = eng_boot)
-se(fit_boot)
-```
 
 ## Limitations and troubleshooting
 
