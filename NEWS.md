@@ -6,6 +6,7 @@ Documentation only. The code of the methods did not change.
 - Tutorial on induced logistic regression: the first example has a strong instrument. In the old one the estimate was 0.42 for a true mean of 1.55. These data are now an example of a weak instrument.
 - The guide for developers describes the present code, with a complete example of a new method.
 - Theory of induced logistic regression: standard errors of the response coefficients. Theory of empirical likelihood: designs with replicate weights are not supported.
+- New tutorial on calibration weighting (`method = "calib"`): population totals, totals from another survey, more totals than coefficients, checks of the instrument.
 
 # NMAR 0.7.0
 

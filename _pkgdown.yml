@@ -22,6 +22,7 @@ articles:
       # - Exponential Tilting
       # - Exponential Tilting (Nonparametric)
       - tutorial_empirical_likelihood
+      - tutorial_calib
       - tutorial_exptilt
       - tutorial_exptilt_categorical
       - tutorial_induced_logit
