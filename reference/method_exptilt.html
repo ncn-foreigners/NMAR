@@ -13,7 +13,7 @@ nmar."><meta property="og:image" content="https://ncn-foreigners.ue.poznan.pl/NM
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -27,9 +27,14 @@ nmar."><meta property="og:image" content="https://ncn-foreigners.ue.poznan.pl/NM
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Tutorials</h6></li>
     <li><a class="dropdown-item" href="../articles/tutorial_empirical_likelihood.html">Empirical Likelihood</a></li>
+    <li><a class="dropdown-item" href="../articles/tutorial_calib.html">Calibration Weighting</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial_exptilt.html">Exponential Tilting</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial_exptilt_categorical.html">Exponential Tilting for Categorical Outcomes</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial_induced_logit.html">Induced Logistic Regression</a></li>
+    <li><a class="dropdown-item" href="../articles/tutorial_selection.html">Selection Models</a></li>
+    <li><a class="dropdown-item" href="../articles/tutorial_semiparametric.html">Semiparametric Response Model</a></li>
+    <li><a class="dropdown-item" href="../articles/tutorial_multibc.html">Multiple Bias Calibration</a></li>
+    <li><a class="dropdown-item" href="../articles/tutorial_multirobust.html">Multiply Robust Calibration</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Theory</h6></li>
     <li><a class="dropdown-item" href="../articles/el_empirical_likelihood_theory.html">Empirical Likelihood Theory for NMAR</a></li>
@@ -229,7 +234,10 @@ gamma, exponential and binary outcomes, 500 to 2000 units):</p><table class="tab
 <dt><code>"fractional"</code></dt>
 <dd><p>weighted means over the outcomes of respondents, as in the
 paper. The outcome model gives only the fractional weights. The reported mean is the mean of
-respondents weighted by the inverse response probabilities.</p></dd>
+respondents weighted by the inverse response probabilities. The paper has no survey weights;
+they are an addition of this package. The fractional weight of a respondent's outcome is
+proportional to the survey weight of this respondent, and the sums over respondents in its
+denominator are weighted too.</p></dd>
 
 
 </dl><p>The default is <code>"fractional"</code> for the families <code>"lognormal"</code> and

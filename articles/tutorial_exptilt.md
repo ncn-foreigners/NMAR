@@ -159,16 +159,20 @@ nmar(y ~ x2 | x1, data = dat, method = method_exptilt(score = "riddles"))
 
 ``` r
 
-dat$high <- as.numeric(dat$y > 1)
-nmar(high ~ x2 | x1, data = dat, method = method_exptilt(family = binomial()))
+set.seed(5)
+smoker <- rbinom(n, 1, plogis(0.5 * x1 + x2))
+dat$smoker <- ifelse(runif(n) < plogis(1 + 0.3 * x1 - smoker), smoker, NA)
+nmar(smoker ~ x2 | x1, data = dat, method = method_exptilt(family = binomial()))
 #> NMAR Result
 #> ------------
 #> Estimator: exponential tilting, Riddles-Kim-Im score
-#> Response model: logit, high + x1
+#> Response model: logit, smoker + x1
 #> Instruments: x2
-#> Respondents: 915 of 1500
-#> Mean of respondents: 0.424044
-#> Mean of high: 0.527932 (se 0.017915, 95% CI: 0.492819, 0.563044)
+#> Respondents: 928 of 1500
+#> Mean of respondents: 0.387931
+#> Mean of smoker: 0.488373 (se 0.025204, 95% CI: 0.438974, 0.537771)
+mean(smoker)
+#> [1] 0.486
 ```
 
 For an outcome with several categories use

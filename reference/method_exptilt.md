@@ -253,7 +253,10 @@ only.
   weighted means over the outcomes of respondents, as in the paper. The
   outcome model gives only the fractional weights. The reported mean is
   the mean of respondents weighted by the inverse response
-  probabilities.
+  probabilities. The paper has no survey weights; they are an addition
+  of this package. The fractional weight of a respondent's outcome is
+  proportional to the survey weight of this respondent, and the sums
+  over respondents in its denominator are weighted too.
 
 The default is `"fractional"` for the families `"lognormal"` and
 `"exponential"` and `"quadrature"` otherwise. For skewed outcomes the

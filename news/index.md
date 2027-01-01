@@ -1,5 +1,47 @@
 # Changelog
 
+## NMAR 0.7.1
+
+Documentation only. The code of the methods did not change.
+
+- The tutorials on empirical likelihood and induced logistic regression
+  use the interface of 0.7.0: the method by name, `weights`, and the
+  tools for results. Both use the data of the tutorial on exponential
+  tilting, so the estimates can be compared.
+- Tutorial on induced logistic regression: the first example has a
+  strong instrument. In the old one the estimate was 0.42 for a true
+  mean of 1.55. These data are now an example of a weak instrument.
+- The guide for developers describes the present code, with a complete
+  example of a new method.
+- Theory of induced logistic regression: standard errors of the response
+  coefficients. Theory of empirical likelihood: designs with replicate
+  weights are not supported.
+- New tutorial on calibration weighting (`method = "calib"`): population
+  totals, totals from another survey, more totals than coefficients,
+  checks of the instrument.
+- New tutorial on selection models (`method = "selection"`): weights or
+  predictions, imputed values, also if the covariates of nonrespondents
+  are not known, and the model of Heckman.
+- New tutorial on the semiparametric response model
+  (`method = "semiparametric"`): what the unknown function is, a plot of
+  its estimate, and when the method is worth it.
+- New tutorial on multiple bias calibration
+  ([`method_multibc()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_multibc.md)):
+  with several response models the estimate rests mainly on the
+  validation sample, and an error of that sample goes into the estimate
+  (simulation).
+- New tutorial on multiply robust calibration
+  ([`method_multirobust()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_multirobust.md)):
+  choice of the pairs, and an example in which contradicting pairs make
+  the estimate useless although one pair is correct.
+- Tutorial on exponential tilting: the example with a binary outcome had
+  a wrong response model (bias 0.04, coverage of 95% intervals 46% in
+  200 samples). It has new data, in which the model is correct.
+- Help page of
+  [`method_exptilt()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md):
+  how survey weights enter the fractional weights. The paper of Riddles,
+  Kim and Im (2016) has none.
+
 ## NMAR 0.7.0
 
 New interface. The old names do not work any more. Estimates of the

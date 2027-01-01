@@ -30,7 +30,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -46,9 +46,14 @@
 <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Tutorials</h6></li>
     <li><a class="dropdown-item" href="../articles/tutorial_empirical_likelihood.html">Empirical Likelihood</a></li>
+    <li><a class="dropdown-item" href="../articles/tutorial_calib.html">Calibration Weighting</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial_exptilt.html">Exponential Tilting</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial_exptilt_categorical.html">Exponential Tilting for Categorical Outcomes</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial_induced_logit.html">Induced Logistic Regression</a></li>
+    <li><a class="dropdown-item" href="../articles/tutorial_selection.html">Selection Models</a></li>
+    <li><a class="dropdown-item" href="../articles/tutorial_semiparametric.html">Semiparametric Response Model</a></li>
+    <li><a class="dropdown-item" href="../articles/tutorial_multibc.html">Multiple Bias Calibration</a></li>
+    <li><a class="dropdown-item" href="../articles/tutorial_multirobust.html">Multiply Robust Calibration</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Theory</h6></li>
     <li><a class="dropdown-item" href="../articles/el_empirical_likelihood_theory.html">Empirical Likelihood Theory for NMAR</a></li>
@@ -932,9 +937,20 @@ design</li>
 <div class="section level2">
 <h2 id="variance-estimation">Variance estimation<a class="anchor" aria-label="anchor" href="#variance-estimation"></a>
 </h2>
-<p>The Li-Qin-Liu paper develops asymptotic theory, but the
-<code>NMAR</code> induced-logit method currently provides variance
-estimates via bootstrap only.</p>
+<p>The Li-Qin-Liu paper develops asymptotic theory, but the standard
+error of <span class="math inline">\hat\tau</span> in <code>NMAR</code>
+comes from a bootstrap only.</p>
+<p>The covariance matrix of the Step 2 coefficients is analytic. It is
+the sandwich covariance of the stacked equations of both steps, so it
+includes the estimation of <span class="math inline">\hat\mu(x)</span>:</p>
+<p><span class="math display">
+\sum_i w_i R_i (Y_i - X_{\mu,i}^T \xi) X_{\mu,i} = 0, \qquad
+\sum_i w_i (R_i - \pi_i) z_i = 0, \qquad z_i = (1, x_{1i}^T, X_{\mu,i}^T
+\xi)^T .
+</span></p>
+<p>For a survey design the variance of the influence values comes from
+the design. The code is <code>il_stacked_response_vcov()</code> in
+<code>R/engines_induced_logit_impl_response_vcov.R</code>.</p>
 <div class="section level3">
 <h3 id="options">Options<a class="anchor" aria-label="anchor" href="#options"></a>
 </h3>
@@ -1028,156 +1044,60 @@ by updating the design probability slots</li>
 </div>
 </div>
 <div class="section level2">
-<h2 id="package-interface-and-workflow">Package interface and workflow<a class="anchor" aria-label="anchor" href="#package-interface-and-workflow"></a>
+<h2 id="package-interface">Package interface<a class="anchor" aria-label="anchor" href="#package-interface"></a>
 </h2>
-<p>This section summarizes the user-facing interface and the main
-internal objects created by the induced-logit method.</p>
-<ul>
-<li>Options: <code><a href="../reference/method_induced_logit.html">method_induced_logit()</a></code>
-</li>
-<li>Formula interface:
-<code>y_miss ~ mu_covariates | x1_covariates</code>
-</li>
-<li>Result object: <code>nmar_result_induced_logit</code>
+<p><code>nmar(y ~ a | b, data, method = "induced_logit")</code> fits the
+estimator. Options are given with <code><a href="../reference/method_induced_logit.html">method_induced_logit()</a></code>
+and are described on its help page. Examples are in the tutorial <a href="https://ncn-foreigners.ue.poznan.pl/NMAR/articles/tutorial_induced_logit.html" class="external-link">Induced
+Logistic Regression</a>.</p>
 <ul>
 <li>
-<code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> returns induced-logit GLM coefficients</li>
+<code>y</code> must be a variable of the data, without a
+transformation in the formula.</li>
 <li>
-<code><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted()</a></code> returns fitted response probabilities</li>
+<code>a</code> are the covariates of the mu regression,
+<code>b</code> the covariates <span class="math inline">x_1</span> of
+the induced logit. The outcome may also be written right of
+<code>|</code>.</li>
 <li>
-<code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> prints induced-logit diagnostics and
-response-model table</li>
+<code>data</code> is a data frame, with sampling weights in
+<code>weights</code> if needed, or a <code>survey.design</code> object.
+Weights of a data frame are turned into a design with independent
+units.</li>
 </ul>
-</li>
-</ul>
-<div class="section level3">
-<h3 id="options-1">Options<a class="anchor" aria-label="anchor" href="#options-1"></a>
-</h3>
-<p>The induced-logit estimator is selected with
-<code>method = "induced_logit"</code> in <code>nmar(...)</code>, or with
-options as <code>method = method_induced_logit(...)</code>. Key
-options:</p>
+<p>The result has the classes <code>nmar_result_induced_logit</code> and
+<code>nmar_result</code>:</p>
 <ul>
 <li>
-<code>variance_method</code>: <code>"none"</code> or
-<code>"bootstrap"</code>.</li>
+<code>y_hat</code> is the estimate of <span class="math inline">\tau</span>, <code>se</code> its bootstrap standard
+error.</li>
 <li>
-<code>bootstrap_reps</code>: number of bootstrap replicates.</li>
+<code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> returns the coefficients of the Step 2 GLM, not
+those of the paper. Their covariance matrix is in
+<code>model$vcov</code>; <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> gives the variance of the
+estimate.</li>
 <li>
-<code>standardize</code>: internal reparameterization for numerical
-stability.</li>
+<code><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted()</a></code> returns the response probabilities given <span class="math inline">x</span>.</li>
 <li>
-<code>control</code>: forwarded to <code><a href="https://rdrr.io/r/stats/glm.control.html" class="external-link">stats::glm.control()</a></code>
-for Step 2.</li>
+<code>diagnostics</code> has <code>eta_hat</code>,
+<code>mu_bar</code>, <code>m2_over_m1</code>,
+<code>gamma_hat_paper</code>, <code>alpha0_hat_paper</code> and
+<code>response_model_condition_number</code>.</li>
 <li>
-<code>survey_design_policy</code>: <code>"strict"</code> (fail fast)
-or <code>"warn"</code> for survey designs with PPS/FPC/multistage
-probability risk.</li>
-<li>
-<code>on_failure</code>: <code>"return"</code> (default) or
-<code>"error"</code>.</li>
-<li>
-<code>keep_fits</code>: store raw internal fit objects for
-debugging.</li>
-</ul>
-</div>
-<div class="section level3">
-<h3 id="inputs-and-formula">Inputs and formula<a class="anchor" aria-label="anchor" href="#inputs-and-formula"></a>
-</h3>
-<p>The method expects a two-block formula:</p>
-<p><code>y_miss ~ mu_covariates | x1_covariates</code></p>
-<ul>
-<li>The left-hand side must be a single outcome variable name (no
-transforms).</li>
-<li>The first RHS block defines the mu regression.</li>
-<li>The second RHS block defines the <span class="math inline">x_1</span> predictors used in the induced
-logit.</li>
-</ul>
-<p>The input data may be:</p>
-<ul>
-<li>an IID <code>data.frame</code>, or</li>
-<li>a <code>survey::survey.design</code> (pseudo-likelihood
-extension).</li>
-</ul>
-<p>In both cases, covariates referenced by the formula must be fully
-observed.</p>
-</div>
-<div class="section level3">
-<h3 id="output-object">Output object<a class="anchor" aria-label="anchor" href="#output-object"></a>
-</h3>
-<p><code>nmar(...)</code> returns an object of class
-<code>nmar_result_induced_logit</code>, which inherits from
-<code>nmar_result</code>. The induced-logit result stores:</p>
-<ul>
-<li>Primary estimate: <code>y_hat</code> (the estimate of <span class="math inline">\tau</span>).</li>
-<li>Standard error: <code>se</code> (when bootstrapped).</li>
-<li>Response-model coefficients: <code>coef(result)</code> returns the
-fitted Step 2 GLM coefficients on the reporting scale (not the paper
-scale).</li>
-<li>Fitted response probabilities: <code>fitted(result)</code>.</li>
-<li>Diagnostics: <code>result$diagnostics</code> includes
-<code>eta_hat</code>, <code>mu_bar</code>, <code>gamma_hat_paper</code>,
-<code>alpha0_hat_paper</code>, and response-model conditioning
-information.</li>
+<code><a href="https://rdrr.io/r/stats/weights.html" class="external-link">weights()</a></code> is empty: the estimator has no weights.</li>
 </ul>
 <p>Implementation crosswalk:</p>
 <ul>
-<li>Function: <code>R/engines_induced_logit_engine.R</code>
+<li>Options: <code>R/engines_induced_logit_engine.R</code>
 </li>
-<li>Run method: <code>R/engines_induced_logit_run_engine.R</code>
+<li>Call from <code><a href="../reference/nmar.html">nmar()</a></code>:
+<code>R/engines_induced_logit_run_engine.R</code>
 </li>
-<li>Result builders and S3 view methods:
+<li>Result builders and S3 methods:
 <code>R/engines_induced_logit_impl_result_builders.R</code> and
 <code>R/engines_induced_logit_s3.R</code>
 </li>
 </ul>
-</div>
-</div>
-<div class="section level2">
-<h2 id="worked-examples">Worked examples<a class="anchor" aria-label="anchor" href="#worked-examples"></a>
-</h2>
-<p>This section includes short examples showing:</p>
-<ul>
-<li>An IID data.frame workflow</li>
-<li>A <code>survey.design</code> workflow (guarded by
-<code><a href="http://r-survey.r-forge.r-project.org/survey/" class="external-link">requireNamespace("survey")</a></code>)</li>
-<li>How to interpret key diagnostics (<code>eta_hat</code>,
-<code>gamma_hat_paper</code>, <code>alpha0_hat_paper</code>)</li>
-<li>Bootstrap variance usage</li>
-</ul>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
-<span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">300</span></span>
-<span><span class="va">x1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span>
-<span><span class="va">x2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span>
-<span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fl">1</span> <span class="op">+</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="va">x1</span> <span class="op">-</span> <span class="fl">0.25</span> <span class="op">*</span> <span class="va">x2</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="op">-</span><span class="fl">0.4</span> <span class="op">+</span> <span class="fl">0.15</span> <span class="op">*</span> <span class="va">y</span> <span class="op">+</span> <span class="fl">0.2</span> <span class="op">*</span> <span class="va">x1</span><span class="op">)</span></span>
-<span><span class="va">r</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="va">n</span>, <span class="fl">1</span>, <span class="va">p</span><span class="op">)</span></span>
-<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">r</span> <span class="op">==</span> <span class="fl">1L</span><span class="op">)</span><span class="op">)</span> <span class="va">r</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">0L</span></span>
-<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">r</span> <span class="op">==</span> <span class="fl">0L</span><span class="op">)</span><span class="op">)</span> <span class="va">r</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">1L</span></span>
-<span></span>
-<span><span class="va">df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>y_miss <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">r</span> <span class="op">==</span> <span class="fl">1L</span>, <span class="va">y</span>, <span class="cn">NA_real_</span><span class="op">)</span>, x1 <span class="op">=</span> <span class="va">x1</span>, x2 <span class="op">=</span> <span class="va">x2</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">eng</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/method_induced_logit.html">method_induced_logit</a></span><span class="op">(</span>variance_method <span class="op">=</span> <span class="st">"none"</span>, standardize <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">y_miss</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x1</span>, data <span class="op">=</span> <span class="va">df</span>, method <span class="op">=</span> <span class="va">eng</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"survey"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">des</span> <span class="op">&lt;-</span> <span class="fu">survey</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/survey/man/svydesign.html" class="external-link">svydesign</a></span><span class="op">(</span>ids <span class="op">=</span> <span class="op">~</span><span class="fl">1</span>, weights <span class="op">=</span> <span class="op">~</span><span class="fl">1</span>, data <span class="op">=</span> <span class="va">df</span><span class="op">)</span></span>
-<span>  <span class="va">fit_svy</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">y_miss</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x1</span>, data <span class="op">=</span> <span class="va">des</span>, method <span class="op">=</span> <span class="va">eng</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit_svy</span><span class="op">)</span></span>
-<span><span class="op">}</span></span></code></pre></div>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2</span><span class="op">)</span></span>
-<span><span class="va">eng_boot</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/method_induced_logit.html">method_induced_logit</a></span><span class="op">(</span></span>
-<span>  variance_method <span class="op">=</span> <span class="st">"bootstrap"</span>,</span>
-<span>  bootstrap_reps <span class="op">=</span> <span class="fl">50</span>,</span>
-<span>  standardize <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  on_failure <span class="op">=</span> <span class="st">"error"</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">fit_boot</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">y_miss</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x1</span>, data <span class="op">=</span> <span class="va">df</span>, method <span class="op">=</span> <span class="va">eng_boot</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/se.html">se</a></span><span class="op">(</span><span class="va">fit_boot</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="limitations-and-troubleshooting">Limitations and troubleshooting<a class="anchor" aria-label="anchor" href="#limitations-and-troubleshooting"></a>

@@ -16,9 +16,9 @@
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Empirical Likelihood">
-<meta name="description" content="Demonstrates the empirical likelihood estimator for Not Missing at Random outcomes implemented in the NMAR package, targeting the full-data mean under the Qin–Leung–Shao (2002) model. Includes data-frame and survey-design usage, auxiliary constraints, and analytic or bootstrap standard errors.
+<meta name="description" content="Estimates of a mean with method = &quot;el&quot;, the empirical likelihood estimator of Qin, Leung and Shao (2002): formula, known means, survey designs, standard errors and checks.
 ">
-<meta property="og:description" content="Demonstrates the empirical likelihood estimator for Not Missing at Random outcomes implemented in the NMAR package, targeting the full-data mean under the Qin–Leung–Shao (2002) model. Includes data-frame and survey-design usage, auxiliary constraints, and analytic or bootstrap standard errors.
+<meta property="og:description" content="Estimates of a mean with method = &quot;el&quot;, the empirical likelihood estimator of Qin, Leung and Shao (2002): formula, known means, survey designs, standard errors and checks.
 ">
 <meta property="og:image" content="https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/logo.png">
 </head>
@@ -30,7 +30,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -46,9 +46,14 @@
 <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Tutorials</h6></li>
     <li><a class="dropdown-item" href="../articles/tutorial_empirical_likelihood.html">Empirical Likelihood</a></li>
+    <li><a class="dropdown-item" href="../articles/tutorial_calib.html">Calibration Weighting</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial_exptilt.html">Exponential Tilting</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial_exptilt_categorical.html">Exponential Tilting for Categorical Outcomes</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial_induced_logit.html">Induced Logistic Regression</a></li>
+    <li><a class="dropdown-item" href="../articles/tutorial_selection.html">Selection Models</a></li>
+    <li><a class="dropdown-item" href="../articles/tutorial_semiparametric.html">Semiparametric Response Model</a></li>
+    <li><a class="dropdown-item" href="../articles/tutorial_multibc.html">Multiple Bias Calibration</a></li>
+    <li><a class="dropdown-item" href="../articles/tutorial_multirobust.html">Multiply Robust Calibration</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Theory</h6></li>
     <li><a class="dropdown-item" href="../articles/el_empirical_likelihood_theory.html">Empirical Likelihood Theory for NMAR</a></li>
@@ -87,426 +92,335 @@
 
     
     
-<div class="section level2">
-<h2 id="overview">Overview<a class="anchor" aria-label="anchor" href="#overview"></a>
-</h2>
-<p>This vignette demonstrates the empirical likelihood estimator for Not
-Missing at Random data in the <code>NMAR</code> package. The primary
-estimand is the full-data mean of the outcome <span class="math inline">Y</span> under the QLS NMAR model. The method
-implements the estimator of Qin, Leung, and Shao (2002), using empirical
-likelihood weights that satisfy estimating equations for the response
-mechanism and auxiliary moment constraints. For full derivations, see
-the companion article “Empirical Likelihood Theory for NMAR”.</p>
-<p>Key features:</p>
-<ul>
-<li>Supports <code>data.frame</code> (IID) and
-<code>survey.design</code> objects via the same <code><a href="../reference/nmar.html">nmar()</a></code>
-API.</li>
-<li>Analytic standard errors, or a bootstrap (IID resampling or survey
-replicate weights).</li>
-<li>Weight trimming.</li>
-<li>Rich S3 surface: <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>,
-<code>tidy()</code>, <code>glance()</code>, <code><a href="https://rdrr.io/r/stats/weights.html" class="external-link">weights()</a></code>,
-<code><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted()</a></code>.</li>
-</ul>
-<div class="section level3">
-<h3 id="quick-start">Quick start<a class="anchor" aria-label="anchor" href="#quick-start"></a>
-</h3>
-<ul>
-<li>Specify the model with a two-sided formula:
-<code>Y_miss ~ auxiliaries | response_predictors</code>.
-<ul>
-<li>The response model always includes an intercept and the evaluated
-LHS outcome expression <span class="math inline">Y</span> for
-respondents.</li>
-<li>Variables left of <code>|</code> enter the auxiliary constraints,
-variables right of <code>|</code> the response model.</li>
-<li>Variables on the outcome RHS (e.g., <code>X1 + X2</code>) are
-auxiliaries. Supply their known population means via
-<code>auxiliary_means = c(X1 = ..., X2 = ...)</code>.
-<ul>
-<li>Alternatively, set <code>auxiliary_means = NULL</code> to estimate
-auxiliary means from the full input (unweighted for IID data.
-Design-weighted for surveys), corresponding to the QLS case that uses
-<span class="math inline">\bar X</span> when <span class="math inline">X</span> is observed for all sampled units.</li>
-</ul>
-</li>
-<li>A covariate that affects response should stand on both sides if it
-is known for nonrespondents or has a known mean, for example:
-<code>Y_miss ~ X1 + X2 | X1</code>.</li>
-<li>The model is identified only with enough auxiliaries: at least as
-many as there are response predictors, counting the outcome.
-<code>Y_miss ~ X1 | X1</code> has one auxiliary for two predictors
-(<code>Y_miss</code> and <code>X1</code>), so there is no unique
-estimate. The method returns <code>NA</code> with a warning.</li>
-</ul>
-</li>
-<li>Choose the method: <code>method = "el"</code>, or with options
-<code>method_el(...)</code>, e.g.,
-<code>method_el(auxiliary_means = c(X1 = 0))</code>.</li>
-<li>Fit:
-<code>nmar(formula = Y_miss ~ X1 + X2 | X1, data = df_or_design, method = method_el(...))</code>.</li>
-<li>Inspect: <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>,
-<code><a href="https://rdrr.io/r/stats/weights.html" class="external-link">weights()</a></code>, <code><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted()</a></code>, and
-<code>fit$diagnostics</code>.</li>
-</ul>
-</div>
-</div>
-<div class="section level2">
-<h2 id="data-frame-example">Data-frame example<a class="anchor" aria-label="anchor" href="#data-frame-example"></a>
-</h2>
-<p>We simulate an NMAR mechanism where the response probability depends
-on the unobserved outcome.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">123</span><span class="op">)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/ncn-foreigners/NMAR" class="external-link">NMAR</a></span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">N</span> <span class="op">&lt;-</span> <span class="fl">500</span></span>
-<span><span class="va">X</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">N</span><span class="op">)</span></span>
-<span><span class="va">eps</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">N</span><span class="op">)</span></span>
-<span><span class="va">Y</span> <span class="op">&lt;-</span> <span class="fl">2</span> <span class="op">+</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="va">X</span> <span class="op">+</span> <span class="va">eps</span></span>
-<span></span>
-<span><span class="co"># NMAR response: depends on Y</span></span>
-<span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1.0</span> <span class="op">+</span> <span class="fl">0.4</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">Y</span><span class="op">)</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="va">R</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="va">N</span><span class="op">)</span> <span class="op">&lt;</span> <span class="va">p</span></span>
-<span></span>
-<span><span class="va">dat</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>Y_miss <span class="op">=</span> <span class="va">Y</span>, X <span class="op">=</span> <span class="va">X</span><span class="op">)</span></span>
-<span><span class="va">dat</span><span class="op">$</span><span class="va">Y_miss</span><span class="op">[</span><span class="op">!</span><span class="va">R</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA_real_</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/ncn-foreigners/NMAR" class="external-link">NMAR</a></span><span class="op">)</span></span></code></pre></div>
+<p><code>method = "el"</code> estimates a mean when response depends on
+the outcome itself. It is the empirical likelihood estimator of Qin,
+Leung and Shao (2002). It needs</p>
+<ul>
+<li>a <strong>response model</strong>: the probability of response
+depends on the outcome and on some covariates,</li>
+<li>
+<strong>auxiliary variables</strong> with known means, or known for
+all units of the sample. The weighted respondents reproduce these
+means.</li>
+</ul>
+<p>No model for the outcome is needed. The equations are in the article
+<a href="https://ncn-foreigners.ue.poznan.pl/NMAR/articles/el_empirical_likelihood_theory.html" class="external-link">Empirical
+Likelihood Theory for NMAR</a>.</p>
+<div class="section level2">
+<h2 id="formula">Formula<a class="anchor" aria-label="anchor" href="#formula"></a>
+</h2>
+<p><code>y ~ a | b</code></p>
+<ul>
+<li>
+<code>y</code> is the outcome, <code>NA</code> for
+nonrespondents.</li>
+<li>
+<code>a</code>, left of <code>|</code>: auxiliary variables.</li>
+<li>
+<code>b</code>, right of <code>|</code>: covariates of the response
+model. The outcome is always in the response model; you can write it,
+<code>y ~ a | y + b</code>.</li>
+<li>A covariate that affects response should stand on both sides if it
+is known for nonrespondents or has a known mean:
+<code>y ~ x1 + x2 | x1</code>.</li>
+<li>
+<strong>Instrument</strong>: at least one variable must stand only
+left of <code>|</code>. It is related to <code>y</code>, but does not
+affect response given <code>y</code> and <code>b</code>. So
+<code>y ~ x1 | x1</code> has no unique solution: the estimate is
+<code>NA</code>, with a warning.</li>
+</ul>
+</div>
+<div class="section level2">
+<h2 id="first-example">First example<a class="anchor" aria-label="anchor" href="#first-example"></a>
+</h2>
+<p>The data are those of the vignette <em>Exponential Tilting</em>.
+Response depends on the outcome and on <code>x1</code>, and
+<code>x2</code> is the instrument. The true mean is 1.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">el_options</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/method_el.html">method_el</a></span><span class="op">(</span>auxiliary_means <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>X <span class="op">=</span> <span class="fl">0</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co"># Fit EL estimator</span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span></span>
-<span>  formula <span class="op">=</span> <span class="va">Y_miss</span> <span class="op">~</span> <span class="va">X</span>,</span>
-<span>  data <span class="op">=</span> <span class="va">dat</span>,</span>
-<span>  method <span class="op">=</span> <span class="va">el_options</span></span>
-<span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">1500</span></span>
+<span><span class="va">x1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span>
+<span><span class="va">x2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span>
+<span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fl">1</span> <span class="op">+</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="va">x1</span> <span class="op">+</span> <span class="fl">0.8</span> <span class="op">*</span> <span class="va">x2</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span>, sd <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span></span>
+<span><span class="va">observed</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="fl">0.9</span> <span class="op">+</span> <span class="fl">0.3</span> <span class="op">*</span> <span class="va">x1</span> <span class="op">-</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="va">y</span><span class="op">)</span></span>
+<span><span class="va">dat</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">observed</span>, <span class="va">y</span>, <span class="cn">NA</span><span class="op">)</span>, <span class="va">x1</span>, <span class="va">x2</span>, w <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="va">n</span>, <span class="fl">1</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x1</span>, data <span class="op">=</span> <span class="va">dat</span>, method <span class="op">=</span> <span class="st">"el"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt; NMAR Result</span></span>
 <span><span class="co">#&gt; ------------</span></span>
 <span><span class="co">#&gt; Estimator: empirical likelihood</span></span>
-<span><span class="co">#&gt; Response model: logit, Y_miss</span></span>
-<span><span class="co">#&gt; Instruments: X</span></span>
-<span><span class="co">#&gt; Respondents: 150 of 500</span></span>
-<span><span class="co">#&gt; Mean of respondents: 2.214986</span></span>
-<span><span class="co">#&gt; Mean of Y_miss: 1.878660 (se 0.226356, 95% CI: 1.435010, 2.322310)</span></span>
+<span><span class="co">#&gt; Response model: logit, y + x1</span></span>
+<span><span class="co">#&gt; Instruments: x2</span></span>
+<span><span class="co">#&gt; Respondents: 915 of 1500</span></span>
+<span><span class="co">#&gt; Mean of respondents: 0.771979</span></span>
+<span><span class="co">#&gt; Mean of y: 1.003103 (se 0.041418, 95% CI: 0.921926, 1.084280)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Response model:</span></span>
 <span><span class="co">#&gt;              Estimate Std. Error   z value Pr(&gt;|z|)</span></span>
-<span><span class="co">#&gt; (Intercept) -1.570694   0.506282 -3.102409 0.001920</span></span>
-<span><span class="co">#&gt; Y_miss       0.366754   0.279543  1.311980 0.189527</span></span></code></pre></div>
-<p>Probit family:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">el_options</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/method_el.html">method_el</a></span><span class="op">(</span>auxiliary_means <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>X <span class="op">=</span> <span class="fl">0</span><span class="op">)</span>, family <span class="op">=</span> <span class="st">"probit"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; (Intercept)  0.935850   0.101021  9.263942  0.0e+00</span></span>
+<span><span class="co">#&gt; y           -0.453733   0.067891 -6.683230  0.0e+00</span></span>
+<span><span class="co">#&gt; x1           0.274257   0.065463  4.189492  2.8e-05</span></span>
 <span></span>
-<span><span class="va">fit_probit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span></span>
-<span>  formula <span class="op">=</span> <span class="va">Y_miss</span> <span class="op">~</span> <span class="va">X</span>,</span>
-<span>  method <span class="op">=</span> <span class="va">el_options</span>,</span>
-<span>  data <span class="op">=</span> <span class="va">dat</span></span>
-<span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit_probit</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>all_units <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">y</span><span class="op">)</span>, respondents <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">dat</span><span class="op">$</span><span class="va">y</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, el <span class="op">=</span> <span class="va">fit</span><span class="op">$</span><span class="va">y_hat</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   all_units respondents          el </span></span>
+<span><span class="co">#&gt;   1.0031385   0.7719791   1.0031033</span></span></code></pre></div>
+<p><code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>, <code><a href="../reference/se.html">se()</a></code>,
+<code><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted()</a></code> (response probabilities) and
+<code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">generics::tidy()</a></code> and <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">generics::glance()</a></code> give
+parts of the result.</p>
+<p><code><a href="../reference/nmar_diagnostics.html">nmar_diagnostics()</a></code> shows whether the instrument is
+strong enough, and <code><a href="../reference/nmar_sensitivity.html">nmar_sensitivity()</a></code> how the mean changes
+if the instrument affects response directly:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/nmar_diagnostics.html">nmar_diagnostics</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Diagnostics for the response model</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; First-stage F for the excluded covariates (x2):</span></span>
+<span><span class="co">#&gt;   F(1, 912) = 653, partial correlation with y 0.723</span></span>
+<span><span class="co">#&gt; Over-identification (3 totals):</span></span>
+<span><span class="co">#&gt;   not available: as many known totals as response parameters: nothing to test </span></span>
+<span><span class="co">#&gt; Weights w/p: smallest p 0.291, largest share of the total 0.00229, effective sample size 873 of 915</span></span>
+<span><span class="fu"><a href="../reference/nmar_sensitivity.html">nmar_sensitivity</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Sensitivity to the exclusion restriction</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Direct effects on response: delta = kappa * (x2 = 0.828)</span></span>
+<span><span class="co">#&gt; kappa is the direct effect per unit of y predicted by these covariates;</span></span>
+<span><span class="co">#&gt; compare gamma_y = -0.454 (SE 0.068) at kappa = 0.</span></span>
+<span><span class="co">#&gt; phi is the scale of proxy pattern-mixture analysis: 1 = no direct effect (exclusion</span></span>
+<span><span class="co">#&gt; restriction), 0 = no effect of y (response at random); NA outside [0, 1].</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   kappa  phi gamma_y    mean   lower   upper strength</span></span>
+<span><span class="co">#&gt;  -0.457 0.00  0.0000 0.88941 0.80954 0.96928     0.39</span></span>
+<span><span class="co">#&gt;  -0.366 0.25 -0.0892 0.91177 0.83182 0.99171     0.31</span></span>
+<span><span class="co">#&gt;  -0.263 0.50 -0.1920 0.93752 0.85738 1.01770     0.23</span></span>
+<span><span class="co">#&gt;  -0.142 0.75 -0.3120 0.96756 0.88704 1.04810     0.12</span></span>
+<span><span class="co">#&gt;   0.000 1.00 -0.4540 1.00310 0.92193 1.08430     0.00</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Union of the 95% intervals over this range:</span></span>
+<span><span class="co">#&gt;        lower  upper</span></span>
+<span><span class="co">#&gt; mean 0.80954 1.0843</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; strength: SD of the direct effect in the linear predictor, given the response-model</span></span>
+<span><span class="co">#&gt; covariates. For comparison: x1 0.28, y 0.54.</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Change of the estimates if one covariate has a direct effect of strength 0.1:</span></span>
+<span><span class="co">#&gt;      mean</span></span>
+<span><span class="co">#&gt; x2 0.0291</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="known-means">Known means<a class="anchor" aria-label="anchor" href="#known-means"></a>
+</h2>
+<p>By default the means of the auxiliary variables are estimated from
+the sample. Known means of the population are given in
+<code>auxiliary_means</code>, with the names of the model matrix
+(<code>sexF</code> for level <code>F</code> of the factor
+<code>sex</code>):</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x1</span>, data <span class="op">=</span> <span class="va">dat</span>,</span>
+<span>     method <span class="op">=</span> <span class="fu"><a href="../reference/method_el.html">method_el</a></span><span class="op">(</span>auxiliary_means <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>x1 <span class="op">=</span> <span class="fl">0</span>, x2 <span class="op">=</span> <span class="fl">0</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; NMAR Result</span></span>
 <span><span class="co">#&gt; ------------</span></span>
 <span><span class="co">#&gt; Estimator: empirical likelihood</span></span>
-<span><span class="co">#&gt; Response model: probit, Y_miss</span></span>
-<span><span class="co">#&gt; Instruments: X</span></span>
-<span><span class="co">#&gt; Respondents: 150 of 500</span></span>
-<span><span class="co">#&gt; Mean of respondents: 2.214986</span></span>
-<span><span class="co">#&gt; Mean of Y_miss: 1.880128 (se 0.222675, 95% CI: 1.443693, 2.316563)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Response model:</span></span>
-<span><span class="co">#&gt;              Estimate Std. Error   z value Pr(&gt;|z|)</span></span>
-<span><span class="co">#&gt; (Intercept) -0.949678   0.283112 -3.354426 0.000795</span></span>
-<span><span class="co">#&gt; Y_miss       0.217504   0.159497  1.363686 0.172666</span></span></code></pre></div>
-<p>Tidy/glance summaries (via the <code>generics</code> package):</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">generics</span><span class="fu">::</span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
-<span><span class="co">#&gt;          term   estimate std.error conf.low conf.high component statistic</span></span>
-<span><span class="co">#&gt; 1      Y_miss  1.8786601 0.2263563  1.43501   2.32231  estimand        NA</span></span>
-<span><span class="co">#&gt; 2 (Intercept) -1.5706942 0.5062822       NA        NA  response -3.102409</span></span>
-<span><span class="co">#&gt; 3      Y_miss  0.3667545 0.2795428       NA        NA  response  1.311980</span></span>
-<span><span class="co">#&gt;       p.value</span></span>
-<span><span class="co">#&gt; 1          NA</span></span>
-<span><span class="co">#&gt; 2 0.001919528</span></span>
-<span><span class="co">#&gt; 3 0.189527040</span></span>
-<span><span class="fu">generics</span><span class="fu">::</span><span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
-<span><span class="co">#&gt;     y_hat std.error conf.low conf.high converged trimmed_fraction</span></span>
-<span><span class="co">#&gt; 1 1.87866 0.2263563  1.43501   2.32231      TRUE                0</span></span>
-<span><span class="co">#&gt;   variance_method max_equation_residual nobs nobs_resp is_survey</span></span>
-<span><span class="co">#&gt; 1   linearization           1.94326e-11  500       150     FALSE</span></span></code></pre></div>
-<p>Outputs and diagnostics at a glance (probability-scale weights sum to
-1. Population-scale weights sum to the analysis total <span class="math inline">N_\text{pop}</span>):</p>
+<span><span class="co">#&gt; Response model: logit, y + x1</span></span>
+<span><span class="co">#&gt; Instruments: x2</span></span>
+<span><span class="co">#&gt; Respondents: 915 of 1500</span></span>
+<span><span class="co">#&gt; Mean of respondents: 0.771979</span></span>
+<span><span class="co">#&gt; Mean of y: 1.007320 (se 0.037492, 95% CI: 0.933837, 1.080803)</span></span></code></pre></div>
+<p>Means of another survey are given as the result of
+<code><a href="https://rdrr.io/pkg/survey/man/surveysummary.html" class="external-link">survey::svymean()</a></code>. The standard error then includes their
+sampling error.</p>
+<p><strong>Data of respondents only.</strong> Without rows for
+nonrespondents the method needs the known means and the number of all
+sampled units:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/weights.html" class="external-link">weights</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>, <span class="fl">10</span><span class="op">)</span></span>
-<span><span class="co">#&gt;  [1] 0.008384402 0.008937803 0.004381958 0.014450653 0.006959120 0.007160884</span></span>
-<span><span class="co">#&gt;  [7] 0.005995129 0.006358571 0.007390444 0.007842733</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/weights.html" class="external-link">weights</a></span><span class="op">(</span><span class="va">fit</span>, scale <span class="op">=</span> <span class="st">"population"</span><span class="op">)</span>, <span class="fl">10</span><span class="op">)</span></span>
-<span><span class="co">#&gt;  [1] 4.192201 4.468901 2.190979 7.225327 3.479560 3.580442 2.997564 3.179285</span></span>
-<span><span class="co">#&gt;  [9] 3.695222 3.921366</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>, <span class="fl">10</span><span class="op">)</span></span>
-<span><span class="co">#&gt;  [1] 0.2385382 0.2237686 0.4564170 0.1384020 0.2873926 0.2792951 0.3336042</span></span>
-<span><span class="co">#&gt;  [8] 0.3145361 0.2706197 0.2550132</span></span>
-<span><span class="va">fit</span><span class="op">$</span><span class="va">diagnostics</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
-<span>  <span class="st">"max_equation_residual"</span>,</span>
-<span>  <span class="st">"constraint_sum_aux"</span>,</span>
-<span>  <span class="st">"trimmed_fraction"</span>,</span>
-<span>  <span class="st">"weight_max_share"</span>,</span>
-<span>  <span class="st">"weight_ess"</span></span>
-<span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="co">#&gt; $max_equation_residual</span></span>
-<span><span class="co">#&gt; [1] 1.94326e-11</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x1</span>, data <span class="op">=</span> <span class="va">dat</span><span class="op">[</span><span class="va">observed</span>, <span class="op">]</span>,</span>
+<span>     method <span class="op">=</span> <span class="fu"><a href="../reference/method_el.html">method_el</a></span><span class="op">(</span>auxiliary_means <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>x1 <span class="op">=</span> <span class="fl">0</span>, x2 <span class="op">=</span> <span class="fl">0</span><span class="op">)</span>, n_total <span class="op">=</span> <span class="va">n</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; NMAR Result</span></span>
+<span><span class="co">#&gt; ------------</span></span>
+<span><span class="co">#&gt; Estimator: empirical likelihood</span></span>
+<span><span class="co">#&gt; Response model: logit, y + x1</span></span>
+<span><span class="co">#&gt; Instruments: x2</span></span>
+<span><span class="co">#&gt; Respondents: 915 of 1500</span></span>
+<span><span class="co">#&gt; Mean of respondents: 0.771979</span></span>
+<span><span class="co">#&gt; Mean of y: 1.007320 (se 0.037492, 95% CI: 0.933837, 1.080803)</span></span></code></pre></div>
+<p><strong>Covariates known only for respondents</strong> can stand only
+right of <code>|</code>. Their coefficients are then identified by the
+auxiliary variables alone, often poorly. Here this needs a second
+instrument, <code>x3</code>:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2</span><span class="op">)</span></span>
+<span><span class="va">dat</span><span class="op">$</span><span class="va">x3</span> <span class="op">&lt;-</span> <span class="va">y</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span>, sd <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="va">both</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">+</span> <span class="va">x3</span> <span class="op">|</span> <span class="va">x1</span>, data <span class="op">=</span> <span class="va">dat</span>, method <span class="op">=</span> <span class="st">"el"</span><span class="op">)</span></span>
+<span><span class="va">right</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x2</span> <span class="op">+</span> <span class="va">x3</span> <span class="op">|</span> <span class="va">x1</span>, data <span class="op">=</span> <span class="va">dat</span>, method <span class="op">=</span> <span class="st">"el"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>both_sides <span class="op">=</span> <span class="fu"><a href="../reference/se.html">se</a></span><span class="op">(</span><span class="va">both</span><span class="op">)</span>, right_only <span class="op">=</span> <span class="fu"><a href="../reference/se.html">se</a></span><span class="op">(</span><span class="va">right</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; both_sides right_only </span></span>
+<span><span class="co">#&gt; 0.04032809 0.05333377</span></span></code></pre></div>
+<p>With more auxiliary variables than needed, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>
+also reports a test of the response model:</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">both</span><span class="op">$</span><span class="va">diagnostics</span><span class="op">$</span><span class="va">test</span></span>
+<span><span class="co">#&gt; $J</span></span>
+<span><span class="co">#&gt; [1] 0.1791939</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; $constraint_sum_aux</span></span>
-<span><span class="co">#&gt;            X </span></span>
-<span><span class="co">#&gt; 5.059386e-12 </span></span>
+<span><span class="co">#&gt; $df</span></span>
+<span><span class="co">#&gt; [1] 1</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; $trimmed_fraction</span></span>
-<span><span class="co">#&gt; [1] 0</span></span>
+<span><span class="co">#&gt; $p.value</span></span>
+<span><span class="co">#&gt; [1] 0.6720669</span></span>
 <span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $note</span></span>
+<span><span class="co">#&gt; NULL</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="options">Options<a class="anchor" aria-label="anchor" href="#options"></a>
+</h2>
+<p>Options are given with <code><a href="../reference/method_el.html">method_el()</a></code>.</p>
+<p><strong>Link of the response model:</strong> <code>family</code> is
+<code>"logit"</code>, <code>"probit"</code> or
+<code>"cloglog"</code>.</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x1</span>, data <span class="op">=</span> <span class="va">dat</span>, method <span class="op">=</span> <span class="fu"><a href="../reference/method_el.html">method_el</a></span><span class="op">(</span>family <span class="op">=</span> <span class="st">"probit"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; NMAR Result</span></span>
+<span><span class="co">#&gt; ------------</span></span>
+<span><span class="co">#&gt; Estimator: empirical likelihood</span></span>
+<span><span class="co">#&gt; Response model: probit, y + x1</span></span>
+<span><span class="co">#&gt; Instruments: x2</span></span>
+<span><span class="co">#&gt; Respondents: 915 of 1500</span></span>
+<span><span class="co">#&gt; Mean of respondents: 0.771979</span></span>
+<span><span class="co">#&gt; Mean of y: 1.003074 (se 0.041378, 95% CI: 0.921975, 1.084174)</span></span></code></pre></div>
+<p><strong>Standard errors</strong> are analytic.
+<code>variance_method = "bootstrap"</code> repeats the estimation for
+resampled units, or for replicate weights of a survey design (package
+<code>svrep</code>). Use <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> to reproduce it, and
+several hundred samples in an analysis:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span>
+<span><span class="va">boot</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x1</span>, data <span class="op">=</span> <span class="va">dat</span>,</span>
+<span>             method <span class="op">=</span> <span class="fu"><a href="../reference/method_el.html">method_el</a></span><span class="op">(</span>variance_method <span class="op">=</span> <span class="st">"bootstrap"</span>, bootstrap_reps <span class="op">=</span> <span class="fl">50</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>analytic <span class="op">=</span> <span class="fu"><a href="../reference/se.html">se</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>, bootstrap <span class="op">=</span> <span class="fu"><a href="../reference/se.html">se</a></span><span class="op">(</span><span class="va">boot</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   analytic  bootstrap </span></span>
+<span><span class="co">#&gt; 0.04141769 0.04628549</span></span></code></pre></div>
+<p>The bootstrap runs in parallel if <code>future.apply</code> is
+installed and a <code><a href="https://future.futureverse.org/reference/plan.html" class="external-link">future::plan()</a></code> with several workers is
+set.</p>
+<p><strong>Extreme weights</strong> can be limited with
+<code>trim_cap</code>. The auxiliary means are then not reproduced
+exactly, and the standard error needs the bootstrap. The concentration
+of the weights is in the diagnostics: the largest share of one
+respondent and the effective sample size.</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit</span><span class="op">$</span><span class="va">diagnostics</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"weight_max_share"</span>, <span class="st">"weight_ess"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt; $weight_max_share</span></span>
-<span><span class="co">#&gt; [1] 0.01445065</span></span>
+<span><span class="co">#&gt; [1] 0.002292776</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $weight_ess</span></span>
-<span><span class="co">#&gt; [1] 137.3354</span></span></code></pre></div>
-<p>The standard errors above are analytic.
-<code>variance_method = "bootstrap"</code> uses a bootstrap, which takes
-longer. It runs sequentially by default. If the optional future.apply
-package is installed, it can use the user’s future plan for parallel
-execution. You can control this via
-<code>options(nmar.bootstrap_apply = "auto"|"base"|"future")</code>.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">123</span><span class="op">)</span></span>
-<span><span class="va">el_options</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/method_el.html">method_el</a></span><span class="op">(</span></span>
-<span>  auxiliary_means <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>X <span class="op">=</span> <span class="fl">0</span><span class="op">)</span>,</span>
-<span>  variance_method <span class="op">=</span> <span class="st">"bootstrap"</span>,</span>
-<span>  bootstrap_reps <span class="op">=</span> <span class="fl">10</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">fit_boot</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span></span>
-<span>  formula <span class="op">=</span> <span class="va">Y_miss</span> <span class="op">~</span> <span class="va">X</span>,</span>
-<span>  method <span class="op">=</span> <span class="va">el_options</span>,</span>
-<span>  data <span class="op">=</span> <span class="va">dat</span></span>
-<span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/se.html">se</a></span><span class="op">(</span><span class="va">fit_boot</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 0.2761284</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">fit_boot</span><span class="op">)</span></span>
-<span><span class="co">#&gt;           2.5 %   97.5 %</span></span>
-<span><span class="co">#&gt; Y_miss 1.337458 2.419862</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 872.6471</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="respondents-only-data">Respondents-only data<a class="anchor" aria-label="anchor" href="#respondents-only-data"></a>
+<h2 id="sampling-weights-and-survey-designs">Sampling weights and survey designs<a class="anchor" aria-label="anchor" href="#sampling-weights-and-survey-designs"></a>
 </h2>
-<p>If you pass respondents-only data (the outcome contains no NA),
-provide the total sample size via <code>n_total</code> in the options so
-the estimator can recover the population response rate:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">124</span><span class="op">)</span></span>
-<span><span class="va">N</span> <span class="op">&lt;-</span> <span class="fl">300</span></span>
-<span><span class="va">X</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">N</span><span class="op">)</span></span>
-<span><span class="va">eps</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">N</span><span class="op">)</span></span>
-<span><span class="va">Y</span> <span class="op">&lt;-</span> <span class="fl">1.5</span> <span class="op">+</span> <span class="fl">0.4</span> <span class="op">*</span> <span class="va">X</span> <span class="op">+</span> <span class="va">eps</span></span>
-<span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="op">-</span><span class="fl">0.5</span> <span class="op">+</span> <span class="fl">0.4</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">Y</span><span class="op">)</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="va">R</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="va">N</span><span class="op">)</span> <span class="op">&lt;</span> <span class="va">p</span></span>
-<span><span class="va">df_resp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>Y_miss <span class="op">=</span> <span class="va">Y</span>, X <span class="op">=</span> <span class="va">X</span><span class="op">)</span>, <span class="va">R</span> <span class="op">==</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="va">eng_resp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/method_el.html">method_el</a></span><span class="op">(</span>auxiliary_means <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>X <span class="op">=</span> <span class="fl">0</span><span class="op">)</span>, n_total <span class="op">=</span> <span class="va">N</span><span class="op">)</span></span>
-<span><span class="va">fit_resp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">Y_miss</span> <span class="op">~</span> <span class="va">X</span>, data <span class="op">=</span> <span class="va">df_resp</span>, method <span class="op">=</span> <span class="va">eng_resp</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit_resp</span><span class="op">)</span></span>
+<p>Weights are given in <code>weights</code>, a complex sample as a
+design of the <code>survey</code> package. The standard errors then
+refer to the finite population.</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">|</span> <span class="va">x1</span>, data <span class="op">=</span> <span class="va">dat</span>, method <span class="op">=</span> <span class="st">"el"</span>, weights <span class="op">=</span> <span class="va">w</span><span class="op">)</span></span>
 <span><span class="co">#&gt; NMAR Result</span></span>
 <span><span class="co">#&gt; ------------</span></span>
 <span><span class="co">#&gt; Estimator: empirical likelihood</span></span>
-<span><span class="co">#&gt; Response model: logit, Y_miss</span></span>
-<span><span class="co">#&gt; Instruments: X</span></span>
-<span><span class="co">#&gt; Respondents: 102 of 300</span></span>
-<span><span class="co">#&gt; Mean of respondents: 1.603744</span></span>
-<span><span class="co">#&gt; Mean of Y_miss: 1.509469 (se 0.212923, 95% CI: 1.092148, 1.926790)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Response model:</span></span>
-<span><span class="co">#&gt;              Estimate Std. Error   z value Pr(&gt;|z|)</span></span>
-<span><span class="co">#&gt; (Intercept) -0.886331   0.554162 -1.599407 0.109730</span></span>
-<span><span class="co">#&gt; Y_miss       0.145580   0.367191  0.396469 0.691759</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="response-covariates">Response covariates<a class="anchor" aria-label="anchor" href="#response-covariates"></a>
-</h2>
-<p>Response can also depend on covariates. If a covariate is known for
-nonrespondents, or its population mean is known, put it in both blocks.
-The data then determine its coefficient well.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">125</span><span class="op">)</span></span>
-<span><span class="va">N</span> <span class="op">&lt;-</span> <span class="fl">400</span></span>
-<span><span class="va">X1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">N</span><span class="op">)</span></span>
-<span><span class="va">X2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">N</span><span class="op">)</span></span>
-<span><span class="va">Z</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">N</span><span class="op">)</span></span>
-<span><span class="va">Y</span> <span class="op">&lt;-</span> <span class="fl">1</span> <span class="op">+</span> <span class="fl">0.6</span> <span class="op">*</span> <span class="va">X1</span> <span class="op">+</span> <span class="fl">0.6</span> <span class="op">*</span> <span class="va">X2</span> <span class="op">+</span> <span class="fl">0.3</span> <span class="op">*</span> <span class="va">Z</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">N</span><span class="op">)</span></span>
-<span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="op">-</span><span class="fl">0.6</span> <span class="op">+</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">Y</span><span class="op">)</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span> <span class="op">+</span> <span class="fl">0.4</span> <span class="op">*</span> <span class="va">Z</span><span class="op">)</span></span>
-<span><span class="va">R</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="va">N</span><span class="op">)</span> <span class="op">&lt;</span> <span class="va">p</span></span>
-<span><span class="va">df2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>Y_miss <span class="op">=</span> <span class="va">Y</span>, X1 <span class="op">=</span> <span class="va">X1</span>, X2 <span class="op">=</span> <span class="va">X2</span>, Z <span class="op">=</span> <span class="va">Z</span><span class="op">)</span></span>
-<span><span class="va">df2</span><span class="op">$</span><span class="va">Y_miss</span><span class="op">[</span><span class="op">!</span><span class="va">R</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA_real_</span></span>
-<span></span>
-<span><span class="co"># X1 and X2 are instruments, Z is a response covariate</span></span>
-<span><span class="va">fit_cov</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">Y_miss</span> <span class="op">~</span> <span class="va">X1</span> <span class="op">+</span> <span class="va">X2</span> <span class="op">+</span> <span class="va">Z</span> <span class="op">|</span> <span class="va">Z</span>, data <span class="op">=</span> <span class="va">df2</span>, method <span class="op">=</span> <span class="fu"><a href="../reference/method_el.html">method_el</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit_cov</span><span class="op">)</span></span>
-<span><span class="co">#&gt; NMAR Result</span></span>
-<span><span class="co">#&gt; ------------</span></span>
-<span><span class="co">#&gt; Estimator: empirical likelihood</span></span>
-<span><span class="co">#&gt; Response model: logit, Y_miss + Z</span></span>
-<span><span class="co">#&gt; Instruments: X1, X2</span></span>
-<span><span class="co">#&gt; Respondents: 151 of 400</span></span>
-<span><span class="co">#&gt; Mean of respondents: 1.373952</span></span>
-<span><span class="co">#&gt; Mean of Y_miss: 0.989570 (se 0.107447, 95% CI: 0.778977, 1.200162)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Response model:</span></span>
-<span><span class="co">#&gt;              Estimate Std. Error   z value Pr(&gt;|z|)</span></span>
-<span><span class="co">#&gt; (Intercept) -0.871232   0.161188 -5.405083 0.000000</span></span>
-<span><span class="co">#&gt; Y_miss       0.322821   0.123051  2.623482 0.008704</span></span>
-<span><span class="co">#&gt; Z            0.531478   0.135610  3.919180 0.000089</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Test of the extra totals: J = 1.541, df = 1, p = 0.214</span></span></code></pre></div>
-<p>A covariate that is known only for respondents can stand only right
-of <code>|</code>. Its coefficient is then identified through the other
-auxiliaries alone, often poorly:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit_resp_only</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">Y_miss</span> <span class="op">~</span> <span class="va">X1</span> <span class="op">+</span> <span class="va">X2</span> <span class="op">|</span> <span class="va">Z</span>, data <span class="op">=</span> <span class="va">df2</span>, method <span class="op">=</span> <span class="fu"><a href="../reference/method_el.html">method_el</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>both_blocks <span class="op">=</span> <span class="fu"><a href="../reference/se.html">se</a></span><span class="op">(</span><span class="va">fit_cov</span><span class="op">)</span>, response_only <span class="op">=</span> <span class="fu"><a href="../reference/se.html">se</a></span><span class="op">(</span><span class="va">fit_resp_only</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   both_blocks response_only </span></span>
-<span><span class="co">#&gt;     0.1074472     0.3039034</span></span></code></pre></div>
-<p>Auxiliary means and formulas:</p>
-<ul>
-<li>Names of <code>auxiliary_means</code> must match the
-<code>model.matrix</code> columns generated by the outcome RHS (for
-numeric variables this typically equals the variable names. For factors
-it corresponds to the indicator columns).</li>
-<li>Response-only predictors (to the right of <code>|</code>) do not
-need auxiliary means.</li>
-</ul>
-</div>
-<div class="section level2">
-<h2 id="survey-design-example">Survey design example<a class="anchor" aria-label="anchor" href="#survey-design-example"></a>
-</h2>
-<p>The estimator supports complex surveys via
-<code><a href="https://rdrr.io/pkg/survey/man/svydesign.html" class="external-link">survey::svydesign()</a></code>. This chunk runs only if the
-<code>survey</code> package is available. If the survey weights were
-normalized (for example, rescaled to sum to the sample size), pass an
-appropriate population total via <code>method_el(n_total = ...)</code>
-so that population-scale EL weights are on the intended scale.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressPackageStartupMessages</a></span><span class="op">(</span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="http://r-survey.r-forge.r-project.org/survey/" class="external-link">survey</a></span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">api</span>, package <span class="op">=</span> <span class="st">"survey"</span><span class="op">)</span></span>
-<span></span>
+<span><span class="co">#&gt; Response model: logit, y + x1</span></span>
+<span><span class="co">#&gt; Instruments: x2</span></span>
+<span><span class="co">#&gt; Respondents: 915 of 1500</span></span>
+<span><span class="co">#&gt; Population size: 3004.534675 (sum of weights)</span></span>
+<span><span class="co">#&gt; Mean of respondents: 0.772952</span></span>
+<span><span class="co">#&gt; Mean of y: 0.985374 (se 0.043450, 95% CI: 0.900145, 1.070602)</span></span></code></pre></div>
+<p>An example with clusters: the schools <code>apiclus1</code> of the
+<code>survey</code> package, where we delete some values of
+<code>api00</code>. Response depends on <code>api00</code> and on
+<code>ell</code>, and <code>meals</code> is the instrument.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">api</span>, package <span class="op">=</span> <span class="st">"survey"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
-<span><span class="va">apiclus1</span><span class="op">$</span><span class="va">api00_miss</span> <span class="op">&lt;-</span> <span class="va">apiclus1</span><span class="op">$</span><span class="va">api00</span></span>
-<span><span class="va">ystd</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">apiclus1</span><span class="op">$</span><span class="va">api00</span><span class="op">)</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span></span>
-<span><span class="va">prob</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="op">-</span><span class="fl">0.5</span> <span class="op">+</span> <span class="fl">0.4</span> <span class="op">*</span> <span class="va">ystd</span> <span class="op">+</span> <span class="fl">0.2</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">apiclus1</span><span class="op">$</span><span class="va">ell</span><span class="op">)</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="va">miss</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">apiclus1</span><span class="op">)</span><span class="op">)</span> <span class="op">&gt;</span> <span class="va">prob</span></span>
-<span><span class="va">apiclus1</span><span class="op">$</span><span class="va">api00_miss</span><span class="op">[</span><span class="va">miss</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA_real_</span></span>
+<span><span class="va">apiclus1</span><span class="op">$</span><span class="va">y</span> <span class="op">&lt;-</span> <span class="va">apiclus1</span><span class="op">$</span><span class="va">api00</span></span>
+<span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="op">-</span><span class="fl">0.5</span> <span class="op">+</span> <span class="fl">0.4</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">apiclus1</span><span class="op">$</span><span class="va">api00</span><span class="op">)</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span> <span class="op">+</span> <span class="fl">0.2</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">apiclus1</span><span class="op">$</span><span class="va">ell</span><span class="op">)</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">apiclus1</span><span class="op">$</span><span class="va">y</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">apiclus1</span><span class="op">)</span><span class="op">)</span> <span class="op">&gt;</span> <span class="va">p</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA</span></span>
 <span></span>
-<span><span class="va">dclus1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/survey/man/svydesign.html" class="external-link">svydesign</a></span><span class="op">(</span>id <span class="op">=</span> <span class="op">~</span><span class="va">dnum</span>, weights <span class="op">=</span> <span class="op">~</span><span class="va">pw</span>, data <span class="op">=</span> <span class="va">apiclus1</span>, fpc <span class="op">=</span> <span class="op">~</span><span class="va">fpc</span><span class="op">)</span></span>
-<span><span class="co"># The method can infer design-weighted auxiliary means from the full design, </span></span>
-<span><span class="co"># or you can supply known population means via auxiliary_means.</span></span>
-<span><span class="va">el_options</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/method_el.html">method_el</a></span><span class="op">(</span>auxiliary_means <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">fit_svy</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span></span>
-<span>  formula <span class="op">=</span> <span class="va">api00_miss</span> <span class="op">~</span> <span class="va">ell</span> <span class="op">+</span> <span class="va">meals</span> <span class="op">|</span> <span class="va">ell</span>,</span>
-<span>  data <span class="op">=</span> <span class="va">dclus1</span>,</span>
-<span>  method <span class="op">=</span> <span class="va">el_options</span></span>
-<span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit_svy</span><span class="op">)</span></span>
+<span><span class="va">design</span> <span class="op">&lt;-</span> <span class="fu">survey</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/survey/man/svydesign.html" class="external-link">svydesign</a></span><span class="op">(</span>id <span class="op">=</span> <span class="op">~</span><span class="va">dnum</span>, weights <span class="op">=</span> <span class="op">~</span><span class="va">pw</span>, fpc <span class="op">=</span> <span class="op">~</span><span class="va">fpc</span>, data <span class="op">=</span> <span class="va">apiclus1</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/nmar.html">nmar</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">ell</span> <span class="op">+</span> <span class="va">meals</span> <span class="op">|</span> <span class="va">ell</span>, data <span class="op">=</span> <span class="va">design</span>, method <span class="op">=</span> <span class="st">"el"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; NMAR Result</span></span>
 <span><span class="co">#&gt; ------------</span></span>
 <span><span class="co">#&gt; Estimator: empirical likelihood</span></span>
-<span><span class="co">#&gt; Response model: logit, api00_miss + ell</span></span>
+<span><span class="co">#&gt; Response model: logit, y + ell</span></span>
 <span><span class="co">#&gt; Instruments: meals</span></span>
 <span><span class="co">#&gt; Respondents: 65 of 183</span></span>
 <span><span class="co">#&gt; Population size: 6194.000324 (sum of weights)</span></span>
 <span><span class="co">#&gt; Mean of respondents: 657.169231</span></span>
-<span><span class="co">#&gt; Mean of api00_miss: 632.168654 (se 21.957553, 95% CI: 585.074386, 679.262922)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Response model:</span></span>
-<span><span class="co">#&gt;              Estimate Std. Error   t value Pr(&gt;|t|)</span></span>
-<span><span class="co">#&gt; (Intercept) -6.673386   1.388123 -4.807489 0.000279</span></span>
-<span><span class="co">#&gt; api00_miss   0.007602   0.001884  4.034244 0.001231</span></span>
-<span><span class="co">#&gt; ell          0.043242   0.009417  4.591823 0.000419</span></span></code></pre></div>
+<span><span class="co">#&gt; Mean of y: 632.168654 (se 21.957553, 95% CI: 585.074386, 679.262922)</span></span>
+<span><span class="fu">survey</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/survey/man/surveysummary.html" class="external-link">svymean</a></span><span class="op">(</span><span class="op">~</span><span class="va">api00</span>, <span class="va">design</span><span class="op">)</span></span>
+<span><span class="co">#&gt;         mean     SE</span></span>
+<span><span class="co">#&gt; api00 644.17 23.542</span></span></code></pre></div>
+<p>If the weights were rescaled, for example to the sample size, give
+the population size in <code>n_total</code>. In a stratified design the
+shares of the strata are reproduced too
+(<code>strata_augmentation</code>).</p>
 </div>
 <div class="section level2">
-<h2 id="practical-guidance">Practical guidance<a class="anchor" aria-label="anchor" href="#practical-guidance"></a>
+<h2 id="weights-and-other-statistics">Weights and other statistics<a class="anchor" aria-label="anchor" href="#weights-and-other-statistics"></a>
+</h2>
+<p><code><a href="https://rdrr.io/r/stats/weights.html" class="external-link">weights()</a></code> gives the respondents’ weights, corrected for
+nonresponse. They sum to 1, or to the size of the population with
+<code>scale = "population"</code>. Their weighted mean is the reported
+mean.</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">w_el</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/weights.html" class="external-link">weights</a></span><span class="op">(</span><span class="va">fit</span>, scale <span class="op">=</span> <span class="st">"population"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>reported <span class="op">=</span> <span class="va">fit</span><span class="op">$</span><span class="va">y_hat</span>, weighted <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/weighted.mean.html" class="external-link">weighted.mean</a></span><span class="op">(</span><span class="va">dat</span><span class="op">$</span><span class="va">y</span><span class="op">[</span><span class="va">observed</span><span class="op">]</span>, <span class="va">w_el</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; reported weighted </span></span>
+<span><span class="co">#&gt; 1.003103 1.003103</span></span></code></pre></div>
+<p>They can be used for other variables of the respondents.
+<code><a href="../reference/nmar_replicate.html">nmar_replicate()</a></code> gives a design for the functions of the
+<code>survey</code> package, with standard errors that include the
+estimation of the response model:</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">replicates</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nmar_replicate.html">nmar_replicate</a></span><span class="op">(</span><span class="va">fit</span>, refit <span class="op">=</span> <span class="cn">FALSE</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="fu">survey</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/survey/man/surveysummary.html" class="external-link">svymean</a></span><span class="op">(</span><span class="op">~</span> <span class="va">y</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/AsIs.html" class="external-link">I</a></span><span class="op">(</span><span class="va">y</span> <span class="op">&gt;</span> <span class="fl">2</span><span class="op">)</span>, <span class="va">replicates</span><span class="op">$</span><span class="va">design</span><span class="op">)</span></span>
+<span><span class="co">#&gt;                  mean     SE</span></span>
+<span><span class="co">#&gt; y             1.00310 0.0409</span></span>
+<span><span class="co">#&gt; I(y &gt; 2)FALSE 0.77487 0.0145</span></span>
+<span><span class="co">#&gt; I(y &gt; 2)TRUE  0.22513 0.0145</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="if-something-goes-wrong">If something goes wrong<a class="anchor" aria-label="anchor" href="#if-something-goes-wrong"></a>
 </h2>
 <ul>
-<li>Identification: without enough auxiliaries, or if no response model
-reproduces the totals, the estimate is <code>NA</code> with a warning
-that says why.</li>
-<li>Units: the variables are scaled internally, so results do not depend
-on the units. The argument <code>standardize</code> has no effect any
-more.</li>
-<li>Several solutions: a warning says that there is more than one.
-Compare them in <code>fit$diagnostics$roots</code>. Skewed outcomes are
-often affected; a transformation such as <code>log(Y_miss)</code>
-changes the response model and the estimated mean, so use it only if it
-makes sense for the problem.</li>
-<li>Extreme weights: see <code>weight_max_share</code> and
-<code>weight_ess</code> in <code>fit$diagnostics</code>. A finite
-<code>trim_cap</code> limits the weights. It needs
-<code>variance_method = "bootstrap"</code> for a standard error.</li>
-<li>Auxiliary means far from the values of respondents give a warning.
-Check their units and source.</li>
-<li>Solver: <code>control = list(maxit = 200, tol = 1e-12)</code> allows
-more iterations or a smaller tolerance. The parameters of the solver
-used until version 0.3.0 (<code>xtol</code>, <code>ftol</code>,
-<code>global</code>, …) are ignored with a warning.</li>
+<li>
+<strong>The estimate is <code>NA</code>.</strong> There are fewer
+auxiliary variables than response coefficients besides the intercept, or
+no response model reproduces the means. The warning says which. Check
+the instrument and the units of <code>auxiliary_means</code>.
+<code>control = list(maxit = 500)</code> allows more iterations.</li>
+<li>
+<strong>Several solutions.</strong> A warning says that there is
+more than one, mostly with a skewed outcome. All of them are in
+<code>fit$diagnostics$roots</code>.</li>
+<li>
+<strong>A weak instrument</strong> gives unstable estimates and
+wrong intervals. See <code><a href="../reference/nmar_diagnostics.html">nmar_diagnostics()</a></code>;
+<code><a href="../reference/nmar_weak_ci.html">nmar_weak_ci()</a></code> gives intervals that are valid for any
+strength.</li>
 </ul>
 </div>
 <div class="section level2">
-<h2 id="references-and-further-reading">References and further reading<a class="anchor" aria-label="anchor" href="#references-and-further-reading"></a>
+<h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
 <ul>
 <li>Qin, J., Leung, D., and Shao, J. (2002). Estimation with survey data
 under nonignorable nonresponse or informative sampling. Journal of the
-American Statistical Association, 97(457), 193-200. <a href="doi:10.1198/016214502753479338" class="uri">doi:10.1198/016214502753479338</a>
+American Statistical Association, 97(457), 193-200. <a href="https://doi.org/10.1198/016214502753479338" class="external-link uri">https://doi.org/10.1198/016214502753479338</a>
 </li>
-<li>Chen, J. and Sitter, R. R. (1999). A pseudo empirical likelihood
-approach to the effective use of auxiliary information in complex
-surveys. Statistica Sinica, 9, 385-406.</li>
-<li>Wu, C. (2005). Algorithms and R codes for the pseudo empirical
-likelihood method in survey sampling. Survey Methodology, 31(2),
-239-243.</li>
-<li>For implementation details, see the companion article “Empirical
-Likelihood Theory for NMAR”.</li>
 </ul>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="co">#&gt; R version 4.6.2 (2026-10-29)</span></span>
-<span><span class="co">#&gt; Platform: x86_64-pc-linux-gnu</span></span>
-<span><span class="co">#&gt; Running under: Ubuntu 26.04.1 LTS</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Matrix products: default</span></span>
-<span><span class="co">#&gt; BLAS:   /usr/lib/x86_64-linux-gnu/openblas-pthread/libblas.so.3 </span></span>
-<span><span class="co">#&gt; LAPACK: /usr/lib/x86_64-linux-gnu/openblas-pthread/libopenblasp-r0.3.32.so;  LAPACK version 3.12.0</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; locale:</span></span>
-<span><span class="co">#&gt;  [1] LC_CTYPE=C.UTF-8       LC_NUMERIC=C           LC_TIME=C.UTF-8       </span></span>
-<span><span class="co">#&gt;  [4] LC_COLLATE=C.UTF-8     LC_MONETARY=C.UTF-8    LC_MESSAGES=C.UTF-8   </span></span>
-<span><span class="co">#&gt;  [7] LC_PAPER=C.UTF-8       LC_NAME=C              LC_ADDRESS=C          </span></span>
-<span><span class="co">#&gt; [10] LC_TELEPHONE=C         LC_MEASUREMENT=C.UTF-8 LC_IDENTIFICATION=C   </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; time zone: UTC</span></span>
-<span><span class="co">#&gt; tzcode source: system (glibc)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; attached base packages:</span></span>
-<span><span class="co">#&gt; [1] grid      stats     graphics  grDevices utils     datasets  methods  </span></span>
-<span><span class="co">#&gt; [8] base     </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; other attached packages:</span></span>
-<span><span class="co">#&gt; [1] survey_4.5      survival_3.8-12 Matrix_1.7-6    NMAR_0.7.0     </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
-<span><span class="co">#&gt;  [1] jsonlite_2.1.0    compiler_4.6.2    Rcpp_1.1.2        parallel_4.6.2   </span></span>
-<span><span class="co">#&gt;  [5] jquerylib_0.1.4   globals_0.21.0    splines_4.6.2     systemfonts_1.3.6</span></span>
-<span><span class="co">#&gt;  [9] textshaping_1.1.0 yaml_2.3.12       fastmap_1.2.0     lattice_0.23-1   </span></span>
-<span><span class="co">#&gt; [13] R6_2.6.1          generics_0.1.4    Formula_1.2-6     knitr_1.53       </span></span>
-<span><span class="co">#&gt; [17] future_1.83.0     desc_1.4.3        DBI_1.4.0         bslib_0.12.0     </span></span>
-<span><span class="co">#&gt; [21] rlang_1.3.0       cachem_1.1.0      xfun_0.64         fs_2.1.0         </span></span>
-<span><span class="co">#&gt; [25] sass_0.5.0        otel_0.3.0        cli_3.6.6         pkgdown_2.2.1    </span></span>
-<span><span class="co">#&gt; [29] progressr_1.2.0   digest_0.6.39     lifecycle_1.0.5   evaluate_1.0.5   </span></span>
-<span><span class="co">#&gt; [33] listenv_1.2.0     codetools_0.2-20  ragg_1.6.0        mitools_2.7      </span></span>
-<span><span class="co">#&gt; [37] parallelly_1.50.0 rmarkdown_2.33    tools_4.6.2       htmltools_0.5.9</span></span></code></pre></div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

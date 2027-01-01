@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -21,9 +21,14 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Tutorials</h6></li>
     <li><a class="dropdown-item" href="../articles/tutorial_empirical_likelihood.html">Empirical Likelihood</a></li>
+    <li><a class="dropdown-item" href="../articles/tutorial_calib.html">Calibration Weighting</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial_exptilt.html">Exponential Tilting</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial_exptilt_categorical.html">Exponential Tilting for Categorical Outcomes</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial_induced_logit.html">Induced Logistic Regression</a></li>
+    <li><a class="dropdown-item" href="../articles/tutorial_selection.html">Selection Models</a></li>
+    <li><a class="dropdown-item" href="../articles/tutorial_semiparametric.html">Semiparametric Response Model</a></li>
+    <li><a class="dropdown-item" href="../articles/tutorial_multibc.html">Multiple Bias Calibration</a></li>
+    <li><a class="dropdown-item" href="../articles/tutorial_multirobust.html">Multiply Robust Calibration</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Theory</h6></li>
     <li><a class="dropdown-item" href="../articles/el_empirical_likelihood_theory.html">Empirical Likelihood Theory for NMAR</a></li>
@@ -52,20 +57,30 @@
       <div class="section-desc"><p>Step-by-step tutorials for using estimators in nmar package including both data.frame and survey design objects</p></div>
 
       <dl><dt><a href="tutorial_empirical_likelihood.html">Empirical Likelihood</a></dt>
-        <dd><p>Demonstrates the empirical likelihood estimator for Not Missing at Random outcomes implemented in the NMAR package, targeting the full-data mean under the Qin–Leung–Shao (2002) model. Includes data-frame and survey-design usage, auxiliary constraints, and analytic or bootstrap standard errors.</p>
+        <dd><p>Estimates of a mean with method = “el”, the empirical likelihood estimator of Qin, Leung and Shao (2002): formula, known means, survey designs, standard errors and checks.</p>
+        </dd><dt><a href="tutorial_calib.html">Calibration Weighting</a></dt>
+        <dd><p>Estimates of a mean with method = “calib” (Chang and Kott, 2008): formula, population totals, more totals than coefficients, survey designs and checks of the instrument.</p>
         </dd><dt><a href="tutorial_exptilt.html">Exponential Tilting</a></dt>
         <dd>
         </dd><dt><a href="tutorial_exptilt_categorical.html">Exponential Tilting for Categorical Outcomes</a></dt>
         <dd>
         </dd><dt><a href="tutorial_induced_logit.html">Induced Logistic Regression</a></dt>
-        <dd><p>Practical tutorial for the induced logistic regression estimator for Not Missing at Random outcomes implemented in the NMAR package. Includes data-frame and survey-design usage, bootstrap variance, diagnostics, and troubleshooting.</p>
+        <dd><p>Estimates of a mean with method = “induced_logit”, the estimator of Li, Qin and Liu (2023): formula, bootstrap standard errors, weak instruments, survey designs and error messages.</p>
+        </dd><dt><a href="tutorial_selection.html">Selection Models</a></dt>
+        <dd><p>Estimates of a mean with method = “selection”: a response model and a model of the outcome in the full sample, by calibration, maximum likelihood or Heckman’s model, and imputation.</p>
+        </dd><dt><a href="tutorial_semiparametric.html">Semiparametric Response Model</a></dt>
+        <dd><p>Estimates of a mean with method = “semiparametric”: the covariates affect response by an unknown function, which is estimated. Formula, plot of the function and comparison.</p>
+        </dd><dt><a href="tutorial_multibc.html">Multiple Bias Calibration</a></dt>
+        <dd><p>Estimates of a mean with method_multibc() (Cho, Kim and Qiu, 2025): several response models and a validation sample, what the estimate rests on, and bootstrap standard errors.</p>
+        </dd><dt><a href="tutorial_multirobust.html">Multiply Robust Calibration</a></dt>
+        <dd><p>Estimates of a mean with method_multirobust() (Han, 2018): pairs of a response model and an outcome model, how to choose them, and bootstrap standard errors.</p>
       </dd></dl></div>
     <div class="section ">
       <h3>Developer</h3>
       <div class="section-desc"></div>
 
       <dl><dt><a href="developing_new_nmar_estimator.html">Developing a New NMAR Estimator</a></dt>
-        <dd><p>Guide for adding a new NMAR estimator to the NMAR package</p>
+        <dd><p>How to add an estimator to the package: the function of the method, its options, the places where it is registered, the result object and the tests.</p>
       </dd></dl></div>
     <div class="section ">
       <h3>Theory</h3>

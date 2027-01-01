@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">NMAR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -21,9 +21,14 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Tutorials</h6></li>
     <li><a class="dropdown-item" href="../articles/tutorial_empirical_likelihood.html">Empirical Likelihood</a></li>
+    <li><a class="dropdown-item" href="../articles/tutorial_calib.html">Calibration Weighting</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial_exptilt.html">Exponential Tilting</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial_exptilt_categorical.html">Exponential Tilting for Categorical Outcomes</a></li>
     <li><a class="dropdown-item" href="../articles/tutorial_induced_logit.html">Induced Logistic Regression</a></li>
+    <li><a class="dropdown-item" href="../articles/tutorial_selection.html">Selection Models</a></li>
+    <li><a class="dropdown-item" href="../articles/tutorial_semiparametric.html">Semiparametric Response Model</a></li>
+    <li><a class="dropdown-item" href="../articles/tutorial_multibc.html">Multiple Bias Calibration</a></li>
+    <li><a class="dropdown-item" href="../articles/tutorial_multirobust.html">Multiply Robust Calibration</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Theory</h6></li>
     <li><a class="dropdown-item" href="../articles/el_empirical_likelihood_theory.html">Empirical Likelihood Theory for NMAR</a></li>
@@ -48,6 +53,21 @@
       <small>Source: <a href="https://github.com/ncn-foreigners/NMAR/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.7.1" id="nmar-071">NMAR 0.7.1<a class="anchor" aria-label="anchor" href="#nmar-071"></a></h2>
+<p>Documentation only. The code of the methods did not change.</p>
+<ul><li>The tutorials on empirical likelihood and induced logistic regression use the interface of 0.7.0: the method by name, <code>weights</code>, and the tools for results. Both use the data of the tutorial on exponential tilting, so the estimates can be compared.</li>
+<li>Tutorial on induced logistic regression: the first example has a strong instrument. In the old one the estimate was 0.42 for a true mean of 1.55. These data are now an example of a weak instrument.</li>
+<li>The guide for developers describes the present code, with a complete example of a new method.</li>
+<li>Theory of induced logistic regression: standard errors of the response coefficients. Theory of empirical likelihood: designs with replicate weights are not supported.</li>
+<li>New tutorial on calibration weighting (<code>method = "calib"</code>): population totals, totals from another survey, more totals than coefficients, checks of the instrument.</li>
+<li>New tutorial on selection models (<code>method = "selection"</code>): weights or predictions, imputed values, also if the covariates of nonrespondents are not known, and the model of Heckman.</li>
+<li>New tutorial on the semiparametric response model (<code>method = "semiparametric"</code>): what the unknown function is, a plot of its estimate, and when the method is worth it.</li>
+<li>New tutorial on multiple bias calibration (<code><a href="../reference/method_multibc.html">method_multibc()</a></code>): with several response models the estimate rests mainly on the validation sample, and an error of that sample goes into the estimate (simulation).</li>
+<li>New tutorial on multiply robust calibration (<code><a href="../reference/method_multirobust.html">method_multirobust()</a></code>): choice of the pairs, and an example in which contradicting pairs make the estimate useless although one pair is correct.</li>
+<li>Tutorial on exponential tilting: the example with a binary outcome had a wrong response model (bias 0.04, coverage of 95% intervals 46% in 200 samples). It has new data, in which the model is correct.</li>
+<li>Help page of <code><a href="../reference/method_exptilt.html">method_exptilt()</a></code>: how survey weights enter the fractional weights. The paper of Riddles, Kim and Im (2016) has none.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.7.0" id="nmar-070">NMAR 0.7.0<a class="anchor" aria-label="anchor" href="#nmar-070"></a></h2>
 <p>New interface. The old names do not work any more. Estimates of the methods that remain do not change.</p>

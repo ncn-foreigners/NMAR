@@ -931,11 +931,16 @@ both data.frame and survey design objects
 - [Empirical
   Likelihood](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/articles/tutorial_empirical_likelihood.md):
 
-  Demonstrates the empirical likelihood estimator for Not Missing at
-  Random outcomes implemented in the NMAR package, targeting the
-  full-data mean under the Qin–Leung–Shao (2002) model. Includes
-  data-frame and survey-design usage, auxiliary constraints, and
-  analytic or bootstrap standard errors.
+  Estimates of a mean with method = “el”, the empirical likelihood
+  estimator of Qin, Leung and Shao (2002): formula, known means, survey
+  designs, standard errors and checks.
+
+- [Calibration
+  Weighting](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/articles/tutorial_calib.md):
+
+  Estimates of a mean with method = “calib” (Chang and Kott, 2008):
+  formula, population totals, more totals than coefficients, survey
+  designs and checks of the instrument.
 
 - [Exponential
   Tilting](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/articles/tutorial_exptilt.md):
@@ -946,17 +951,46 @@ both data.frame and survey design objects
 - [Induced Logistic
   Regression](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/articles/tutorial_induced_logit.md):
 
-  Practical tutorial for the induced logistic regression estimator for
-  Not Missing at Random outcomes implemented in the NMAR package.
-  Includes data-frame and survey-design usage, bootstrap variance,
-  diagnostics, and troubleshooting.
+  Estimates of a mean with method = “induced_logit”, the estimator of
+  Li, Qin and Liu (2023): formula, bootstrap standard errors, weak
+  instruments, survey designs and error messages.
+
+- [Selection
+  Models](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/articles/tutorial_selection.md):
+
+  Estimates of a mean with method = “selection”: a response model and a
+  model of the outcome in the full sample, by calibration, maximum
+  likelihood or Heckman’s model, and imputation.
+
+- [Semiparametric Response
+  Model](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/articles/tutorial_semiparametric.md):
+
+  Estimates of a mean with method = “semiparametric”: the covariates
+  affect response by an unknown function, which is estimated. Formula,
+  plot of the function and comparison.
+
+- [Multiple Bias
+  Calibration](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/articles/tutorial_multibc.md):
+
+  Estimates of a mean with method_multibc() (Cho, Kim and Qiu, 2025):
+  several response models and a validation sample, what the estimate
+  rests on, and bootstrap standard errors.
+
+- [Multiply Robust
+  Calibration](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/articles/tutorial_multirobust.md):
+
+  Estimates of a mean with method_multirobust() (Han, 2018): pairs of a
+  response model and an outcome model, how to choose them, and bootstrap
+  standard errors.
 
 ### Developer
 
 - [Developing a New NMAR
   Estimator](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/articles/developing_new_nmar_estimator.md):
 
-  Guide for adding a new NMAR estimator to the NMAR package
+  How to add an estimator to the package: the function of the method,
+  its options, the places where it is registered, the result object and
+  the tests.
 
 ### Theory
 

@@ -7,11 +7,16 @@ articles:
   exptilt_categorical_theory: exptilt_categorical_theory.html
   exptilt_theory: exptilt_theory.html
   induced_logit_theory: induced_logit_theory.html
+  tutorial_calib: tutorial_calib.html
   tutorial_empirical_likelihood: tutorial_empirical_likelihood.html
   tutorial_exptilt_categorical: tutorial_exptilt_categorical.html
   tutorial_exptilt: tutorial_exptilt.html
   tutorial_induced_logit: tutorial_induced_logit.html
-last_built: 2027-01-01T21:14Z
+  tutorial_multibc: tutorial_multibc.html
+  tutorial_multirobust: tutorial_multirobust.html
+  tutorial_selection: tutorial_selection.html
+  tutorial_semiparametric: tutorial_semiparametric.html
+last_built: 2027-01-01T22:53Z
 urls:
   reference: https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference
   article: https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/articles

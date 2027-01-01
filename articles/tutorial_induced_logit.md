@@ -1,702 +1,259 @@
 # Induced Logistic Regression
 
-## Overview
-
-This vignette demonstrates the induced logistic regression estimator for
-Not Missing at Random outcomes implemented in the `NMAR` package.
-
-The primary estimand is the full-data mean of the outcome Y:
-
-\tau = E(Y).
-
-The method targets \tau under a model in which the response probability
-can depend on the possibly missing outcome, for example through a
-logistic model of the form \Pr(R=1\mid X,Y) = 1 / (1 + \exp\\\alpha_0 +
-x_1^T\beta + \gamma Y\\).
-
-Induced-logit follows the 2-step construction of Li, Qin, and Liu
-(2023):
-
-1.  Fit an outcome regression on respondents to estimate \mu(x;\xi) =
-    E(Y \mid X=x, R=1).
-2.  Fit an induced logistic regression for the response indicator R on
-    x_1 and \hat\mu(x).
-
-The output is a plug-in estimate of \tau based on \hat\mu(x), the fitted
-response rate, and a stabilized exponential-tilt moment ratio computed
-from respondent residuals.
-
-Assumptions and scope:
-
-- Only the outcome may be missing. Covariates used in either model must
-  be fully observed for all sampled units.
-- The method is not doubly robust: misspecifying either the mu
-  regression or the response model can bias \hat\tau.
-- Identification can be weak when \hat\mu(x) is (nearly) collinear with
-  the x_1 predictors.
-
-The package also supports `survey::survey.design` objects via a
-weight-based pseudo-likelihood extension. This survey extension is not
-derived in the Li-Qin-Liu IID theory. It should be viewed as a pragmatic
-generalization that uses analysis weights in the estimating equations.
-See the induced-logit theory article on the package website for details
-and limitations.
-
-Key features:
-
-- Supports `data.frame` (IID) and `survey.design` objects via the same
-  [`nmar()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar.md)
-  API.
-- Variance via bootstrap (IID resampling or survey replicate weights).
-- Optional standardization (`standardize = TRUE`) as a
-  reparameterization for numerical stability.
-- Rich S3 surface: [`summary()`](https://rdrr.io/r/base/summary.html),
-  [`confint()`](https://rdrr.io/r/stats/confint.html), `tidy()`,
-  `glance()`, [`coef()`](https://rdrr.io/r/stats/coef.html),
-  [`fitted()`](https://rdrr.io/r/stats/fitted.values.html).
-
 ``` r
 
 library(NMAR)
 ```
 
-### Quick start
+`method = "induced_logit"` estimates a mean when response depends on the
+outcome itself, with the two steps of Li, Qin and Liu (2023):
 
-- Represent nonresponse by setting the outcome to `NA` for
-  nonrespondents.
-- Specify a two-block formula: `y_miss ~ mu_covariates | x1_covariates`
-  - Left of `|`: covariates used for the respondent mu regression (Step
-    1).
-  - Right of `|`: covariates used in the induced response model (Step
-    2). If omitted, the missingness block defaults to `| 1`.
-- Choose the method: `method = "induced_logit"`, or with options
-  `method_induced_logit(...)`.
-- Fit with `nmar(...)` and inspect with
-  [`summary()`](https://rdrr.io/r/base/summary.html),
-  [`coef()`](https://rdrr.io/r/stats/coef.html),
-  [`fitted()`](https://rdrr.io/r/stats/fitted.values.html), and
-  `fit$diagnostics`.
+1.  A linear regression of the outcome on the covariates, fitted to the
+    respondents. It gives \hat\mu(x) for all units.
+2.  A logistic regression of the response indicator on \hat\mu(x) and
+    the covariates of the response model.
 
-Minimal example:
+The mean follows from both models and is computed without weights, which
+avoids very large weights. The equations are in the article [Induced
+Logistic Regression Theory for
+NMAR](https://ncn-foreigners.ue.poznan.pl/NMAR/articles/induced_logit_theory.html).
+
+**Assumptions**
+
+- Both models are correct. An error in one of them can bias the mean.
+- Among respondents the errors of the linear regression do not depend on
+  the covariates. The output does not show a violation: check the
+  residuals. A binary outcome cannot satisfy this assumption.
+- The covariates are known for all units.
+
+## Formula
+
+`y ~ a | b`
+
+- `y` is the outcome, `NA` for nonrespondents. It must be a variable of
+  the data: compute `log(y)` before.
+- `a`, left of `|`: covariates of the linear regression.
+- `b`, right of `|`: covariates of the response model. The outcome is
+  always in the response model; you can write it, `y ~ a | y + b`.
+- Covariates of the response model usually belong to the linear
+  regression too: `y ~ x1 + x2 | x1`.
+- **Instrument**: a covariate that stands only left of `|`. It is
+  related to `y`, but does not affect response given `y` and `b`.
+
+## First example
+
+The data are those of the vignette *Exponential Tilting*. Response
+depends on the outcome and on `x1`, and `x2` is the instrument. The true
+mean is 1.
 
 ``` r
 
-eng <- method_induced_logit(variance_method = "none", standardize = TRUE)
-fit <- nmar(y_miss ~ x1 + x2 | x1, data = df, method = eng)
-summary(fit)
-```
-
-## Data frame example (IID)
-
-We simulate an NMAR mechanism where response depends on the (possibly
-missing) outcome. This violates MAR, and induced-logit targets the
-full-data mean E(Y) under its modeling assumptions.
-
-``` r
-
-set.seed(123)
-n <- 400
-
+set.seed(1)
+n <- 1500
 x1 <- rnorm(n)
 x2 <- rnorm(n)
+y <- 1 + 0.5 * x1 + 0.8 * x2 + rnorm(n, sd = 0.8)
+observed <- runif(n) < plogis(0.9 + 0.3 * x1 - 0.5 * y)
+dat <- data.frame(y = ifelse(observed, y, NA), x1, x2, w = runif(n, 1, 3))
 
-# True outcome model
-y <- 1.5 + 0.7 * x1 - 0.2 * x2 + rnorm(n)
-
-# NMAR response: depends on y and x1
-p <- plogis(-0.7 + 0.25 * scale(y)[, 1] + 0.15 * x1)
-r <- rbinom(n, 1, p)
-if (all(r == 1L)) r[1] <- 0L
-if (all(r == 0L)) r[1] <- 1L
-
-df <- data.frame(
-  y_miss = ifelse(r == 1L, y, NA_real_),
-  x1 = x1,
-  x2 = x2
-)
-```
-
-Fit induced-logit:
-
-``` r
-
-eng <- method_induced_logit(
-  variance_method = "none",
-  standardize = TRUE,
-  on_failure = "error"
-)
-
-fit <- nmar(
-  formula = y_miss ~ x1 + x2 | x1,
-  data = df,
-  method = eng
-)
-
+fit <- nmar(y ~ x1 + x2 | x1, data = dat, method = "induced_logit")
 summary(fit)
 #> NMAR Model Summary
 #> =================
-#> y_miss mean: 0.422436
+#> y mean: 1.003306
 #> Converged: TRUE 
 #> Variance method: none 
 #> Variance notes: Variance skipped (variance_method='none') 
-#> Total units: 400 
-#> Respondents: 135 
-#> Call: nmar(y_miss ~ x1 + x2 | x1, data = <data.frame: N=400>, method = "induced_logit")
+#> Total units: 1500 
+#> Respondents: 915 
+#> Call: nmar(y ~ x1 + x2 | x1, data = <data.frame: N=1500>, method = "induced_logit")
 #> 
 #> Induced-logit diagnostics:
-#>   eta_hat: 0.337500 
-#>   mu_bar: 1.681911 
-#>   M2/M1: -1.901095 
-#>   gamma (paper): -2.418029 
-#>   alpha0 (paper; derived): 2.250096 
+#>   eta_hat: 0.610000 
+#>   mu_bar: 0.887872 
+#>   M2/M1: 0.295984 
+#>   gamma (paper): 0.455849 
+#>   alpha0 (paper; derived): -0.938769 
 #> 
 #> Missingness-model coefficients (GLM, logit Pr(R=1|x)):
 #>   Note: paper parameters have the opposite sign; gamma_paper = -coef(mu_hat).
 #>              Estimate Std. Error   z value Pr(>|z|)
-#> (Intercept) -4.750011   3.711539 -1.279796 0.200617
-#> x1          -1.059791   1.385446 -0.764946 0.444304
-#> mu_hat       2.418029   2.211617  1.093331 0.274249
+#> (Intercept)  0.871288   0.084596 10.299356 0.000000
+#> x1           0.297177   0.065384  4.545064 0.000005
+#> mu_hat      -0.455849   0.067305 -6.772867 0.000000
 #> 
-#> Gamma (paper; = -coef(mu_hat)): -2.418029
+#> Gamma (paper; = -coef(mu_hat)): 0.455849
+
+c(all_units = mean(y), respondents = mean(dat$y, na.rm = TRUE), induced_logit = fit$y_hat)
+#>     all_units   respondents induced_logit 
+#>     1.0031385     0.7719791     1.0033057
 ```
 
-For this simulated dataset, we can compare:
+- `eta_hat` is the response rate, `mu_bar` the mean of \hat\mu(x) for
+  all units. The estimate is `mu_bar` plus the share of nonrespondents
+  times `M2/M1`, the mean error of nonrespondents.
+- `gamma` is the effect of the outcome in the paper, where a positive
+  value means that response falls with the outcome. It is the
+  coefficient of `mu_hat` with the opposite sign. `alpha0` is the
+  intercept of the response model of the paper.
+- [`coef()`](https://rdrr.io/r/stats/coef.html) and
+  [`fitted()`](https://rdrr.io/r/stats/fitted.values.html) give the
+  coefficients and the response probabilities given the covariates.
+  There are no weights.
 
-- The true mean `mean(y)` (known because we simulated full data).
-- The naive mean `mean(y_miss, na.rm = TRUE)` based only on respondents.
-- The induced-logit estimate `fit$y_hat`.
+## Standard errors
+
+There is no analytic standard error of the mean. Use the bootstrap, with
+several hundred samples in an analysis and
+[`set.seed()`](https://rdrr.io/r/base/Random.html) to reproduce it:
 
 ``` r
 
-c(
-  y_true_mean = mean(y),
-  naive_respondent_mean = mean(df$y_miss, na.rm = TRUE),
-  induced_logit_hat = as.numeric(fit$y_hat)
-)
-#>           y_true_mean naive_respondent_mean     induced_logit_hat 
-#>             1.5545442             1.8299692             0.4224357
+set.seed(2)
+boot <- nmar(y ~ x1 + x2 | x1, data = dat,
+             method = method_induced_logit(variance_method = "bootstrap",
+                                           bootstrap_reps = 200))
+se(boot)
+#> [1] 0.04343271
+confint(boot)
+#>       2.5 %   97.5 %
+#> y 0.9181792 1.088432
 ```
 
-### What to look at in the result
+The bootstrap runs in parallel if `future.apply` is installed and a
+[`future::plan()`](https://future.futureverse.org/reference/plan.html)
+with several workers is set.
 
-The induced-logit result exposes:
+## Weak instruments
 
-- `fit$y_hat`: the estimate of \tau = E(Y).
-- `coef(fit)`: the Step 2 GLM coefficients for `logit{Pr(R=1|x)}` on the
-  GLM scale.
-- `fitted(fit)`: fitted response probabilities.
-- `fit$diagnostics`: useful quantities such as `eta_hat` (response
-  rate), `gamma_hat_paper` (paper-scale coefficient on `mu_hat`, equal
-  to the negation of the fitted GLM coefficient on `mu_hat`), and a
-  conditioning diagnostic for the Step 2 design matrix.
-
-Note: `coef(fit)` returns coefficients on the GLM scale. The paper
-parameter `gamma_hat_paper` is a derived quantity defined as
-`-coef(mu_hat)`.
-
-Note: in `coef(fit)`, the coefficient corresponding to `mu_hat` may
-appear under the internal reserved name `..nmar_mu_hat..`.
-`summary(fit)` prints it as `mu_hat`.
+The second step needs a \hat\mu(x) that is not a linear combination of
+the covariates `b`. Without an instrument this holds only if \hat\mu(x)
+is not linear in them. The condition number of the second step shows how
+close they are. In the first example it is small:
 
 ``` r
 
-fit$diagnostics[c(
-  "eta_hat",
-  "mu_bar",
-  "m2_over_m1",
-  "gamma_hat_paper",
-  "alpha0_hat_paper",
-  "response_model_condition_number"
-)]
-#> $eta_hat
-#> [1] 0.3375
-#> 
-#> $mu_bar
-#> [1] 1.681911
-#> 
-#> $m2_over_m1
-#> [1] -1.901095
-#> 
-#> $gamma_hat_paper
-#> [1] -2.418029
-#> 
-#> $alpha0_hat_paper
-#> [1] 2.250096
-#> 
-#> $response_model_condition_number
-#> [1] 84.7902
-
-head(coef(fit), 10)
-#>     (Intercept)              x1 ..nmar_mu_hat.. 
-#>       -4.750011       -1.059791        2.418029
-head(fitted(fit), 10)
-#>  [1] 0.2877546 0.3656573 0.5062748 0.3377845 0.3107616 0.5737427 0.3878869
-#>  [8] 0.2058315 0.2977998 0.2839461
+fit$diagnostics$response_model_condition_number
+#> [1] 4.888868
 ```
 
-Tidy and glance summaries:
-
-``` r
-
-generics::tidy(fit)
-#>              term   estimate std.error conf.low conf.high component  statistic
-#> 1          y_miss  0.4224357        NA       NA        NA  estimand         NA
-#> 2     (Intercept) -4.7500107  3.711539       NA        NA  response -1.2797956
-#> 3              x1 -1.0597912  1.385446       NA        NA  response -0.7649458
-#> 4 ..nmar_mu_hat..  2.4180289  2.211617       NA        NA  response  1.0933309
-#>     p.value
-#> 1        NA
-#> 2 0.2006170
-#> 3 0.4443038
-#> 4 0.2742485
-generics::glance(fit)
-#>       y_hat std.error conf.low conf.high converged trimmed_fraction
-#> 1 0.4224357        NA       NA        NA      TRUE               NA
-#>   variance_method max_equation_residual nobs nobs_resp is_survey
-#> 1            none                    NA  400       135     FALSE
-```
-
-## Understanding the formula blocks
-
-The induced-logit method uses the two RHS blocks:
-
-- Left block (mu): `y_miss ~ mu_covariates | ...` fits \hat\mu(x) on
-  respondents only.
-- Right block (x1): `... | x1_covariates` fits the induced response
-  model for R using predictors x_1 and \hat\mu(x).
-
-Practical guidance for choosing blocks:
-
-- Put covariates that help predict Y among respondents into the mu
-  block.
-- Put covariates you believe directly affect response into the x1 block.
-- Identification and stability: Step 2 regresses R on both x_1 and
-  \hat\mu(x). If \hat\mu(x) is (nearly) a linear combination of the x_1
-  design matrix columns, the induced-logit fit can be weakly identified
-  or fail. Inspect `fit$diagnostics$response_model_condition_number` and
-  be cautious when it is very large.
-- A common pattern is to include a “shadow variable” (predicts Y but
-  does not enter the response model) in the mu block but not in the x1
-  block.
-
-If you omit the `|` block, the response model uses only an intercept and
-\hat\mu(x):
-
-``` r
-
-fit_int_only <- nmar(
-  formula = y_miss ~ x1 + x2,
-  data = df,
-  method = eng
-)
-summary(fit_int_only)
-#> NMAR Model Summary
-#> =================
-#> y_miss mean: 1.277016
-#> Converged: TRUE 
-#> Variance method: none 
-#> Variance notes: Variance skipped (variance_method='none') 
-#> Total units: 400 
-#> Respondents: 135 
-#> Call: nmar(y_miss ~ x1 + x2, data = <data.frame: N=400>, method = "induced_logit")
-#> 
-#> Induced-logit diagnostics:
-#>   eta_hat: 0.337500 
-#>   mu_bar: 1.681911 
-#>   M2/M1: -0.611162 
-#>   gamma (paper): -0.671868 
-#>   alpha0 (paper; derived): 1.620717 
-#> 
-#> Missingness-model coefficients (GLM, logit Pr(R=1|x)):
-#>   Note: paper parameters have the opposite sign; gamma_paper = -coef(mu_hat).
-#>              Estimate Std. Error   z value Pr(>|z|)
-#> (Intercept) -1.827776   0.377764 -4.838411 0.000001
-#> mu_hat       0.671868   0.204989  3.277576 0.001047
-#> 
-#> Gamma (paper; = -coef(mu_hat)): -0.671868
-```
-
-No-intercept mu models are allowed. When `standardize = TRUE`, the
-method scales but does not center mu predictors if the mu model omits
-the intercept so that fitted values are invariant:
-
-``` r
-
-fit_no_int <- nmar(
-  formula = y_miss ~ x1 + x2 - 1 | x1,
-  data = df,
-  method = eng
-)
-summary(fit_no_int)
-#> NMAR Model Summary
-#> =================
-#> y_miss mean: 0.351985
-#> Converged: TRUE 
-#> Variance method: none 
-#> Variance notes: Variance skipped (variance_method='none') 
-#> Total units: 400 
-#> Respondents: 135 
-#> Call: nmar(y_miss ~ x1 + x2 - 1 | x1, data = <data.frame: N=400>, method = "induced_logit")
-#> 
-#> Induced-logit diagnostics:
-#>   eta_hat: 0.337500 
-#>   mu_bar: 0.015858 
-#>   M2/M1: 0.507361 
-#>   gamma (paper): -0.964873 
-#>   alpha0 (paper; derived): 1.695387 
-#> 
-#> Missingness-model coefficients (GLM, logit Pr(R=1|x)):
-#>   Note: paper parameters have the opposite sign; gamma_paper = -coef(mu_hat).
-#>              Estimate Std. Error   z value Pr(>|z|)
-#> (Intercept) -0.706294   0.109020 -6.478582 0.000000
-#> x1          -0.589371   0.480117 -1.227558 0.219613
-#> mu_hat       0.964873   0.438169  2.202054 0.027661
-#> 
-#> Gamma (paper; = -coef(mu_hat)): -0.964873
-```
-
-## Bootstrap variance
-
-Use `variance_method = "bootstrap"` to compute a bootstrap standard
-error. For speed in vignettes, we use a small number of replicates.
-
-For real analyses, consider using more replicates (for example 200 to
-500) and expect higher runtime. Bootstrap failures can occur when the
-response rate is very low or when the Step 2 induced logistic regression
-is unstable in some resamples.
+In the next data `x2` hardly affects the outcome, and there are only 400
+units:
 
 ``` r
 
 set.seed(123)
-eng_boot <- method_induced_logit(
-  variance_method = "bootstrap",
-  bootstrap_reps = 10,
-  standardize = TRUE,
-  on_failure = "error"
+n2 <- 400
+weak <- data.frame(x1 = rnorm(n2), x2 = rnorm(n2))
+y2 <- 1.5 + 0.7 * weak$x1 - 0.2 * weak$x2 + rnorm(n2)
+p <- plogis(-0.7 + 0.25 * scale(y2)[, 1] + 0.15 * weak$x1)
+weak$y <- ifelse(rbinom(n2, 1, p) == 1, y2, NA)
+
+fit_weak <- nmar(
+  y ~ x1 + x2 | x1, data = weak,
+  method = method_induced_logit(variance_method = "bootstrap", bootstrap_reps = 200)
 )
-fit_boot <- nmar(
-  formula = y_miss ~ x1 + x2 | x1,
-  data = df,
-  method = eng_boot
-)
-se(fit_boot)
-#> [1] 0.3528417
-confint(fit_boot)
-#>             2.5 %   97.5 %
-#> y_miss -0.2691213 1.113993
-fit_boot$inference$message
-#> [1] "Calculation successful"
+fit_weak$diagnostics$response_model_condition_number
+#> [1] 84.99116
+c(all_units = mean(y2), respondents = mean(weak$y, na.rm = TRUE),
+  induced_logit = fit_weak$y_hat)
+#>     all_units   respondents induced_logit 
+#>     1.5545442     1.8299692     0.4224357
+confint(fit_weak)
+#>       2.5 %   97.5 %
+#> y -1.140972 1.985843
 ```
 
-Bootstrap evaluation runs sequentially by default. If the optional
-`future.apply` package is installed, bootstrap may run in parallel under
-the user’s
-[`future::plan()`](https://future.futureverse.org/reference/plan.html).
-You can control this via:
+The estimate is farther from the truth than the mean of respondents, and
+the interval is very wide. Such data cannot correct the bias of
+nonresponse. In 90% of 200 samples of this kind the error of the
+estimate was between -1.1 and 1.0. Their condition numbers were between
+22 and 184.
+
+[`nmar_diagnostics()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_diagnostics.md)
+and the other tools do not work with this method. To check the
+instrument, fit the same formula with `method = "calib"` and use them
+there.
+
+## Sampling weights and survey designs
+
+Weights are given in `weights`, a complex sample as a design of the
+`survey` package. This is an extension of the package: the paper assumes
+independent units.
 
 ``` r
 
-options(nmar.bootstrap_apply = "auto") # default
-options(nmar.bootstrap_apply = "base") # always sequential
-options(nmar.bootstrap_apply = "future") # requires future.apply
-```
-
-## Survey design example
-
-The method supports `survey::survey.design` objects via a weight-based
-pseudo-likelihood extension. This survey path is not derived in the
-Li-Qin-Liu IID theory; it should be viewed as a pragmatic generalization
-that treats analysis weights as multiplicities in the estimating
-equations.
-
-``` r
-
-suppressPackageStartupMessages(library(survey))
-
-set.seed(456)
-w <- runif(nrow(df), 0.5, 2)
-des <- svydesign(ids = ~1, weights = ~w, data = df)
-
-eng_svy <- method_induced_logit(
-  variance_method = "none",
-  standardize = TRUE,
-  on_failure = "error",
-  survey_design_policy = "strict"
-)
-
-fit_svy <- nmar(
-  formula = y_miss ~ x1 + x2 | x1,
-  data = des,
-  method = eng_svy
-)
-summary(fit_svy)
-#> NMAR Model Summary
-#> =================
-#> y_miss mean: 0.634193
+nmar(y ~ x1 + x2 | x1, data = dat, method = "induced_logit", weights = w)
+#> Call: nmar(y ~ x1 + x2 | x1, data = <data.frame: N=3004.53>, method = "induced_logit", weights = w)
+#> 
+#> NMAR Result
+#> ------------
+#> y mean: 0.983841
 #> Converged: TRUE 
 #> Variance method: none 
-#> Variance notes: Variance skipped (variance_method='none') 
-#> Total units: 503.2098 
-#> Respondents: 135 
-#> Call: nmar(y_miss ~ x1 + x2 | x1, data = <survey.design: N=503.210>, method = "induced_logit")
+#> Estimator: induced_logistic 
+#> Sample size: 3004.535 (respondents: 915)
 #> 
-#> Induced-logit diagnostics:
-#>   eta_hat: 0.329391 
-#>   mu_bar: 1.761477 
-#>   M2/M1: -1.680984 
-#>   gamma (paper): -2.096109 
-#>   alpha0 (paper; derived): 2.524802 
-#> 
-#> Missingness-model coefficients (GLM, logit Pr(R=1|x)):
-#>   Note: paper parameters have the opposite sign; gamma_paper = -coef(mu_hat).
-#>              Estimate Std. Error   t value Pr(>|t|)
-#> (Intercept) -4.415948   3.188130 -1.385122 0.166789
-#> x1          -0.699608   1.058135 -0.661171 0.508884
-#> mu_hat       2.096109   1.820091  1.151650 0.250154
-#> 
-#> Gamma (paper; = -coef(mu_hat)): -2.096109
+#> Method: Induced Logistic Regression (induced_logistic)
+#> Response rate (eta_hat): 0.613684
+#> Gamma (paper; = -coef(mu_hat)): 0.426777
+#> Alpha0 (paper; derived): -0.915025
+#> M2/M1: 0.268250
 ```
 
-### survey_design_policy: strict vs warn (FPC toy example)
-
-Some survey design features can require handling beyond analysis weights
-(for example FPC, PPS, or multistage probabilities). Induced-logit
-currently treats these as out of scope for the weight-only extension,
-and uses `survey_design_policy` to control behavior:
-
-- `survey_design_policy = "strict"` (default): fail fast with an
-  informative error.
-- `survey_design_policy = "warn"`: proceed with a warning.
-
-This example uses an FPC field to trigger the policy.
+The bootstrap then uses replicate weights and needs the package `svrep`:
 
 ``` r
 
-df_fpc <- df
-df_fpc$fpc <- rep(nrow(df_fpc) + 100L, nrow(df_fpc))
-des_fpc <- survey::svydesign(ids = ~1, weights = ~w, fpc = ~fpc, data = df_fpc)
-
-eng_strict <- method_induced_logit(
-  variance_method = "none",
-  standardize = TRUE,
-  on_failure = "error",
-  survey_design_policy = "strict"
+set.seed(3)
+design <- survey::svydesign(ids = ~1, weights = ~w, data = dat)
+fit_svy <- nmar(
+  y ~ x1 + x2 | x1, data = design,
+  method = method_induced_logit(variance_method = "bootstrap", bootstrap_reps = 50)
 )
+se(fit_svy)
+#> [1] 0.04448691
+```
 
-strict_try <- try(
-  nmar(y_miss ~ x1 + x2 | x1, data = des_fpc, method = eng_strict),
-  silent = TRUE
-)
-inherits(strict_try, "try-error")
-#> [1] TRUE
+The estimate uses only the weights of a design, the bootstrap also its
+strata and clusters. Calibrated and post-stratified designs are errors.
+Finite population corrections, sampling with unequal probabilities
+without replacement and sampling in several stages are errors by
+default. With `survey_design_policy = "warn"` they are ignored with a
+warning:
 
-eng_warn <- method_induced_logit(
-  variance_method = "none",
-  standardize = TRUE,
-  on_failure = "error",
-  survey_design_policy = "warn"
-)
+``` r
 
-fit_warn <- nmar(y_miss ~ x1 + x2 | x1, data = des_fpc, method = eng_warn)
+dat$size <- 5000
+design_fpc <- survey::svydesign(ids = ~1, weights = ~w, fpc = ~size, data = dat)
+fit_fpc <- nmar(y ~ x1 + x2 | x1, data = design_fpc,
+                method = method_induced_logit(survey_design_policy = "warn"))
 #> Warning: induced-logit survey path: induced-logit survey implementation assumes weight-based estimating equations.
 #>   Detected design features: FPC.
 #>   These features can require additional probability/FPC handling beyond analysis weights.
-fit_warn$diagnostics$survey_design_policy
-#> [1] "warn"
+fit_fpc$y_hat
+#> [1] 0.9838413
 ```
 
-Survey bootstrap variance uses bootstrap replicate weights and requires
-the suggested package `svrep`:
+## If something goes wrong
 
-``` r
+Without an estimate the result is `NA`, with a warning that gives the
+reason. `on_failure = "error"` stops instead.
 
-set.seed(456)
-eng_svy_boot <- method_induced_logit(
-  variance_method = "bootstrap",
-  bootstrap_reps = 10,
-  standardize = TRUE,
-  on_failure = "error",
-  survey_design_policy = "strict"
-)
-fit_svy_boot <- nmar(
-  formula = y_miss ~ x1 + x2 | x1,
-  data = des,
-  method = eng_svy_boot
-)
-se(fit_svy_boot)
-#> [1] 0.3521416
-```
+| Message | Meaning |
+|----|----|
+| covariates must be fully observed | a covariate has missing values |
+| factor levels must be observed among respondents | a category has no respondents; merge it with another one |
+| Outcome regression has NA coefficients | the covariates of the linear regression are linearly dependent among respondents |
+| design matrix is rank deficient | \hat\mu(x) is a linear combination of the covariates `b`: there is no instrument |
+| nearly non-identifiable (extreme conditioning) | the instrument is almost unrelated to the outcome |
+| did not converge | the logistic regression needs more iterations, `control = list(maxit = 100)`, or fewer covariates |
 
-## Practical guidance
+`standardize = TRUE` scales the covariates internally. It does not
+change the estimates, but helps if their units are very different.
 
-### Model specification tips
+## Reference
 
-- Separate roles: use the mu block for predicting Y among respondents,
-  and the x1 block for variables you believe directly affect response.
-- Avoid redundancy: do not put the exact same information in both blocks
-  if it makes \hat\mu(x) nearly a linear combination of the x1 design
-  matrix.
-- Consider a shadow variable: include a predictor of Y in the mu block
-  that is excluded from the x1 block.
-
-### Checklist after fitting
-
-Inspect these diagnostics to assess stability and plausibility:
-
-- `eta_hat`: observed response rate.
-- `gamma_hat_paper`: paper-scale coefficient on \hat\mu(x) in Step 2.
-  Extremely large magnitude can indicate separation or weak
-  identification.
-- `response_model_condition_number`: conditioning of the Step 2 design
-  matrix. Very large values indicate weak identification.
-- `m2_over_m1` and `log_m1_hat`: exponential-tilt moment summaries,
-  extreme values can indicate an unstable tilt implied by \hat\gamma.
-- `alpha0_hat_paper`: derived intercept on the paper scale (see the
-  theory vignette).
-- `warnings`: captured warnings from Step 1 and Step 2 fits.
-
-``` r
-
-fit$diagnostics[c(
-  "eta_hat",
-  "gamma_hat_paper",
-  "response_model_condition_number",
-  "m2_over_m1",
-  "log_m1_hat",
-  "alpha0_hat_paper"
-)]
-#> $eta_hat
-#> [1] 0.3375
-#> 
-#> $gamma_hat_paper
-#> [1] -2.418029
-#> 
-#> $response_model_condition_number
-#> [1] 84.7902
-#> 
-#> $m2_over_m1
-#> [1] -1.901095
-#> 
-#> $log_m1_hat
-#> [1] 2.499915
-#> 
-#> $alpha0_hat_paper
-#> [1] 2.250096
-fit$diagnostics$warnings
-#> $mu
-#> character(0)
-#> 
-#> $induced_glm
-#> character(0)
-```
-
-### Common tuning choices
-
-- Identification: Step 2 fits a logistic regression of R on x_1 and
-  \hat\mu(x). If \hat\mu(x) is (nearly) collinear with the x_1 design
-  matrix, the induced-logit parameters can be weakly identified or not
-  identifiable. Inspect
-  `fit$diagnostics$response_model_condition_number`.
-- Standardization: `standardize = TRUE` often improves numerical
-  stability.
-- Step 2 control: You can pass GLM control parameters via
-  `control = list(maxit = ..., epsilon = ...)`.
-
-``` r
-
-eng_ctrl <- method_induced_logit(
-  variance_method = "none",
-  standardize = TRUE,
-  control = list(maxit = 100),
-  on_failure = "error"
-)
-fit_ctrl <- nmar(y_miss ~ x1 + x2 | x1, data = df, method = eng_ctrl)
-```
-
-- Survey designs: The survey path is a pseudo-likelihood extension.
-  Calibrated and post-stratified designs are rejected. Designs with
-  PPS/FPC/multistage probability structure can require additional
-  handling beyond analysis weights. Use
-  `survey_design_policy = "strict"` (default) to fail fast or `"warn"`
-  to proceed with a warning.
-
-## Troubleshooting
-
-Common error messages and typical causes:
-
-- “Outcome-model (mu) covariates must be fully observed” or
-  “Missingness-model (x1) covariates must be fully observed”: at least
-  one predictor has NA values. Induced-logit requires fully observed
-  covariates.
-- “Outcome regression produced NA/Inf predictions on full data”: the mu
-  fit is not usable for prediction on the full sample (often rank
-  deficiency or factor levels that appear only among nonrespondents).
-- “Induced-logit response model is not identifiable: design matrix is
-  rank deficient”: Step 2 has exact multicollinearity (for example,
-  duplicate predictors).
-- “Induced-logit response model is nearly non-identifiable (extreme
-  conditioning)”: Step 2 is extremely ill-conditioned (often \hat\mu(x)
-  nearly collinear with x_1). Consider simplifying blocks or using
-  `standardize = TRUE`.
-- “Induced-logit response model did not converge”: the Step 2 GLM did
-  not converge. Increase iterations via `control = list(maxit = ...)`,
-  or simplify predictors.
-- “does not support calibrated/post-stratified designs”: the design
-  contains calibration or post-stratification adjustments.
-- “assumes weight-based estimating equations”: the design contains
-  PPS/FPC or multistage probability features and
-  `survey_design_policy = "strict"` was used.
-- Bootstrap failures: low response rates or Step 2 instability can cause
-  failed bootstrap replicates. Increase `bootstrap_reps`, use
-  `standardize = TRUE`, and simplify model blocks.
-
-## References and further reading
-
-- Li, P., Qin, J., and Liu, Y. (2023). Instability of Inverse
-  Probability Weighting Methods and a Remedy for Nonignorable Missing
-  Data. Biometrics, 79(4), 3215-3226.
-  <https://doi.org/10.1111/biom.13881>
-- For implementation details, see the induced-logit theory article on
-  the package website:
-  <https://ncn-foreigners.ue.poznan.pl/NMAR/articles/induced_logit_theory.html>.
-
-``` r
-
-sessionInfo()
-#> R version 4.6.2 (2026-10-29)
-#> Platform: x86_64-pc-linux-gnu
-#> Running under: Ubuntu 26.04.1 LTS
-#> 
-#> Matrix products: default
-#> BLAS:   /usr/lib/x86_64-linux-gnu/openblas-pthread/libblas.so.3 
-#> LAPACK: /usr/lib/x86_64-linux-gnu/openblas-pthread/libopenblasp-r0.3.32.so;  LAPACK version 3.12.0
-#> 
-#> locale:
-#>  [1] LC_CTYPE=C.UTF-8       LC_NUMERIC=C           LC_TIME=C.UTF-8       
-#>  [4] LC_COLLATE=C.UTF-8     LC_MONETARY=C.UTF-8    LC_MESSAGES=C.UTF-8   
-#>  [7] LC_PAPER=C.UTF-8       LC_NAME=C              LC_ADDRESS=C          
-#> [10] LC_TELEPHONE=C         LC_MEASUREMENT=C.UTF-8 LC_IDENTIFICATION=C   
-#> 
-#> time zone: UTC
-#> tzcode source: system (glibc)
-#> 
-#> attached base packages:
-#> [1] grid      stats     graphics  grDevices utils     datasets  methods  
-#> [8] base     
-#> 
-#> other attached packages:
-#> [1] survey_4.5      survival_3.8-12 Matrix_1.7-6    NMAR_0.7.0     
-#> 
-#> loaded via a namespace (and not attached):
-#>  [1] jsonlite_2.1.0    compiler_4.6.2    Rcpp_1.1.2        parallel_4.6.2   
-#>  [5] jquerylib_0.1.4   globals_0.21.0    splines_4.6.2     systemfonts_1.3.6
-#>  [9] textshaping_1.1.0 yaml_2.3.12       fastmap_1.2.0     lattice_0.23-1   
-#> [13] R6_2.6.1          generics_0.1.4    Formula_1.2-6     knitr_1.53       
-#> [17] MASS_7.3-66       future_1.83.0     desc_1.4.3        DBI_1.4.0        
-#> [21] bslib_0.12.0      rlang_1.3.0       cachem_1.1.0      xfun_0.64        
-#> [25] fs_2.1.0          sass_0.5.0        svrep_0.9.2       otel_0.3.0       
-#> [29] cli_3.6.6         pkgdown_2.2.1     progressr_1.2.0   digest_0.6.39    
-#> [33] lifecycle_1.0.5   evaluate_1.0.5    lpSolve_5.6.23    listenv_1.2.0    
-#> [37] codetools_0.2-20  ragg_1.6.0        mitools_2.7       parallelly_1.50.0
-#> [41] rmarkdown_2.33    tools_4.6.2       htmltools_0.5.9   sampling_2.11
-```
+Li, P., Qin, J., and Liu, Y. (2023). Instability of Inverse Probability
+Weighting Methods and a Remedy for Nonignorable Missing Data.
+Biometrics, 79(4), 3215-3226. <https://doi.org/10.1111/biom.13881>

@@ -133,8 +133,8 @@ sum over units includes
 
 - the estimation of \beta,
 - the estimation of \mu, if it is the mean of the sample,
-- the sampling design (strata, clusters, finite population corrections
-  or replicate weights), if there is one.
+- the sampling design (strata, clusters, finite population corrections),
+  if there is one.
 
 For data frames the variance refers to the population from which the
 sample is drawn. With many auxiliary variables and few respondents the
