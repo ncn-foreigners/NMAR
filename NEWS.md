@@ -11,6 +11,7 @@ Documentation only. The code of the methods did not change.
 - New tutorial on the semiparametric response model (`method = "semiparametric"`): what the unknown function is, a plot of its estimate, and when the method is worth it.
 - New tutorial on multiple bias calibration (`method_multibc()`): with several response models the estimate rests mainly on the validation sample, and an error of that sample goes into the estimate (simulation).
 - New tutorial on multiply robust calibration (`method_multirobust()`): choice of the pairs, and an example in which contradicting pairs make the estimate useless although one pair is correct.
+- Tutorial on exponential tilting: the example with a binary outcome had a wrong response model (bias 0.04, coverage of 95% intervals 46% in 200 samples). It has new data, in which the model is correct.
 
 # NMAR 0.7.0
 
