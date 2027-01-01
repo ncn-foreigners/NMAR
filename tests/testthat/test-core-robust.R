@@ -169,6 +169,37 @@ test_that("designs, weights, direct effects and the mean-score route work", {
   expect_equal(a0$curve$gamma_y[i], f0$xi[["resp:ly"]], tolerance = 1e-3)
 })
 
+test_that("an estimate outside the set is reported", {
+  # the instrument z affects response directly. The estimate uses mostly the outcome model
+  # of the strong covariate x, the set only the total of z.
+  set.seed(5)
+  n <- 1000
+  d <- data.frame(x = rnorm(n), z = rbinom(n, 1, 0.5))
+  d$y <- rbinom(n, 1, plogis(-0.5 + 2.5 * d$x + 0.5 * d$z))
+  d$y[runif(n) > plogis(0.5 + 0.3 * d$x - d$y + 0.8 * d$z)] <- NA
+  f <- quiet(nmar(y ~ x + z | x, d, method = method_exptilt(family = binomial())))
+  k <- quiet(nmar_weak_ci(f))
+  g <- coef(f)[["y"]]
+  expect_false(any(k$gamma_y[, 1] <= g & g <= k$gamma_y[, 2]))
+  # by interpolation on the curve
+  expect_equal(k$test_fit[["AR"]], approx(k$curve$gamma_y, k$curve$AR, g)$y, tolerance = 1e-3)
+  expect_equal(k$test_fit[["p.value"]], pchisq(k$test_fit[["AR"]], 1, lower.tail = FALSE))
+  expect_lt(k$test_fit[["p.value"]], 0.05)
+  expect_output(print(k), "The estimate lies outside the set")
+
+  # no solution: no test
+  f <- quiet(nmar(y ~ x + z | x, d, method = "calib"))
+  expect_true(is.na(quiet(nmar_weak_ci(f))$test_fit[["AR"]]))
+
+  # one total and no outcome model in the estimate: it reproduces the total, AR = 0
+  s <- sim_ps(1700, seed = 3)
+  f <- ps_nmar(ly ~ gender + age + hhsize + distB, f_resp, s$data, s$totals,
+               imputation = "mean")
+  k <- nmar_weak_ci(f)
+  expect_lt(k$test_fit[["AR"]], 1e-8)
+  expect_false(any(grepl("outside the set", capture.output(print(k)))))
+})
+
 test_that("nmar_weak_ci checks its input, prints and plots", {
   s <- sim_ps(900)
   f <- ps_nmar(f_out, f_resp, s$data, s$totals, imputation = "mean")
