@@ -52,6 +52,14 @@ methods that remain do not change.
   that use both of its models and need neither a total nor an
   instrument. In simulations the test had the right level also if the
   covariates were not related to the outcome.
+- [`nmar_weak_ci()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_weak_ci.md)
+  reports if the estimate lies outside its confidence set (`test_fit`).
+  The set uses only the totals, the estimate of
+  [`method_exptilt()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md)
+  and
+  [`method_selection()`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_selection.md)
+  also an outcome model; if they disagree, at least one assumption is
+  probably wrong. Before, nothing in the result pointed to this.
 - `nmar(counts = )`: data with one row for each combination of values
   and the number of units, for all methods. It replaces the wide table
   of `exptilt_nonparam_engine()`, which was removed; its model is

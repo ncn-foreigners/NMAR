@@ -67,6 +67,8 @@
 <li>
 <code>nmar_weak_ci(assume = "outcome")</code>: confidence sets for <code><a href="../reference/method_exptilt.html">method_exptilt()</a></code> that use both of its models and need neither a total nor an instrument. In simulations the test had the right level also if the covariates were not related to the outcome.</li>
 <li>
+<code><a href="../reference/nmar_weak_ci.html">nmar_weak_ci()</a></code> reports if the estimate lies outside its confidence set (<code>test_fit</code>). The set uses only the totals, the estimate of <code><a href="../reference/method_exptilt.html">method_exptilt()</a></code> and <code><a href="../reference/method_selection.html">method_selection()</a></code> also an outcome model; if they disagree, at least one assumption is probably wrong. Before, nothing in the result pointed to this.</li>
+<li>
 <code>nmar(counts = )</code>: data with one row for each combination of values and the number of units, for all methods. It replaces the wide table of <code>exptilt_nonparam_engine()</code>, which was removed; its model is <code>method_exptilt_categorical(interactions = TRUE)</code>.</li>
 <li>The outcome can be written right of <code>|</code> to show that response depends on it: <code>y ~ x1 + x2 | y + x2</code> is the same model as <code>y ~ x1 + x2 | x2</code>. Leaving it out does not mean response at random.</li>
 <li>

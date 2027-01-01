@@ -138,7 +138,8 @@ there is no set for \(\gamma_y\).</p></dd>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>Object of class <code>"nmar_weak_ci"</code>: <code>mean</code> and <code>gamma_y</code> (matrices with one
   row per interval), <code>estimate</code> and <code>wald</code> (estimates and usual intervals of the
-  fit), <code>test0</code> (test that the outcome does not affect response), <code>min_AR</code>,
+  fit), <code>test0</code> (test that the outcome does not affect response),
+  <code>test_fit</code> (the test at the estimate of the fit), <code>min_AR</code>,
   <code>df</code>, <code>limits</code> (range searched), <code>curve</code> and <code>first_stage</code>. With
   <code>assume = "shadow"</code>: <code>mean</code>, <code>estimate</code>, <code>se</code>, <code>relevance</code> (test
   that the instruments are unrelated to the outcome), <code>reset</code> and <code>curve</code>.</p>
@@ -193,6 +194,12 @@ the change of the linear predictor per standard deviation.</p>
 An empty set means that no value of \(\gamma_y\) fits the totals. A very short one can
 have the same reason, so read it together with the J test of
 <code><a href="nmar_diagnostics.html">nmar_diagnostics</a></code>.</p>
+<p><strong>Estimate outside the set.</strong> <code><a href="method_exptilt.html">method_exptilt</a></code> and
+<code><a href="method_selection.html">method_selection</a></code> use an outcome model, the set does not. With weak instruments
+their estimate depends mostly on the form of this model. If the estimate lies outside the
+set, the two sources of information contradict each other: an instrument affects response
+directly, or one of the models has a wrong form. The result says so, and <code>test_fit</code> is
+the test. With correct models this happened in 2% of 240 simulated samples.</p>
 <p><strong>Plot.</strong> <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> shows the test statistic for each value of \(\gamma_y\), or
 of the mean with <code>assume = "shadow"</code>, and the critical value (dashed). The set, drawn
 as a thick line, is where the curve is below the critical value.</p>

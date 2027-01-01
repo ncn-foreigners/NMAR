@@ -89,10 +89,10 @@ plot(
 Object of class `"nmar_weak_ci"`: `mean` and `gamma_y` (matrices with
 one row per interval), `estimate` and `wald` (estimates and usual
 intervals of the fit), `test0` (test that the outcome does not affect
-response), `min_AR`, `df`, `limits` (range searched), `curve` and
-`first_stage`. With `assume = "shadow"`: `mean`, `estimate`, `se`,
-`relevance` (test that the instruments are unrelated to the outcome),
-`reset` and `curve`.
+response), `test_fit` (the test at the estimate of the fit), `min_AR`,
+`df`, `limits` (range searched), `curve` and `first_stage`. With
+`assume = "shadow"`: `mean`, `estimate`, `se`, `relevance` (test that
+the instruments are unrelated to the outcome), `reset` and `curve`.
 
 ## Details
 
@@ -164,6 +164,17 @@ response model. An empty set means that no value of \\\gamma_y\\ fits
 the totals. A very short one can have the same reason, so read it
 together with the J test of
 [`nmar_diagnostics`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/nmar_diagnostics.md).
+
+**Estimate outside the set.**
+[`method_exptilt`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_exptilt.md)
+and
+[`method_selection`](https://ncn-foreigners.ue.poznan.pl/NMAR/index.html/reference/method_selection.md)
+use an outcome model, the set does not. With weak instruments their
+estimate depends mostly on the form of this model. If the estimate lies
+outside the set, the two sources of information contradict each other:
+an instrument affects response directly, or one of the models has a
+wrong form. The result says so, and `test_fit` is the test. With correct
+models this happened in 2% of 240 simulated samples.
 
 **Plot.** [`plot()`](https://rdrr.io/r/graphics/plot.default.html) shows
 the test statistic for each value of \\\gamma_y\\, or of the mean with
