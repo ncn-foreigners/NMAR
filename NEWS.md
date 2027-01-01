@@ -8,6 +8,7 @@ Documentation only. The code of the methods did not change.
 - Theory of induced logistic regression: standard errors of the response coefficients. Theory of empirical likelihood: designs with replicate weights are not supported.
 - New tutorial on calibration weighting (`method = "calib"`): population totals, totals from another survey, more totals than coefficients, checks of the instrument.
 - New tutorial on selection models (`method = "selection"`): weights or predictions, imputed values, also if the covariates of nonrespondents are not known, and the model of Heckman.
+- New tutorial on the semiparametric response model (`method = "semiparametric"`): what the unknown function is, a plot of its estimate, and when the method is worth it.
 
 # NMAR 0.7.0
 
