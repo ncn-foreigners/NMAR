@@ -1,10 +1,8 @@
 ---
 title: "Empirical Likelihood"
 description: >
-  Demonstrates the empirical likelihood estimator for Not Missing at Random
-  outcomes implemented in the NMAR package, targeting the full-data mean under the
-  Qin–Leung–Shao (2002) model. Includes data-frame and survey-design usage,
-  auxiliary constraints, and analytic or bootstrap standard errors.
+  Estimates of a mean with method = "el", the empirical likelihood estimator of Qin, Leung
+  and Shao (2002): formula, known means, survey designs, standard errors and checks.
 output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Empirical Likelihood}
@@ -12,225 +10,198 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-# Overview
-
-This vignette demonstrates the empirical likelihood estimator for Not Missing at Random data in the `NMAR` package. The primary estimand is the full-data mean of the outcome \(Y\) under the QLS NMAR model. The method implements the estimator of Qin, Leung, and Shao (2002), using empirical likelihood weights that satisfy estimating equations for the response mechanism and auxiliary moment constraints. For full derivations, see the companion article "Empirical Likelihood Theory for NMAR".
-
-Key features:
-
-- Supports `data.frame` (IID) and `survey.design` objects via the same `nmar()` API.
-- Analytic standard errors, or a bootstrap (IID resampling or survey replicate weights).
-- Weight trimming.
-- Rich S3 surface: `summary()`, `confint()`, `tidy()`, `glance()`, `weights()`, `fitted()`.
-
-## Quick start
-
-- Specify the model with a two-sided formula: `Y_miss ~ auxiliaries | response_predictors`.
-  - The response model always includes an intercept and the evaluated LHS outcome expression \(Y\) for respondents.
-  - Variables left of `|` enter the auxiliary constraints, variables right of `|` the response model.
-  - Variables on the outcome RHS (e.g., `X1 + X2`) are auxiliaries. Supply their known population means via `auxiliary_means = c(X1 = ..., X2 = ...)`.
-    - Alternatively, set `auxiliary_means = NULL` to estimate auxiliary means from the full input (unweighted for IID data. Design-weighted for surveys), corresponding to the QLS case that uses \(\bar X\) when \(X\) is observed for all sampled units.
-  - A covariate that affects response should stand on both sides if it is known for nonrespondents or has a known mean, for example: `Y_miss ~ X1 + X2 | X1`.
-  - The model is identified only with enough auxiliaries: at least as many as there are response predictors, counting the outcome. `Y_miss ~ X1 | X1` has one auxiliary for two predictors (`Y_miss` and `X1`), so there is no unique estimate. The method returns `NA` with a warning.
-- Choose the method: `method = "el"`, or with options `method_el(...)`, e.g., `method_el(auxiliary_means = c(X1 = 0))`.
-- Fit: `nmar(formula = Y_miss ~ X1 + X2 | X1, data = df_or_design, method = method_el(...))`.
-- Inspect: `summary()`, `confint()`, `weights()`, `fitted()`, and `fit$diagnostics`.
-
-# Data-frame example
-
-We simulate an NMAR mechanism where the response probability depends on the unobserved outcome.
-
-```{r setup, include=FALSE}
-knitr::opts_chunk$set(
-  collapse = TRUE,
-  comment = "#>",
-  message = FALSE,
-  warning = FALSE
-)
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 ```
 
-```{r}
-set.seed(123)
+```{r setup}
 library(NMAR)
-
-N <- 500
-X <- rnorm(N)
-eps <- rnorm(N)
-Y <- 2 + 0.5 * X + eps
-
-# NMAR response: depends on Y
-p <- plogis(-1.0 + 0.4 * scale(Y)[, 1])
-R <- runif(N) < p
-
-dat <- data.frame(Y_miss = Y, X = X)
-dat$Y_miss[!R] <- NA_real_
 ```
 
+`method = "el"` estimates a mean when response depends on the outcome itself. It is the empirical
+likelihood estimator of Qin, Leung and Shao (2002). It needs
+
+- a **response model**: the probability of response depends on the outcome and on some covariates,
+- **auxiliary variables** with known means, or known for all units of the sample. The weighted
+  respondents reproduce these means.
+
+No model for the outcome is needed. The equations are in the article [Empirical Likelihood Theory for
+NMAR](https://ncn-foreigners.ue.poznan.pl/NMAR/articles/el_empirical_likelihood_theory.html).
+
+## Formula
+
+`y ~ a | b`
+
+- `y` is the outcome, `NA` for nonrespondents.
+- `a`, left of `|`: auxiliary variables.
+- `b`, right of `|`: covariates of the response model. The outcome is always in the response
+  model; you can write it, `y ~ a | y + b`.
+- A covariate that affects response should stand on both sides if it is known for nonrespondents or
+  has a known mean: `y ~ x1 + x2 | x1`.
+- **Instrument**: at least one variable must stand only left of `|`. It is related to `y`, but does
+  not affect response given `y` and `b`. So `y ~ x1 | x1` has no unique solution: the estimate is `NA`,
+  with a warning.
+
+## First example
+
+The data are those of the vignette *Exponential Tilting*. Response depends on the outcome and on
+`x1`, and `x2` is the instrument. The true mean is 1.
 
 ```{r}
-el_options <- method_el(auxiliary_means = c(X = 0))
-# Fit EL estimator
-fit <- nmar(
-  formula = Y_miss ~ X,
-  data = dat,
-  method = el_options
-)
+set.seed(1)
+n <- 1500
+x1 <- rnorm(n)
+x2 <- rnorm(n)
+y <- 1 + 0.5 * x1 + 0.8 * x2 + rnorm(n, sd = 0.8)
+observed <- runif(n) < plogis(0.9 + 0.3 * x1 - 0.5 * y)
+dat <- data.frame(y = ifelse(observed, y, NA), x1, x2, w = runif(n, 1, 3))
 
+fit <- nmar(y ~ x1 + x2 | x1, data = dat, method = "el")
 summary(fit)
+
+c(all_units = mean(y), respondents = mean(dat$y, na.rm = TRUE), el = fit$y_hat)
 ```
 
-Probit family:
+`coef()`, `confint()`, `se()`, `fitted()` (response probabilities) and `generics::tidy()` and
+`generics::glance()` give parts of the result.
+
+`nmar_diagnostics()` shows whether the instrument is strong enough, and `nmar_sensitivity()` how the
+mean changes if the instrument affects response directly:
 
 ```{r}
-el_options <- method_el(auxiliary_means = c(X = 0), family = "probit")
-
-fit_probit <- nmar(
-  formula = Y_miss ~ X,
-  method = el_options,
-  data = dat
-)
-summary(fit_probit)
+nmar_diagnostics(fit)
+nmar_sensitivity(fit)
 ```
 
-Tidy/glance summaries (via the `generics` package):
+## Known means
+
+By default the means of the auxiliary variables are estimated from the sample. Known means of the
+population are given in `auxiliary_means`, with the names of the model matrix (`sexF` for level `F` of
+the factor `sex`):
 
 ```{r}
-generics::tidy(fit)
-generics::glance(fit)
+nmar(y ~ x1 + x2 | x1, data = dat,
+     method = method_el(auxiliary_means = c(x1 = 0, x2 = 0)))
 ```
 
-Outputs and diagnostics at a glance (probability-scale weights sum to 1. Population-scale
-weights sum to the analysis total \(N_\text{pop}\)):
+Means of another survey are given as the result of `survey::svymean()`. The standard error then
+includes their sampling error.
+
+**Data of respondents only.** Without rows for nonrespondents the method needs the known means and the
+number of all sampled units:
 
 ```{r}
-head(weights(fit), 10)
-head(weights(fit, scale = "population"), 10)
-head(fitted(fit), 10)
-fit$diagnostics[c(
-  "max_equation_residual",
-  "constraint_sum_aux",
-  "trimmed_fraction",
-  "weight_max_share",
-  "weight_ess"
-)]
+nmar(y ~ x1 + x2 | x1, data = dat[observed, ],
+     method = method_el(auxiliary_means = c(x1 = 0, x2 = 0), n_total = n))
 ```
 
-The standard errors above are analytic. `variance_method = "bootstrap"` uses a bootstrap, which takes
-longer. It runs sequentially by default.
-If the optional future.apply package is installed, it can use the user's future plan for parallel execution.
-You can control this via `options(nmar.bootstrap_apply = "auto"|"base"|"future")`.
+**Covariates known only for respondents** can stand only right of `|`. Their coefficients are then
+identified by the auxiliary variables alone, often poorly. Here this needs a second instrument, `x3`:
 
 ```{r}
-set.seed(123)
-el_options <- method_el(
-  auxiliary_means = c(X = 0),
-  variance_method = "bootstrap",
-  bootstrap_reps = 10
-)
-fit_boot <- nmar(
-  formula = Y_miss ~ X,
-  method = el_options,
-  data = dat
-)
-se(fit_boot)
-confint(fit_boot)
+set.seed(2)
+dat$x3 <- y + rnorm(n, sd = 2)
+both <- nmar(y ~ x1 + x2 + x3 | x1, data = dat, method = "el")
+right <- nmar(y ~ x2 + x3 | x1, data = dat, method = "el")
+c(both_sides = se(both), right_only = se(right))
 ```
 
-# Respondents-only data
-
-If you pass respondents-only data (the outcome contains no NA), provide the total sample size via `n_total` in the options so the estimator can recover the population response rate:
+With more auxiliary variables than needed, `summary()` also reports a test of the response model:
 
 ```{r}
-set.seed(124)
-N <- 300
-X <- rnorm(N)
-eps <- rnorm(N)
-Y <- 1.5 + 0.4 * X + eps
-p <- plogis(-0.5 + 0.4 * scale(Y)[, 1])
-R <- runif(N) < p
-df_resp <- subset(data.frame(Y_miss = Y, X = X), R == 1)
-eng_resp <- method_el(auxiliary_means = c(X = 0), n_total = N)
-fit_resp <- nmar(Y_miss ~ X, data = df_resp, method = eng_resp)
-summary(fit_resp)
+both$diagnostics$test
 ```
 
-# Response covariates
+## Options
 
-Response can also depend on covariates. If a covariate is known for nonrespondents, or its population mean is known, put it in both blocks. The data then determine its coefficient well.
+Options are given with `method_el()`.
+
+**Link of the response model:** `family` is `"logit"`, `"probit"` or `"cloglog"`.
 
 ```{r}
-set.seed(125)
-N <- 400
-X1 <- rnorm(N)
-X2 <- rnorm(N)
-Z <- rnorm(N)
-Y <- 1 + 0.6 * X1 + 0.6 * X2 + 0.3 * Z + rnorm(N)
-p <- plogis(-0.6 + 0.5 * scale(Y)[, 1] + 0.4 * Z)
-R <- runif(N) < p
-df2 <- data.frame(Y_miss = Y, X1 = X1, X2 = X2, Z = Z)
-df2$Y_miss[!R] <- NA_real_
-
-# X1 and X2 are instruments, Z is a response covariate
-fit_cov <- nmar(Y_miss ~ X1 + X2 + Z | Z, data = df2, method = method_el())
-summary(fit_cov)
+nmar(y ~ x1 + x2 | x1, data = dat, method = method_el(family = "probit"))
 ```
 
-A covariate that is known only for respondents can stand only right of `|`. Its coefficient is then identified through the other auxiliaries alone, often poorly:
+**Standard errors** are analytic. `variance_method = "bootstrap"` repeats the estimation for resampled
+units, or for replicate weights of a survey design (package `svrep`). Use `set.seed()` to
+reproduce it, and several hundred samples in an analysis:
 
 ```{r}
-fit_resp_only <- nmar(Y_miss ~ X1 + X2 | Z, data = df2, method = method_el())
-c(both_blocks = se(fit_cov), response_only = se(fit_resp_only))
+set.seed(3)
+boot <- nmar(y ~ x1 + x2 | x1, data = dat,
+             method = method_el(variance_method = "bootstrap", bootstrap_reps = 50))
+c(analytic = se(fit), bootstrap = se(boot))
 ```
 
-Auxiliary means and formulas:
+The bootstrap runs in parallel if `future.apply` is installed and a `future::plan()` with several
+workers is set.
 
-- Names of `auxiliary_means` must match the `model.matrix` columns generated by the outcome RHS (for numeric variables this typically equals the variable names. For factors it corresponds to the indicator columns).
-- Response-only predictors (to the right of `|`) do not need auxiliary means.
+**Extreme weights** can be limited with `trim_cap`. The auxiliary means are then not reproduced exactly,
+and the standard error needs the bootstrap. The concentration of the weights is in the
+diagnostics: the largest share of one respondent and the effective sample size.
 
-# Survey design example
+```{r}
+fit$diagnostics[c("weight_max_share", "weight_ess")]
+```
 
-The estimator supports complex surveys via `survey::svydesign()`. This chunk runs only if the `survey` package is available. If the survey weights were normalized (for example, rescaled to sum to the sample size), pass an appropriate population total via `method_el(n_total = ...)` so that population-scale EL weights are on the intended scale.
+## Sampling weights and survey designs
+
+Weights are given in `weights`, a complex sample as a design of the `survey` package. The standard
+errors then refer to the finite population.
 
 ```{r, eval = requireNamespace("survey", quietly = TRUE)}
-suppressPackageStartupMessages(library(survey))
-data(api, package = "survey")
-
-set.seed(42)
-apiclus1$api00_miss <- apiclus1$api00
-ystd <- scale(apiclus1$api00)[, 1]
-prob <- plogis(-0.5 + 0.4 * ystd + 0.2 * scale(apiclus1$ell)[, 1])
-miss <- runif(nrow(apiclus1)) > prob
-apiclus1$api00_miss[miss] <- NA_real_
-
-dclus1 <- svydesign(id = ~dnum, weights = ~pw, data = apiclus1, fpc = ~fpc)
-# The method can infer design-weighted auxiliary means from the full design, 
-# or you can supply known population means via auxiliary_means.
-el_options <- method_el(auxiliary_means = NULL)
-
-fit_svy <- nmar(
-  formula = api00_miss ~ ell + meals | ell,
-  data = dclus1,
-  method = el_options
-)
-summary(fit_svy)
+nmar(y ~ x1 + x2 | x1, data = dat, method = "el", weights = w)
 ```
 
-# Practical guidance
+An example with clusters: the schools `apiclus1` of the `survey` package, where we delete some values
+of `api00`. Response depends on `api00` and on `ell`, and `meals` is the instrument.
 
-- Identification: without enough auxiliaries, or if no response model reproduces the totals, the estimate is `NA` with a warning that says why.
-- Units: the variables are scaled internally, so results do not depend on the units. The argument `standardize` has no effect any more.
-- Several solutions: a warning says that there is more than one. Compare them in `fit$diagnostics$roots`. Skewed outcomes are often affected; a transformation such as `log(Y_miss)` changes the response model and the estimated mean, so use it only if it makes sense for the problem.
-- Extreme weights: see `weight_max_share` and `weight_ess` in `fit$diagnostics`. A finite `trim_cap` limits the weights. It needs `variance_method = "bootstrap"` for a standard error.
-- Auxiliary means far from the values of respondents give a warning. Check their units and source.
-- Solver: `control = list(maxit = 200, tol = 1e-12)` allows more iterations or a smaller tolerance. The parameters of the solver used until version 0.3.0 (`xtol`, `ftol`, `global`, ...) are ignored with a warning.
+```{r, eval = requireNamespace("survey", quietly = TRUE)}
+data(api, package = "survey")
+set.seed(42)
+apiclus1$y <- apiclus1$api00
+p <- plogis(-0.5 + 0.4 * scale(apiclus1$api00)[, 1] + 0.2 * scale(apiclus1$ell)[, 1])
+apiclus1$y[runif(nrow(apiclus1)) > p] <- NA
 
-# References and further reading
+design <- survey::svydesign(id = ~dnum, weights = ~pw, fpc = ~fpc, data = apiclus1)
+nmar(y ~ ell + meals | ell, data = design, method = "el")
+survey::svymean(~api00, design)
+```
 
-- Qin, J., Leung, D., and Shao, J. (2002). Estimation with survey data under nonignorable nonresponse or informative sampling. Journal of the American Statistical Association, 97(457), 193-200. doi:10.1198/016214502753479338
-- Chen, J. and Sitter, R. R. (1999). A pseudo empirical likelihood approach to the effective use of auxiliary information in complex surveys. Statistica Sinica, 9, 385-406.
-- Wu, C. (2005). Algorithms and R codes for the pseudo empirical likelihood method in survey sampling. Survey Methodology, 31(2), 239-243.
-- For implementation details, see the companion article "Empirical Likelihood Theory for NMAR".
+If the weights were rescaled, for example to the sample size, give the population size in `n_total`.
+In a stratified design the shares of the strata are reproduced too (`strata_augmentation`).
+
+## Weights and other statistics
+
+`weights()` gives the respondents' weights, corrected for nonresponse. They sum to 1, or to the size of
+the population with `scale = "population"`. Their weighted mean is the reported mean.
 
 ```{r}
-sessionInfo()
+w_el <- weights(fit, scale = "population")
+c(reported = fit$y_hat, weighted = weighted.mean(dat$y[observed], w_el))
 ```
+
+They can be used for other variables of the respondents. `nmar_replicate()` gives a design for the
+functions of the `survey` package, with standard errors that include the estimation of the response
+model:
+
+```{r, eval = requireNamespace("survey", quietly = TRUE)}
+replicates <- nmar_replicate(fit, refit = FALSE, seed = 1)
+survey::svymean(~ y + I(y > 2), replicates$design)
+```
+
+## If something goes wrong
+
+- **The estimate is `NA`.** There are fewer auxiliary variables than response coefficients besides the
+  intercept, or no response model reproduces the means. The warning says which. Check the instrument and
+  the units of `auxiliary_means`. `control = list(maxit = 500)` allows more iterations.
+- **Several solutions.** A warning says that there is more than one, mostly with a skewed outcome. All of
+  them are in `fit$diagnostics$roots`.
+- **A weak instrument** gives unstable estimates and wrong intervals. See `nmar_diagnostics()`;
+  `nmar_weak_ci()` gives intervals that are valid for any strength.
+
+## References
+
+- Qin, J., Leung, D., and Shao, J. (2002). Estimation with survey data under nonignorable nonresponse
+  or informative sampling. Journal of the American Statistical Association, 97(457), 193-200.
+  <https://doi.org/10.1198/016214502753479338>
