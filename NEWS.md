@@ -12,6 +12,7 @@ Documentation only. The code of the methods did not change.
 - New tutorial on multiple bias calibration (`method_multibc()`): with several response models the estimate rests mainly on the validation sample, and an error of that sample goes into the estimate (simulation).
 - New tutorial on multiply robust calibration (`method_multirobust()`): choice of the pairs, and an example in which contradicting pairs make the estimate useless although one pair is correct.
 - Tutorial on exponential tilting: the example with a binary outcome had a wrong response model (bias 0.04, coverage of 95% intervals 46% in 200 samples). It has new data, in which the model is correct.
+- Help page of `method_exptilt()`: how survey weights enter the fractional weights. The paper of Riddles, Kim and Im (2016) has none.
 
 # NMAR 0.7.0
 
