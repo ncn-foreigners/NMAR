@@ -9,6 +9,7 @@ Documentation only. The code of the methods did not change.
 - New tutorial on calibration weighting (`method = "calib"`): population totals, totals from another survey, more totals than coefficients, checks of the instrument.
 - New tutorial on selection models (`method = "selection"`): weights or predictions, imputed values, also if the covariates of nonrespondents are not known, and the model of Heckman.
 - New tutorial on the semiparametric response model (`method = "semiparametric"`): what the unknown function is, a plot of its estimate, and when the method is worth it.
+- New tutorial on multiple bias calibration (`method_multibc()`): with several response models the estimate rests mainly on the validation sample, and an error of that sample goes into the estimate (simulation).
 
 # NMAR 0.7.0
 

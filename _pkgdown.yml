@@ -28,6 +28,7 @@ articles:
       - tutorial_induced_logit
       - tutorial_selection
       - tutorial_semiparametric
+      - tutorial_multibc
   - title: Developer
     # desc: >
     #   Guide to develop new estimators in nmar package
