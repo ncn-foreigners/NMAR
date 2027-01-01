@@ -29,6 +29,7 @@ articles:
       - tutorial_selection
       - tutorial_semiparametric
       - tutorial_multibc
+      - tutorial_multirobust
   - title: Developer
     # desc: >
     #   Guide to develop new estimators in nmar package

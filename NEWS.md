@@ -10,6 +10,7 @@ Documentation only. The code of the methods did not change.
 - New tutorial on selection models (`method = "selection"`): weights or predictions, imputed values, also if the covariates of nonrespondents are not known, and the model of Heckman.
 - New tutorial on the semiparametric response model (`method = "semiparametric"`): what the unknown function is, a plot of its estimate, and when the method is worth it.
 - New tutorial on multiple bias calibration (`method_multibc()`): with several response models the estimate rests mainly on the validation sample, and an error of that sample goes into the estimate (simulation).
+- New tutorial on multiply robust calibration (`method_multirobust()`): choice of the pairs, and an example in which contradicting pairs make the estimate useless although one pair is correct.
 
 # NMAR 0.7.0
 
