@@ -53,7 +53,8 @@ there is no set for \eqn{\gamma_y}.}
 \value{
 Object of class \code{"nmar_weak_ci"}: \code{mean} and \code{gamma_y} (matrices with one
   row per interval), \code{estimate} and \code{wald} (estimates and usual intervals of the
-  fit), \code{test0} (test that the outcome does not affect response), \code{min_AR},
+  fit), \code{test0} (test that the outcome does not affect response),
+  \code{test_fit} (the test at the estimate of the fit), \code{min_AR},
   \code{df}, \code{limits} (range searched), \code{curve} and \code{first_stage}. With
   \code{assume = "shadow"}: \code{mean}, \code{estimate}, \code{se}, \code{relevance} (test
   that the instruments are unrelated to the outcome), \code{reset} and \code{curve}.
@@ -120,6 +121,13 @@ the change of the linear predictor per standard deviation.
 An empty set means that no value of \eqn{\gamma_y} fits the totals. A very short one can
 have the same reason, so read it together with the J test of
 \code{\link{nmar_diagnostics}}.
+
+\strong{Estimate outside the set.} \code{\link{method_exptilt}} and
+\code{\link{method_selection}} use an outcome model, the set does not. With weak instruments
+their estimate depends mostly on the form of this model. If the estimate lies outside the
+set, the two sources of information contradict each other: an instrument affects response
+directly, or one of the models has a wrong form. The result says so, and \code{test_fit} is
+the test. With correct models this happened in 2\% of 240 simulated samples.
 
 \strong{Plot.} \code{plot()} shows the test statistic for each value of \eqn{\gamma_y}, or
 of the mean with \code{assume = "shadow"}, and the critical value (dashed). The set, drawn

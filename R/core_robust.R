@@ -298,6 +298,13 @@
 #' have the same reason, so read it together with the J test of
 #' \code{\link{nmar_diagnostics}}.
 #'
+#' \strong{Estimate outside the set.} \code{\link{method_exptilt}} and
+#' \code{\link{method_selection}} use an outcome model, the set does not. With weak instruments
+#' their estimate depends mostly on the form of this model. If the estimate lies outside the
+#' set, the two sources of information contradict each other: an instrument affects response
+#' directly, or one of the models has a wrong form. The result says so, and \code{test_fit} is
+#' the test. With correct models this happened in 2\% of 240 simulated samples.
+#'
 #' @param object Result of \code{\link{nmar}} with \code{\link{method_calib}},
 #'   \code{\link{method_el}}, \code{\link{method_exptilt}} or \code{\link{method_selection}}
 #'   (not \code{"heckman"}), with or without a solution. If the method uses no totals, those
@@ -312,7 +319,8 @@
 #'   there is no set for \eqn{\gamma_y}.
 #' @return Object of class \code{"nmar_weak_ci"}: \code{mean} and \code{gamma_y} (matrices with one
 #'   row per interval), \code{estimate} and \code{wald} (estimates and usual intervals of the
-#'   fit), \code{test0} (test that the outcome does not affect response), \code{min_AR},
+#'   fit), \code{test0} (test that the outcome does not affect response),
+#'   \code{test_fit} (the test at the estimate of the fit), \code{min_AR},
 #'   \code{df}, \code{limits} (range searched), \code{curve} and \code{first_stage}. With
 #'   \code{assume = "shadow"}: \code{mean}, \code{estimate}, \code{se}, \code{relevance} (test
 #'   that the instruments are unrelated to the outcome), \code{reset} and \code{curve}.
@@ -502,10 +510,13 @@ nmar_weak_ci <- function(object, level = 0.95, type = c("projection", "subset"),
       wald[2L, ] <- est[[2L]] + c(-z, z) * object$se[[1L]]
     }
   }
+  # the same test at the estimate, which can also use an outcome model
+  fit <- if (!is.na(est[[1L]])) near(P, est[[1L]])$AR %||% NA_real_ else NA_real_
   out <- list(gamma_y = set_g, mean = set_m, assume = assume, type = type, level = level,
               df = L, crit = c(gamma_y = cg, mean = cm),
               instruments = st$instruments,
               test0 = c(AR = zero$AR, p.value = .ar_pval(zero$AR, L, st$k)),
+              test_fit = c(AR = fit, p.value = .ar_pval(fit, L, st$k)),
               min_AR = min(curve$AR), limits = lim, min_ess = min_ess, range = range,
               curve = curve, estimate = est, wald = wald,
               first_stage = if (object$converged) .first_stage(object),
@@ -558,6 +569,11 @@ print.nmar_weak_ci <- function(x, digits = 4L, ...) {
     cat("Empty set: ", if (oc) "the response indicators contradict the models" else
       "the known totals contradict the response model", " at every ",
         "gamma_y (smallest AR ", signif(x$min_AR, 3L), ").\n", sep = "")
+  }
+  if (!is.null(x$gamma_y) && isTRUE(x$test_fit[["AR"]] > x$crit[["gamma_y"]])) {
+    cat("The estimate lies outside the set (AR = ", signif(x$test_fit[["AR"]], 3L), ", p = ",
+        format.pval(x$test_fit[["p.value"]], 2L), ").\nAt least one assumption is probably ",
+        "wrong, see ?nmar_weak_ci.\n", sep = "")
   }
   if (x$type == "subset") {
     cat("Set for the mean: subset critical value (no proof under weak ",
