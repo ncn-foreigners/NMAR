@@ -1,395 +1,227 @@
 ---
 title: "Developing a New NMAR Estimator"
 description: >
-  Guide for adding a new NMAR estimator to the NMAR package
+  How to add an estimator to the package: the function of the method, its options, the
+  places where it is registered, the result object and the tests.
 output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Developing a New NMAR Estimator}
   %\VignetteEncoding{UTF-8}
   %\VignetteEngine{knitr::rmarkdown}
-editor_options: 
-  markdown: 
-    wrap: 72
 ---
 
-# Developing a New NMAR Estimator in the `NMAR` Package
+```{r, include = FALSE}
+knitr::opts_chunk$set(eval = FALSE)
+```
 
-This guide explains how to add and integrate a new Not Missing at Random (NMAR)
-statistical estimator into `NMAR`, following the architecture used by the
-empirical likelihood engine and emphasizing a clean separation of concerns:
+This guide is for developers of the package. It describes the code of version 0.7.
 
-- Shared, reusable utilities live in `R/shared_*.R` (scaling, families,
-  bootstrap, numerics, weights, verbosity).
-- Estimator-specific math and code live in `R/engines_<method>_*.R`.
+## What happens in a call
 
-> Repository conventions
->
-> - Sources are in `R/`. The file name gives the place of the code: `R/engines_el_impl_core.R`
->   is the core of the `el` engine, `R/shared_scaling.R` is shared by all engines.
-> - `man/`, `NAMESPACE` and `README.md` are generated and committed. Do not edit them by hand:
->   run `devtools::document()` and `devtools::build_readme()`.
-> - In development, prefer `devtools::load_all()` over `library(NMAR)` so you
->   always load the current working tree.
-> - If you change roxygen comments, run `devtools::document()` and commit the result.
-> - Use testthat v3 under `tests/testthat/` and run `devtools::test()` before
->   opening a PR.
-> - Recommended before publishing: `R CMD check . --no-manual --as-cran`.
-> - Optional repo tooling: `pre-commit run --all-files` (styling, README render,
->   roxygenize, and other guards).
-> - Use roxygen2 for documentation. Do not edit `NAMESPACE` directly.
+`nmar(y ~ x1 | x2, data, method = method_calib())`
 
-***
-## 0) General guidelines
-1. Prefer small, pure functions with clear inputs/outputs. Fail loudly with informative `stop()` messages.
-2. Prefer type-stable iteration (`vapply()`, `lapply()`, explicit loops) over `sapply()`.
-3. Avoid adding new dependencies without prior discussion. Prefer base R and existing shared infrastructure.
-4. Reuse `R/shared_*.R` for method-agnostic components (scaling, families, bootstrap, numerics).
-5. Use S3 with explicit constructors and validators for engine and result objects.
-6. Keep a single, predictable execution path. Avoid unnecessary nesting and multi-modal behavior (KISS/YAGNI).
+1. `method_calib()` checks the options and returns an object with the classes `nmar_engine_calib`,
+   `nmar_engine_method` and `nmar_engine`. `method = "calib"` makes the same object with the defaults.
+2. `nmar()` checks the data, creates a survey design if `weights` is given, repeats rows for `counts`,
+   and removes the outcome from the right side of `|`. Then it calls `run_engine()`.
+3. `run_engine.nmar_engine_method()` turns the formula `y ~ a | b` into separate formulas for the
+   response model, the calibration variables and the outcome model, and calls `nmar_fit()`.
+4. `nmar_fit()` builds the model matrices and totals and calls the function of the method,
+   here `.method_calib()`.
+5. The estimates go to `new_nmar_result()`, which gives an object of class `nmar_result`.
 
-## 0.1) Minimal developer checklist
+A new method needs its own code only in steps 1 and 4.
 
-- Add a function `method_<method>()` with `@export` and `@keywords engine`. It checks the options
-  and returns them as an object of class `nmar_engine_<method>`, called engine below.
-- Add its name to `.methods_plain` in `R/nmar.R` if it works without options, otherwise to
-  `.methods_options`, and its label to `.method_of_label()` in `R/S3_nmar_engine_methods.R`.
-- Add `run_engine.nmar_engine_<method>()` with `@exportS3Method run_engine nmar_engine_<method>`.
-- Implement a method generic `<method>()` and class methods `<method>.data.frame()` and
-  `<method>.survey.design()` (as needed).
-- Construct results with `new_nmar_result()` and return class `nmar_result_<method>`.
-- Add tests under `tests/testthat/` (at least: smoke test, argument validation, and one regression test).
-- Refresh generated files and validate: `devtools::document()`, then `devtools::test()`.
-- If you add a developer article or vignette, register it in `_pkgdown.yml`. Note
-  that this guide is intentionally excluded from the package tarball via
-  `.Rbuildignore` but can still be built into the pkgdown site from source.
+| File | Content |
+|---|---|
+| `R/nmar.R` | `nmar()`, names of the methods, weights and counts |
+| `R/engines_methods.R` | functions `method_*()` with help pages, formulas, `run_engine()`, printing |
+| `R/fit.R` | `nmar_fit()`: model matrices, totals, checks of the data |
+| `R/method_<name>.R` | equations of one method |
+| `R/core_*.R` | shared code: links, families, solver, variances, survey designs, totals |
+| `R/engines_tools.R` | results as input of the tools `nmar_diagnostics()`, `nmar_weak_ci()` and others |
+| `R/S3_nmar_result_*.R` | result object and its S3 methods |
 
-## 1) Overview of the package flow
+`method_el()` and `method_induced_logit()` are older and have their own `run_engine()` methods in
+`R/engines_el_*.R` and `R/engines_induced_logit_*.R`, with shared code in `R/shared_*.R`. Do not use
+this structure for new methods.
 
-User workflow:
+## The function of a method
 
-1. User calls `nmar(formula = ..., data = ..., method = "<method>")`, or
-   `method = method_<method>(...)` with options.
-2. `nmar()` creates the engine object if `method` is a name, and removes the outcome from the
-   right side of `|` if it stands there on its own.
-3. `nmar()` validates inputs and dispatches to `run_engine(engine, formula, data, trace_level)` by S3.
-4. The engine's `run_engine.nmar_engine_<method>()` builds arguments from the engine configuration and
-   calls an internal method-specific generic (e.g., `el()`), which dispatches on `data` type:
-   - `*.data.frame(...)` for IID data
-   - `*.survey.design(...)` for complex surveys
-5. The method computes the estimator and returns a result object of class
-   `c("nmar_result_<method>", "nmar_result")` containing the primary estimand
-   and supporting data for S3 methods.
+`.method_<name>()` has no arguments and returns a list:
 
-***
+- `label`: name for the output.
+- `needs`: `"calib"`, `"outcome"` or both, the formulas that the method cannot do without.
+- `fit`: `function(x, control, ...)`, which estimates the response model. `...` are the options of the
+  method.
+- `mean`: `function(fit, Z)`, which returns `list(est, se)` for the means of the columns of `Z`, a matrix
+  with one row for each respondent.
 
-## 2) What to implement for a new estimator
+`x` contains among others
 
-Assume your engine will be named `<method>` (e.g., `exptilt2`, `abc`,
-etc.).
+| Element | Meaning |
+|---|---|
+| `data`, `R`, `w`, `n`, `N` | data, response indicator, weights, sample size, population size |
+| `U`, `u_names` | matrix of the response model for respondents, with the outcome, and its names |
+| `C`, `tot` | calibration variables of all units and their totals |
+| `X`, `y` | matrix of the outcome model for all units, outcome of respondents |
+| `V` | columns of the response model without the outcome, for all units |
+| `link`, `family` | functions of the link and family of the outcome |
+| `des`, `variance` | survey design or `NULL`; `"design"`, `"finite"` or `"superpopulation"` |
 
-Create the following files. Each name below gets the prefix `R/engines_<method>_`, and
-`impl/` becomes `impl_` (for example `R/engines_<method>_impl_constructors.R`):
+`fit()` returns a list with at least
 
-### 1) `engine.R` - function with the options
+- `coefficients`: response model, with the names `x$u_names`,
+- `converged`: `TRUE` or `FALSE`. Without a solution `nmar_fit()` sets the estimates to `NA` and gives a
+  warning,
+- `weights`: for respondents, the weight divided by the response probability,
+- `vcov`: covariance matrix of the coefficients.
 
-```{r eval=FALSE}
-method_name <- function(   # method_<method>
-  standardize = TRUE,
-  variance_method = c("bootstrap", "none"),
-  bootstrap_reps = 500,
-  auxiliary_means = NULL,
-  ...
-) {
-  validator_assert_scalar_logical(standardize, name = "standardize")
-  variance_method <- match.arg(variance_method)
+Optional elements are `iterations` and `roots` (several solutions), and everything that `mean()` needs.
 
-  engine <- list(
-    standardize = standardize,
-    variance_method = variance_method,
-    bootstrap_reps = bootstrap_reps,
-    auxiliary_means = auxiliary_means,
-    ...
-  )
-  class(engine) <- c("nmar_engine_<method>", "nmar_engine")
-  engine
+## Example
+
+Exact calibration: with as many totals as coefficients the response model solves
+$\sum_{R_i = 1} w_i c_i / p_i = T$. This is a special case of `method_calib()`, which makes the result
+easy to check.
+
+`R/method_exact.R`:
+
+```{r method_exact}
+# Exact calibration: as many totals as response coefficients.
+.method_exact <- function() {
+  list(label = "exact calibration", needs = "calib", fit = .fit_exact, mean = .mean_calib)
 }
-```
 
-Important: add `@keywords engine` in roxygen
-
-### 2) `run_engine.R` - run_engine method
-
-```{r eval=FALSE}
-#' @exportS3Method run_engine nmar_engine_<method>
-run_engine.nmar_engine_<method> <- function(engine, formula, data, trace_level = 0) {
-  args <- list(
-    data = data,
-    formula = formula,
-    standardize = engine$standardize,
-    auxiliary_means = engine$auxiliary_means,
-    variance_method = engine$variance_method,
-    bootstrap_reps = engine$bootstrap_reps,
-    trace_level = trace_level
-  )
-  fit <- do.call(method, args)
-  if (!inherits(fit, "nmar_result_<method>")) stop("Expected nmar_result_<method>.", call. = FALSE)
-  fit
-}
-```
-
-### 3) `impl/<method>.R` - define the method generic
-
-``` r
-#' @param data A data.frame or survey.design.
-#' @keywords internal
-method <- function(data, ...) UseMethod("method")
-```
-
-### 4) `impl/dataframe.R` - method for IID data
-
-```{r eval=FALSE}
-#' @keywords internal
-method.data.frame <- function(data, formula, standardize = TRUE, auxiliary_means = NULL, ...) {
-  # Prepare inputs, you may adapt from EL's el_prepare_inputs() pattern
-  parsed <- build_method_inputs(data, formula)
-  estimation_data <- parsed$data
-  obs_idx <- which(parsed$respondent_mask)
-
-  # Build design matrices supplied by the engine-specific parser
-  Z_un <- parsed$missingness_design
-  X_un <- parsed$auxiliary_matrix
-  has_aux <- !is.null(X_un) && ncol(X_un) > 0
-
-  # Resolve auxiliary means before scaling,
-  # if your estimator uses auxiliary moment constraints, you must define what
-  # "population means" mean in your workflow:
-  # - If auxiliaries are observed for all sampled units, a common default is
-  #   colMeans(X_un) (iid) or design-weighted means (survey).
-  # - If only respondents are observed, you typically require user input.
-  mu_x <- if (has_aux) auxiliary_means else numeric(0)
-  if (has_aux && is.null(mu_x)) {
-    if (anyNA(X_un)) {
-      stop("Cannot compute auxiliary means when auxiliaries contain NA; supply auxiliary_means instead.", call. = FALSE)
-    }
-    mu_x <- colMeans(X_un)
+.fit_exact <- function(x, control) {
+  if (ncol(x$C) != ncol(x$U)) {
+    stop("method_exact() needs as many totals as response coefficients.", call. = FALSE)
   }
-  if (has_aux && (is.null(names(mu_x)) || !setequal(names(mu_x), colnames(X_un)))) {
-    stop("auxiliary_means must be a named numeric vector matching auxiliary columns.", call. = FALSE)
+  o <- .calib_design(x)                     # input of the functions in core_*.R
+  rate <- sum(x$w[x$R]) / x$N
+  s <- .newton(
+    fn = function(g) .h_cal(g, o$d),        # sum of w c / p minus the totals
+    jac = function(g) .h_jac_gamma(g, o$d),
+    x0 = c(x$link$linkfun(rate), numeric(ncol(x$U) - 1L)),
+    scale = abs(x$tot) + x$N, tol = control$tol, maxit = control$maxit
+  )
+  .calib_result(list(xi = s$par, converged = s$conv, iterations = s$iter), o$d, o$nr, x)
+}
+```
+
+`.newton()` is the solver of the package. `.calib_result()` adds the weights and the covariance matrix,
+which includes the survey design and the estimation of the totals. `.mean_calib()` gives the weighted
+mean and its standard error.
+
+The options, in `R/engines_methods.R`, with a help page:
+
+```{r engines_methods}
+#' Exact calibration
+#'
+#' ...
+#' @inheritParams method_calib
+#' @return An object for the argument \code{method} of \code{\link{nmar}}.
+#' @keywords engine
+#' @export
+method_exact <- function(link = c("logit", "probit", "cloglog"), totals = NULL,
+                         variance = NULL, control = list()) {
+  .method_engine("exact",
+                 args = list(link = match.arg(link), totals = totals, variance = variance),
+                 options = list(), control = control)
+}
+```
+
+`args` are arguments of `nmar_fit()`, `options` are passed to `fit()`. `@keywords engine` puts the help
+page on the website under "Methods".
+
+## Where a method is registered
+
+| File | Object | What to add |
+|---|---|---|
+| `R/nmar.R` | `.methods_plain` | the name at the end, if the method works without options; otherwise `.methods_options` with an example of the options |
+| `R/engines_methods.R` | `.method_formulas()` | does the method use calibration variables (`out$calib`) and an outcome model (`out$outcome`)? |
+| `R/engines_methods.R` | `engine_name.nmar_engine_method()` | identifier, here `"exact_calibration"` |
+| `R/engines_methods.R` | `.method_label()` | text for options that should stand in the output |
+| `R/S3_nmar_engine_methods.R` | `s3_engine_label()`, `.method_of_label()` | title and name for the identifier |
+| `R/engines_tools.R` | `.engine_label()` | name for error messages of the tools |
+| `R/engines_tools.R` | `.tool_engines`, `.as_ps()` | only if the tools can use the method |
+
+For the example the changes of `.method_formulas()` are
+
+```{r method_formulas}
+if (m %in% c("calib", "exact") || identical(engine$options$estimator, "calibration")) {
+  out$calib <- f(NULL, both)
+}
+if (!m %in% c("calib", "exact")) out$outcome <- f(y, if (heck) la else both)
+```
+
+Methods that take lists of models, `method_multibc()` and `method_multirobust()`, use
+`.list_formulas()`. Methods in `.boot_methods` have bootstrap standard errors, do not accept weights or
+designs, and have no response probabilities in `fitted()`.
+
+## The result
+
+Every result comes from `new_nmar_result()`. `validate_nmar_result()` checks it and fills in missing
+parts, so `summary()`, `confint()`, `coef()`, `vcov()`, `weights()`, `fitted()`, `tidy()` and `glance()`
+work for every method. For methods of `nmar_fit()` the object is made by
+`run_engine.nmar_engine_method()`.
+
+| Element | Content |
+|---|---|
+| `y_hat`, `se`, `estimate_name` | estimate, standard error, name of the outcome. For categorical outcomes one value for each category, with the covariance matrix in `estimate_vcov` |
+| `converged` | was a solution found? |
+| `model` | `coefficients` of the response model and their covariance matrix `vcov`. `vcov(result)` is the variance of the estimate |
+| `weights_info` | `values`: weights of respondents before scaling; `trimmed_fraction` |
+| `sample` | `n_total` (population size), `n_respondents`, `is_survey`, `design` |
+| `inference` | `variance_method`, `df` (degrees of freedom of a survey design, otherwise `NA`), `message` |
+| `diagnostics` | results of the method, for example `test`, `roots`, `instruments` |
+| `meta` | `engine_name`, `call`, `formula` |
+| `extra` | other objects, for example `fit`, the result of `nmar_fit()` |
+
+- `weights()` scales `weights_info$values` to the sum 1, or to `sample$n_total` with
+  `scale = "population"`.
+- Intervals use the t distribution if `inference$df` is given for a survey design, otherwise the normal
+  distribution.
+
+## Tests
+
+Tests are in `tests/testthat/test-method-<name>.R`. They should compare the method with something known,
+not only check that it runs:
+
+- a special case with a known result, here `method_calib()`,
+- for a derivative, numerical differences (`.num_jac()`),
+- a mean from a simulation with known truth; run the long version outside the tests and write the result
+  on the help page (bias, mean standard error against the standard deviation, coverage, share of
+  samples without a solution),
+- data without a solution: the result is `NA` with a warning,
+- a survey design with equal weights gives the estimates of the data frame.
+
+```{r test_exact}
+test_that("exact calibration equals method_calib()", {
+  set.seed(1)
+  d <- data.frame(x1 = rnorm(1000), x2 = rnorm(1000), w = runif(1000, 1, 3))
+  d$y <- 1 + d$x1 + d$x2 + rnorm(1000)
+  d$y[runif(1000) > plogis(1.5 - 0.5 * d$y)] <- NA
+  for (link in c("logit", "probit", "cloglog")) {
+    a <- nmar(y ~ x1 | x2, d, method = method_exact(link = link), weights = w)
+    b <- nmar(y ~ x1 | x2, d, method = method_calib(link = link), weights = w)
+    expect_equal(c(a$y_hat, a$se), c(b$y_hat, b$se))
+    expect_equal(a$model$vcov, b$model$vcov)
   }
-
-  # Shared scaling
-  sc <- validate_and_apply_nmar_scaling(
-    standardize = standardize,
-    has_aux = has_aux,
-    response_model_matrix_unscaled = Z_un,
-    aux_matrix_unscaled = if (is.null(X_un)) matrix(nrow = nrow(Z_un), ncol = 0) else X_un,
-    mu_x_unscaled = mu_x
-  )
-
-  # Solve on the scaled space
-  fit <- method_solve_core(
-    full_data = estimation_data,
-    respondent_data = estimation_data[obs_idx, ],
-    response_model_matrix_scaled = sc$response_model_matrix_scaled,
-    auxiliary_matrix_scaled = sc$auxiliary_matrix_scaled,
-    mu_x_scaled = sc$mu_x_scaled,
-    ...
-  )
-
-  # Unscale coefficients/vcov if you report missingness-model parameters
-  # beta_unscaled <- unscale_coefficients(fit$beta_scaled, fit$vcov_scaled, sc$recipe)
-
-  # Wrap into a standard result object
-  new_nmar_result_method(
-    y_hat = fit$y_hat,
-    se = fit$se,
-    coefficients = fit$model$coefficients,
-    vcov = fit$model$vcov,
-    diagnostics = fit$diagnostics
-  )
-}
+  expect_error(nmar(y ~ x1 + I(x1^2) | x2, d, method = "exact"), "as many totals")
+})
 ```
 
-### 5) `impl/survey.R` - method for survey.design
+`test-nmar-method.R` checks that every name in `.methods_plain` and `.methods_options` has an exported
+function.
 
-Follow EL's `el.survey.design` pattern:
+## Before a pull request
 
-- Construct full-sample and respondent-only designs using `subset()`.
-- Get analysis weights via `weights(design)` and set `N_pop <- sum(weights(design))` on the analysis scale.
-- For design-based degrees of freedom, consider `survey::degf(design)` (when available).
-- For design-based variance built from score totals, you may compute `survey::svytotal(~ scores, design)` and use `vcov()`.
+1. `devtools::document()`, and `devtools::build_readme()` if `README.Rmd` changed. `man/`, `NAMESPACE`
+   and `README.md` are generated and committed; do not edit them by hand.
+2. `devtools::test()` and `devtools::check()`.
+3. The method is in the tables of `README.Rmd`, in `NEWS.md` and, with its reference, in `DESCRIPTION`.
+4. A new article is listed in `_pkgdown.yml`. The help page states the assumptions of the method.
+5. `spelling::spell_check_package()`; new technical words go to `inst/WORDLIST`.
 
-### 6) `impl/equations.R` / `impl/jacobian.R`
-
-If your estimator uses a system of estimating equations and an analytic Jacobian,
-define and document them here.
-
-### 7) `impl/variance.R`
-
-Add an option to use shared bootstrap variance helpers (`bootstrap_variance()`) for IID or survey designs.
-
-### 8) `impl/constructors.R` - results
-
-Call `new_nmar_result()` inside your constructor so the object carries class
-`c("nmar_result_<method>", "nmar_result")` and shares the standard layout:
-
-- Scalars: `y_hat` (primary estimate), `estimate_name`, `se`, `converged`.
-- Lists: `model` (coefficients/vcov), `weights_info`, `sample`, `inference`,
-  `diagnostics`, `meta`, `extra`.
-
-Populate only fields in the shared schema. Put engine-specific objects under `extra`.
-Call `new_nmar_result(estimate = ...)` rather than assigning `y_hat` directly.
-The helper attaches classes, adds the parent `"nmar_result"` class, and routes the
-object through `validate_nmar_result()` so missing pieces are filled with safe defaults.
-
-Minimal constructor example (inside
-`R/engines_<method>_impl_constructors.R`):
-
-``` r
-#' @keywords internal
-new_nmar_result_method <- function(y_hat, se,
-                                   estimate_name = NA_character_,
-                                   coefficients = NULL, vcov = NULL,
-                                   weights = NULL,
-                                   sample = list(),
-                                   inference = list(),
-                                   diagnostics = list(),
-                                   meta = list(engine_name = "<method>", call = NULL, formula = NULL),
-                                   extra = list(),
-                                   converged = TRUE) {
-  new_nmar_result(
-    estimate = y_hat,
-    estimate_name = estimate_name,
-    se = se,
-    converged = converged,
-    model = list(coefficients = coefficients, vcov = vcov),
-    weights_info = list(values = weights, trimmed_fraction = NA_real_),
-    sample = sample,
-    inference = inference,
-    diagnostics = diagnostics,
-    meta = meta,
-    extra = extra,
-    class = "nmar_result_<method>"
-  )
-}
-```
-
-### 9) `s3.R` - S3 methods for your result class
-
-Implement, or rely on parent defaults:
-
-- `print.nmar_result_<method>()`, `summary.nmar_result_<method>()` (optional).
-  When overriding, call `NextMethod()` first to reuse the parent output and then
-  append estimator-specific details.
-- `vcov()`, `confint()`, `tidy()`, `glance()`: these work out of the box as long
-  as you populate the shared schema.
-- Optional accessors: `weights()`, `fitted()`, `coef()`, etc., if your engine
-  exposes them.
-
-------------------------------------------------------------------------
-
-## 3) Reusing shared infrastructure
-
-Use these shared modules (`R/shared_*.R`):
-
-### Scaling
-
-- `validate_and_apply_nmar_scaling()` to standardize `Z`/`X` and auxiliary means
-  before solving, returning an `nmar_scaling_recipe` for unscaling.
-- `unscale_coefficients()` to map scaled coefficients and vcov back to the
-  original scale for reporting.
-- Intercept is never scaled. Constant columns get sd = 1.
-
-### Response model families
-
-- `logit_family()` / `probit_family()` expose `linkinv`, `mu.eta`, `d2mu.deta2`,
-  and `score_eta` for link-agnostic estimating equations and Jacobians.
-- Probit uses a tail-stable log-ratio for `phi/Phi`.
-
-### Bootstrap variance
-
-- `bootstrap_variance()` is an internal helper that handles `data.frame` and
-  `survey.design` inputs (it is not a formal exported S3 generic).
-- IID: resample rows and rerun the estimator.
-- Survey: convert to bootstrap replicate weights (`svrep::as_bootstrap_design()`),
-  then pass replicate estimates and the design's `scale`/`rscales`/`mse` directly
-  to `survey::svrVar()`.
-- Engines may pass a `resample_guard(indices, data)` in the IID case to
-  reject structurally invalid resamples (e.g., those with zero respondents).
-- For survey designs, `survey_na_policy` controls how failed replicates are handled:
-  - `"strict"` (default): any non-finite replicate estimate is an error.
-  - `"omit"`: failed replicates are dropped and the corresponding `rscales`
-    entries are removed before calling `svrVar()`.
-
-***
-
-## 4) Engine boundaries and naming
-
-- Do not call helpers from the `impl` files of other engines. Engines should depend only on `R/shared_*.R` and their own `R/engines_<method>_impl_*.R`.
-- Prefix engine-specific helpers with `<method>_` (e.g., `el_...` for empirical likelihood) to signal ownership and avoid accidental reuse.
-- The parent S3 class `nmar_result` provides default methods (`vcov`, `confint`, `tidy`, `glance`, `coef`, `fitted`, `weights`, `formula`, `se`). Implement child print/summary only if you need extra presentation.
-
-### Developer notes: `nmar_result` schema and conventions
-
-All NMAR engines should construct result objects via `new_nmar_result()` (or a
-thin engine wrapper such as `new_nmar_result_el()`). The shared parent class
-has the following schema:
-
-- Scalars:
-  - `y_hat`: numeric scalar primary estimand (e.g., adjusted mean).
-  - `estimate_name`: label for the estimand (usually the outcome variable name).
-  - `se`: numeric scalar standard error (may be `NA_real_` if unavailable).
-  - `converged`: logical flag indicating solver success.
-- Lists:
-  - `model`: list with
-    - `coefficients`: missingness-model coefficients (or `NULL`),
-    - `vcov`: covariance matrix for `coefficients` (or `NULL`),
-    - engine-specific extras such as `nuisance`.
-  - `weights_info`: list with
-    - `values`: unnormalized analysis weights or masses on the engine's scale,
-    - `trimmed_fraction`: fraction of mass trimmed (numeric, `NA_real_` when not used).
-  - `sample`: list with
-    - `n_total`: population size on the analysis scale,
-    - `n_respondents`: number of respondents,
-    - `is_survey`: logical; `TRUE` for survey designs,
-    - `design`: underlying `survey.design` object when applicable.
-  - `inference`: list with
-    - `variance_method`: label such as `"none"` or `"bootstrap"`,
-    - `df`: degrees of freedom for t-based inference (numeric, may be `NA_real_`),
-    - `message`: variance-related notes (character, may be `NA_character_`).
-  - `diagnostics`: list for engine-specific diagnostics (Jacobian condition
-    numbers, equation residuals, denominator summaries, and so on).
-  - `meta`: list with
-    - `engine_name`: short engine label (for printing),
-    - `call`: outer `nmar()` call,
-    - `formula`: estimation formula.
-  - `extra`: list for any additional engine-specific objects (for example
-    `nmar_scaling_recipe`, fitted probabilities, or cached raw structures).
-
-`validate_nmar_result()` is the single authority on this schema. It normalises
-and type-checks objects so that parent S3 methods can rely on the presence and
-shape of these fields. Engine constructors supply whatever information they
-have and let the validator back-fill missing components with safe defaults.
-
-Two conventions are important for engines that want to reuse the parent methods:
-
-- **Weights:** if you want `weights()` to return analysis weights, store
-  unnormalised masses in `weights_info$values` and the population size in
-  `sample$n_total`. The shared `weights.nmar_result()` method then returns
-  probability weights (`scale = "probability"`) and population weights
-  (`scale = "population"`) that satisfy the documented sum relationships
-  (up to numerical precision), even under trimming. Engines that use a
-  different weighting concept can either map into this convention or provide
-  an engine-specific `weights.nmar_result_<method>()`.
-
-- **Inference:** parent methods (`confint()`, `tidy()`, `glance()`,
-  `coef(summary())`, `confint(summary())`) use `inference$df` together with
-  `sample$is_survey` to decide between t- and normal-based quantiles. Engines
-  that provide design-based degrees of freedom should populate `df`. Those
-  that do not can leave it as `NA_real_`, in which case normal-based inference
-  is used.
-
-As long as a new engine adheres to these conventions and calls `new_nmar_result()`,
-it automatically inherits a consistent interface for `vcov()`, `confint()`,
-`tidy()`, `glance()`, `coef()`, `fitted()`, `weights()`, `formula()`,
-`se()`, `summary()`, and `print()`.
+Discuss new dependencies first. Heavy ones belong to `Suggests`.
