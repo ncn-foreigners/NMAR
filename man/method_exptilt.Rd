@@ -185,7 +185,10 @@ For binary outcomes the usual interval covered the mean in 88 to 90\% only.
 \item{\code{"quadrature"}}{integrals over the outcome model.}
 \item{\code{"fractional"}}{weighted means over the outcomes of respondents, as in the
 paper. The outcome model gives only the fractional weights. The reported mean is the mean of
-respondents weighted by the inverse response probabilities.}
+respondents weighted by the inverse response probabilities. The paper has no survey weights;
+they are an addition of this package. The fractional weight of a respondent's outcome is
+proportional to the survey weight of this respondent, and the sums over respondents in its
+denominator are weighted too.}
 }
 The default is \code{"fractional"} for the families \code{"lognormal"} and
 \code{"exponential"} and \code{"quadrature"} otherwise. For skewed outcomes the integral

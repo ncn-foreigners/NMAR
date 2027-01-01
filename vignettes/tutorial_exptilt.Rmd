@@ -99,8 +99,11 @@ nmar(y ~ x2 | x1, data = dat, method = method_exptilt(score = "riddles"))
 `"lognormal"`, `"exponential"` or a distribution made with `nmar_family()`.
 
 ```{r}
-dat$high <- as.numeric(dat$y > 1)
-nmar(high ~ x2 | x1, data = dat, method = method_exptilt(family = binomial()))
+set.seed(5)
+smoker <- rbinom(n, 1, plogis(0.5 * x1 + x2))
+dat$smoker <- ifelse(runif(n) < plogis(1 + 0.3 * x1 - smoker), smoker, NA)
+nmar(smoker ~ x2 | x1, data = dat, method = method_exptilt(family = binomial()))
+mean(smoker)
 ```
 
 For an outcome with several categories use `method = "exptilt_categorical"`.
